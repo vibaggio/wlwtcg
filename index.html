@@ -10,16 +10,50 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css" />
 <style>.pack-play-next{display:none}.first-pack-flow:has(.pack-slot):not(:has(.pack-slot button.pack-turn)) .pack-play-next{display:block}</style>
+<style>
+#root:not(:empty) + #startup { display:none; }
+#startup { max-width:36rem; margin:3rem auto; padding:0 1rem; }
+#startup-loading { visibility:hidden; animation:show-startup 0s 400ms forwards; }
+@keyframes show-startup { to { visibility:visible; } }
+</style>
+<noscript><style>#startup-loading { display:none; }</style></noscript>
 </head>
 <body>
 <div id="root"></div>
+<main id="startup">
+  <p id="startup-loading" role="status">Carregando o WildLens…</p>
+  <noscript>
+    <p>Para jogar, ative o JavaScript no navegador e recarregue a página.</p>
+    <a href="mailto:contato@wildlens.com.br">contato@wildlens.com.br</a>
+  </noscript>
+  <div id="startup-error" hidden>
+    <p role="alert">Não foi possível carregar o WildLens.</p>
+    <button type="button" id="startup-retry">Tentar novamente</button>
+    <a href="mailto:contato@wildlens.com.br">contato@wildlens.com.br</a>
+  </div>
+</main>
+<script>
+(() => {
+  const root = document.getElementById("root");
+  function showError() {
+    if (root.hasChildNodes()) return;
+    document.getElementById("startup-loading").hidden = true;
+    document.getElementById("startup-error").hidden = false;
+  }
+  document.getElementById("startup-retry").addEventListener("click", () => location.reload());
+  window.addEventListener("error", event => {
+    if (event.target instanceof HTMLScriptElement && event.target.hasAttribute("data-startup")) showError();
+  }, true);
+  window.addEventListener("load", () => setTimeout(showError, 4000), {once:true});
+})();
+</script>
 
-<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script data-startup crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script data-startup crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script data-startup src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="quiz-duel.js"></script>
-<script src="app.min.js"></script>
+<script data-startup src="app.min.js"></script>
 <script src="admin-card-counts.js"></script>
 
 <script src="alpha-onboarding.js"></script>
