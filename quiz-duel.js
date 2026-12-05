@@ -10,9 +10,10 @@ function QuizDuel({ client, en }) {
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [now, setNow] = React.useState(Date.now);
+  const [visible, setVisible] = React.useState(() => !document.hidden);
   const panel = React.useRef(null);
   const lock = React.useRef(false);
-  const polling = React.useRef(false);
+  const polling = React.useRef(null);
   const generation = React.useRef(0);
 
   function forgetRoom() {
@@ -22,10 +23,10 @@ function QuizDuel({ client, en }) {
     sessionStorage.removeItem(key);
     setBusy(false); setRoom(null); setCode(""); setError(""); setOpen(false);
   }
-  async function request(action, target, extra = {}) {
-    if (lock.current || (action === "state" && polling.current)) return;
-    const version = action === "state" ? generation.current : ++generation.current;
-    if (action === "state") polling.current = true;
+  async function request(action, target, extra = {}, refresh = false) {
+    if (lock.current || (action === "state" && polling.current !== null && !refresh)) return;
+    const version = ++generation.current;
+    if (action === "state") polling.current = version;
     else lock.current = true;
     if (action !== "state") setBusy(true);
     let transportFailure = false;
@@ -70,22 +71,36 @@ function QuizDuel({ client, en }) {
         sessionStorage.removeItem(key); setCode(""); setRoom(null);
       }
     } finally {
-      if (action === "state") polling.current = false;
+      if (polling.current === version) polling.current = null;
       if (version === generation.current) { lock.current = false; setBusy(false); }
     }
   }
   React.useEffect(() => {
     if (!open || !code) return;
-    const sync = () => { if (!document.hidden) request("state", code); };
-    sync();
-    const poll = setInterval(sync, 2500);
-    const tick = setInterval(() => setNow(Date.now()), 500);
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      clearInterval(poll); clearInterval(tick);
-      document.removeEventListener("visibilitychange", sync);
+    const onVisibility = () => {
+      setVisible(!document.hidden);
+      if (!document.hidden) request("state", code, {}, true);
     };
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [open, code]);
+
+  const finished = room?.phase === "done";
+  const pollMs = finished ? (room.voted ? 5000 : 15000) : 2500;
+  React.useEffect(() => {
+    if (!open || !code || !visible) return;
+    const poll = setInterval(() => {
+      if (!document.hidden) request("state", code);
+    }, pollMs);
+    return () => clearInterval(poll);
+  }, [open, code, visible, pollMs]);
+
+  React.useEffect(() => {
+    if (!open || !code || !visible || finished) return;
+    const tick = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(tick);
+  }, [open, code, visible, finished]);
   React.useEffect(() => () => { generation.current++; lock.current = false; }, []);
   const button = (label, click, disabled = false, key) =>
     h("button", {key, type:"button", onClick:click, disabled, className:"btn"}, label);
