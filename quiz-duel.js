@@ -14,7 +14,8 @@ function QuizDuel({ client, en }) {
   const polling = React.useRef(false);
   const generation = React.useRef(0);
 
-  function exit() {
+  function forgetRoom() {
+    if (!window.confirm(t("Esquecer esta sala nesta aba?", "Forget this room in this tab?"))) return;
     generation.current++;
     lock.current = false;
     sessionStorage.removeItem(key);
@@ -45,7 +46,7 @@ function QuizDuel({ client, en }) {
         LIMIT: t("Limite de salas atingido. Tente mais tarde.", "Room limit reached. Try again later.")
       };
       setError(messages[e.message] || t("Falha na conexão. Tente novamente.", "Connection failed. Try again."));
-      if (["ROOM","EXPIRED"].includes(e.message)) {
+      if (e.message === "EXPIRED" && target === sessionStorage.getItem(key)) {
         sessionStorage.removeItem(key); setCode(""); setRoom(null);
       }
     } finally {
@@ -99,6 +100,7 @@ function QuizDuel({ client, en }) {
     }
   }
   if (error) items.push(h("p",{role:"alert"},error));
-  items.push(button(t("Fechar duelo","Close duel"),exit));
+  items.push(button(t("Recolher duelo","Collapse duel"), () => setOpen(false)));
+  if (code) items.push(button(t("Esquecer sala","Forget room"), forgetRoom));
   return h("section",{className:"panel", "aria-label":title, style:{display:"grid",gap:"0.65rem",marginBlock:"1rem"}},...items);
 }
