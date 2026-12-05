@@ -10,6 +10,7 @@ function QuizDuel({ client, en }) {
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [now, setNow] = React.useState(Date.now);
+  const panel = React.useRef(null);
   const lock = React.useRef(false);
   const polling = React.useRef(false);
   const generation = React.useRef(0);
@@ -38,6 +39,10 @@ function QuizDuel({ client, en }) {
         throw failure;
       }
       setError("");
+      if (data.phase === "done" && panel.current?.contains(document.activeElement) &&
+          document.activeElement.hasAttribute("data-duel-option")) {
+        panel.current.focus({preventScroll:true});
+      }
       setRoom({...data, until: Date.now() + 1000 * (data.seconds || 0)});
       setNow(Date.now());
       setCode(data.code);
@@ -82,10 +87,12 @@ function QuizDuel({ client, en }) {
     };
   }, [open, code]);
   React.useEffect(() => () => { generation.current++; lock.current = false; }, []);
-  const button = (label, click, disabled = false) =>
-    h("button", {type:"button", onClick:click, disabled, className:"btn"}, label);
+  const button = (label, click, disabled = false, key) =>
+    h("button", {key, type:"button", onClick:click, disabled, className:"btn"}, label);
   const title = t("Duelo de quiz", "Quiz duel");
   if (!open) return button(title, () => setOpen(true));
+  let announcement = "";
+  let rematchButton;
   const items = [h("h3", null, title)];
   if (!code) {
     items.push(h("p", null, t("Convide alguém para cinco perguntas. Cada acerto vale um ponto no duelo.", "Invite someone for five questions. Each correct answer earns one duel point.")),
@@ -98,24 +105,33 @@ function QuizDuel({ client, en }) {
   } else {
     items.push(h("strong", null, t("Você","You")+" "+room.mine+" × "+room.theirs+" "+t("Adversário","Opponent")));
     if (room.phase === "done") {
-      items.push(h("p", null, room.mine===room.theirs ? t("Empate!","Draw!") : room.mine>room.theirs ? t("Você venceu!","You won!") : t("Seu adversário venceu.","Your opponent won.")),
-        button(room.voted ? t("Aguardando revanche…","Waiting for rematch…") : t("Pedir revanche","Request rematch"),
-          () => request("rematch",code,{p_game:room.game}), busy || room.voted));
+      announcement = room.mine===room.theirs ? t("Empate!","Draw!") : room.mine>room.theirs ? t("Você venceu!","You won!") : t("Seu adversário venceu.","Your opponent won.");
+      rematchButton = button(room.voted ? t("Aguardando revanche…","Waiting for rematch…") : t("Pedir revanche","Request rematch"),
+          () => request("rematch",code,{p_game:room.game}), busy || room.voted);
     } else {
       const seconds = Math.max(0, Math.ceil((room.until-now)/1000));
       const reveal = room.phase==="reveal";
       items.push(h("p", null, t("Rodada","Round")+" "+(room.round+1)+"/5 · "+seconds+" s"),
         h("h4", null, room.question));
-      for (const option of room.options) {
+      for (const [index, option] of room.options.entries()) {
         const prefix = reveal && option.id===room.correct ? "✓ " : option.id===room.choice ? "● " : "";
-        items.push(button(prefix+option.text, () => request("answer", code, {p_game:room.game,p_round:room.round,p_option:option.id}), busy || reveal || !!room.choice || seconds===0));
+        const disabled = busy || reveal || !!room.choice || seconds===0;
+        items.push(h("button", {key:"option-"+index, type:"button", className:"btn",
+          "data-duel-option":"", "aria-disabled":disabled,
+          style:disabled ? {opacity:0.5,cursor:"default",filter:"none",transform:"none",boxShadow:"none"} : undefined,
+          onClick:() => { if (!disabled) request("answer", code, {p_game:room.game,p_round:room.round,p_option:option.id}); }
+        }, prefix+option.text));
       }
-      if (reveal) items.push(h("p", null, t("Resposta correta: ","Correct answer: ")+room.options.find(o=>o.id===room.correct)?.text));
-      else if (room.choice) items.push(h("p", null, t("Resposta registrada. Aguarde o resultado.", "Answer recorded. Waiting for the result.")));
+      if (reveal) announcement = t("Resposta correta: ","Correct answer: ")+room.options.find(o=>o.id===room.correct)?.text;
+      else if (room.choice) announcement = t("Resposta registrada. Aguarde o resultado.", "Answer recorded. Waiting for the result.");
     }
   }
+  const status = h("p", {key:"duel-status", role:"status", "aria-live":"polite", "aria-atomic":true,
+    style:announcement ? undefined : {position:"absolute",margin:0}}, announcement);
+  items.push(status);
+  if (rematchButton) items.push(rematchButton);
   if (error) items.push(h("p",{role:"alert"},error));
-  items.push(button(t("Recolher duelo","Collapse duel"), () => setOpen(false)));
-  if (code) items.push(button(t("Esquecer sala","Forget room"), forgetRoom));
-  return h("section",{className:"panel", "aria-label":title, style:{display:"grid",gap:"0.65rem",marginBlock:"1rem"}},...items);
+  items.push(button(t("Recolher duelo","Collapse duel"), () => setOpen(false), false, "collapse"));
+  if (code) items.push(button(t("Esquecer sala","Forget room"), forgetRoom, false, "forget"));
+  return h("section",{ref:panel, tabIndex:-1, className:"panel", "aria-label":title, style:{display:"grid",gap:"0.65rem",marginBlock:"1rem"}},...items);
 }
