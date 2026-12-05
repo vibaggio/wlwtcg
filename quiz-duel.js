@@ -27,12 +27,16 @@ function QuizDuel({ client, en }) {
     if (action === "state") polling.current = true;
     else lock.current = true;
     if (action !== "state") setBusy(true);
+    let transportFailure = false;
     try {
-      const {data, error: failure} = await client.rpc("quiz_duel", {
+      const {data, error: failure, status} = await client.rpc("quiz_duel", {
         p_action: action, p_code: target, ...extra
       });
       if (version !== generation.current) return;
-      if (failure) throw failure;
+      if (failure) {
+        transportFailure = status === 0;
+        throw failure;
+      }
       setError("");
       setRoom({...data, until: Date.now() + 1000 * (data.seconds || 0)});
       setNow(Date.now());
@@ -40,13 +44,24 @@ function QuizDuel({ client, en }) {
       sessionStorage.setItem(key, data.code);
     } catch (e) {
       if (version !== generation.current) return;
+      const message = e?.message;
       const messages = {
-        ROOM: t("Sala indisponível. Confira o código.", "Room unavailable. Check the code."),
-        EXPIRED: t("O convite expirou. Crie outra sala.", "Invite expired. Create another room."),
-        LIMIT: t("Limite de salas atingido. Tente mais tarde.", "Room limit reached. Try again later.")
+        LOGIN: t("Entre novamente para continuar o duelo.", "Sign in again to continue the duel."),
+        QUESTIONS: t("Não há perguntas suficientes para iniciar o duelo.", "There aren’t enough questions to start the duel."),
+        OPTION: t("Essa opção não pertence à pergunta atual. Confira a rodada antes de responder.", "That option doesn’t belong to the current question. Check the round before answering."),
+        ROOM: t("Não foi possível acessar a sala. Confira o código do convite.", "Couldn’t access the room. Check the invite code."),
+        EXPIRED: t("O convite expirou. Crie uma sala ou peça um novo convite.", "This invite has expired. Create a room or ask for a new invite."),
+        LIMIT: t("Você atingiu o limite de criação de salas. Tente mais tarde.", "You’ve reached the room creation limit. Try again later.")
       };
-      setError(messages[e.message] || t("Falha na conexão. Tente novamente.", "Connection failed. Try again."));
-      if (e.message === "EXPIRED" && target === sessionStorage.getItem(key)) {
+      if (Object.prototype.hasOwnProperty.call(messages, message)) {
+        setError(messages[message]);
+      } else if ((transportFailure || e instanceof TypeError) &&
+                 /^(?:TypeError: )?(?:Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/i.test(message)) {
+        setError(t("Não foi possível conectar ao jogo. Verifique sua conexão e tente novamente.", "Couldn’t connect to the game. Check your connection and try again."));
+      } else {
+        setError(t("Não foi possível concluir esta ação. Tente novamente.", "Couldn’t complete this action. Try again."));
+      }
+      if (message === "EXPIRED" && target === sessionStorage.getItem(key)) {
         sessionStorage.removeItem(key); setCode(""); setRoom(null);
       }
     } finally {
