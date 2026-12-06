@@ -16,3 +16,29 @@
 .field-thumb{width:100%;display:grid;text-align:left;padding:0;overflow:hidden;border-radius:10px;background:var(--panel);color:inherit;border:1px solid var(--line)}
 .field-thumb strong{padding:.55rem}.field-thumb img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 .field-page :focus-visible,.field-tabs :focus-visible{outline:3px solid currentColor;outline-offset:2px}
+
+.field-scene{position:relative;isolation:isolate;overflow:hidden;margin:0 0 .8rem;border-radius:12px;background:#bdd5c3}
+.field-scene svg{display:block;width:100%;height:clamp(116px,18vw,190px)}
+.field-scene figcaption{position:absolute;top:9px;left:10px;background:#153d31ed;color:#fff7e8;padding:4px 9px;border-radius:6px;font-size:.82rem}
+.field-walker{position:absolute;bottom:10%;left:30%;transform-origin:bottom center}
+.field-walker canvas{max-height:78px;width:auto!important}
+.gear-prop{position:absolute;right:-10px;bottom:35%;font-size:15px;line-height:1}
+.field-walker .stand{position:absolute;right:-5px;bottom:5%;height:30%;width:2px;background:#333}
+.field-walker .tripod:before,.field-walker .tripod:after{content:"";position:absolute;inset:0;background:#333;transform-origin:top;transform:rotate(18deg)}
+.field-walker .tripod:after{transform:rotate(-18deg)}
+.field-scene.foggy:after,.edge-mist{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(155deg,#eef8fa88,transparent 42%,#eef8fa88);z-index:1}
+.field-scene figcaption{z-index:2}
+.weather-note{margin:.75rem 0}.edge-mist{position:fixed;z-index:5;background:linear-gradient(90deg,#d6edea80,transparent 14%,transparent 86%,#d6edea80)}
+.pack-front.rare-glint{position:relative}.pack-front.rare-glint:after{content:"";position:absolute;inset:0;border:2px solid #d0a848;border-radius:inherit;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+.field-scene.depart .field-walker{animation:field-depart 1s ease-in forwards}
+.field-scene.depart.wait:after{animation:mist-clear .95s forwards}
+.field-scene.depart.detour svg{animation:field-pan .9s ease-out}
+.edge-mist{animation:mist-clear 2s ease-in forwards}
+.pack-front.rare-glint:after{background:linear-gradient(105deg,transparent 36%,#fff6bd88 50%,transparent 64%) -100% 0/220% 100% no-repeat;animation:card-light .85s forwards}
+}
+@keyframes field-depart{to{transform:translate(60%,-18%) scale(.35);opacity:0}}
+@keyframes field-pan{50%{transform:scale(1.06) translateX(-2%)}}
+@keyframes mist-clear{to{opacity:0}}
+@keyframes card-light{from{background-position:180% 0}to{background-position:-120% 0}}
+@media(prefers-reduced-motion:reduce){.edge-mist,.field-scene.depart .field-walker,.field-scene.depart:after{display:none}}

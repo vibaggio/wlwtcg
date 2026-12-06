@@ -118,11 +118,54 @@ function EquipmentStore({lang,onPurchase}){
  state&&Object.keys(expeditionGear).slice(1).map((id,i)=>h("div",{key:id,className:"field-summary"},h("span",null,expeditionGear[id][idx]," · ",(en?["+5 min, +3 pp","−5 min, −3 pp","Reveals a strategy clue"]:["+5 min, +3 p.p.","−5 min, −3 p.p.","Revela uma pista de estratégia"])[i]),state.owned.includes(id)?h("strong",null,en?"Owned":"Adquirido"):h("button",{disabled:busy,onClick:()=>fetchItems(id)},(en?"Buy · ":"Comprar · ")+state.price+(en?" coins":" moedas")))),
  error&&h("p",{role:"alert"},error," ",h("button",{onClick:()=>fetchItems()},en?"Retry":"Atualizar")))}
 function ExpeditionShop(props){return React.createElement(React.Fragment,null,React.createElement(EquipmentStore,{lang:props.lang,onPurchase:()=>props.onChanged?.()}),React.createElement(CharacterPanel,props))}
-function FieldExpedition({lang,openCollection,onChanged}) {
+
+function useFieldWeather(user,enabled){
+ const [report,setReport]=React.useState(null),[mist,setMist]=React.useState(false);
+ React.useEffect(()=>{if(!enabled)return;
+ let live=true,timer,fade,sequence=0;
+ async function update(){const ticket=++sequence;
+ try{const {data,error}=await db.rpc("app_field_weather");if(!live||ticket!==sequence||error||!data)return;
+ setReport(data);clearTimeout(timer);timer=setTimeout(update,Math.max(1000,Date.parse(data.reset)-Date.now()+200));
+ }catch{}}
+ update();window.addEventListener("wl-expedition-start",update);
+ return ()=>{live=false;clearTimeout(timer);clearTimeout(fade);window.removeEventListener("wl-expedition-start",update)}
+ },[user,enabled]);
+ return report;
+}
+function WeatherNotice({user,report,lang,go}){
+ const route=report.routes[0],key="wl-mist:"+user+":"+route.id,[animate,set]=React.useState(false);
+ React.useEffect(()=>{let fresh=false;try{fresh=localStorage.getItem(key)!==report.day;localStorage.setItem(key,report.day)}catch{}
+ set(fresh);const timer=setTimeout(()=>set(false),2000);return()=>clearTimeout(timer)},[key,report.day]);
+ return React.createElement("aside",{className:"weather-note"},animate&&React.createElement("i",{className:"edge-mist","aria-hidden":true}),
+ React.createElement("button",{className:"ghost",onClick:()=>go(route.id)},(lang==="en"?"Fog":"Neblina")+" · "+route.biome+" · "+FIELD_TRAILS[route.id][lang==="en"?1:0]+" →"))
+}
+const FIELD_PALETTES={
+ "Pantanal":["#b1dad8","#749d80","#428481","wet"],"Amazônia":["#aad4bd","#4d8268","#275d4b","forest"],
+ "Mata Atlântica":["#bddae1","#668f92","#326d62","mountain"],"Cerrado":["#f5d8a2","#b79361","#88894e","savanna"],
+ "Caatinga":["#efd0a4","#be8c60","#a36d46","cactus"],"Pampa":["#d3e2d7","#a9b988","#799666","grass"]
+};
+function FieldScene({biome,gear,character,active,departure,fog,lang}){
+ const h=React.createElement,[sky,hills,ground,kind]=FIELD_PALETTES[biome]||FIELD_PALETTES.Pantanal;
+ const flora=Array.from({length:22},(_,i)=>{let x=i*32,y=100+(i*17%20);
+ const path=kind==="cactus"?"M0 0v-31h4v16h5v-9h3v13H4V0z":kind==="grass"||kind==="wet"?"M0 0l-7-15 8 8 4-16 1 19 8-9-8 14z":kind==="savanna"?"M0 0l3-21-14-3-8-9 15-5 13 3 16-2 5 7-8 6-14 2-3 22z":"M0 0v-15q-18 0-16-15-3-14 8-17 5-14 17-6 15-2 14 12 12 15-5 24l-13 2V0z";
+ return h("path",{key:i,d:path,transform:"translate("+x+" "+y+") scale("+(.55+i%4*.16)+")",fill:hills})});
+ const cls="field-scene"+(fog?" foggy":"")+(departure?" depart "+(active?.preparation?.weather||""):"");
+ return h("figure",{className:cls},h("svg",{viewBox:"0 0 680 150",preserveAspectRatio:"xMidYMid slice","aria-hidden":true},
+ h("rect",{width:680,height:150,fill:sky}),h("circle",{cx:546,cy:32,r:17,fill:"#fff1c3"}),
+ h("path",{d:kind==="mountain"?"M0 100L100 45 160 88 300 24 390 78 490 38 680 92V150H0Z":"M0 95Q125 48 233 82T472 78T680 83V150H0Z",fill:hills,opacity:.55}),
+ flora,h("path",{d:"M0 118Q165 96 310 108T680 102V150H0Z",fill:ground}),
+ h("path",{d:"M310 106q65 4 23 14t65 30h-94q-23-15 13-24t-7-20",fill:kind==="wet"?"#9bd1cd":"#dec89b",opacity:.8})),
+ (!active||departure)&&h("div",{className:"field-walker"},h(PixelCharacter,{cfg:character,scale:3}),h("span",{className:"gear-prop","aria-hidden":true},({basic:"📷",tripod:"📷",monopod:"📷",binoculars:"🔭"})[gear]),(gear==="tripod"||gear==="monopod")&&h("i",{className:"stand "+gear})),
+ h("figcaption",null,biome+" · "+(expeditionGear[gear]||expeditionGear.basic)[lang==="en"?1:0]));
+}
+
+function FieldExpedition({lang,openCollection,onChanged,character,initialTrail}) {
   const h=React.createElement, en=lang==="en", t=(pt,eg)=>en?eg:pt, label=pair=>pair[en?1:0];
   const [state,setState]=React.useState(null),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false);
-  const [trail,setTrail]=React.useState("river"),[gear,setGear]=React.useState("basic"),[strategy,setStrategy]=React.useState("wait"),[weather,setWeather]=React.useState("detour"),[quote,setQuote]=React.useState(null),[retry,refresh]=React.useReducer(n=>n+1,0),[clock,setClock]=React.useState(Date.now);
+  const [trail,setTrail]=React.useState(initialTrail||"river"),[gear,setGear]=React.useState("basic"),[strategy,setStrategy]=React.useState("wait"),[weather,setWeather]=React.useState("detour"),[quote,setQuote]=React.useState(null),[retry,refresh]=React.useReducer(n=>n+1,0),[clock,setClock]=React.useState(Date.now);
   const pending=React.useRef(false),offset=React.useRef(0),request=React.useRef(null);
+  const [departure,setDeparture]=React.useState(null);
+  React.useEffect(()=>{if(!departure)return;const id=setTimeout(()=>setDeparture(null),1100);return()=>clearTimeout(id)},[departure]);
   async function visit(action="status") {
     if(pending.current)return;pending.current=true;setBusy(true);setError(false);
     try {
@@ -133,6 +176,7 @@ function FieldExpedition({lang,openCollection,onChanged}) {
       } else if(action==="reveal")args={p_action:action,p_id:state.active.id};
       const {data,error}=await db.rpc("app_timed_expedition",args);
       if(error||!data)throw Error();
+      if(action==='start' && data.active?.id===args.p_id){setDeparture(data.active.id);window.dispatchEvent(new Event('wl-expedition-start'))}
       request.current=null;offset.current=Date.parse(data.now)-Date.now();setClock(Date.now()+offset.current);setState(data);
     }catch{setError(true);}finally{pending.current=false;setBusy(false);}
   }
@@ -153,6 +197,7 @@ function FieldExpedition({lang,openCollection,onChanged}) {
   const activeGear=active?.tactic?.replace(/^kit_/,"");
   return h("section",{className:"panel field-page"},
     h("h2",null,t("Expedição fotográfica","Photo expedition")),
+    route && h(FieldScene,{biome:(activeRoute||route).biome,gear:active?.preparation?.gear||gear,character,active,departure:!!departure&&departure===active?.id,fog:active?!!departure&&!!active.preparation?.fog:preview?.fog,lang}),
     state && h("div",{className:"field-summary"},h("strong",null,Math.max(0,3-state.used)+"/3 "+t("saídas hoje","outings left today")),
       h("span",null,lens?t("Teleobjetiva equipada","Telephoto lens equipped"):t("Câmera básica","Basic camera"))),
     state && !lens && h("p",{className:"muted"},t("Teleobjetiva após três saídas concluídas","Telephoto lens after three completed outings")+" · "+state.finished+"/3"),
