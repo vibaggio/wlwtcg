@@ -5,6 +5,24 @@ function GearDrawing({item}){
  item==='binoculars'?h(React.Fragment,null,h('path',{d:'m4 24 5-15h6l1 14h8l1-14h6l5 15 M15 15h10'}),[10,30].map(x=>h('circle',{key:x,cx:x,cy:26,r:7,fill:'#91c9c0'}))):
  h(React.Fragment,null,h('rect',{x:10,y:6,width:21,height:14,rx:3}),h('circle',{cx:21,cy:13,r:4}),h('path',{d:item==='tripod'?'M20 21 8 36 M20 21v15 M20 21l12 15':'M20 21v15'})));
 }
+function ItemDrawing({item,base}){
+ const h=shopH;
+ if(item.slot==='gear')return h(GearDrawing,{item:item.key});
+ const canvas=React.useRef(null);
+ React.useEffect(()=>{
+  const neutral={body:base.body||'masc',outfit:'comum',mao:'none',cabeca:'none',olhos:'none'};
+  const pixels=pixBuild({...neutral,[item.slot]:item.key}),plain=pixBuild(neutral),points=[];
+  for(let y=0;y<PIX_H;y++)for(let x=0;x<PIX_W;x++){
+   if(pixels[y][x]&&(pixels[y][x]!==plain[y][x]||(item.key==='comum'&&y>=19&&y<=25)))points.push([x,y,pixels[y][x]]);
+  }
+  const ctx=canvas.current.getContext('2d');ctx.clearRect(0,0,64,64);
+  if(!points.length)return;
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),left=Math.min(...xs),top=Math.min(...ys);
+  const w=Math.max(...xs)-left+1,height=Math.max(...ys)-top+1,k=Math.max(1,Math.floor(56/Math.max(w,height)));
+  for(const [x,y,color] of points){ctx.fillStyle=PIXPAL[color];ctx.fillRect(Math.floor((64-w*k)/2)+(x-left)*k,Math.floor((64-height*k)/2)+(y-top)*k,k,k)}
+ },[item.key,item.slot,base.body]);
+ return h('canvas',{ref:canvas,width:64,height:64,'aria-hidden':true,style:{imageRendering:'pixelated'}});
+}
 function VisualCosmetics({lang,coins,onChanged}){
  const h=shopH,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [data,set]=React.useState(null),[gear,setGear]=React.useState(null),[filter,choose]=React.useState('all'),[pick,preview]=React.useState(null),[err,fail]=React.useState(''),[busy,lock]=React.useState(false);
@@ -30,14 +48,14 @@ function VisualCosmetics({lang,coins,onChanged}){
  }
  return h('section',{className:'panel'},h('h2',null,t('Cosméticos e equipamentos','Cosmetics and equipment')),err&&h('p',{role:'alert'},err),
  h('div',{className:'shop-layout'},h('nav',{'aria-label':t('Filtros','Filters')},categories.map(([id,pt,eng])=>h('button',{type:'button',key:id,'aria-pressed':filter===id,onClick:()=>choose(id)},t(pt,eng)))),
- h('div',{className:'shop-items'},roster.filter(x=>filter==='all'||filter===x.slot).map(x=>h('button',{key:x.slot+x.key,type:'button',className:'shop-item',onClick:()=>{fail('');preview(x)}},drawing(x,false),h('b',null,x.name),h('small',null,x.owned?t('Adquirido','Owned'):x.price+' '+t('moedas','coins')))))),
+ h('div',{className:'shop-items'},roster.filter(x=>filter==='all'||filter===x.slot).map(x=>h('button',{key:x.slot+x.key,type:'button',className:'shop-item',onClick:()=>{fail('');preview(x)}},h(ItemDrawing,{item:x,base:cfg}),h('b',null,x.name),h('small',null,x.owned?t('Adquirido','Owned'):x.price+' '+t('moedas','coins')))))),
  pick&&h(SealPopup,{title:pick.name,onDismiss:()=>preview(null),locked:busy},drawing(pick,true),h('p',null,pick.owned?t('Já está na sua coleção.','Already in your collection.'):pick.price+' '+t('moedas','coins')),err&&h('p',{role:'alert'},err),!pick.owned&&h('button',{disabled:busy||!data.allowed||coins<pick.price,onClick:buy},t('Confirmar compra','Confirm purchase')),h('button',{className:'ghost',disabled:busy,onClick:()=>preview(null)},t('Fechar','Close'))));
 }
 function PackShop({lang,coins,onChanged,onNavigate,allowBuy}){
  const h=shopH,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [offer,setOffer]=React.useState(null),[qty,setQty]=React.useState(1),[error,fail]=React.useState(''),[busy,lock]=React.useState(false),[reveal,setReveal]=React.useState(null),[now,tick]=React.useState(Date.now);
  const pending=React.useRef(null),guard=React.useRef(false);
- async function load(){const [a,b]=await Promise.all([db.rpc('app_next_free_pack'),db.rpc('app_extra_pack_price')]);if(a.error||b.error)throw a.error||b.error;setOffer({next:Date.parse(a.data),price:Number(b.data)})}
+ async function load(){const [a,b,c]=await Promise.all([db.rpc('app_next_free_pack'),db.rpc('app_extra_pack_price'),db.rpc('app_free_pack_today')]);if(a.error||b.error||c.error)throw a.error||b.error||c.error;setOffer({next:c.data?Date.parse(a.data):0,price:Number(b.data)})}
  React.useEffect(()=>{load().catch(e=>fail(e.message));const id=setInterval(()=>tick(Date.now()),1000);return()=>clearInterval(id)},[]);
  const free=offer&&now>=offer.next,max=offer?.price>0?Math.floor(coins/offer.price):0,count=Math.min(max,Math.max(1,qty||1));
  async function open(){
