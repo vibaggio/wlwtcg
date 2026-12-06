@@ -1,116 +1,66 @@
-function FieldAlbums(props){
- const h=React.createElement,en=props.lang==="en",[tab,set]=React.useState("mine");
- return h("section",{className:"sticker-book"},h("nav",{className:"field-tabs"},[["mine","Meu álbum","My album"],["visit","Visitar álbum","Visit an album"],["exhibit","Exposição","Exhibit"]].map(([id,pt,eng])=>h("button",{type:"button",key:id,"aria-pressed":tab===id,onClick:()=>set(id)},en?eng:pt))),
- tab==="mine"?h(AlbumsTab,props):tab==="visit"?h(StickerVisit,{lang:props.lang}):h(VisitingAlbum,{lang:props.lang}));
-}
-function StickerVisit({lang}){
+function FieldAlbums({lang,target,onNavigate}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
- const [name,setName]=React.useState(""),[pages,setPages]=React.useState(null),[title,setTitle]=React.useState(""),[error,fail]=React.useState(""),[busy,lock]=React.useState(false);
- const seq=React.useRef(0);
- React.useEffect(()=>()=>{seq.current++},[]);
- async function visit(event){
-  event.preventDefault();if(!name.trim())return;
-  const ticket=++seq.current;lock(true);fail("");setPages(null);
-  try{
-   const [album,catalog]=await Promise.all([db.rpc("app_visit_stickers",{p_username:name.trim()}),db.from("v_species_catalog").select("species_id,common_name,primary_biome,biomes").order("common_name")]);
-   if(ticket!==seq.current)return;
-   if(album.error||catalog.error)throw album.error||catalog.error;
-   if(!album.data?.available){fail(t("Álbum privado ou jogador não encontrado.","Private album or player not found."));return}
-   const groups=new Map(),deposits=new Map(album.data.stickers.map(s=>[s.species_id+"|"+s.biome,s]));
-   for(const species of catalog.data){
-    for(const biome of species.biomes?.length?species.biomes:[species.primary_biome].filter(Boolean)){
-     if(!groups.has(biome))groups.set(biome,[]);
-     groups.get(biome).push({species,sticker:deposits.get(species.species_id+"|"+biome)});
-    }
+ const [input,write]=React.useState(""),[owner,visit]=React.useState(""),[revision,refresh]=React.useReducer(n=>n+1,0);
+ const [book,setBook]=React.useState(null),[error,fail]=React.useState(""),[group,groupBy]=React.useState("biome");
+ const [picker,choose]=React.useState(null),[saving,lock]=React.useState(false),[message,notify]=React.useState("");
+ const guard=React.useRef(false);
+ React.useEffect(()=>{
+  let live=true;setBook(null);fail("");choose(null);notify("");
+  (async()=>{
+   const [catalog,entries,inventory]=await Promise.all([speciesPhotoCatalog(),
+    owner?db.rpc("app_visit_stickers",{p_username:owner}):db.from("album_entries").select("species_id,biome,deposited_card"),
+    owner?Promise.resolve({data:[]}):db.from("v_card_full").select("species_id,primary_biome")]);
+   if(!live)return;
+   if(catalog.error||entries.error||inventory.error)throw Error();
+   if(owner&&!entries.data?.available){fail(t("Álbum privado ou jogador não encontrado.","Private album or player not found."));return}
+   const deposits=new Map(),bySpecies=new Map(),ready=new Set(inventory.data.map(c=>c.species_id+"|"+c.primary_biome));
+   for(const entry of owner?entries.data.stickers:entries.data){
+    const key=entry.species_id+"|"+entry.biome;
+    deposits.set(key,entry);
+    if(!bySpecies.has(entry.species_id)||entry.card||entry.deposited_card)bySpecies.set(entry.species_id,entry);
    }
-   setTitle(album.data.username);setPages(Array.from(groups).sort(([a],[b])=>a.localeCompare(b,lang)));
-  }catch{if(ticket===seq.current)fail(t("Não foi possível carregar o álbum. Tente novamente.","Could not load the album. Please try again."))}
-  finally{if(ticket===seq.current)lock(false)}
+   setBook({species:catalog.data,deposits,bySpecies,ready,title:owner?entries.data.username:null});
+  })().catch(()=>{if(live)fail(t("Não foi possível carregar o álbum.","Could not load the album."))});
+  return ()=>{live=false};
+ },[owner,revision,lang]);
+ React.useEffect(()=>{if(book&&window.__albumBiome){document.getElementById("album-"+window.__albumBiome)?.scrollIntoView();delete window.__albumBiome}},[book]);
+ async function options(sp,biome){
+  notify("");choose({sp,cards:null});
+  try{const r=await db.from("v_card_full").select("*").eq("species_id",sp.species_id).eq("primary_biome",biome);
+   if(r.error)throw r.error;let cards=r.data;
+   if(cards.length){const listed=await db.from("market_listings").select("card_instance_id").eq("status","ativo").in("card_instance_id",cards.map(c=>c.card_id));if(listed.error)throw listed.error;const ids=new Set(listed.data.map(x=>x.card_instance_id));cards=cards.filter(c=>!ids.has(c.card_id))}
+   choose(current=>current?.sp===sp?{sp,cards}:current);
+  }catch{choose(null);fail(t("Não foi possível carregar as cartas.","Could not load cards."))}
  }
- return h(React.Fragment,null,h("form",{onSubmit:visit,className:"panel field-row"},h("label",null,t("Nome do jogador","Player name"),h("input",{value:name,onChange:e=>setName(e.target.value),maxLength:100})),h("button",{disabled:busy||!name.trim()},busy?"…":t("Visitar","Visit"))),error&&h("p",{role:"status"},error),pages&&h("h2",null,t("Álbum de ","Album · ")+title),pages?.map(([biome,slots])=>h("section",{className:"panel",key:biome},h("h3",null,biome+" · "+slots.filter(x=>x.sticker).length+"/"+slots.length),h("div",{className:"albumgrid"},slots.map(({species,sticker})=>h("div",{key:species.species_id,className:"albent "+(sticker?"has":"dim")},sticker?.card?h(DepositedCard,{card:sticker.card,lang}):h("div",{className:"miss","aria-label":sticker?t("Colada","Pasted"):t("Falta","Missing")},sticker?"✓":"+"),h("div",{className:"nm"},species.common_name)))))));
+ async function paste(card){
+  if(owner||guard.current)return;guard.current=true;lock(true);
+  try{const r=await db.rpc("app_paste_card",{p_card:card.card_id});if(r.error||!r.data?.ok)throw Error();
+   choose(null);refresh();
+  }catch{notify(t("Não foi possível colar esta carta. Confira se ela continua disponível.","Could not paste this card. Check its availability."))}finally{guard.current=false;lock(false)}
+ }
+ const pages=new Map();
+ for(const sp of book?.species||[]){
+  const keys=group==="family"?[sp.family||"—"]:(sp.biomes?.length?sp.biomes:[sp.primary_biome||"—"]);
+  for(const key of keys){if(!pages.has(key))pages.set(key,[]);pages.get(key).push(sp)}
+ }
+ function entry(sp,key){return group==="family"?book.bySpecies.get(sp.species_id):book.deposits.get(sp.species_id+"|"+key)}
+ function slot(sp,key){
+  const row=entry(sp,key),card=row?.card||row?.deposited_card,canPaste=!owner&&!row&&group==="biome"&&book.ready.has(sp.species_id+"|"+key);
+  return h("div",{className:"albent "+(row?"has":canPaste?"ready":"dim"),key:sp.species_id},
+   card?h(DepositedCard,{card,lang}):row?h("figure",{className:"legacy-sticker",style:{margin:0,padding:4,border:"2px solid var(--accent)",borderRadius:9,aspectRatio:"63/88",display:"flex",flexDirection:"column",justifyContent:"space-between",background:"var(--panel2)"}},
+    sp.image_url&&h("img",{src:sp.image_url,alt:sp.common_name,loading:"lazy",style:{width:"100%",height:"63%",objectFit:"cover",borderRadius:5}}),h("strong",null,sp.common_name),h("small",null,sp.scientific_name),h("small",null,t("Imagem representativa","Representative image")),sp.photographer&&h("small",null,"© "+sp.photographer)):
+    h("div",{className:"miss","aria-label":t("Espaço vazio","Empty slot")},"?"),
+   (!row||card)&&h("div",{className:"nm"},sp.common_name),canPaste&&h("button",{className:"pastebtn",onClick:()=>options(sp,key)},t("Colar","Paste")));
+ }
+ return h("section",{className:"sticker-book"},h("div",{className:"panel"},h("h2",null,owner?t("Álbum de ","Album · ")+(book?.title||owner):t("Meu álbum","My album")),
+ h("form",{className:"field-row",onSubmit:e=>{e.preventDefault();if(input.trim()){visit(input.trim());refresh()}}},h("label",null,t("Visitar jogador","Visit a player"),h("input",{value:input,onChange:e=>write(e.target.value),maxLength:100})),h("button",{disabled:!input.trim()},t("Visitar","Visit")),owner&&h("button",{type:"button",className:"ghost",onClick:()=>{visit("");write("")}},t("Voltar ao meu álbum","Back to my album"))),
+ book&&h("p",null,book.bySpecies.size+" / "+book.species.length+" "+t("espécies coladas","species pasted")),
+ h("div",{className:"seg"},[["biome","Por bioma","By biome"],["family","Por família","By family"]].map(([id,pt,eg])=>h("button",{key:id,className:id===group?"on":"",onClick:()=>groupBy(id)},t(pt,eg)))),
+ !owner&&target&&book?.species.some(sp=>sp.species_id===target)&&h("button",{className:"ghost",onClick:()=>{window.__focusSpecies=book.species.find(sp=>sp.species_id===target).common_name;onNavigate("especies")}},t("Ver minha meta","View my goal"))),
+ error?h("p",{role:"alert"},error," ",h("button",{onClick:refresh},t("Atualizar","Retry"))):!book&&h("p",null,t("Carregando álbum…","Loading album…")),
+ Array.from(pages).sort(([a],[b])=>a.localeCompare(b,lang)).map(([key,items])=>h("section",{key,id:"album-"+key,className:"panel"},h("h3",null,key+" · "+items.filter(sp=>entry(sp,key)).length+"/"+items.length),h("div",{className:"albumgrid"},items.map(sp=>slot(sp,key))))),
+ picker&&h(SealPopup,{title:picker.sp.common_name,onDismiss:()=>choose(null),locked:saving},h("p",null,t("Escolha o exemplar. Ao colar, ele sai da coleção e fica neste espaço.","Choose a copy. Pasting moves it from your collection into this slot.")),picker.cards===null?"…":!picker.cards.length?t("Nenhum exemplar disponível.","No available copies."):h("div",{className:"choosegrid"},picker.cards.map(c=>h("div",{key:c.card_id},h(CardFace,{c,lang}),h("button",{disabled:saving,onClick:()=>paste(c)},t("Colar esta carta","Paste this card"))))),message&&h("p",{role:"alert"},message),h("button",{className:"ghost",disabled:saving,onClick:()=>choose(null)},t("Fechar","Close"))));
 }
-function VisitingAlbum({lang}) {
-  const h=React.createElement, en=lang==="en", t=(pt,eg)=>en?eg:pt;
-  const [name,setName]=React.useState(""), [target,setTarget]=React.useState(null);
-  const [album,setAlbum]=React.useState(null), [error,setError]=React.useState("");
-  const [revision,refresh]=React.useReducer(n=>n+1,0);
-  const [picker,setPicker]=React.useState(false), [opened,setOpened]=React.useState(null);
-  const [saving,setSaving]=React.useState(false), [biome,setBiome]=React.useState("");
-  React.useEffect(()=>{
-    let live=true;
-    setAlbum(null); setError(""); setPicker(false); setOpened(null);
-    db.rpc("app_visit_album",{p_username:target}).then(({data,error})=>{
-      if(!live)return;
-      if(error || !data)setError(t("Erro ao carregar o álbum.","Could not load the album."));
-      else setAlbum(data);
-    }).catch(()=>{if(live)setError(t("Sem conexão.","Connection unavailable."));});
-    return ()=>{live=false};
-  },[target,revision,lang]);
-  async function save(card,remove=false) {
-    setSaving(true); setError("");
-    try {
-      const {error}=await db.rpc("app_album_exhibit",{p_card:card.card_id,p_remove:remove});
-      if(error)throw error;
-      setPicker(false); refresh();
-    } catch {setError(t("Não foi possível atualizar esse exemplar. Confira se ele continua na coleção.","Could not update this copy. Check that it is still in your collection."));}
-    finally {setSaving(false);}
-  }
-  const members=biome && album?.biomes?.[biome];
-  const visibleCards=(album?.cards||[]).filter(c=>!members || members.includes(c.species_id));
-  return h("section",{className:"panel field-page"},
-    h("h2",null, target ? t("Álbum de ","Album · ")+(album?.username || target) : t("Meu álbum visitável","My visiting album")),
-    h("form",{className:"field-row",onSubmit:e=>{e.preventDefault(); if(name.trim()){setTarget(name.trim());refresh();}}},
-      h("label",null,t("Visitar jogador","Visit a player"),h("input",{value:name,maxLength:100,onChange:e=>setName(e.target.value),placeholder:t("Nome de jogador","Username")})),
-      h("button",{disabled:saving||!name.trim()},t("Visitar","Visit")),
-      target && h("button",{className:"ghost",type:"button",disabled:saving,onClick:()=>{setTarget(null);setName("");}},t("Meu álbum","My album"))),
-    error && h("p",{role:"alert"},error," ",h("button",{className:"ghost",onClick:refresh},t("Tentar novamente","Retry"))),
-    !album && !error && h("p",{role:"status"},t("Carregando álbum…","Loading album…")),
-    album && !album.available && h("p",{role:"status"},t("Álbum privado ou jogador não encontrado.","Private album or player not found.")),
-    album?.available && h(React.Fragment,null,
-      h("div",{className:"field-summary"},h("strong",null,visibleCards.length+" / "+(members?members.length:album.total)+" "+t("espécies","species")),
-        album.mine && h("span",null,album.visible?t("Visível a outros jogadores","Visible to other players"):t("Privado · visibilidade no perfil","Private · visibility in profile"))),
-      h("label",null,t("Filtrar por bioma","Filter by biome"),h("select",{value:biome,onChange:e=>setBiome(e.target.value)},
-        h("option",{value:""},t("Todos os biomas","All biomes")),Object.keys(album.biomes||{}).sort().map(b=>h("option",{key:b},b)))),
-      album.mine && h("p",null,t("Escolha um exemplar por espécie. Ele continua na coleção e sai da exposição se for vendido ou trocado.","Choose one copy per species. It stays in your collection and leaves the exhibit if sold or traded.")),
-      album.mine && h("button",{disabled:saving,"aria-expanded":picker,onClick:()=>setPicker(!picker)},picker?t("Fechar seleção","Close selection"):t("Escolher exemplar","Choose a copy")),
-      picker && album.mine && h(ExhibitPicker,{lang,saving,save,inspect:setOpened}),
-      !visibleCards.length && h("p",{className:"muted"},t("Nenhum exemplar em exposição.","No copies on display.")),
-      h("div",{className:"field-cards"},visibleCards.map(c=>h("article",{key:c.card_id},
-        h("button",{className:"field-thumb",onClick:()=>setOpened(c)},c.image_url && h("img",{src:c.image_url,alt:"",loading:"lazy",style:{objectPosition:(c.focal_x??50)+"% "+(c.focal_y??50)+"%"}}),h("strong",null,c.common_name)),
-        h("small",null,[c.primary_biome,c.art_style].filter(Boolean).join(" · ")),
-        album.mine && h("button",{className:"ghost",disabled:saving,onClick:()=>save(c,true)},t("Retirar da exposição","Remove from exhibit")))))),
-    opened && h(CardModal,{c:opened,lang,onClose:()=>setOpened(null)}));
-}
-
-function ExhibitPicker({lang,saving,save,inspect}) {
-  const h=React.createElement, en=lang==="en", t=(pt,eg)=>en?eg:pt;
-  const [cards,setCards]=React.useState(null),[page,setPage]=React.useState(0),[retry,again]=React.useReducer(n=>n+1,0);
-  const [failed,setFailed]=React.useState(false);
-  const size=12;
-  React.useEffect(()=>{
-    let live=true; setCards(null);setFailed(false);
-    (async()=>{
-      try {
-        const {data:{user},error:authError}=await db.auth.getUser();
-        if(authError||!user)throw Error();
-        const {data,error}=await db.from("v_card_full").select("*").eq("owner_id",user.id)
-          .order("common_name").order("card_id").range(page*size,(page+1)*size);
-        if(error)throw error;if(live)setCards(data);
-      } catch {if(live)setFailed(true);}
-    })();
-    return ()=>{live=false};
-  },[page,retry]);
-  return h("section",{className:"field-picker"},
-    h("h3",null,t("Exemplares da coleção","Copies in your collection")),
-    failed ? h("button",{onClick:again},t("Tentar novamente","Retry")) : !cards ? h("p",{role:"status"},t("Carregando…","Loading…")) :
-    h(React.Fragment,null,!cards.length && h("p",null,t("Nenhuma carta nesta página.","No cards on this page.")),
-      h("ul",null,cards.slice(0,size).map(c=>h("li",{key:c.card_id},
-        h("button",{className:"ghost",onClick:()=>inspect(c)},c.common_name," · ",c.art_style," · #",c.serial_number??"—"," · ",Number(c.float_score).toLocaleString(lang)),
-        h("button",{disabled:saving,onClick:()=>save(c)},t("Expor","Display"))))),
-      h("div",{className:"field-row"},page>0 && h("button",{disabled:saving,onClick:()=>setPage(page-1)},t("Anterior","Previous")),
-        cards.length>size && h("button",{disabled:saving,onClick:()=>setPage(page+1)},t("Próxima","Next")))));
-}
-
 const FIELD_TRAILS={
   river:["Margem do rio","Riverbank"],forest:["Mata ciliar","Riparian forest"],
   canopy:["Trilha do dossel","Canopy trail"],atlantic:["Trilha da serra","Highland trail"],
