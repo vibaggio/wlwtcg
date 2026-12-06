@@ -475,7 +475,7 @@ button.ghost:not(.ovbtn):not(:disabled):hover {
 .photo-application button{justify-self:start}
 .wild-footer{display:flex;align-items:center;flex-wrap:wrap;gap:.85rem 1.25rem;margin:2rem 0 1rem;padding:1.25rem clamp(1rem,3vw,2rem);background:linear-gradient(110deg,#12382f,#205747);color:#fff;border-radius:1rem;border-top:4px solid #75b89b}
 .wild-footer strong{margin-right:auto}.wild-footer a,.wild-footer summary{color:#f0ffef;text-underline-offset:.22em}.wild-footer summary{cursor:pointer}
-@media(max-width:600px){.wild-footer strong,.wild-footer a[href="mailto:vbagios@gmail.com"]{flex-basis:100%}.photo-application button{width:100%}}
+@media(max-width:600px){.wild-footer strong,.wild-footer a[href="mailto:contato@wildlens.com.br"]{flex-basis:100%}.photo-application button{width:100%}}
 
 /* Authenticated WildLens masthead */
 .topbar:has(.field-brand){padding:0;gap:0;align-items:stretch;overflow:hidden;background:#eef5ef}
