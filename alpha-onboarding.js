@@ -1,35 +1,7 @@
 // Alpha onboarding and optional return-intent feedback.
 (() => {
   const h = React.createElement;
-  const Navigation = React.createContext(null);
-  const Collection = HomeTab, Reveal = PackReveal, Feedback = FeedbackTab;
-
-  HomeTab = function CollectionWithNavigation(props) {
-    return h(Navigation.Provider,{value:props.onNavigate},h(Collection,props));
-  };
-
-  PackReveal = function FirstPack(props) {
-    const navigate = React.useContext(Navigation);
-    const [first,setFirst] = React.useState(false);
-    const [error,setError] = React.useState(false);
-    const en = props.lang === "en";
-    React.useEffect(() => {
-      let active = true;
-      db.from("pack_openings").select("id",{head:true,count:"exact"}).then(({count,error}) => {
-        if (active) setFirst(!error && count === 1);
-      });
-      return () => {active = false;};
-    },[props.cards]);
-    function play() {
-      try {localStorage.setItem("wl_lastteam",JSON.stringify(props.cards.map(card=>card.card_id)));}
-      catch {setError(true);return;}
-      navigate("jogar");
-    }
-    return h("div",{className:"first-pack-flow"},h(Reveal,props),
-      first && navigate && props.cards.length === 5 && h("div",{className:"pack-play-next panel"},
-        h("button",{onClick:play},en?"Play with these 5 cards":"Jogar com estas 5 cartas"),
-        error && h("p",{role:"status"},en?"Open Field Challenges to choose your team.":"Abra Desafios de Campo para escolher seu time.")));
-  };
+  const Feedback = FeedbackTab;
 
   function ReturnQuestion({lang}) {
     const en = lang === "en";
