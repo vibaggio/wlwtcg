@@ -407,7 +407,7 @@ function LandingCardGallery({lang}) {
           "aria-label":(en?"Explore card: ":"Explorar carta: ")+name,
           onClick:event=>{trigger.current=event.currentTarget;setActive(card)}},
           h(CardFace,{c:card,lang})),
-        h("figcaption",null,name,h("small",null,"© "+card.photographer)));
+        h("figcaption",null,h("small",null,"© "+card.photographer)));
     })),
     h("div",{className:"wl-gallery-nav"},h("button",{type:"button",disabled:page===0,onClick:()=>setPage(page-1)},en?"Previous":"Anteriores"),
       h("span",{"aria-live":"polite"},(page+1)+" / 3"),
