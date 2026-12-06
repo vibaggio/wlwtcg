@@ -102,10 +102,26 @@ const FIELD_GEAR={
   observe:["Binóculos · observar à distância","Binoculars · observe from afar"],
   approach:["Monopé · mudar de ponto","Monopod · change viewpoint"]
 };
-function FieldExpedition({lang,openCollection}) {
+const expeditionGear={basic:["Câmera básica","Basic camera"],tripod:["Tripé","Tripod"],monopod:["Monopé","Monopod"],binoculars:["Binóculos","Binoculars"]};
+const fieldStrategies={wait:["Esperar em silêncio","Wait quietly"],observe:["Observar à distância","Observe from afar"],approach:["Mudar de ponto","Change viewpoint"]};
+function EquipmentStore({lang,onPurchase}){
+ const h=React.createElement,en=lang==="en",idx=en?1:0;
+ const [state,set]=React.useState(null),[error,fail]=React.useState(""),[busy,lock]=React.useState(false);
+ async function fetchItems(item){
+ lock(true);fail("");
+ try{const r=await db.rpc("app_timed_expedition",item?{p_action:"buy",p_tactic:item}:{});
+ if(r.error)throw r.error;set(r.data);if(item)onPurchase?.(r.data,item);
+ }catch(e){fail(e.message)}finally{lock(false)}}
+ React.useEffect(()=>{fetchItems()},[]);
+ return h("section",{className:"field-picker"},h("h3",null,en?"Field equipment":"Equipamentos de campo"),
+ h("p",null,en?"Permanent accessories. Bring one per outing.":"Acessórios permanentes. Leve um por saída."),
+ state&&Object.keys(expeditionGear).slice(1).map((id,i)=>h("div",{key:id,className:"field-summary"},h("span",null,expeditionGear[id][idx]," · ",(en?["+5 min, +3 pp","−5 min, −3 pp","Reveals a strategy clue"]:["+5 min, +3 p.p.","−5 min, −3 p.p.","Revela uma pista de estratégia"])[i]),state.owned.includes(id)?h("strong",null,en?"Owned":"Adquirido"):h("button",{disabled:busy,onClick:()=>fetchItems(id)},(en?"Buy · ":"Comprar · ")+state.price+(en?" coins":" moedas")))),
+ error&&h("p",{role:"alert"},error," ",h("button",{onClick:()=>fetchItems()},en?"Retry":"Atualizar")))}
+function ExpeditionShop(props){return React.createElement(React.Fragment,null,React.createElement(EquipmentStore,{lang:props.lang,onPurchase:()=>props.onChanged?.()}),React.createElement(CharacterPanel,props))}
+function FieldExpedition({lang,openCollection,onChanged}) {
   const h=React.createElement, en=lang==="en", t=(pt,eg)=>en?eg:pt, label=pair=>pair[en?1:0];
   const [state,setState]=React.useState(null),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false);
-  const [trail,setTrail]=React.useState("river"),[gear,setGear]=React.useState("wait"),[clock,setClock]=React.useState(Date.now);
+  const [trail,setTrail]=React.useState("river"),[gear,setGear]=React.useState("basic"),[strategy,setStrategy]=React.useState("wait"),[weather,setWeather]=React.useState("detour"),[quote,setQuote]=React.useState(null),[retry,refresh]=React.useReducer(n=>n+1,0),[clock,setClock]=React.useState(Date.now);
   const pending=React.useRef(false),offset=React.useRef(0),request=React.useRef(null);
   async function visit(action="status") {
     if(pending.current)return;pending.current=true;setBusy(true);setError(false);
@@ -113,7 +129,7 @@ function FieldExpedition({lang,openCollection}) {
       let args={};
       if(action==="start"){
         if(!request.current)request.current=crypto.randomUUID();
-        args={p_action:action,p_id:request.current,p_trail:route.id,p_tactic:'kit_'+gear};
+        args={p_action:action,p_id:request.current,p_trail:route.id,p_tactic:[strategy,gear,weather].join('/')};
       } else if(action==="reveal")args={p_action:action,p_id:state.active.id};
       const {data,error}=await db.rpc("app_timed_expedition",args);
       if(error||!data)throw Error();
@@ -129,7 +145,11 @@ function FieldExpedition({lang,openCollection}) {
   const title=id=>FIELD_TRAILS[id]?label(FIELD_TRAILS[id]):id;
   const seconds=active?Math.max(0,Math.ceil((Date.parse(active.ready)-clock)/1000)):0;
   const lens=state?.finished>=3;
-  const adjustment=gear==="wait"?1:gear==="approach"?-1:0;
+  const key=[route?.id,strategy,gear,weather].join('/');
+  const preview=quote?.key===key?quote.data:null;
+  React.useEffect(()=>{let live=true;if(!route||active||state.used>=3)return;
+   db.rpc("app_timed_expedition",{p_action:"preview",p_trail:route.id,p_tactic:[strategy,gear,weather].join("/")}).then(r=>{if(live)setQuote({key,data:r.data?.preview||null,error:!!r.error})}).catch(()=>{if(live)setQuote({key,error:true})});return ()=>{live=false}
+  },[key,active?.id,state?.used,retry]);
   const activeGear=active?.tactic?.replace(/^kit_/,"");
   return h("section",{className:"panel field-page"},
     h("h2",null,t("Expedição fotográfica","Photo expedition")),
@@ -140,14 +160,19 @@ function FieldExpedition({lang,openCollection}) {
       h("div",{className:"field-controls"},
         h("label",null,t("Bioma","Biome"),h("select",{value:route.biome,onChange:e=>setTrail(routes.find(r=>r.biome===e.target.value).id)},biomes.map(b=>h("option",{key:b},b)))),
         h("label",null,t("Trilha","Trail"),h("select",{value:route.id,onChange:e=>setTrail(e.target.value)},routes.filter(r=>r.biome===route.biome).map(r=>h("option",{key:r.id,value:r.id},title(r.id))))),
-        h("label",null,t("Equipamento de campo","Field equipment"),h("select",{value:gear,onChange:e=>setGear(e.target.value)},Object.entries(FIELD_GEAR).map(([id,pair])=>h("option",{key:id,value:id},label(pair)))))),
-      h("p",null,t("Fauna do bioma selecionado. Equipamento indicado para esta trilha","Encounters come from this biome. Suggested gear for this trail")+" · "+label(FIELD_GEAR[route.fit])),
-      h("p",{className:"muted"},gear==="wait"?t("O tripé acrescenta 5 min e 3 pontos percentuais à chance de registro.","Tripod setup adds 5 min and 3 percentage points to your chance."):gear==="approach"?t("O monopé reduz a saída em 5 min e a chance em 3 pontos percentuais.","A monopod saves 5 min and costs 3 percentage points."):t("Os binóculos mantêm o tempo e a chance base da trilha.","Binoculars keep the base time and chance.")),
-      h("div",{className:"field-row"},h("strong",null,(route.base+3*adjustment+(route.fit===gear?5:0)+(lens?10:0))+"% "+t("de chance de carta","card chance")+" · "+(route.minutes+5*adjustment)+" min"),
-        h("button",{onClick:()=>visit("start")},t("Iniciar expedição","Start expedition")))),
+        h("label",null,t("Equipamento de campo","Field equipment"),h("select",{value:gear,onChange:e=>setGear(e.target.value)},Object.entries(expeditionGear).filter(([id])=>id==="basic"||state.owned.includes(id)).map(([id,pair])=>h("option",{key:id,value:id},label(pair))))),
+        h("label",null,t("Estratégia","Strategy"),h("select",{value:strategy,onChange:e=>setStrategy(e.target.value)},Object.entries(fieldStrategies).map(([id,pair])=>h("option",{key:id,value:id},label(pair)))))),
+      preview?.hint && h("p",null,t("Pista dos binóculos","Binocular clue")+" · "+label(fieldStrategies[preview.hint])),
+      preview?.fog && h("label",null,t("Neblina na trilha","Fog on the trail"),h("select",{value:weather,onChange:e=>setWeather(e.target.value)},h("option",{value:"detour"},t("Mudar de ponto (−2 p.p.)","Change viewpoint (−2 pp)")),h("option",{value:"wait"},t("Aguardar (+5 min)","Wait (+5 min)")))),
+      preview && h("p",null,t("Conhecimento regional","Regional knowledge")+" · "+preview.hits+" "+t("acertos distintos","distinct correct answers")+" · +"+preview.knowledge+" p.p."),
+      preview && h("details",null,h("summary",null,t("Composição da chance","Chance breakdown")),h("p",null,[route.base+"% "+t("base","base"),preview.strategy_bonus+" "+t("estratégia","strategy"),preview.gear_bonus+" "+t("equipamento","gear"),preview.knowledge+" quiz",(lens?10:0)+" "+t("teleobjetiva","telephoto"),(preview.fog&&weather==="detour"?-2:0)+" "+t("clima","weather")].join(" · "))),
+      quote?.key===key&&quote.error&&h("button",{onClick:refresh},t("Consultar previsão novamente","Retry forecast")),
+      h("div",{className:"field-row"},h("strong",null,preview?preview.chance+"% · "+preview.minutes+" min":t("Consultando previsão…","Checking forecast…")),
+        h("button",{disabled:!preview,onClick:()=>visit("start")},t("Iniciar expedição","Start expedition")))),
     state && !active && !routes.length && h("p",null,t("Nenhuma trilha disponível agora.","No trails available right now.")),
+    !active && h(EquipmentStore,{lang,onPurchase:(data,item)=>{setState(data);setGear(item);onChanged?.()}}),
     active && h("div",{className:"field-picker"},h("h3",null,[activeRoute?.biome,title(active.trail)].filter(Boolean).join(" · ")),
-      h("p",null,[activeGear && FIELD_GEAR[activeGear] && label(FIELD_GEAR[activeGear]),active.chance+"%"].filter(Boolean).join(" · ")),
+      h("p",null,[active.preparation?label(expeditionGear[active.preparation.gear])+" · "+label(fieldStrategies[active.preparation.strategy]):activeGear && FIELD_GEAR[activeGear] && label(FIELD_GEAR[activeGear]),active.chance+"%"].filter(Boolean).join(" · ")),
       seconds>0?h("p",null,t("Volte para revelar o registro em ","Return to reveal the result in ")+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")):
       h("button",{disabled:busy,onClick:()=>visit("reveal")},t("Revelar registro","Reveal result"))),
     !active && state?.last && h("div",{role:"status"},h("h3",null,t("Última saída","Last outing")),state.last.card?h(React.Fragment,null,h("p",null,t("Carta adicionada à coleção","Card added to collection")+" · "+state.last.species),h("button",{onClick:openCollection},t("Ver coleção","View collection"))):h("p",null,t("O animal escapou da foto.","The animal slipped away."))),
