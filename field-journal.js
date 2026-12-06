@@ -120,24 +120,18 @@ function EquipmentStore({lang,onPurchase}){
 function ExpeditionShop(props){return React.createElement(React.Fragment,null,React.createElement(EquipmentStore,{lang:props.lang,onPurchase:()=>props.onChanged?.()}),React.createElement(CharacterPanel,props))}
 
 function useFieldWeather(user,enabled){
- const [report,setReport]=React.useState(null),[mist,setMist]=React.useState(false);
+ const [report,setReport]=React.useState(null);
  React.useEffect(()=>{if(!enabled)return;
- let live=true,timer,fade,sequence=0;
- async function update(){const ticket=++sequence;
- try{const {data,error}=await db.rpc("app_field_weather");if(!live||ticket!==sequence||error||!data)return;
- setReport(data);clearTimeout(timer);timer=setTimeout(update,Math.max(1000,Date.parse(data.reset)-Date.now()+200));
- }catch{}}
- update();window.addEventListener("wl-expedition-start",update);
- return ()=>{live=false;clearTimeout(timer);clearTimeout(fade);window.removeEventListener("wl-expedition-start",update)}
- },[user,enabled]);
- return report;
+ let live=true,seq=0;
+ async function update(){if(document.hidden)return;const ticket=++seq;
+ try{const {data,error}=await db.rpc("app_field_weather");if(live&&ticket===seq&&!error&&data)setReport(data)}catch{}}
+ update();const timer=setInterval(update,30000);document.addEventListener("visibilitychange",update);window.addEventListener("wl-expedition-start",update);
+ return()=>{live=false;clearInterval(timer);document.removeEventListener("visibilitychange",update);window.removeEventListener("wl-expedition-start",update)}
+ },[user,enabled]);return enabled?report:null;
 }
-function WeatherNotice({user,report,lang,go}){
- const route=report.routes[0],key="wl-mist:"+user+":"+route.id,[animate,set]=React.useState(false);
- React.useEffect(()=>{let fresh=false;try{fresh=localStorage.getItem(key)!==report.day;localStorage.setItem(key,report.day)}catch{}
- set(fresh);const timer=setTimeout(()=>set(false),2000);return()=>clearTimeout(timer)},[key,report.day]);
- return React.createElement("aside",{className:"weather-note"},animate&&React.createElement("i",{className:"edge-mist","aria-hidden":true}),
- React.createElement("button",{className:"ghost",onClick:()=>go(route.id)},(lang==="en"?"Fog":"Neblina")+" · "+route.biome+" · "+FIELD_TRAILS[route.id][lang==="en"?1:0]+" →"))
+function WeatherNotice({report,lang,go}){
+ const route=report.routes[0],en=lang==="en";
+ return React.createElement("aside",{className:"weather-note"},React.createElement("button",{className:"ghost",onClick:()=>go(route.id)},(route.kind==="rain"?(en?"Rain":"Chuva"):(en?"Fog":"Neblina"))+" · "+FIELD_TRAILS[route.id][en?1:0]+" →"))
 }
 const FIELD_PALETTES={
  "Pantanal":["#b1dad8","#749d80","#428481","wet"],"Amazônia":["#aad4bd","#4d8268","#275d4b","forest"],
@@ -166,24 +160,27 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail})
   const pending=React.useRef(false),offset=React.useRef(0),request=React.useRef(null);
   const [departure,setDeparture]=React.useState(null);
   React.useEffect(()=>{if(!departure)return;const id=setTimeout(()=>setDeparture(null),1100);return()=>clearTimeout(id)},[departure]);
-  async function visit(action="status") {
-    if(pending.current)return;pending.current=true;setBusy(true);setError(false);
+  async function visit(action="status",choice=null) {
+    if(pending.current)return;pending.current=true;if(action!=="sync"){setBusy(true);setError(false);}
     try {
       let args={};
       if(action==="start"){
         if(!request.current)request.current=crypto.randomUUID();
-        args={p_action:action,p_id:request.current,p_trail:route.id,p_tactic:[strategy,gear,weather].join('/')};
-      } else if(action==="reveal")args={p_action:action,p_id:state.active.id};
+        args={p_action:"start_v2",p_id:request.current,p_trail:route.id,p_tactic:[strategy,gear,weather].join('/')};
+      } else if(action==="decide")args={p_action:action,p_id:state.active.id,p_tactic:choice};
+      else if(action==="reveal")args={p_action:action,p_id:state.active.id};
       const {data,error}=await db.rpc("app_timed_expedition",args);
       if(error||!data)throw Error();
       if(action==='start' && data.active?.id===args.p_id){setDeparture(data.active.id);window.dispatchEvent(new Event('wl-expedition-start'))}
+      if(action==="decide"||action==="reveal")window.dispatchEvent(new Event("wl-expedition-start"));
       request.current=null;offset.current=Date.parse(data.now)-Date.now();setClock(Date.now()+offset.current);setState(data);
-    }catch{setError(true);}finally{pending.current=false;setBusy(false);}
+    }catch{if(action!=="sync")setError(true);}finally{pending.current=false;setBusy(false);}
   }
   React.useEffect(()=>{visit();const tick=setInterval(()=>setClock(Date.now()+offset.current),1000);return ()=>clearInterval(tick);},[]);
   const expired=state && clock>=Date.parse(state.reset);
   React.useEffect(()=>{if(expired)visit();},[expired]);
   const routes=state?.routes||[],route=routes.find(r=>r.id===trail)||routes[0],active=state?.active;
+  React.useEffect(()=>{if(!active?.id||active.event)return;const sync=()=>{if(!document.hidden&&!pending.current)visit("sync")};const timer=setInterval(sync,30000);document.addEventListener("visibilitychange",sync);return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",sync)}},[active?.id,active?.event]);
   const biomes=[...new Set(routes.map(r=>r.biome))];
   const activeRoute=routes.find(r=>r.id===active?.trail);
   const title=id=>FIELD_TRAILS[id]?label(FIELD_TRAILS[id]):id;
@@ -197,7 +194,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail})
   const activeGear=active?.tactic?.replace(/^kit_/,"");
   return h("section",{className:"panel field-page"},
     h("h2",null,t("Expedição fotográfica","Photo expedition")),
-    route && h(FieldScene,{biome:(activeRoute||route).biome,gear:active?.preparation?.gear||gear,character,active,departure:!!departure&&departure===active?.id,fog:active?!!departure&&!!active.preparation?.fog:preview?.fog,lang}),
+    route && h(FieldScene,{biome:(activeRoute||route).biome,gear:active?.preparation?.gear||gear,character,active,departure:!!departure&&departure===active?.id,fog:active?.event==="fog",lang}),
     state && h("div",{className:"field-summary"},h("strong",null,Math.max(0,3-state.used)+"/3 "+t("saídas hoje","outings left today")),
       h("span",null,lens?t("Teleobjetiva equipada","Telephoto lens equipped"):t("Câmera básica","Basic camera"))),
     state && !lens && h("p",{className:"muted"},t("Teleobjetiva após três saídas concluídas","Telephoto lens after three completed outings")+" · "+state.finished+"/3"),
@@ -208,7 +205,6 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail})
         h("label",null,t("Equipamento de campo","Field equipment"),h("select",{value:gear,onChange:e=>setGear(e.target.value)},Object.entries(expeditionGear).filter(([id])=>id==="basic"||state.owned.includes(id)).map(([id,pair])=>h("option",{key:id,value:id},label(pair))))),
         h("label",null,t("Estratégia","Strategy"),h("select",{value:strategy,onChange:e=>setStrategy(e.target.value)},Object.entries(fieldStrategies).map(([id,pair])=>h("option",{key:id,value:id},label(pair)))))),
       preview?.hint && h("p",null,t("Pista dos binóculos","Binocular clue")+" · "+label(fieldStrategies[preview.hint])),
-      preview?.fog && h("label",null,t("Neblina na trilha","Fog on the trail"),h("select",{value:weather,onChange:e=>setWeather(e.target.value)},h("option",{value:"detour"},t("Mudar de ponto (−2 p.p.)","Change viewpoint (−2 pp)")),h("option",{value:"wait"},t("Aguardar (+5 min)","Wait (+5 min)")))),
       preview && h("p",null,t("Conhecimento regional","Regional knowledge")+" · "+preview.hits+" "+t("acertos distintos","distinct correct answers")+" · +"+preview.knowledge+" p.p."),
       preview && h("details",null,h("summary",null,t("Composição da chance","Chance breakdown")),h("p",null,[route.base+"% "+t("base","base"),preview.strategy_bonus+" "+t("estratégia","strategy"),preview.gear_bonus+" "+t("equipamento","gear"),preview.knowledge+" quiz",(lens?10:0)+" "+t("teleobjetiva","telephoto"),(preview.fog&&weather==="detour"?-2:0)+" "+t("clima","weather")].join(" · "))),
       quote?.key===key&&quote.error&&h("button",{onClick:refresh},t("Consultar previsão novamente","Retry forecast")),
@@ -218,6 +214,10 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail})
     !active && h(EquipmentStore,{lang,onPurchase:(data,item)=>{setState(data);setGear(item);onChanged?.()}}),
     active && h("div",{className:"field-picker"},h("h3",null,[activeRoute?.biome,title(active.trail)].filter(Boolean).join(" · ")),
       h("p",null,[active.preparation?label(expeditionGear[active.preparation.gear])+" · "+label(fieldStrategies[active.preparation.strategy]):activeGear && FIELD_GEAR[activeGear] && label(FIELD_GEAR[activeGear]),active.chance+"%"].filter(Boolean).join(" · ")),
+      !departure && h("button",{className:"ghost",onClick:()=>setDeparture(active.id)},t("Rever partida","Replay departure")),
+      active.event ? h("div",{role:"status"},h("h3",null,active.event==="rain"?t("Começou a chover na trilha","Rain on the trail"):t("A neblina chegou à trilha","Fog on the trail")),
+      h("button",{disabled:busy,onClick:()=>visit("decide","wait")},t("Esperar (+5 min)","Wait (+5 min)"))," ",
+      h("button",{disabled:busy,onClick:()=>visit("decide","detour")},t("Mudar de ponto (−2 p.p.)","Change viewpoint (−2 pp)"))) :
       seconds>0?h("p",null,t("Volte para revelar o registro em ","Return to reveal the result in ")+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")):
       h("button",{disabled:busy,onClick:()=>visit("reveal")},t("Revelar registro","Reveal result"))),
     !active && state?.last && h("div",{role:"status"},h("h3",null,t("Última saída","Last outing")),state.last.card?h(React.Fragment,null,h("p",null,t("Carta adicionada à coleção","Card added to collection")+" · "+state.last.species),h("button",{onClick:openCollection},t("Ver coleção","View collection"))):h("p",null,t("O animal escapou da foto.","The animal slipped away."))),
