@@ -149,7 +149,7 @@ function FieldScene({biome,gear,character,active,departure,fog,lang}){
  h("path",{d:kind==="mountain"?"M0 100L100 45 160 88 300 24 390 78 490 38 680 92V150H0Z":"M0 95Q125 48 233 82T472 78T680 83V150H0Z",fill:hills,opacity:.55}),
  flora,h("path",{d:"M0 118Q165 96 310 108T680 102V150H0Z",fill:ground}),
  h("path",{d:"M310 106q65 4 23 14t65 30h-94q-23-15 13-24t-7-20",fill:kind==="wet"?"#9bd1cd":"#dec89b",opacity:.8})),
- (!active||departure)&&h("div",{className:"field-walker"},h(PixelCharacter,{cfg:character,scale:3}),h("span",{className:"gear-prop","aria-hidden":true},({basic:"📷",tripod:"📷",monopod:"📷",binoculars:"🔭"})[gear]),(gear==="tripod"||gear==="monopod")&&h("i",{className:"stand "+gear})),
+ (!active||departure)&&h("div",{className:"field-walker"},h(PixelCharacter,{cfg:character,scale:3}),h("span",{className:"gear-prop","aria-hidden":true},({basic:"📷",tripod:"📷",monopod:"📷",binoculars:h("svg",{viewBox:"0 0 32 24",width:26,height:20,fill:"none"} ,h("path",{d:"M4 13 8 4h5v10h6V4h5l4 9v6H4Z",fill:"#43534b",stroke:"#17251d",strokeWidth:2}),h("path",{d:"M13 9h6",stroke:"#c1bf91",strokeWidth:3}),[8,24].map(x=>h("circle",{key:x,cx:x,cy:17,r:6,fill:"#8ed2da",stroke:"#293a32",strokeWidth:3})))})[gear]),(gear==="tripod"||gear==="monopod")&&h("i",{className:"stand "+gear})),
  h("figcaption",null,biome+" · "+(expeditionGear[gear]||expeditionGear.basic)[lang==="en"?1:0]));
 }
 
