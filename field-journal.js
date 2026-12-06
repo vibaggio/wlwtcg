@@ -1,15 +1,34 @@
-// The collection, card viewer and stamp album are shared with the main game.
-function FieldAlbums(props) {
-  const h = React.createElement;
-  const en = props.lang === "en";
-  const [tab, setTab] = React.useState(() => props.target || window.__albumBiome ? "stamps" : "exhibit");
-  return h(React.Fragment, null,
-    h("nav", {className:"field-tabs", "aria-label":en?"Albums":"Álbuns"},
-      [["exhibit","Álbum visitável","Visiting album"],["stamps","Figurinhas coladas","Pasted stickers"]].map(([id,pt,eg]) =>
-        h("button",{key:id,type:"button","aria-pressed":tab===id,onClick:()=>setTab(id)},en?eg:pt))),
-    tab==="stamps" ? h(AlbumsTab,props) : h(VisitingAlbum,{lang:props.lang}));
+function FieldAlbums(props){
+ const h=React.createElement,en=props.lang==="en",[tab,set]=React.useState("mine");
+ return h("section",{className:"sticker-book"},h("nav",{className:"field-tabs"},[["mine","Meu álbum","My album"],["visit","Visitar álbum","Visit an album"],["exhibit","Exposição","Exhibit"]].map(([id,pt,eng])=>h("button",{type:"button",key:id,"aria-pressed":tab===id,onClick:()=>set(id)},en?eng:pt))),
+ tab==="mine"?h(AlbumsTab,props):tab==="visit"?h(StickerVisit,{lang:props.lang}):h(VisitingAlbum,{lang:props.lang}));
 }
-
+function StickerVisit({lang}){
+ const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
+ const [name,setName]=React.useState(""),[pages,setPages]=React.useState(null),[title,setTitle]=React.useState(""),[error,fail]=React.useState(""),[busy,lock]=React.useState(false);
+ const seq=React.useRef(0);
+ React.useEffect(()=>()=>{seq.current++},[]);
+ async function visit(event){
+  event.preventDefault();if(!name.trim())return;
+  const ticket=++seq.current;lock(true);fail("");setPages(null);
+  try{
+   const [album,catalog]=await Promise.all([db.rpc("app_visit_stickers",{p_username:name.trim()}),db.from("v_species_catalog").select("species_id,common_name,primary_biome,biomes").order("common_name")]);
+   if(ticket!==seq.current)return;
+   if(album.error||catalog.error)throw album.error||catalog.error;
+   if(!album.data?.available){fail(t("Álbum privado ou jogador não encontrado.","Private album or player not found."));return}
+   const groups=new Map(),deposits=new Map(album.data.stickers.map(s=>[s.species_id+"|"+s.biome,s]));
+   for(const species of catalog.data){
+    for(const biome of species.biomes?.length?species.biomes:[species.primary_biome].filter(Boolean)){
+     if(!groups.has(biome))groups.set(biome,[]);
+     groups.get(biome).push({species,sticker:deposits.get(species.species_id+"|"+biome)});
+    }
+   }
+   setTitle(album.data.username);setPages(Array.from(groups).sort(([a],[b])=>a.localeCompare(b,lang)));
+  }catch{if(ticket===seq.current)fail(t("Não foi possível carregar o álbum. Tente novamente.","Could not load the album. Please try again."))}
+  finally{if(ticket===seq.current)lock(false)}
+ }
+ return h(React.Fragment,null,h("form",{onSubmit:visit,className:"panel field-row"},h("label",null,t("Nome do jogador","Player name"),h("input",{value:name,onChange:e=>setName(e.target.value),maxLength:100})),h("button",{disabled:busy||!name.trim()},busy?"…":t("Visitar","Visit"))),error&&h("p",{role:"status"},error),pages&&h("h2",null,t("Álbum de ","Album · ")+title),pages?.map(([biome,slots])=>h("section",{className:"panel",key:biome},h("h3",null,biome+" · "+slots.filter(x=>x.sticker).length+"/"+slots.length),h("div",{className:"albumgrid"},slots.map(({species,sticker})=>h("div",{key:species.species_id,className:"albent "+(sticker?"has":"dim")},sticker?.card?h(DepositedCard,{card:sticker.card,lang}):h("div",{className:"miss","aria-label":sticker?t("Colada","Pasted"):t("Falta","Missing")},sticker?"✓":"+"),h("div",{className:"nm"},species.common_name)))))));
+}
 function VisitingAlbum({lang}) {
   const h=React.createElement, en=lang==="en", t=(pt,eg)=>en?eg:pt;
   const [name,setName]=React.useState(""), [target,setTarget]=React.useState(null);
