@@ -7,7 +7,7 @@ function FieldAlbums({lang,target,onNavigate}){
  React.useEffect(()=>{
   let live=true;setBook(null);fail("");choose(null);notify("");
   (async()=>{
-   const [catalog,entries,inventory]=await Promise.all([speciesPhotoCatalog(),
+   const [catalog,entries,inventory]=await Promise.all([db.from("v_species_catalog").select("species_id,common_name,family,biomes,primary_biome").order("common_name"),
     owner?db.rpc("app_visit_stickers",{p_username:owner}):db.from("album_entries").select("species_id,biome,deposited_card"),
     owner?Promise.resolve({data:[]}):db.from("v_card_full").select("species_id,primary_biome")]);
    if(!live)return;
@@ -17,7 +17,7 @@ function FieldAlbums({lang,target,onNavigate}){
    for(const entry of owner?entries.data.stickers:entries.data){
     const key=entry.species_id+"|"+entry.biome;
     deposits.set(key,entry);
-    if(!bySpecies.has(entry.species_id)||entry.card||entry.deposited_card)bySpecies.set(entry.species_id,entry);
+    if(!bySpecies.has(entry.species_id))bySpecies.set(entry.species_id,[]);bySpecies.get(entry.species_id).push(entry);
    }
    setBook({species:catalog.data,deposits,bySpecies,ready,title:owner?entries.data.username:null});
   })().catch(()=>{if(live)fail(t("Não foi possível carregar o álbum.","Could not load the album."))});
@@ -45,12 +45,14 @@ function FieldAlbums({lang,target,onNavigate}){
  }
  function entry(sp,key){return group==="family"?book.bySpecies.get(sp.species_id):book.deposits.get(sp.species_id+"|"+key)}
  function slot(sp,key){
-  const row=entry(sp,key),card=row?.card||row?.deposited_card,canPaste=!owner&&!row&&group==="biome"&&book.ready.has(sp.species_id+"|"+key);
+  const row=entry(sp,key),bookCards=row?(Array.isArray(row)?row:[row]):[],canPaste=!owner&&!row&&group==="biome"&&book.ready.has(sp.species_id+"|"+key);
   return h("div",{className:"albent "+(row?"has":canPaste?"ready":"dim"),key:sp.species_id},
-   card?h(DepositedCard,{card,lang}):row?h("figure",{className:"legacy-sticker",style:{margin:0,padding:4,border:"2px solid var(--accent)",borderRadius:9,aspectRatio:"63/88",display:"flex",flexDirection:"column",justifyContent:"space-between",background:"var(--panel2)"}},
-    sp.image_url&&h("img",{src:sp.image_url,alt:sp.common_name,loading:"lazy",style:{width:"100%",height:"63%",objectFit:"cover",borderRadius:5}}),h("strong",null,sp.common_name),h("small",null,sp.scientific_name),h("small",null,t("Imagem representativa","Representative image")),sp.photographer&&h("small",null,"© "+sp.photographer)):
+   row?bookCards.map(sticker=>{
+    const original=sticker.card||sticker.deposited_card;
+    return original?.card_id?h(DepositedCard,{key:original.card_id,card:original,lang}):h("small",{key:sticker.biome,className:"muted"},t("Registro antigo · exemplar não preservado","Legacy entry · original unavailable"));
+   }):
     h("div",{className:"miss","aria-label":t("Espaço vazio","Empty slot")},"?"),
-   (!row||card)&&h("div",{className:"nm"},sp.common_name),canPaste&&h("button",{className:"pastebtn",onClick:()=>options(sp,key)},t("Colar","Paste")));
+   h("div",{className:"nm"},sp.common_name),canPaste&&h("button",{className:"pastebtn",onClick:()=>options(sp,key)},t("Colar","Paste")));
  }
  return h("section",{className:"sticker-book"},h("div",{className:"panel"},h("h2",null,owner?t("Álbum de ","Album · ")+(book?.title||owner):t("Meu álbum","My album")),
  h("form",{className:"field-row",onSubmit:e=>{e.preventDefault();if(input.trim()){visit(input.trim());refresh()}}},h("label",null,t("Visitar jogador","Visit a player"),h("input",{value:input,onChange:e=>write(e.target.value),maxLength:100})),h("button",{disabled:!input.trim()},t("Visitar","Visit")),owner&&h("button",{type:"button",className:"ghost",onClick:()=>{visit("");write("")}},t("Voltar ao meu álbum","Back to my album"))),
