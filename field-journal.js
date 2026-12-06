@@ -24,17 +24,18 @@ function FieldAlbums({lang,target,onNavigate}){
   return ()=>{live=false};
  },[owner,revision,lang]);
  React.useEffect(()=>{if(book&&window.__albumBiome){document.getElementById("album-"+window.__albumBiome)?.scrollIntoView();delete window.__albumBiome}},[book]);
- async function options(sp,biome){
-  notify("");choose({sp,cards:null});
+ async function options(sp,biome,previous=null){
+  const request={sp,cards:null,previous};notify("");choose(request);
   try{const r=await db.from("v_card_full").select("*").eq("species_id",sp.species_id).eq("primary_biome",biome);
    if(r.error)throw r.error;let cards=r.data;
    if(cards.length){const listed=await db.from("market_listings").select("card_instance_id").eq("status","ativo").in("card_instance_id",cards.map(c=>c.card_id));if(listed.error)throw listed.error;const ids=new Set(listed.data.map(x=>x.card_instance_id));cards=cards.filter(c=>!ids.has(c.card_id))}
-   choose(current=>current?.sp===sp?{sp,cards}:current);
+   choose(current=>current===request?{...request,cards}:current);
   }catch{choose(null);fail(t("Não foi possível carregar as cartas.","Could not load cards."))}
  }
  async function paste(card){
   if(owner||guard.current)return;guard.current=true;lock(true);
-  try{const r=await db.rpc("app_paste_card",{p_card:card.card_id});if(r.error||!r.data?.ok)throw Error();
+  try{const previous=picker.previous;
+   const r=previous?await db.rpc("app_replace_album_card",{p_card:card.card_id,p_previous:previous}):await db.rpc("app_paste_card",{p_card:card.card_id});if(r.error||!r.data?.ok)throw Error();
    choose(null);refresh();
   }catch{notify(t("Não foi possível colar esta carta. Confira se ela continua disponível.","Could not paste this card. Check its availability."))}finally{guard.current=false;lock(false)}
  }
@@ -49,7 +50,7 @@ function FieldAlbums({lang,target,onNavigate}){
   return h("div",{className:"albent "+(row?"has":canPaste?"ready":"dim"),key:sp.species_id},
    row?bookCards.map(sticker=>{
     const original=sticker.card||sticker.deposited_card;
-    return original?.card_id?h(DepositedCard,{key:original.card_id,card:original,lang}):h("div",{key:sticker.biome,className:"album-archive-mark",title:t("Registro antigo · exemplar não preservado","Legacy entry · original unavailable"),style:{position:"relative",boxSizing:"border-box",width:"100%",aspectRatio:"63/88",border:"1px solid #a89968",borderRadius:10,background:"linear-gradient(145deg,#284e40,#173b32 70%)",color:"#e5d6a4",display:"grid",placeItems:"center",alignContent:"center",gap:8}},h("span",{"aria-hidden":true,style:{position:"absolute",inset:5,border:"1px solid #bba97166",borderRadius:6,pointerEvents:"none"}}),h("svg",{viewBox:"0 0 40 40",width:"32%",style:{maxWidth:48},fill:"none",stroke:"currentColor",strokeWidth:1.6,strokeLinejoin:"round","aria-hidden":true},h("path",{d:"M7 25c-2-10 6-17 25-19 0 15-7 24-18 22M6 34 26 13m-11 12-1-7m7 1 6-1"})),h("small",{style:{fontSize:11,letterSpacing:".04em",fontWeight:600}},t("Registro alfa","Alpha record")));
+    return original?.card_id?h(React.Fragment,{key:original.card_id},h(DepositedCard,{card:original,lang}),!owner&&h("button",{className:"pastebtn",onClick:()=>options(sp,sticker.biome,original.card_id)},t("Trocar carta","Replace card"))):h("div",{key:sticker.biome,className:"album-archive-mark",title:t("Registro antigo · exemplar não preservado","Legacy entry · original unavailable"),style:{position:"relative",boxSizing:"border-box",width:"100%",aspectRatio:"63/88",border:"1px solid #a89968",borderRadius:10,background:"linear-gradient(145deg,#284e40,#173b32 70%)",color:"#e5d6a4",display:"grid",placeItems:"center",alignContent:"center",gap:8}},h("span",{"aria-hidden":true,style:{position:"absolute",inset:5,border:"1px solid #bba97166",borderRadius:6,pointerEvents:"none"}}),h("svg",{viewBox:"0 0 40 40",width:"32%",style:{maxWidth:48},fill:"none",stroke:"currentColor",strokeWidth:1.6,strokeLinejoin:"round","aria-hidden":true},h("path",{d:"M7 25c-2-10 6-17 25-19 0 15-7 24-18 22M6 34 26 13m-11 12-1-7m7 1 6-1"})),h("small",{style:{fontSize:11,letterSpacing:".04em",fontWeight:600}},t("Registro alfa","Alpha record")));
    }):
     h("div",{className:"miss","aria-label":t("Espaço vazio","Empty slot")},"?"),
    h("div",{className:"nm"},sp.common_name),canPaste&&h("button",{className:"pastebtn",onClick:()=>options(sp,key)},t("Colar","Paste")));
@@ -61,7 +62,12 @@ function FieldAlbums({lang,target,onNavigate}){
  !owner&&target&&book?.species.some(sp=>sp.species_id===target)&&h("button",{className:"ghost",onClick:()=>{window.__focusSpecies=book.species.find(sp=>sp.species_id===target).common_name;onNavigate("especies")}},t("Ver minha meta","View my goal"))),
  error?h("p",{role:"alert"},error," ",h("button",{onClick:refresh},t("Atualizar","Retry"))):!book&&h("p",null,t("Carregando álbum…","Loading album…")),
  Array.from(pages).sort(([a],[b])=>a.localeCompare(b,lang)).map(([key,items])=>h("section",{key,id:"album-"+key,className:"panel"},h("h3",null,key+" · "+items.filter(sp=>entry(sp,key)).length+"/"+items.length),h("div",{className:"albumgrid"},items.map(sp=>slot(sp,key))))),
- picker&&h(SealPopup,{title:picker.sp.common_name,onDismiss:()=>choose(null),locked:saving},h("p",null,t("Escolha o exemplar. Ao colar, ele sai da coleção e fica neste espaço.","Choose a copy. Pasting moves it from your collection into this slot.")),picker.cards===null?"…":!picker.cards.length?t("Nenhum exemplar disponível.","No available copies."):h("div",{className:"choosegrid"},picker.cards.map(c=>h("div",{key:c.card_id},h(CardFace,{c,lang}),h("button",{disabled:saving,onClick:()=>paste(c)},t("Colar esta carta","Paste this card"))))),message&&h("p",{role:"alert"},message),h("button",{className:"ghost",disabled:saving,onClick:()=>choose(null)},t("Fechar","Close"))));
+ picker&&h(SealPopup,{title:picker.sp.common_name,onDismiss:()=>choose(null),locked:saving},
+  picker.previous&&h("p",null,t("A troca é definitiva. A carta que já está no álbum não volta para a sua coleção. O novo exemplar sai da coleção e ocupa este espaço.","Replacement is permanent. The card already in your album will not return to your collection. The new copy leaves your collection and takes its place.")),
+  picker.selected?h("div",null,h(CardFace,{c:picker.selected,lang}),h("button",{disabled:saving,onClick:()=>paste(picker.selected)},t("Confirmar troca definitiva","Confirm permanent replacement"))):
+  h(React.Fragment,null,h("p",null,picker.previous?t("Escolha o exemplar que quer ver no álbum.","Choose the copy to display in your album."):t("Escolha o exemplar. Ao colar, ele sai da coleção e fica neste espaço.","Choose a copy. Pasting moves it from your collection into this slot.")),
+   picker.cards===null?"…":!picker.cards.length?t("Nenhum exemplar disponível.","No available copies."):h("div",{className:"choosegrid"},picker.cards.map(c=>h("div",{key:c.card_id},h(CardFace,{c,lang}),h("button",{disabled:saving,onClick:()=>picker.previous?choose({...picker,selected:c}):paste(c)},picker.previous?t("Selecionar esta carta","Select this card"):t("Colar esta carta","Paste this card")))))),
+  message&&h("p",{role:"alert"},message),h("button",{className:"ghost",disabled:saving,onClick:()=>choose(null)},t("Cancelar","Cancel"))));
 }
 const FIELD_TRAILS={
   river:["Margem do rio","Riverbank"],forest:["Mata ciliar","Riparian forest"],
