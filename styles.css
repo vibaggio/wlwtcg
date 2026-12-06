@@ -174,6 +174,7 @@
   .tcard.fullart .statrow .stat { background:rgba(0,0,0,.45); border-color:#ffffff33; }
   /* ---- carta emoldurada — estilo Claude Design ---- */
   .tcard.framed { gap:0; }
+  .tcard.framed .floatbar { height:clamp(2px, 1cqw, 4px); margin-top:1.5cqw; background:rgba(38,44,32,.18); }
   .tcard.framed .artwin { flex:1 1 0; min-height:0; margin:3.4cqw 3.4cqw 0; border:none; border-radius:3cqw;
            overflow:hidden; background:linear-gradient(160deg, var(--bcol,#3a4a3f), var(--bdark,#1a1d17)); }
   .tcard.framed .artwin .img { width:100%; height:100%; object-fit:cover; display:block; }
