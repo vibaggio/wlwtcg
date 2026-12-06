@@ -10,9 +10,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css" />
 <style>.pack-play-next{display:none}.first-pack-flow:has(.pack-slot):not(:has(.pack-slot button.pack-turn)) .pack-play-next{display:block}
-.wl-hero .wl-photo::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,#103d30 0%,transparent 34%)}
-.wl-hero .wl-photo figcaption{z-index:1}
-@media(max-width:760px){.wl-hero .wl-photo::after{background:linear-gradient(to bottom,#103d30 0%,transparent 29%)}}
+.wl-hero{--photo-panel-color:#103d30}
+.wl-mission{--photo-panel-color:var(--panel)}
+:is(.wl-hero,.wl-mission,.wl-photo-panel)>.wl-photo::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,var(--photo-panel-color,var(--panel)),transparent 34%)}
+:is(.wl-hero,.wl-mission,.wl-photo-panel)>.wl-photo:first-child::after{background:linear-gradient(to left,var(--photo-panel-color,var(--panel)),transparent 34%)}
+:is(.wl-hero,.wl-mission,.wl-photo-panel)>.wl-photo figcaption{z-index:1}
+@media(max-width:760px){
+:is(.wl-hero,.wl-mission,.wl-photo-panel)>.wl-photo::after{background:linear-gradient(to bottom,var(--photo-panel-color,var(--panel)),transparent 29%)}
+:is(.wl-hero,.wl-mission,.wl-photo-panel)>.wl-photo:first-child::after{background:linear-gradient(to top,var(--photo-panel-color,var(--panel)),transparent 29%)}
+}
 </style>
 <link rel="stylesheet" href="field-journal.css">
 <style id="wl-welcome">
