@@ -358,6 +358,29 @@ function LandingCardGallery({lang}) {
   const [active,setActive]=React.useState(null);
   const trigger=React.useRef(null);
   const dialog=React.useRef(null);
+  const grid=React.useRef(null);
+  React.useLayoutEffect(()=>{
+    const containers=[grid.current,dialog.current].filter(Boolean);
+    let live=true;
+    function fit(){
+      if(!live)return;
+      for(const root of containers){
+        for(const name of root.querySelectorAll(".pname,.fa-name")){
+          name.style.removeProperty("font-size");
+          const width=name.clientWidth;
+          if(width && name.scrollWidth>width){
+            const size=parseFloat(getComputedStyle(name).fontSize);
+            name.style.fontSize=(size*(width-1)/name.scrollWidth)+"px";
+          }
+        }
+      }
+    }
+    fit();
+    const observer=new ResizeObserver(fit);
+    containers.forEach(root=>observer.observe(root));
+    document.fonts?.ready.then(fit);
+    return ()=>{live=false;observer.disconnect()};
+  },[page,active,lang]);
   const close=()=>{setActive(null);trigger.current?.focus()};
   React.useEffect(()=>{
     if(!active)return;
@@ -375,30 +398,27 @@ function LandingCardGallery({lang}) {
     panel.addEventListener("keydown",key);
     return ()=>panel.removeEventListener("keydown",key);
   },[active]);
-  const png={"Anta":"anta","Carcará":"carcara","Jiboia":"jiboia"};
   const batch=landingGalleryCards.slice(page*3,page*3+3);
   return h("div",{style:{minWidth:0}},
-    h("div",{className:"wl-cards"},batch.map(card=>{
+    h("div",{className:"wl-cards",ref:grid},batch.map(card=>{
       const name=en?card.english:card.common_name;
       return h("figure",{key:card.common_name},
         h("button",{type:"button",className:"wl-preview-card", "aria-haspopup":"dialog",
           "aria-label":(en?"Explore card: ":"Explorar carta: ")+name,
           onClick:event=>{trigger.current=event.currentTarget;setActive(card)}},
-          png[card.common_name]?h("img",{src:"assets/landing/"+png[card.common_name]+".png",alt:name,width:900,height:1260}):
-          h("span",{className:"wl-preview-face"},h("img",{src:card.image_url,loading:"lazy",alt:name,style:{objectPosition:card.focal_x+"% "+card.focal_y+"%"}}),
-            h("span",{className:"wl-preview-info"},h("b",null,name),h("i",null,card.scientific_name),h("span",null,card.primary_biome)))),
+          h(CardFace,{c:card,lang})),
         h("figcaption",null,name,h("small",null,"© "+card.photographer)));
     })),
     h("div",{className:"wl-gallery-nav"},h("button",{type:"button",disabled:page===0,onClick:()=>setPage(page-1)},en?"Previous":"Anteriores"),
       h("span",{"aria-live":"polite"},(page+1)+" / 3"),
       h("button",{type:"button",disabled:page===2,onClick:()=>setPage(page+1)},en?"Next":"Próximas")),
-    active&&ReactDOM.createPortal(h("div",{ref:dialog,role:"dialog","aria-modal":"true","aria-label":active.common_name},h(CardModal,{c:active,lang,onClose:close})),document.body));
+    active&&ReactDOM.createPortal(h("div",{ref:dialog,className:"wl-preview-dialog",role:"dialog","aria-modal":"true","aria-label":active.common_name},h(CardModal,{c:active,lang,onClose:close})),document.body));
 }
 
 /* Enhance only the public gallery. Keep the original links as a loading fallback. */
 (() => {
   const styles=document.createElement("style");
-  styles.textContent=".wl-field .wl-preview-card{display:block;width:100%;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;color:inherit;cursor:pointer}.wl-preview-card:focus-visible{outline:3px solid #955f10;outline-offset:3px}.wl-preview-face{display:flex;flex-direction:column;box-sizing:border-box;aspect-ratio:5/7;overflow:hidden;border-radius:9px;border:3px solid #418b72;background:#134337;box-shadow:0 3px 6px #21392d29;padding:4px}.wl-cards .wl-preview-face img{display:block;width:100%;height:67%;object-fit:cover;border-radius:4px;filter:none}.wl-preview-info{margin-top:4px;flex:1;background:#f2efe2;color:#19392e;display:flex;flex-direction:column;justify-content:center;text-align:left;padding:4%;border-radius:4px;line-height:1.15;font-size:clamp(10px,1.1vw,15px)}.wl-preview-info i,.wl-preview-info span{font-size:.83em}.wl-preview-info span{margin-top:4px}.wl-gallery-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px}.wl-gallery-nav button{font-size:13px;padding:6px 10px}.wl-gallery-nav span{font-size:13px}.wl-collection>.wl-cards[hidden]{display:none}";
+  styles.textContent=".wl-field .wl-preview-card{display:block;width:100%;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;color:inherit;cursor:pointer}.wl-preview-card:focus-visible{outline:3px solid #955f10;outline-offset:3px}.wl-gallery-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px}.wl-gallery-nav button{font-size:13px;padding:6px 10px}.wl-gallery-nav span{font-size:13px}.wl-collection>.wl-cards[hidden]{display:none}.wl-cards .wl-preview-card .artwin img,.wl-cards .wl-preview-card img.fa-img{height:100%;border-radius:0;filter:none}.wl-preview-card .pname,.wl-preview-card .fa-name,.wl-preview-dialog .pname,.wl-preview-dialog .fa-name{white-space:nowrap;word-break:normal}.wl-cards figcaption{word-break:normal;overflow-wrap:normal}";
   document.head.append(styles);
   let previous=null,host=null,root=null,language=null;
   function sync(){
