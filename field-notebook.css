@@ -52,3 +52,5 @@
 .field-detail-actions > div { margin: 6px 0; }
 .field-controls { margin-top: 12px; }
 .field-code { display: inline-block; letter-spacing: .12em; margin: 0 12px 0 0; }
+
+.notebook-view-switch{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}.notebook-statrow .stat:first-child{flex:1.45}.tcard .notebook-statrow .stat .v{font-size:5cqw}.tcard .notebook-statrow .stat .l{font-size:3.6cqw}.field-card-button,.field-dialog-card{container-type:inline-size}.field-notebook .field-card-button{line-height:normal}.field-dialog-card .tcard,.field-tile .tcard{color:var(--text)}

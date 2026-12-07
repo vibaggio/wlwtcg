@@ -24,9 +24,7 @@ function FieldCard({ card, lang, flipped = false }) {
     h('span', { className: 'field-caption' }, 'Carta de apoio'),
     h('strong', null, 'Grupo familiar'),
     h('small', null, 'Associe a uma espécie compatível'));
-  return h(CardFace, { c: card, lang, fieldInfo: h('div', { className: 'field-card-info' },
-    h('div', null, card.habitats.join(' · ')),
-    h('b', null, fieldShortEffects[card.ability])) });
+  return h(CardFace, { c: card, lang, fieldInfo: notebookStats(card) });
 }
 
 function FieldNotebook({ client, userId, lang }) {
@@ -268,4 +266,48 @@ function FieldNotebook({ client, userId, lang }) {
       h('p', null, detail.card.support ? fieldSupportText : fieldAbilities[detail.card.ability]),
       error && h('p', {role: 'alert', className: 'field-alert'}, error),
       detailActions()));
+}
+
+const NotebookView = React.createContext(null);
+
+function notebookStats(rule) {
+  const h = React.createElement;
+  const habitats = rule?.habitats || [];
+  const short = {'Campo inundável':'Campo', 'Mata ciliar':'Mata'};
+  const cell = (value, label) => h('div', {className:'stat'}, h('div',{className:'v'},value),h('div',{className:'l'},label));
+  const action = {search:'Buscar',lagoon:'Lagoa',flood:'Campo',forest:'Mata',none:'Foto'};
+  return h('div',{className:'statrow notebook-statrow'},
+    cell(habitats.map(site=>short[site] || site).join(' / ') || '—','Habitat'),
+    cell(action[rule?.ability] || '—',rule?.ability && rule.ability !== 'none' ? 'Grupo familiar' : 'Registro'));
+}
+
+function NotebookCollection({client, userId, children}) {
+  const h=React.createElement;
+  const [mode,setMode]=React.useState('super');
+  const [rules,setRules]=React.useState(null);
+  const [failure,setFailure]=React.useState(false);
+  const [attempt,retry]=React.useState(0);
+  React.useEffect(()=>{
+    if(mode!=='campo') return;
+    let active=true;
+    setFailure(false);
+    client.rpc('app_field_notebook_cards').then(({data,error})=>{
+      if(!active)return;
+      if(error){setFailure(true);return;}
+      setRules(new Map((data||[]).map(card=>[card.card_id,card])));
+    }).catch(()=>{if(active)setFailure(true)});
+    return ()=>{active=false};
+  },[client,userId,mode,attempt]);
+  return h(React.Fragment,null,
+    h('div',{className:'notebook-view-switch',role:'group','aria-label':'Visualização das cartas'},
+      [['super','Super Trunfo'],['campo','Caderno de Campo']].map(([key,title])=>
+        h('button',{key,type:'button',className:mode===key?'':'ghost','aria-pressed':mode===key,onClick:()=>setMode(key)},title))),
+    mode==='campo' && failure && h('button',{onClick:()=>retry(attempt+1)},'Recarregar dados do Caderno'),
+    h(NotebookView.Provider,{value:mode==='campo'?{rules,failure}:null},children));
+}
+function notebookDetails(view,card) {
+  const rule=view.rules?.get(card.card_id);
+  if(!rule)return React.createElement('p',null,view.failure?'Dados do Caderno indisponíveis.':view.rules?'Esta espécie ainda não participa do teste do Pantanal.':'Carregando dados do Caderno…');
+  return React.createElement('div',null,React.createElement('b',null,'Habitats'),React.createElement('p',null,rule.habitats.join(' · ')),
+    React.createElement('b',null,'Função no Caderno de Campo'),React.createElement('p',null,fieldAbilities[rule.ability]));
 }
