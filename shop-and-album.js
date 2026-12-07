@@ -58,12 +58,13 @@ function PackShop({lang,coins,onChanged,onNavigate,allowBuy}){
  async function load(){const [a,b,c]=await Promise.all([db.rpc('app_next_free_pack'),db.rpc('app_extra_pack_price'),db.rpc('app_free_pack_today')]);if(a.error||b.error||c.error)throw a.error||b.error||c.error;setOffer({next:c.data?Date.parse(a.data):0,price:Number(b.data)})}
  React.useEffect(()=>{load().catch(e=>fail(e.message));const id=setInterval(()=>tick(Date.now()),1000);return()=>clearInterval(id)},[]);
  const free=offer&&now>=offer.next,max=offer?.price>0?Math.floor(coins/offer.price):0,count=Math.min(max,Math.max(1,qty||1));
- async function open(){
+ async function open(singlePaid=false){
+ if(singlePaid===true&&(!allowBuy||max<1))return;
  if(guard.current||(!pending.current&&!free&&(!allowBuy||count<1)))return;
  guard.current=true;lock(true);fail('');
  try{
  let request=pending.current;
- if(!request){request={p_request:crypto.randomUUID(),p_free:!!free,p_quantity:free?1:count};pending.current=request}
+ if(!request){request={p_request:crypto.randomUUID(),p_free:singlePaid===true?false:!!free,p_quantity:singlePaid===true||free?1:count};pending.current=request}
  const result=await db.rpc('app_shop_packs',request);if(result.error){if(result.error.code)pending.current=null;throw result.error}
  const ids=result.data,cards=[],discoveries=[];
  for(let start=0;start<ids.length;start+=50){const part=ids.slice(start,start+50);
@@ -72,9 +73,9 @@ function PackShop({lang,coins,onChanged,onNavigate,allowBuy}){
  window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);
  }catch(e){fail(e.message)}finally{guard.current=false;lock(false)}
  }
- if(reveal)return h(PackReveal,{lang,coins,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>setReveal(null)});
+ if(reveal)return h(PackReveal,{lang,coins,extraPrice:offer.price,onOpenAnother:allowBuy?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>setReveal(null)});
  return h('section',{className:'panel'},h('h2',null,t('Loja de pacotes','Pack shop')),h('div',{className:'shop-layout'},h('nav',null,h('strong',null,t('Pacotes','Packs')),h('button',{className:'ghost',onClick:()=>onNavigate('loja')},t('Cosméticos','Cosmetics'))),
- h('div',{className:'shop-center'},h('div',{className:'shop-booster'},h(WildLensMark,{size:64,idp:'shop-pack'}),h('strong',null,'WildLens'),h('small',null,t('Fauna do Brasil','Brazilian wildlife'))),
+ h('div',{className:'shop-center'},h('div',{className:'shop-booster'},h('span',{className:'shop-foil','aria-hidden':true}),h(WildLensMark,{size:64,idp:'shop-pack'}),h('strong',null,'WildLens'),h('small',null,t('Fauna do Brasil','Brazilian wildlife'))),
  h('p',null,t('Seu saldo','Balance')+' · '+coins),!free&&offer&&h('label',null,t('Quantidade','Quantity'),' ',h('input',{type:'number',min:1,max,step:1,disabled:busy||max<1,value:count,onChange:e=>setQty(Math.trunc(Number(e.target.value)))})),
  h('button',{disabled:busy||!offer||(!pending.current&&!free&&(!allowBuy||max<1)),onClick:open},busy?t('Abrindo…','Opening…'):pending.current?t('Retomar abertura','Resume opening'):free?t('Abrir grátis','Open free'):t('Comprar','Buy')+' · '+(offer?count*offer.price:'…')+' '+t('moedas','coins')),error&&h('p',{role:'alert'},error))));
 }
