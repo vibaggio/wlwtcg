@@ -55,17 +55,47 @@ function PackShop({lang,coins,onChanged,onNavigate,allowBuy}){
  const h=shopH,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [offer,setOffer]=React.useState(null),[qty,setQty]=React.useState(1),[error,fail]=React.useState(''),[busy,lock]=React.useState(false),[reveal,setReveal]=React.useState(null),[now,tick]=React.useState(Date.now);
  const pending=React.useRef(null),guard=React.useRef(false);
- async function load(){const [a,b,c]=await Promise.all([db.rpc('app_next_free_pack'),db.rpc('app_extra_pack_price'),db.rpc('app_free_pack_today')]);if(a.error||b.error||c.error)throw a.error||b.error||c.error;setOffer({next:c.data?Date.parse(a.data):0,price:Number(b.data)})}
+ const buyButton=React.useRef(null), revealPanel=React.useRef(null);
+ async function load(){
+   const [next,paid,basic,today]=await Promise.all([db.rpc('app_next_free_pack'),db.rpc('app_shop_offer',{p_free:false}),db.rpc('app_shop_offer',{p_free:true}),db.rpc('app_free_pack_today')]);
+   for(const response of [next,paid,basic,today]) if(response.error) throw response.error;
+   if(!paid.data||!basic.data) throw new Error(t('Oferta indisponível','Offer unavailable'));
+   setOffer({next:today.data?Date.parse(next.data):0,price:paid.data.price,paid:paid.data,basic:basic.data});
+ }
  React.useEffect(()=>{load().catch(e=>fail(e.message));const id=setInterval(()=>tick(Date.now()),1000);return()=>clearInterval(id)},[]);
  const free=offer&&now>=offer.next,max=offer?.price>0?Math.floor(coins/offer.price):0,count=Math.min(max,Math.max(1,qty||1));
+ React.useEffect(()=>{
+   if(!allowBuy||!offer?.paid.eligible)return;
+   const record=()=>db.rpc('app_shop_view',{p_product:offer.paid.product,p_version:offer.paid.version}).then(()=>{});
+   const container=revealPanel.current;
+   const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){record();observer.disconnect();}});
+   const watch=()=>{
+     const target=container ? [...container.querySelectorAll('button')].find(b=>/Abrir outro|Open another/i.test(b.textContent)) : !free&&buyButton.current;
+     if(target)observer.observe(target);
+   };
+   watch();
+   const changes=container&&new MutationObserver(watch);
+   if(changes)changes.observe(container,{subtree:true,childList:true,characterData:true});
+   return()=>{observer.disconnect();changes?.disconnect();};
+ },[offer,free,reveal,allowBuy]);
  async function open(singlePaid=false){
  if(singlePaid===true&&(!allowBuy||max<1))return;
  if(guard.current||(!pending.current&&!free&&(!allowBuy||count<1)))return;
  guard.current=true;lock(true);fail('');
  try{
  let request=pending.current;
- if(!request){request={p_request:crypto.randomUUID(),p_free:singlePaid===true?false:!!free,p_quantity:singlePaid===true||free?1:count};pending.current=request}
- const result=await db.rpc('app_shop_packs',request);if(result.error){if(result.error.code)pending.current=null;throw result.error}
+ if(!request){
+   const isFree=singlePaid!==true&&!!free,quantity=singlePaid===true||isFree?1:count;
+   const selected=isFree?offer.basic:offer.paid;
+   if(!isFree&&!window.confirm(t('Confirmar compra por ','Confirm purchase for ')+(quantity*selected.price)+t(' moedas?',' coins?')))return;
+   request={p_request:crypto.randomUUID(),p_product:selected.product,p_version:selected.version,p_price:selected.price,p_quantity:quantity,p_free:isFree};
+   pending.current=request;
+ }
+ const result=await db.rpc('app_shop_checkout',request);
+ if(result.error){
+   if(result.error.code==='P0001'){pending.current=null;await load();}
+   throw result.error;
+ }
  const ids=result.data,cards=[],discoveries=[];
  for(let start=0;start<ids.length;start+=50){const part=ids.slice(start,start+50);
  const [a,b]=await Promise.all([db.from('v_card_full').select('*').in('card_id',part),db.rpc('app_pack_discoveries',{p_cards:part})]);if(a.error||b.error)throw a.error||b.error;cards.push(...a.data);discoveries.push(...b.data)}
@@ -73,11 +103,11 @@ function PackShop({lang,coins,onChanged,onNavigate,allowBuy}){
  window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);
  }catch(e){fail(e.message)}finally{guard.current=false;lock(false)}
  }
- if(reveal)return h(PackReveal,{lang,coins,extraPrice:offer.price,onOpenAnother:allowBuy?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>setReveal(null)});
+ if(reveal)return h('div',{ref:revealPanel},h(PackReveal,{lang,coins,extraPrice:offer.price,onOpenAnother:allowBuy&&offer.paid.eligible?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>setReveal(null)}));
  return h('section',{className:'panel'},h('h2',null,t('Loja de pacotes','Pack shop')),h('div',{className:'shop-layout'},h('nav',null,h('strong',null,t('Pacotes','Packs')),h('button',{className:'ghost',onClick:()=>onNavigate('loja')},t('Cosméticos','Cosmetics'))),
  h('div',{className:'shop-center'},h('div',{className:'shop-booster'},h('span',{className:'shop-foil','aria-hidden':true}),h(WildLensMark,{size:64,idp:'shop-pack'}),h('strong',null,'WildLens'),h('small',null,t('Fauna do Brasil','Brazilian wildlife'))),
  h('p',null,t('Seu saldo','Balance')+' · '+coins),!free&&offer&&h('label',null,t('Quantidade','Quantity'),' ',h('input',{type:'number',min:1,max,step:1,disabled:busy||max<1,value:count,onChange:e=>setQty(Math.trunc(Number(e.target.value)))})),
- h('button',{disabled:busy||!offer||(!pending.current&&!free&&(!allowBuy||max<1)),onClick:open},busy?t('Abrindo…','Opening…'):pending.current?t('Retomar abertura','Resume opening'):free?t('Abrir grátis','Open free'):t('Comprar','Buy')+' · '+(offer?count*offer.price:'…')+' '+t('moedas','coins')),error&&h('p',{role:'alert'},error))));
+ h('button',{ref:buyButton,disabled:busy||!offer||(!pending.current&&!free&&(!offer.paid.eligible||!allowBuy||max<1)),onClick:open},busy?t('Abrindo…','Opening…'):pending.current?t('Retomar abertura','Resume opening'):free?t('Abrir grátis','Open free'):t('Comprar','Buy')+' · '+(offer?count*offer.price:'…')+' '+t('moedas','coins')),error&&h('p',{role:'alert'},error))));
 }
 function DepositedCard({card,lang}){
  const [open,set]=React.useState(false);
