@@ -1,0 +1,271 @@
+/* Loaded before the main bundle. CardFace and CardBack are shared with the collection. */
+const fieldSites = ['Rio', 'Lagoa', 'Campo inundável', 'Mata ciliar'];
+const fieldAbilities = {
+  search: 'Ao jogar, pode buscar Grupo familiar na reserva. Com o apoio, suas fotos desta carta valem +1.',
+  lagoon: 'Com Grupo familiar, suas fotos desta carta na Lagoa valem +1.',
+  flood: 'Com Grupo familiar, suas fotos desta carta no Campo inundável valem +1.',
+  forest: 'Com Grupo familiar, suas fotos desta carta na Mata ciliar valem +1.',
+  none: 'Fotografe neste habitat para marcar pontos.'
+};
+const fieldShortEffects = {
+  search: 'Busca Grupo familiar',
+  lagoon: 'Grupo familiar · Lagoa',
+  flood: 'Grupo familiar · Campo',
+  forest: 'Grupo familiar · Mata ciliar',
+  none: 'Registro fotográfico'
+};
+const fieldSupportText = 'Associe a uma espécie com efeito de Grupo familiar para aumentar a pontuação das fotos no local indicado.';
+const fieldH = React.createElement;
+
+function FieldCard({ card, lang, flipped = false }) {
+  const h = fieldH;
+  if (flipped) return h('div', { className: 'field-card-back' }, h(CardBack));
+  if (card.support) return h('div', { className: 'field-support-face' },
+    h('span', { className: 'field-caption' }, 'Carta de apoio'),
+    h('strong', null, 'Grupo familiar'),
+    h('small', null, 'Associe a uma espécie compatível'));
+  return h(CardFace, { c: card, lang, fieldInfo: h('div', { className: 'field-card-info' },
+    h('div', null, card.habitats.join(' · ')),
+    h('b', null, fieldShortEffects[card.ability])) });
+}
+
+function FieldNotebook({ client, userId, lang }) {
+  const h = fieldH;
+  const {useState, useEffect, useRef} = React;
+  const storageKey = 'wildlens.field-notebook.' + userId;
+  const [code, setCode] = useState(() => localStorage.getItem(storageKey) || '');
+  const [invite, setInvite] = useState('');
+  const [room, setRoom] = useState(null);
+  const [cards, setCards] = useState(null);
+  const [selected, select] = useState([]);
+  const [filter, setFilter] = useState('');
+  const [altOnly, setAltOnly] = useState(false);
+  const [detail, setDetail] = useState(null);
+  const [flipped, setFlipped] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [syncError, setSyncError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const actionLock = useRef(false);
+  const dialog = useRef(null);
+
+  useEffect(() => {
+    if (code || cards !== null) return;
+    let active = true;
+    client.rpc('app_field_notebook_cards').then(({data, error: failure}) => {
+      if (!active) return;
+      if (failure) setError(failure.message);
+      else setCards(data || []);
+    });
+    return () => { active = false; };
+  }, [code, cards, client]);
+
+  useEffect(() => {
+    if (!code) return;
+    let active = true;
+    let timer;
+    async function poll() {
+      const {data, error: failure} = await client.rpc('app_field_notebook_room', {p_action: 'state', p_code: code});
+      if (!active) return;
+      if (failure?.message === 'Sala indisponível.') {
+        localStorage.removeItem(storageKey);
+        setRoom(null);
+        setCode('');
+        setError('A sala não está mais disponível.');
+        return;
+      }
+      setSyncError(failure ? 'Reconectando à partida…' : '');
+      if (data) setRoom(current => current && current.code === data.code &&
+        (current.step > data.step || (!current.waiting && data.waiting)) ? current : data);
+      if (!data || data.step < 20) timer = setTimeout(poll, 1400);
+    }
+    poll();
+    return () => { active = false; clearTimeout(timer); };
+  }, [code, client, storageKey]);
+
+  useEffect(() => {
+    if (detail && !dialog.current.open) dialog.current.showModal();
+  }, [detail]);
+
+  async function send(action, args) {
+    if (actionLock.current) return;
+    actionLock.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const {data, error: failure} = await client.rpc('app_field_notebook_room', {p_action: action, ...args});
+      if (failure) throw failure;
+      localStorage.setItem(storageKey, data.code);
+      setRoom(current => current && current.code === data.code && current.step > data.step ? current : data);
+      setCode(data.code);
+      setDetail(null);
+    } catch (failure) {
+      setError(failure.message || 'Não foi possível concluir a ação.');
+    } finally {
+      actionLock.current = false;
+      setBusy(false);
+    }
+  }
+
+  function move(kind, options = {}) {
+    send('move', {p_code: code, p_step: room.step, p_move: {kind, ...options}});
+  }
+
+  function inspect(card, source) {
+    setDetail({card, source});
+    setFlipped(false);
+  }
+
+  function toggleCard(card) {
+    const exists = selected.some(item => item.card_id === card.card_id);
+    if (exists) select(selected.filter(item => item.card_id !== card.card_id));
+    else {
+      const other = selected.filter(item => item.species_id !== card.species_id);
+      if (other.length === 3) {
+        setError('Remova uma espécie para adicionar outra.');
+        return;
+      }
+      select([...other, card]);
+    }
+    setError('');
+    setDetail(null);
+  }
+
+  function returnToLobby() {
+    localStorage.removeItem(storageKey);
+    setRoom(null);
+    setCode('');
+    setError('');
+    setSyncError('');
+    setCopied(false);
+    setCards(null);
+    select([]);
+  }
+
+  const own = room?.players[room.me];
+  const rival = room?.players[1 - (room?.me ?? 0)];
+  const turn = room && !room.waiting && room.step < 20 && room.turn === room.me;
+  const finished = room?.step === 20;
+  const disabled = !turn || busy || !!syncError;
+  const hand = own ? Object.values(own.hand).sort((a,b) => a.common_name.localeCompare(b.common_name,'pt-BR') || a.card_id.localeCompare(b.card_id)) : [];
+  const visible = cards?.filter(card => (!altOnly || card.alt_art) &&
+    card.common_name.toLocaleLowerCase('pt-BR').includes(filter.trim().toLocaleLowerCase('pt-BR')));
+  const ids = selected.map(card => card.card_id);
+
+  function cardTile(card, source, marked) {
+    return h('div', {key: card.card_id, className: 'field-tile'},
+      h('button', {className: 'field-card-button', onClick: () => inspect(card, source),
+        'aria-label': card.common_name + (card.alt_art ? ', foto alternativa' : '') + (card.serial_number ? ', número ' + card.serial_number : ''),
+        'aria-pressed': source === 'collection' ? marked : undefined},
+        h(FieldCard, {card, lang})),
+      source === 'collection' && h('small', {className: 'field-card-label'},
+        [marked && 'Selecionada', card.alt_art && 'Foto alternativa', rarityLabel(card.rarity_tier, lang === 'en')].filter(Boolean).join(' · ')));
+  }
+
+  function siteTile(site) {
+    const playerCard = own.sites[site];
+    const opponentCard = rival.sites[site];
+    return h('article', {className: 'field-site', key: site},
+      h('h3', null, site),
+      h('small', null, room.first_photos[site] ? 'Primeira foto do dia já registrada' : 'Primeira foto do dia vale +1'),
+      h('div', {className: 'field-site-row'}, h('span', null, own.name), playerCard ?
+        h('button', {className: 'ghost', onClick: () => inspect(playerCard.card, 'board')},
+          playerCard.card.common_name + (playerCard.support ? ' · Grupo familiar' : '')) : h('span', null, 'Vazio')),
+      h('div', {className: 'field-site-row'}, h('span', null, rival.name), opponentCard ?
+        h('button', {className: 'ghost', onClick: () => inspect(opponentCard.card, 'board')},
+          opponentCard.card.common_name + (opponentCard.support ? ' · Grupo familiar' : '')) : h('span', null, 'Vazio')),
+      h('button', {className: 'ghost', disabled: disabled || !playerCard || playerCard.photo_day === room.day,
+        onClick: () => move('photo', {site})}, 'Fotografar'));
+  }
+
+  function detailActions() {
+    const {card, source} = detail;
+    if (source === 'collection') {
+      const marked = ids.includes(card.card_id);
+      const swap = selected.some(item => item.species_id === card.species_id);
+      return h('button', {onClick: () => toggleCard(card)}, marked ? 'Remover do baralho' : swap ? 'Trocar a cópia no baralho' : 'Escolher para o baralho');
+    }
+    if (source !== 'hand' || !turn || !own.hand[card.card_id]) return null;
+    const sites = card.support ? fieldSites.filter(site => {
+      const target = own.sites[site];
+      const allowed = {search: fieldSites, lagoon: ['Lagoa'], flood: ['Campo inundável'], forest: ['Mata ciliar']};
+      return target && !target.support && allowed[target.card.ability]?.includes(site);
+    }) : card.habitats;
+    return sites.length ? h('div', {className: 'field-detail-actions'}, sites.map(site =>
+      h('div', {key: site},
+        h('button', {disabled, onClick: () => move(card.support ? 'support' : 'play', {site, card: card.card_id})},
+          (card.support ? 'Associar em ' : 'Jogar em ') + site + (!card.support && own.sites[site] ? ' · substituir' : '')),
+        card.ability === 'search' && own.reserve && h('button', {className: 'ghost', disabled,
+          onClick: () => move('play', {site, card: card.card_id, search: true})}, 'Jogar em ' + site + ' e buscar apoio'))))
+      : h('p', null, 'Você precisa ter uma espécie compatível no local indicado.');
+  }
+
+  let outcome;
+  if (finished) {
+    const gap = own.points - rival.points || Object.keys(own.visited).length - Object.keys(rival.visited).length;
+    outcome = gap === 0 ? 'Empate' : (gap > 0 ? own.name : rival.name) + ' venceu';
+  }
+  return h('section', {className: 'field-notebook'},
+    h('header', {className: 'field-heading'}, h('span', {className: 'field-caption'}, 'Pantanal · Partida amistosa'),
+      h('h1', null, 'Caderno de Campo')),
+    h('details', {className: 'field-rules'}, h('summary', null, 'Como jogar'),
+      h('p', null, 'São cinco dias, com duas ações alternadas por pessoa a cada dia. Jogue uma espécie, fotografe uma carta sua em campo, use Grupo familiar ou compre o apoio da reserva. Uma foto vale 1 ponto e a primeira do local no dia vale +1. Cada carta em campo pode ser fotografada uma vez por dia. Em empate de pontos, vence quem fotografou em mais locais diferentes.')),
+    error && h('p', {role: 'alert', className: 'field-alert'}, error),
+    syncError && h('p', {role: 'status'}, syncError),
+    !code && h(React.Fragment, null,
+      h('h2', null, 'Prepare seu baralho'),
+      h('p', null, 'Escolha três espécies do Pantanal da sua coleção. Uma carta Grupo familiar entra na mão e outra fica na reserva.'),
+      h('p', {className: 'field-picked', 'aria-live': 'polite'}, 'Selecionadas ' + selected.length + '/3' +
+        (selected.length ? ' · ' + selected.map(card => card.common_name).join(', ') : '')),
+      h('div', {className: 'field-lobby-actions'},
+        h('button', {disabled: selected.length !== 3 || busy, onClick: () => send('create', {p_cards: ids})}, 'Criar sala'),
+        h('form', {onSubmit: event => { event.preventDefault(); send('join', {p_cards: ids, p_code: invite}); }},
+          h('label', null, 'Código da sala', h('input', {value: invite, maxLength: 12, autoCapitalize: 'characters',
+            onChange: event => setInvite(event.target.value.toUpperCase().replace(/[^0-9A-F]/g, ''))})),
+          h('button', {disabled: selected.length !== 3 || invite.length !== 12 || busy}, 'Entrar na sala'))),
+      cards && h('div', {className: 'field-filters'},
+        h('label', null, 'Buscar espécie', h('input', {type: 'search', value: filter, onChange: event => setFilter(event.target.value)})),
+        h('label', null, h('input', {type: 'checkbox', checked: altOnly, onChange: event => setAltOnly(event.target.checked)}), 'Fotos alternativas')),
+      cards && new Set(cards.map(card => card.species_id)).size < 3 &&
+        h('p', null, 'Sua coleção ainda precisa de três espécies elegíveis para este teste.'),
+      cards === null && !error && h('p', {role: 'status'}, 'Carregando sua coleção…'),
+      visible && h('div', {className: 'field-card-grid'}, visible.map(card => cardTile(card, 'collection', ids.includes(card.card_id)))),
+      visible?.length === 0 && cards.length > 0 && h('p', null, 'Nenhuma carta encontrada com estes filtros.')),
+    code && !room && h('p', {role: 'status'}, 'Conectando à sala…'),
+    room?.waiting && h('div', {className: 'field-waiting'},
+      h('h2', null, 'Convide outro jogador'),
+      h('p', null, 'Envie este código à outra pessoa. A partida começa assim que ela entrar com seu baralho.'),
+      h('strong', {className: 'field-code'}, code),
+      h('button', {className: 'ghost', onClick: async () => {
+        try { await navigator.clipboard.writeText(code); setCopied(true); }
+        catch { setCopied(false); }
+      }}, copied ? 'Copiado' : 'Copiar código'),
+      h('button', {className: 'ghost', onClick: returnToLobby}, 'Voltar à seleção')),
+    room && !room.waiting && h(React.Fragment, null,
+      h('div', {className: 'field-score'},
+        h('strong', null, own.name + ' · ' + own.points),
+        h('p', {role: 'status', 'aria-live': 'polite'}, finished ? outcome : 'Dia ' + room.day + '/5 · ' + (turn ? 'Sua vez' : 'Vez de ' + rival.name)),
+        h('strong', null, rival.name + ' · ' + rival.points)),
+      h('div', {className: 'field-sites'}, fieldSites.map(siteTile)),
+      h('h2', null, 'Sua mão'),
+      h('div', {className: 'field-card-grid'}, hand.map(card => cardTile(card, 'hand'))),
+      hand.length === 0 && h('p', null, 'Sua mão está vazia.'),
+      h('div', {className: 'field-controls'},
+        finished ? h('button', {onClick: returnToLobby}, 'Voltar à seleção') : h(React.Fragment, null,
+          h('button', {className: 'ghost', disabled: disabled || !own.reserve, onClick: () => move('draw')}, 'Comprar apoio da reserva'),
+          h('button', {className: 'ghost', disabled, onClick: () => move('pass')}, 'Passar a vez'))),
+      h('details', {className: 'field-rules'}, h('summary', null, 'Diário da partida'),
+        h('ol', null, room.history.slice().reverse().map((entry, index) =>
+          h('li', {key: room.history.length - index}, 'Dia ' + entry.day + ' · ' + room.players[entry.player].name + ' · ' + entry.note))))),
+    detail && h('dialog', {className: 'field-dialog', ref: dialog, onClose: () => setDetail(null),
+        'aria-labelledby': 'field-card-title'},
+      h('div', {className: 'field-dialog-top'},
+        h('h2', {id: 'field-card-title'}, detail.card.common_name),
+        h('button', {className: 'ghost', onClick: () => dialog.current.close(), 'aria-label': 'Fechar carta'}, 'Fechar')),
+      h('div', {className: 'field-dialog-card'}, h(FieldCard, {card: detail.card, lang, flipped})),
+      h('button', {className: 'ghost', onClick: () => setFlipped(!flipped)}, flipped ? 'Ver frente' : 'Ver verso'),
+      detail.card.alt_art && h('p', {className: 'field-caption'}, 'Foto alternativa'),
+      h('p', null, detail.card.support ? fieldSupportText : fieldAbilities[detail.card.ability]),
+      error && h('p', {role: 'alert', className: 'field-alert'}, error),
+      detailActions()));
+}
