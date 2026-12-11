@@ -207,6 +207,15 @@ async function goalReadAll(table,columns,order,userId){
  if(table==="album_entries"&&!userId)throw Error("Missing album owner");
  const rows=[];for(let offset=0;offset<100000;offset+=200){let q=db.from(table).select(columns);if(table==="album_entries")q=q.eq("user_id",userId);for(const col of order)q=q.order(col);const r=await q.range(offset,offset+199);if(r.error)throw r.error;rows.push(...(r.data||[]));if((r.data||[]).length<200)return {data:rows};}throw Error("Album pagination limit");
 }
+function calculateAlbumGoal(target,species,deposits){
+   const group=String(target).startsWith("biome:")?"biome":String(target).startsWith("family:")?"family":"species";
+   const key=group==="species"?String(target):String(target).slice(group.length+1);
+   const biomes=sp=>sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
+   const selected=species.filter(sp=>group==="species"?String(sp.species_id)===key:group==="family"?sp.family===key:biomes(sp).includes(key));
+   const deposited=new Set(deposits.filter(d=>group!=="biome"||d.biome===key).map(d=>String(d.species_id)));
+   const missing=selected.filter(sp=>!deposited.has(String(sp.species_id)));
+ return {selected,missing,key,group};
+}
 function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail,userId}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [state,setState]=React.useState(null),[error,fail]=React.useState(false),[revision,retry]=React.useReducer(n=>n+1,0);
@@ -221,12 +230,7 @@ function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail,userId}){
    ]);
    if(catalog.error||entries.error)throw Error();
    const species=catalog.data||[],deposits=entries.data||[];
-   const group=String(target).startsWith("biome:")?"biome":target.startsWith("family:")?"family":"species";
-   const key=group==="species"?String(target):target.slice(group.length+1);
-   const biomes=sp=>sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
-   const selected=species.filter(sp=>group==="species"?String(sp.species_id)===key:group==="family"?sp.family===key:biomes(sp).includes(key));
-   const deposited=new Set(deposits.filter(d=>group!=="biome"||d.biome===key).map(d=>String(d.species_id)));
-   const missing=selected.filter(sp=>!deposited.has(String(sp.species_id)));
+   const {selected,missing,key,group}=calculateAlbumGoal(target,species,deposits);
    if(live)setState({selected,missing,key,group,routes:exp.error||!Array.isArray(exp.data?.routes)?[]:exp.data.routes,active:!!exp.data?.active,routeError:!!exp.error});
   })().catch(()=>{if(live)fail(true)});
   return()=>{live=false};
