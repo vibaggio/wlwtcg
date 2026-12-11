@@ -1,7 +1,7 @@
 name: Album goals checks
 on:
   push:
-    branches: [feat/album-goals-beta]
+    branches: [main, feat/album-goals-beta, feat/clean-interface-beta]
   pull_request:
 permissions:
   contents: read
@@ -10,4 +10,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: node --version && node --test tests/album-goals.test.cjs
+      - run: node --version && node --test tests/*.test.cjs

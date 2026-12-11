@@ -1,0 +1,12 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
+const css=read('clean-interface.css'),app=read('app.min.js'),html=read('index.html');
+test('application syntax',()=>new vm.Script(app));
+test('stylesheet follows existing styles',()=>{assert.ok(html.indexOf('clean-interface.css')>html.indexOf('field-notebook.css'));assert.match(html,/clean-interface\.css\?v=1/)});
+test('icons cover navigation destinations',()=>{const m=app.match(/const cleanNavIcons=(\{[^\n]+\});/);assert.ok(m);const icons=JSON.parse(m[1]);for(const k of ['hoje','colecao','especies','quiz','expedition','jogar','caderno','pacotes','mercado','loja','trocas','apoiador','conquistas','ranking','albuns','conta','admin'])assert.ok(icons[k],k)});
+test('decorative SVG and accessible navigation',()=>{assert.match(app,/function CleanNavIcon[^\n]+"aria-hidden":true/);assert.match(app,/"aria-current":current===item.key\?"page":undefined/);assert.match(app,/h\(CleanNavIcon,\{name:item.key\}\)/)});
+test('scoped theme and touch controls',()=>{assert.match(css,/:root\[data-theme=dark\] \.revista-shell/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/min-height:44px/);assert.match(css,/:focus-visible/);assert.match(css,/not\(:is\(\.tcard \*,\.field-notebook \*,\.field-dialog \*\)\)/)});
