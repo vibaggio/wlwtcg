@@ -1,11 +1,10 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "created_at": "2026-12-11",
-  "scope": "Snapshot of full species catalog; Cerrado pilot only",
+  "scope": "All 55 catalog taxa; general habitat associations, not biome-specific occurrence or encounter weights",
   "runtime_enabled": false,
   "taxonomy_sources": [
-    "https://nrl.iucnredlist.org/resources/habitat-classification-scheme",
-    "https://www.embrapa.br/web/cerrados/colecao-entomologica/bioma-cerrado"
+    "https://nrl.iucnredlist.org/resources/habitat-classification-scheme"
   ],
   "habitat_types": {
     "open_grassland": {
@@ -53,6 +52,36 @@
       "iucn_groups": [
         "1"
       ]
+    },
+    "shrubland": {
+      "pt": "Vegetação arbustiva e caatinga",
+      "iucn_groups": [
+        "3"
+      ]
+    },
+    "rocky_outcrop": {
+      "pt": "Afloramentos rochosos",
+      "iucn_groups": [
+        "6"
+      ]
+    },
+    "coastal_dunes": {
+      "pt": "Dunas costeiras",
+      "iucn_groups": [
+        "13.3"
+      ]
+    },
+    "freshwater_open": {
+      "pt": "Rios, lagos e lagoas de água doce",
+      "iucn_groups": [
+        "5"
+      ]
+    },
+    "modified_landscape": {
+      "pt": "Ambientes modificados",
+      "iucn_groups": [
+        "14"
+      ]
     }
   },
   "species": [
@@ -61,228 +90,426 @@
       "common_name": "Anta",
       "scientific_name": "Tapirus terrestris",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "wetland",
+        "freshwater_margin"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Tapirus_terrestris/",
+          "note": "Florestas de terras baixas e montanas, pântanos e proximidade de rios.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "62a7d94c-e0a4-44de-a3de-0a1a079d42e9",
       "common_name": "Ariranha",
       "scientific_name": "Pteronura brasiliensis",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "freshwater_open",
+        "freshwater_margin"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Pteronura_brasiliensis/",
+          "note": "Rios, lagos e córregos de água doce; utiliza margens vegetadas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "418194f9-30f3-49f5-b2d4-b2b80177e6d9",
       "common_name": "Bacurau-tesoura",
       "scientific_name": "Hydropsalis torquata",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "open_grassland",
+        "forest_edge",
+        "savanna"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://www.wikiaves.com.br/wiki/hydropsalis",
+          "note": "Campos, cerrados e bordas de mata; hábitos noturnos.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "e360e9f0-3fc4-4324-a9b9-e91caf6cbc42",
       "common_name": "Beija-flor-cinza",
       "scientific_name": "Aphantochroa cirrochloris",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "forest_edge"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://www.wikiaves.com.br/wiki/beija-flor-cinza",
+          "note": "Florestas úmidas, secundárias e bordas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "c93fc651-c97b-4544-8be8-862a3fba060b",
       "common_name": "Beija-flor-tesoura-verde",
       "scientific_name": "Thalurania furcata",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
         "forest",
         "forest_edge"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição do catálogo menciona matas e bordas."
+          "type": "external",
+          "url": "https://birdsofbolivia.org/species-fact-sheets-2/hummingbirds-picaflores/thalurania-furcata/",
+          "note": "Florestas úmidas ou semiúmidas e suas bordas; não implica vereda.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "7b5ba34f-a9f4-46c6-b583-901dd6b4548f",
       "common_name": "Bugio-ruivo",
       "scientific_name": "Alouatta guariba clamitans",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://www.gov.br/icmbio/pt-br/assuntos/centros-de-pesquisa/primatas-brasileiros/arquivos/fichas_primatas/ATELIDAE/ficha_alouatta_guariba_clamitans.pdf#page=6",
+          "note": "Formações florestais de baixada, montanas, sazonais e fragmentos.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "f33a44b4-1b46-4c93-ac38-5cd4dd8127f6",
       "common_name": "Capivara",
       "scientific_name": "Hydrochoerus hydrochaeris",
       "biome_scope": "Cerrado",
-      "review_status": "source_checked",
+      "review_status": "literature_reviewed",
       "habitats": [
-        "freshwater_margin",
-        "wetland"
+        "wet_grassland",
+        "wetland",
+        "freshwater_margin"
       ],
       "evidence": [
         {
           "type": "external",
-          "url": "https://www.nativealimentos.com.br/sustentabilidade/biodiversidade/animais/mamiferos/capivara/7",
-          "note": "Ambientes próximos à água, rios e lagos."
+          "url": "https://animaldiversity.org/accounts/Hydrochoerus_hydrochaeris/",
+          "note": "Campos inundáveis, bordas de brejos e ambientes com água acessível.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "1f4d8083-b407-4498-a714-e17a8cdf3e89",
       "common_name": "Carcará",
       "scientific_name": "Caracara plancus",
       "biome_scope": "Cerrado",
-      "review_status": "source_checked",
+      "review_status": "literature_reviewed",
       "habitats": [
         "open_grassland",
         "savanna",
-        "forest_edge"
+        "shrubland"
       ],
       "evidence": [
         {
           "type": "external",
-          "url": "https://adema.se.gov.br/carcara/",
-          "note": "Campos, savanas e bordas florestais."
+          "url": "https://www.vorstman.com/vogelgids_amaz/pt/especies/carcara.html",
+          "note": "Campos, savanas e vegetação arbustiva aberta.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "581f85d4-d914-41b0-93ad-219693b28e2b",
       "common_name": "Catita",
       "scientific_name": "Monodelphis domestica",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "savanna",
+        "forest",
+        "gallery_forest",
+        "rocky_outcrop",
+        "wet_grassland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://www.scielo.br/j/bjb/a/YZhCZnQJc3yGHkF6QnFpJ6S/?format=html",
+          "note": "Capturas em cerrado típico, cerradão, mata de galeria, cerrado rupestre e campo úmido.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "b1e919a2-9fbd-40e9-b1b5-f06bb752d10e",
       "common_name": "Cervo-do-pantanal",
       "scientific_name": "Blastocerus dichotomus",
       "biome_scope": "Cerrado",
-      "review_status": "source_checked",
+      "review_status": "literature_reviewed",
       "habitats": [
-        "wetland",
-        "wet_grassland"
+        "wet_grassland",
+        "wetland"
       ],
       "evidence": [
         {
           "type": "external",
-          "url": "https://www.worldanimalprotection.org.br/participe/calendario-2025/Cervo-do-pantanal/",
-          "note": "Ambientes inundáveis e campos úmidos."
+          "url": "https://animaldiversity.org/accounts/Blastocerus_dichotomus/",
+          "note": "Áreas palustres e savanas periodicamente inundadas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "7e605503-1c0a-4fc5-8e2c-18dc4d36ce68",
       "common_name": "Cuíca-de-cauda-grossa",
       "scientific_name": "Lutreolina crassicaudata",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "open_grassland",
+        "wet_grassland",
+        "savanna",
+        "gallery_forest"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Lutreolina_crassicaudata/",
+          "note": "Campos, savanas, campos úmidos e matas de galeria; varia regionalmente.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "2ace62cb-65e8-49af-84ed-e20a91dd161d",
       "common_name": "Cuíca-lanosa",
       "scientific_name": "Caluromys philander",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Caluromys_philander/",
+          "note": "Florestas tropicais primárias e secundárias, sobretudo dossel.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "6f9506a0-b326-42bc-91ab-71311b0fe60d",
       "common_name": "Cuíca-marrom",
       "scientific_name": "Monodelphis dimidiata",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "open_grassland",
+        "shrubland",
+        "wetland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://sib.gob.ar/especies/Monodelphis-dimidiata",
+          "note": "Campos naturais, arbustais e áreas úmidas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "a884369a-358c-4023-8613-b8d8d64c82bd",
       "common_name": "Ema",
       "scientific_name": "Rhea americana",
       "biome_scope": "Cerrado",
-      "review_status": "source_checked",
+      "review_status": "literature_reviewed",
       "habitats": [
         "open_grassland",
-        "savanna"
+        "savanna",
+        "wet_grassland",
+        "shrubland"
       ],
       "evidence": [
         {
           "type": "external",
-          "url": "https://zoo.df.gov.br/ema",
-          "note": "Regiões campestres e cerrados."
+          "url": "https://datazone.birdlife.org/species/factsheet/greater-rhea-rhea-americana",
+          "note": "Campos secos ou inundáveis, savanas e arbustais.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "e354d51d-954b-4e08-9727-e7e5d4b1d6c9",
       "common_name": "Furão-pequeno",
       "scientific_name": "Galictis cuja",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "open_grassland",
+        "savanna",
+        "shrubland",
+        "forest"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Galictis_cuja/",
+          "note": "Savanas, campos, vegetação arbustiva e florestas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "fd1d9520-72f6-4e90-8f86-02e5cecbb1fd",
       "common_name": "Gambá-comum",
       "scientific_name": "Didelphis marsupialis",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
         "forest",
-        "forest_edge"
+        "gallery_forest",
+        "modified_landscape"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição do catálogo menciona florestas e bordas urbanas; associação florestal a revisar."
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Didelphis_marsupialis/",
+          "note": "Florestas tropicais, de galeria e áreas antropizadas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "a6ded042-c000-4b9e-9c8f-d94a92115198",
       "common_name": "Gambá-de-orelha-branca",
       "scientific_name": "Didelphis albiventris",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
-        "open_grassland"
+        "open_grassland",
+        "savanna",
+        "shrubland",
+        "forest",
+        "wetland"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona áreas abertas, sem especificar fitofisionomia."
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Didelphis_albiventris/",
+          "note": "Campos, savanas, florestas, caatinga arbustiva e brejos.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "e84a3e6d-993e-462f-8f73-61a64ad3d659",
       "common_name": "Gato-do-mato-grande",
       "scientific_name": "Leopardus geoffroyi",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
         "open_grassland",
-        "forest"
+        "savanna",
+        "shrubland",
+        "forest",
+        "wet_grassland",
+        "wetland"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona campos e matas do sul; ocorrência local no Cerrado a revisar."
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Leopardus_geoffroyi/",
+          "note": "Campos, savanas, vegetação arbustiva, florestas secas e áreas úmidas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        },
+        {
+          "type": "external",
+          "url": "https://www.gov.br/icmbio/pt-br/centrais-de-conteudo/publicacoes/publicacoes-diversas/livro_vermelho_2018_vol2.pdf#page=339",
+          "note": "No Brasil, avaliação ICMBio indica Pampa/RS; vínculos Cerrado e Pantanal precisam revisão.",
+          "accessed": "2026-12-11",
+          "scope": "review_flag"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "range",
+          "note": "No Brasil, avaliação ICMBio indica Pampa/RS; vínculos Cerrado e Pantanal precisam revisão."
         }
       ]
     },
@@ -291,16 +518,31 @@
       "common_name": "Gato-maracajá",
       "scientific_name": "Leopardus wiedii",
       "biome_scope": "Cerrado",
-      "review_status": "source_checked",
+      "review_status": "literature_reviewed",
       "habitats": [
-        "forest",
-        "gallery_forest"
+        "forest"
       ],
       "evidence": [
         {
           "type": "external",
-          "url": "https://www.macae.rj.gov.br/noticias/leitura/noticia/gato-maracaja-e-filmado-no-parque-atalaia",
-          "note": "Florestas, incluindo matas de galeria do Cerrado."
+          "url": "https://animaldiversity.org/accounts/Leopardus_wiedii/",
+          "note": "Florestas tropicais e subtropicais.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        },
+        {
+          "type": "external",
+          "url": "https://doi.org/10.37002/salve.ficha.14009.2",
+          "note": "Avaliação ICMBio exclui Caatinga; revisar associação do catálogo antes de vincular trilhas.",
+          "accessed": "2026-12-11",
+          "scope": "review_flag"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "range",
+          "note": "Avaliação ICMBio exclui Caatinga; revisar associação do catálogo antes de vincular trilhas."
         }
       ]
     },
@@ -309,91 +551,143 @@
       "common_name": "Gavião-belo",
       "scientific_name": "Busarellus nigricollis",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
-        "wetland"
+        "wetland",
+        "freshwater_open",
+        "forest"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona áreas alagadas."
+          "type": "external",
+          "url": "https://datazone.birdlife.org/species/factsheet/black-collared-hawk-busarellus-nigricollis",
+          "note": "Florestas alagadas, brejos, rios e lagos.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "a10b1e50-763b-4fef-b3a1-e4d1dcac2949",
       "common_name": "Gavião-de-cauda-curta",
       "scientific_name": "Buteo brachyurus",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "forest_edge",
+        "open_grassland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Buteo_brachyurus/",
+          "note": "Florestas, bordas e áreas abertas usadas para caça.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "cd874f2b-27ed-48e9-b39e-2a4eddc60708",
       "common_name": "Gavião-gato",
       "scientific_name": "Leptodon cayanensis",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
         "forest",
         "forest_edge"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona mata e bordas."
+          "type": "external",
+          "url": "https://sib.gob.ar/especies/leptodon-cayanensis",
+          "note": "Florestas tropicais e terrenos abertos adjacentes.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "52de129a-a0d1-4098-82a3-d450318cf859",
       "common_name": "Gavião-pernilongo",
       "scientific_name": "Geranospiza caerulescens",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
         "forest",
-        "forest_edge",
+        "savanna",
+        "shrubland",
         "wetland"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona matas, bordas e áreas alagadas."
+          "type": "external",
+          "url": "https://datazone.birdlife.org/species/factsheet/crane-hawk-geranospiza-caerulescens",
+          "note": "Florestas, savanas secas, arbustais e áreas úmidas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "c15b1be7-1f6b-4cde-8035-b0ab286c796d",
       "common_name": "Gavião-preto",
       "scientific_name": "Buteogallus urubitinga",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
+        "forest_edge",
+        "gallery_forest",
         "wetland",
-        "forest_edge"
+        "freshwater_margin",
+        "freshwater_open"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona áreas alagadas e bordas."
+          "type": "external",
+          "url": "https://www.vorstman.com/vogelgids_amaz/pt/especies/gaviao-preto.html",
+          "note": "Bordas, matas ciliares, brejos e margens de rios e lagos.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "1f0a0907-f7db-4132-8ef0-4ecb13d5aee5",
       "common_name": "Graxaim-do-campo",
       "scientific_name": "Lycalopex gymnocercus",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
-        "open_grassland"
+        "open_grassland",
+        "shrubland",
+        "forest"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona campos abertos do sul; ocorrência local a revisar."
+          "type": "external",
+          "url": "https://academic.oup.com/mspecies/article/doi/10.1644/820.1/2600864?login=false",
+          "note": "Preferência por campos e ambientes abertos; também arbustais e florestas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "range",
+          "note": "Ocorrência no Cerrado do catálogo não validada por esta fonte; revisar distribuição brasileira."
         }
       ]
     },
@@ -402,163 +696,379 @@
       "common_name": "Jacaré-do-pantanal",
       "scientific_name": "Caiman yacare",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "freshwater_open",
+        "wetland",
+        "wet_grassland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://iucncsg.org/crocodylians/caiman-yacare/",
+          "note": "Rios lentos, lagoas, brejos e savanas inundadas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "74655998-0675-4c3d-a324-e634b3bccaae",
       "common_name": "Jaguarundi",
       "scientific_name": "Herpailurus yagouaroundi",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "savanna",
+        "shrubland",
+        "wetland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Puma_yagouaroundi/",
+          "note": "Florestas, savanas, vegetação arbustiva e pântanos; fonte usa sinônimo Puma yagouaroundi.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "95f06106-25c3-47f8-8818-707a764c2559",
       "common_name": "Jaguatirica",
       "scientific_name": "Leopardus pardalis",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "savanna",
+        "shrubland",
+        "wetland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://explorer.natureserve.org/Taxon/ELEMENT_GLOBAL.2.104046/Leopardus_pardalis",
+          "note": "Florestas, savanas pantanosas, vegetação arbustiva e áreas com cobertura densa.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "7264634c-fa20-4f2d-abc2-9e73f0974bc0",
       "common_name": "Jaritataca",
       "scientific_name": "Conepatus semistriatus",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "open_grassland",
+        "forest",
+        "shrubland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Conepatus_semistriatus/",
+          "note": "Campos, florestas decíduas e vegetação arbustiva; uso varia com estação.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "49c3de41-448b-4006-853c-1a6e5c138ff3",
       "common_name": "Jiboia",
       "scientific_name": "Boa constrictor",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "forest_edge",
+        "open_grassland",
+        "shrubland",
+        "savanna",
+        "freshwater_margin"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Boa_constrictor/",
+          "note": "Clareiras, bordas, florestas, campos, arbustais e proximidade de cursos d’água.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "5e3bd1fa-1f34-4b27-84c2-c0427b690230",
       "common_name": "Lobo-guará",
       "scientific_name": "Chrysocyon brachyurus",
       "biome_scope": "Cerrado",
-      "review_status": "source_checked",
+      "review_status": "literature_reviewed",
       "habitats": [
         "open_grassland",
-        "savanna"
+        "savanna",
+        "shrubland",
+        "forest_edge",
+        "wetland",
+        "freshwater_margin"
       ],
       "evidence": [
         {
           "type": "external",
-          "url": "https://www.pucrs.br/mct/viagem-aos-acervos-da-terra/",
-          "note": "Prefere ambientes abertos e savânicos; associação geral, não exclusividade de trilha."
+          "url": "https://animaldiversity.org/accounts/Chrysocyon_brachyurus/",
+          "note": "Campos, savanas, vegetação arbustiva, brejos, bordas e ambientes ribeirinhos.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "6816b4f8-8900-4332-bca7-eb18e5da41a1",
       "common_name": "Macaco-prego-de-papo-amarelo",
       "scientific_name": "Sapajus cay",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
-        "forest"
+        "forest",
+        "gallery_forest"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona matas associadas ao Pantanal."
+          "type": "external",
+          "url": "https://neprimateconservancy.org/azaras-capuchin/",
+          "note": "Florestas subtropicais, matas de galeria e florestas do Pantanal.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "91f81a82-edba-4846-9ea8-d37eff68f2a2",
       "common_name": "Marreca-cabocla",
       "scientific_name": "Dendrocygna autumnalis",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
-        "wetland"
+        "wetland",
+        "freshwater_open"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona áreas alagadas."
+          "type": "external",
+          "url": "https://www.fws.gov/species/black-bellied-whistling-duck-dendrocygna-autumnalis",
+          "note": "Brejos, pântanos de água doce e lagoas; vegetação associada.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "8c4f0eb1-9790-4494-a463-10ab28607dbf",
       "common_name": "Marreca-colhereira",
       "scientific_name": "Anas platalea",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "wetland",
+        "freshwater_open"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://www.vorstman.com/vogelgids_amaz/pt/especies/marreca-colhereira.html",
+          "note": "Lagoas rasas, lagos e banhados; fonte usa Spatula platalea.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "alias",
+          "note": "Nome científico atual na fonte: Spatula platalea. Preservar identificador."
+        }
+      ]
     },
     {
       "species_id": "a15235d5-bb7f-4485-b3b5-e190e74e3e00",
       "common_name": "Marreca-cricri",
       "scientific_name": "Anas versicolor",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "wetland",
+        "freshwater_open",
+        "wet_grassland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://www.vorstman.com/vogelgids_amaz/pt/especies/marreca-cricri.html",
+          "note": "Lagoas, brejos, poças e campos alagados; fonte usa Spatula versicolor.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "alias",
+          "note": "Nome científico atual na fonte: Spatula versicolor. Preservar identificador."
+        }
+      ]
     },
     {
       "species_id": "85791572-94e8-45c2-9a68-e3e180535ebf",
       "common_name": "Marreca-de-coleira",
       "scientific_name": "Callonetta leucophrys",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "wetland",
+        "freshwater_open",
+        "forest"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://www.wikiaves.com.br/wiki/marreca-de-coleira",
+          "note": "Banhados, lagos e matas inundadas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "46d2357d-bb38-4647-a989-b59df2ec1ef8",
       "common_name": "Marreca-rabo-de-espinho",
       "scientific_name": "Oxyura vittata",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "wetland",
+        "freshwater_open"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://sib.gob.ar/especies/oxyura-vittata",
+          "note": "Lagoas e juncais, águas abertas com vegetação emergente.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        },
+        {
+          "type": "external",
+          "url": "https://datazone.birdlife.org/species/factsheet/lake-duck-oxyura-vittata",
+          "note": "BirdLife registra Brasil como área não reprodutiva; não assumir presença permanente.",
+          "accessed": "2026-12-11",
+          "scope": "review_flag"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "seasonal",
+          "note": "BirdLife registra Brasil como área não reprodutiva; não assumir presença permanente."
+        }
+      ]
     },
     {
       "species_id": "080d746a-ee72-404b-bb37-f781b88bdf09",
       "common_name": "Mocó",
       "scientific_name": "Kerodon rupestris",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "rocky_outcrop"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Kerodon_rupestris/",
+          "note": "Afloramentos rochosos graníticos na Caatinga.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "25935f58-367d-4d52-bcb2-742f2b6d4a67",
       "common_name": "Onça-pintada",
       "scientific_name": "Panthera onca",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "wetland",
+        "shrubland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Panthera_onca/",
+          "note": "Florestas densas, vegetação arbustiva, pântanos e ambientes próximos de água.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "c30bfd4e-0c41-49e9-9afe-eed9e58dd085",
       "common_name": "Preá",
       "scientific_name": "Galea spixii",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
-        "open_grassland"
+        "shrubland",
+        "rocky_outcrop",
+        "modified_landscape"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona áreas abertas; categoria específica a revisar."
+          "type": "external",
+          "url": "https://www.ioc.fiocruz.br/sites/default/files/livro%20roedores.pdf#page=77",
+          "note": "Caatinga baixa, lajeiros e campos cultivados.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        },
+        {
+          "type": "external",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5242261/",
+          "note": "Estudos divergem quanto à distribuição e separação de G. flavidens; não extrapolar ao Cerrado.",
+          "accessed": "2026-12-11",
+          "scope": "review_flag"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "range",
+          "note": "Estudos divergem quanto à distribuição e separação de G. flavidens; não extrapolar ao Cerrado."
         }
       ]
     },
@@ -567,60 +1077,157 @@
       "common_name": "Puma",
       "scientific_name": "Puma concolor",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "open_grassland",
+        "shrubland",
+        "wetland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Puma_concolor/",
+          "note": "Florestas, campos, arbustais e pântanos; generalista com cobertura e presas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "8ce29a8b-0579-41a6-af7d-bc93eb403fce",
       "common_name": "Punaré",
       "scientific_name": "Thrichomys inermis",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "provisional",
+      "habitats": [
+        "shrubland",
+        "rocky_outcrop"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://chagas.fiocruz.br/ecologia/reservatorios-cativeiro/",
+          "note": "Candidato: refúgios rochosos e ambientes da Caatinga (evidência em nível de gênero); matas ripárias são hipótese regional.",
+          "accessed": "2026-12-11",
+          "scope": "indirect_or_historical"
+        },
+        {
+          "type": "external",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5242261/",
+          "note": "Fontes divergem sobre limites taxonômicos e ocorrência no Cerrado; não usar para seleção de trilhas.",
+          "accessed": "2026-12-11",
+          "scope": "review_flag"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "provisional",
+          "note": "Fontes divergem sobre limites taxonômicos e ocorrência no Cerrado; não usar para seleção de trilhas."
+        }
+      ]
     },
     {
       "species_id": "b9575b9e-733f-4a45-b8bd-7557220b6450",
       "common_name": "Quati-de-cauda-anelada",
       "scientific_name": "Nasua nasua",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "gallery_forest",
+        "forest_edge",
+        "shrubland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Nasua_nasua/",
+          "note": "Florestas, matas de galeria, bordas e vegetação arbustiva.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "b56722cd-3bf7-4f26-aaaf-5d04dde82a03",
       "common_name": "Rabo-branco-de-garganta-rajada",
       "scientific_name": "Phaethornis eurynome",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://www.wikiaves.com.br/wiki/rabo-branco-de-garganta-rajada",
+          "note": "Sub-bosque de florestas úmidas da Mata Atlântica e capoeiras.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "05387ec0-0eed-4483-8ddc-ce5ec8cf87cd",
       "common_name": "Rato-de-chão",
       "scientific_name": "Akodon paranaensis",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "open_grassland",
+        "shrubland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://www.biodiversidad.gob.ec/wp-content/uploads/downloads/2019/08/Patton_2015.pdf#page=210",
+          "note": "Florestas tropicais primárias e secundárias, campos e vegetação arbustiva.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "8e0efefb-76f8-4911-a95c-134dda26b141",
       "common_name": "Rato-de-espinho",
       "scientific_name": "Euryzygomatomys spinosus",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
-        "wet_grassland",
-        "forest_edge"
+        "forest"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona campos úmidos e bordas."
+          "type": "external",
+          "url": "https://www.scielo.br/scielo.php?pid=S0101-81752007000100037&script=sci_arttext",
+          "note": "Registrado sobretudo em vegetação ripária de florestas densas; categoria mata de galeria requer confirmação local.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        },
+        {
+          "type": "external",
+          "url": "https://www.academia.edu/11872080/Guia_dos_roedores_do_brasil",
+          "note": "Preferência regional e ocorrência no Cerrado a validar; não afirmar campo úmido sem evidência específica.",
+          "accessed": "2026-12-11",
+          "scope": "review_flag"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "range",
+          "note": "Preferência regional e ocorrência no Cerrado a validar; não afirmar campo úmido sem evidência específica."
         }
       ]
     },
@@ -629,50 +1236,163 @@
       "common_name": "Rato-de-fava",
       "scientific_name": "Wiedomys pyrrhorhinos",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "shrubland"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://zenodo.org/records/6727601",
+          "note": "Vegetação arbustiva da Caatinga; a fonte usa a grafia W. pyrrhorinos.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        },
+        {
+          "type": "external",
+          "url": "https://academic.oup.com/jmammal/article/106/1/2/7888926",
+          "note": "Revisão de limites com W. cerradensis necessária; não usar vínculo Cerrado automaticamente.",
+          "accessed": "2026-12-11",
+          "scope": "review_flag"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "range",
+          "note": "Revisão de limites com W. cerradensis necessária; não usar vínculo Cerrado automaticamente."
+        }
+      ]
     },
     {
       "species_id": "42f41946-47b2-42d4-8e64-317c1b0d006c",
       "common_name": "Rato-do-mato",
       "scientific_name": "Akodon azarae",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "open_grassland",
+        "shrubland",
+        "wet_grassland",
+        "gallery_forest"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://zenodo.org/records/6727481",
+          "note": "Campos e pradarias, arbustais e matas de galeria; áreas temporariamente alagadas também relatadas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        },
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Akodon_azarae/",
+          "note": "Campo úmido com uso sazonal em parte da distribuição.",
+          "accessed": "2026-12-11",
+          "scope": "review_flag"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "seasonal",
+          "note": "Campo úmido com uso sazonal em parte da distribuição."
+        }
+      ]
     },
     {
       "species_id": "ee069010-2d34-4d95-a4cc-4a48783b4258",
       "common_name": "Sagui-de-tufos-branco",
       "scientific_name": "Callithrix jacchus",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "forest_edge",
+        "shrubland",
+        "modified_landscape"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Callithrix_jacchus/",
+          "note": "Bordas florestais; ficha ICMBio também registra formações arbustivas da Caatinga e áreas alteradas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        },
+        {
+          "type": "external",
+          "url": "https://www.gov.br/icmbio/pt-br/assuntos/centros-de-pesquisa/primatas-brasileiros/arquivos/fichas_primatas/CALLITRICHIDAE/ficha_callithrix_jacchus.pdf#page=4",
+          "note": "Separar distribuição nativa de populações introduzidas.",
+          "accessed": "2026-12-11",
+          "scope": "review_flag"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "range",
+          "note": "Separar distribuição nativa de populações introduzidas."
+        }
+      ]
     },
     {
       "species_id": "20854ab7-d86a-4ac3-87f2-7f813821a328",
       "common_name": "Sagui-de-tufos-pretos",
       "scientific_name": "Callithrix penicillata",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "gallery_forest"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Callithrix_penicillata/",
+          "note": "Florestas e matas de galeria; usa estratos arbóreos.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "range",
+          "note": "Separar área nativa de populações introduzidas em outros biomas."
+        }
+      ]
     },
     {
       "species_id": "af422544-2394-4a87-958b-a0db638c78f0",
       "common_name": "Tapiti",
       "scientific_name": "Sylvilagus brasiliensis",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "provisional",
       "habitats": [
-        "forest_edge"
+        "forest"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona capões e bordas; identidade taxonômica a revisar."
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Sylvilagus_brasiliensis/",
+          "note": "Florestas úmidas segundo literatura histórica do complexo tapiti.",
+          "accessed": "2026-12-11",
+          "scope": "indirect_or_historical"
+        },
+        {
+          "type": "external",
+          "url": "https://www.mammaldiversity.org/taxon/1001126/",
+          "note": "Revisões separam espécies anteriormente agrupadas; confirmar identificação das cartas antes de mapear encontros.",
+          "accessed": "2026-12-11",
+          "scope": "review_flag"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "provisional",
+          "note": "Revisões separam espécies anteriormente agrupadas; confirmar identificação das cartas antes de mapear encontros."
         }
       ]
     },
@@ -681,43 +1401,112 @@
       "common_name": "Tatu-galinha",
       "scientific_name": "Dasypus novemcinctus",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "forest",
+        "shrubland",
+        "open_grassland",
+        "savanna",
+        "freshwater_margin"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Dasypus_novemcinctus/",
+          "note": "Florestas, arbustais, campos com cobertura lenhosa, savanas e ambientes ripários.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "fe170854-2842-42a5-bcb1-cc38c2242147",
       "common_name": "Tucano-toco",
       "scientific_name": "Ramphastos toco",
       "biome_scope": "Cerrado",
-      "review_status": "catalog_candidate",
+      "review_status": "literature_reviewed",
       "habitats": [
-        "savanna"
+        "savanna",
+        "gallery_forest",
+        "forest_edge",
+        "forest"
       ],
       "evidence": [
         {
-          "type": "catalog_description",
-          "note": "Descrição menciona ambientes semiabertos; fitofisionomia a revisar."
+          "type": "external",
+          "url": "https://ielc.libguides.com/sdzg/factsheets/toco-toucan",
+          "note": "Savanas arborizadas, florestas ribeirinhas, bordas e fragmentos.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
         }
-      ]
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "08ab38eb-c7b1-4284-9199-19c02dcb118e",
       "common_name": "Tuco-tuco-das-dunas",
       "scientific_name": "Ctenomys flamarioni",
       "biome_scope": null,
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "coastal_dunes"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://repositorio.uergs.edu.br/items/26d62b7d-e992-4ea7-926a-2d17ca045f03",
+          "note": "Dunas costeiras frontais do Rio Grande do Sul.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": []
     },
     {
       "species_id": "a0c08bcc-809f-494a-9ea8-a58652d4a257",
       "common_name": "Zorrilho",
       "scientific_name": "Conepatus chinga",
       "biome_scope": "Cerrado",
-      "review_status": "pending",
-      "habitats": [],
-      "evidence": []
+      "review_status": "literature_reviewed",
+      "habitats": [
+        "open_grassland",
+        "shrubland",
+        "rocky_outcrop"
+      ],
+      "evidence": [
+        {
+          "type": "external",
+          "url": "https://animaldiversity.org/accounts/Conepatus_chinga/",
+          "note": "Campos abertos, vegetação arbustiva e encostas rochosas.",
+          "accessed": "2026-12-11",
+          "scope": "general_habitat"
+        },
+        {
+          "type": "external",
+          "url": "https://doi.org/10.37002/salve.ficha.13998",
+          "note": "ICMBio indica ocorrência brasileira no Sul; revisar vínculos Cerrado e Pantanal.",
+          "accessed": "2026-12-11",
+          "scope": "review_flag"
+        }
+      ],
+      "encounter_eligible": false,
+      "review_flags": [
+        {
+          "type": "range",
+          "note": "ICMBio indica ocorrência brasileira no Sul; revisar vínculos Cerrado e Pantanal."
+        }
+      ]
     }
-  ]
+  ],
+  "updated_at": "2026-12-11",
+  "methodology": {
+    "habitats": "Non-exclusive WildLens categories; approximate IUCN crosswalk, not official species-level IUCN codes.",
+    "review": "Desk research based on retrieved source text; not independent expert peer review. Source-specific ranges and taxonomy may differ. Provisional entries require stronger evidence.",
+    "activation": "No habitat or biome association authorizes an encounter. Require biome-specific verification, eligible photos, tested simulation and a separate server-side release.",
+    "flags": "range, alias, seasonal, provisional indicate a separate issue; no live species names or distributions changed."
+  }
 }
