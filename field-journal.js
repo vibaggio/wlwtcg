@@ -36,7 +36,7 @@ function FieldAlbums({lang,target,onNavigate,setTarget}){
   if(owner||guard.current)return;guard.current=true;lock(true);
   try{const previous=picker.previous;
    const r=previous?await db.rpc("app_replace_album_card",{p_card:card.card_id,p_previous:previous}):await db.rpc("app_paste_card",{p_card:card.card_id});if(r.error||!r.data?.ok)throw Error();
-   choose(null);refresh();
+   choose(null);refresh();window.dispatchEvent(new Event("wl-album-updated"));
   }catch{notify(t("Não foi possível colar esta carta. Confira se ela continua disponível.","Could not paste this card. Check its availability."))}finally{guard.current=false;lock(false)}
  }
  const pages=new Map();
@@ -203,6 +203,9 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail})
     error && h("p",{role:"alert"},t("Não foi possível consultar a expedição.","Could not retrieve the expedition.")," ",h("button",{onClick:()=>visit()},t("Consultar diário","Check journal"))));
 }
 
+async function goalReadAll(table,columns,order){
+ const rows=[];for(let offset=0;;offset+=200){const r=await db.from(table).select(columns).order(order).range(offset,offset+199);if(r.error)throw r.error;rows.push(...(r.data||[]));if((r.data||[]).length<200)return {data:rows};}
+}
 function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [state,setState]=React.useState(null),[error,fail]=React.useState(false),[revision,retry]=React.useReducer(n=>n+1,0);
@@ -211,8 +214,8 @@ function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail}){
   if(!target)return;
   (async()=>{
    const [catalog,entries,exp]=await Promise.all([
-    db.from("v_species_catalog").select("species_id,common_name,biomes,primary_biome,family"),
-    db.from("album_entries").select("species_id,biome"),
+    goalReadAll("v_species_catalog","species_id,common_name,biomes,primary_biome,family","species_id"),
+    goalReadAll("album_entries","species_id,biome","species_id"),
     Promise.resolve(db.rpc("app_timed_expedition",{})).catch(()=>({error:true}))
    ]);
    if(catalog.error||entries.error)throw Error();
@@ -221,12 +224,13 @@ function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail}){
    const key=group==="species"?target:target.slice(group.length+1);
    const biomes=sp=>sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
    const selected=species.filter(sp=>group==="species"?String(sp.species_id)===key:group==="family"?sp.family===key:biomes(sp).includes(key));
-   const missing=selected.filter(sp=>!deposits.some(d=>d.species_id===sp.species_id&&(group!=="biome"||d.biome===key)));
-   if(live)setState({selected,missing,key,group,routes:exp.error?[]:exp.data?.routes||[],routeError:!!exp.error});
+   const deposited=new Set(deposits.filter(d=>group!=="biome"||d.biome===key).map(d=>String(d.species_id)));
+   const missing=selected.filter(sp=>!deposited.has(String(sp.species_id)));
+   if(live)setState({selected,missing,key,group,routes:exp.error?[]:exp.data?.routes||[],active:!!exp.data?.active,routeError:!!exp.error});
   })().catch(()=>{if(live)fail(true)});
   return()=>{live=false};
  },[target,revision]);
- React.useEffect(()=>{const update=()=>retry();window.addEventListener("focus",update);return()=>window.removeEventListener("focus",update)},[]);
+ React.useEffect(()=>{const update=()=>retry();window.addEventListener("focus",update);window.addEventListener("wl-album-updated",update);return()=>{window.removeEventListener("focus",update);window.removeEventListener("wl-album-updated",update)}},[]);
  const title=state?.group==="species"?state.selected[0]?.common_name:state?.key;
  return h("section",{className:"panel"},h("h3",null,t("Meu objetivo","My goal")),
  !target?h("p",null,t("Escolha uma espécie, bioma ou família no álbum.","Choose a species, biome or family in your album.")):
@@ -235,10 +239,10 @@ function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail}){
  !state.selected.length?h("p",null,t("Meta indisponível no catálogo.","Goal unavailable in catalog.")):
  h(React.Fragment,null,h("strong",null,title),h("p",null,(state.selected.length-state.missing.length)+" / "+state.selected.length+" "+t("espécies coladas","species pasted")),
  h("progress",{max:state.selected.length,value:state.selected.length-state.missing.length,style:{width:"100%"}}),
- !state.missing.length?h("p",null,t("Objetivo concluído!","Goal completed!")):h("ul",null,state.missing.map(sp=>{
+ !state.missing.length?h("p",null,t("Objetivo concluído!","Goal completed!")):h("ul",{style:{maxHeight:"20rem",overflowY:"auto",overflowWrap:"anywhere",paddingLeft:20}},state.missing.map(sp=>{
  const habitats=sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
  const routes=state.routes.filter(r=>habitats.includes(r.biome)&&(state.group!=="biome"||r.biome===state.key));
- return h("li",{key:sp.species_id},h("strong",null,sp.common_name),h("div",{className:"muted small"},habitats.join(", ")),routes.length?h("div",null,routes.map(r=>h("button",{key:r.id,className:"ghost",onClick:()=>goTrail(r.id)},(FIELD_TRAILS[r.id]?.[en?1:0]||r.id)))):h("small",null,state.routeError?t("Rotas indisponíveis no momento.","Routes unavailable right now."):t("Nenhuma rota correspondente disponível.","No matching route available.")));
+ return h("li",{key:sp.species_id},h("strong",null,sp.common_name),h("div",{className:"muted small"},habitats.join(", ")),state.active?h("button",{className:"ghost",onClick:()=>onNavigate("expedition")},t("Ver expedição em andamento","View active expedition")):routes.length?h("div",{style:{display:"flex",flexWrap:"wrap",gap:6}},routes.map(r=>h("button",{key:r.id,className:"ghost",onClick:()=>goTrail(r.id)},(FIELD_TRAILS[r.id]?.[en?1:0]||r.id)))):h("small",null,state.routeError?t("Rotas indisponíveis no momento.","Routes unavailable right now."):t("Nenhuma rota correspondente disponível.","No matching route available.")));
  })),state.missing.length>0&&h("p",{className:"muted small"},t("As rotas indicam biomas compatíveis, não garantem encontros ou cartas.","Routes indicate matching biomes, not guaranteed encounters or cards."))),
  h("button",{className:"ghost",onClick:()=>onNavigate("albuns")},t("Ver álbum / alterar meta","View album / change goal")),target&&h("button",{className:"ghost",onClick:()=>setTarget("")},t("Remover meta","Clear goal")));
 }
