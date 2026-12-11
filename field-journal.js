@@ -1,4 +1,4 @@
-function FieldAlbums({lang,target,onNavigate,setTarget}){
+function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [input,write]=React.useState(""),[owner,visit]=React.useState(""),[revision,refresh]=React.useReducer(n=>n+1,0);
  const [book,setBook]=React.useState(null),[error,fail]=React.useState(""),[group,groupBy]=React.useState("biome");
@@ -7,8 +7,8 @@ function FieldAlbums({lang,target,onNavigate,setTarget}){
  React.useEffect(()=>{
   let live=true;setBook(null);fail("");choose(null);notify("");
   (async()=>{
-   const [catalog,entries,inventory]=await Promise.all([db.from("v_species_catalog").select("species_id,common_name,family,biomes,primary_biome").order("common_name"),
-    owner?db.rpc("app_visit_stickers",{p_username:owner}):db.from("album_entries").select("species_id,biome,deposited_card"),
+   const [catalog,entries,inventory]=await Promise.all([goalReadAll("v_species_catalog","species_id,common_name,family,biomes,primary_biome",["species_id"]),
+    owner?db.rpc("app_visit_stickers",{p_username:owner}):goalReadAll("album_entries","species_id,biome,deposited_card",["id"],userId),
     owner?Promise.resolve({data:[]}):db.from("v_card_full").select("species_id,primary_biome")]);
    if(!live)return;
    if(catalog.error||entries.error||inventory.error)throw Error();
@@ -22,7 +22,7 @@ function FieldAlbums({lang,target,onNavigate,setTarget}){
    setBook({species:catalog.data,deposits,bySpecies,ready,title:owner?entries.data.username:null});
   })().catch(()=>{if(live)fail(t("Não foi possível carregar o álbum.","Could not load the album."))});
   return ()=>{live=false};
- },[owner,revision,lang]);
+ },[owner,revision,lang,userId]);
  React.useEffect(()=>{if(book&&window.__albumBiome){document.getElementById("album-"+window.__albumBiome)?.scrollIntoView();delete window.__albumBiome}},[book]);
  async function options(sp,biome,previous=null){
   const request={sp,cards:null,previous};notify("");choose(request);
@@ -203,10 +203,11 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail})
     error && h("p",{role:"alert"},t("Não foi possível consultar a expedição.","Could not retrieve the expedition.")," ",h("button",{onClick:()=>visit()},t("Consultar diário","Check journal"))));
 }
 
-async function goalReadAll(table,columns,order){
- const rows=[];for(let offset=0;;offset+=200){const r=await db.from(table).select(columns).order(order).range(offset,offset+199);if(r.error)throw r.error;rows.push(...(r.data||[]));if((r.data||[]).length<200)return {data:rows};}
+async function goalReadAll(table,columns,order,userId){
+ if(table==="album_entries"&&!userId)throw Error("Missing album owner");
+ const rows=[];for(let offset=0;offset<100000;offset+=200){let q=db.from(table).select(columns);if(table==="album_entries")q=q.eq("user_id",userId);for(const col of order)q=q.order(col);const r=await q.range(offset,offset+199);if(r.error)throw r.error;rows.push(...(r.data||[]));if((r.data||[]).length<200)return {data:rows};}throw Error("Album pagination limit");
 }
-function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail}){
+function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail,userId}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [state,setState]=React.useState(null),[error,fail]=React.useState(false),[revision,retry]=React.useReducer(n=>n+1,0);
  React.useEffect(()=>{
@@ -214,25 +215,25 @@ function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail}){
   if(!target)return;
   (async()=>{
    const [catalog,entries,exp]=await Promise.all([
-    goalReadAll("v_species_catalog","species_id,common_name,biomes,primary_biome,family","species_id"),
-    goalReadAll("album_entries","species_id,biome","species_id"),
+    goalReadAll("v_species_catalog","species_id,common_name,biomes,primary_biome,family",["species_id"]),
+    goalReadAll("album_entries","species_id,biome",["id"],userId),
     Promise.resolve(db.rpc("app_timed_expedition",{})).catch(()=>({error:true}))
    ]);
    if(catalog.error||entries.error)throw Error();
    const species=catalog.data||[],deposits=entries.data||[];
-   const group=target.startsWith("biome:")?"biome":target.startsWith("family:")?"family":"species";
-   const key=group==="species"?target:target.slice(group.length+1);
+   const group=String(target).startsWith("biome:")?"biome":target.startsWith("family:")?"family":"species";
+   const key=group==="species"?String(target):target.slice(group.length+1);
    const biomes=sp=>sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
    const selected=species.filter(sp=>group==="species"?String(sp.species_id)===key:group==="family"?sp.family===key:biomes(sp).includes(key));
    const deposited=new Set(deposits.filter(d=>group!=="biome"||d.biome===key).map(d=>String(d.species_id)));
    const missing=selected.filter(sp=>!deposited.has(String(sp.species_id)));
-   if(live)setState({selected,missing,key,group,routes:exp.error?[]:exp.data?.routes||[],active:!!exp.data?.active,routeError:!!exp.error});
+   if(live)setState({selected,missing,key,group,routes:exp.error||!Array.isArray(exp.data?.routes)?[]:exp.data.routes,active:!!exp.data?.active,routeError:!!exp.error});
   })().catch(()=>{if(live)fail(true)});
   return()=>{live=false};
- },[target,revision]);
+ },[target,revision,userId]);
  React.useEffect(()=>{const update=()=>retry();window.addEventListener("focus",update);window.addEventListener("wl-album-updated",update);return()=>{window.removeEventListener("focus",update);window.removeEventListener("wl-album-updated",update)}},[]);
  const title=state?.group==="species"?state.selected[0]?.common_name:state?.key;
- return h("section",{className:"panel"},h("h3",null,t("Meu objetivo","My goal")),
+ return h("section",{className:"panel"},h("h3",null,t("Meu objetivo","My goal")),h("p",{className:"muted small"},t("Meta salva neste navegador, para sua conta.","Goal saved in this browser, for your account.")),
  !target?h("p",null,t("Escolha uma espécie, bioma ou família no álbum.","Choose a species, biome or family in your album.")):
  error?h("p",{role:"alert"},t("Não foi possível carregar a meta.","Could not load goal.")," ",h("button",{onClick:retry},t("Tentar novamente","Retry"))):
  !state?h("p",null,t("Carregando…","Loading…")):
