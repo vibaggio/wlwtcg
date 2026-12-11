@@ -16,8 +16,17 @@ function mergeRevealed(previous,cards){
  }
  return Array.from(map.values());
 }
-function combineRevealed(previous,observed){
- return mergeRevealed([...previous,...observed],[]);
+function loadNotebookObservations(userId,code){
+ if(!userId||!code)return [];
+ try{const saved=JSON.parse(localStorage.getItem("wl_discoveries_"+userId+"_"+code)||"[]");return Array.isArray(saved)?saved.slice(0,100).filter(c=>c&&typeof c.id==="string"&&typeof c.name==="string"&&(c.id||c.name)).map(c=>({id:c.id,name:c.name,conflict:c.conflict===true})):[]}catch{return []}
+}
+function saveNotebookObservations(userId,code,seen){
+ if(!userId||!code)return;
+ try{localStorage.setItem("wl_discoveries_"+userId+"_"+code,JSON.stringify(seen.slice(0,100)))}catch{}
+}
+function clearNotebookObservations(userId,code){
+ if(!userId||!code)return;
+ try{localStorage.removeItem("wl_discoveries_"+userId+"_"+code)}catch{}
 }
 function notebookRevealed(room){
  if(!room||room.waiting||!Array.isArray(room.players))return [];
