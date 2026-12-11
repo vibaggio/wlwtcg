@@ -1,0 +1,98 @@
+/* WildLens Clean: authenticated interface only. Card faces and game artwork stay untouched. */
+.revista-shell {
+  --clean-ink:#202923;
+  --clean-muted:#58675e;
+  --clean-surface:#fff;
+  --clean-paper:#f7f8f5;
+  --clean-line:#dce3dc;
+  --clean-hover:#edf2ed;
+  --clean-selected:#e1eee5;
+  --clean-primary:#285c45;
+  --clean-on-primary:#fff;
+  --clean-focus:#285c45;
+}
+:root[data-theme=dark] .revista-shell {
+  --clean-ink:#edf3ef;
+  --clean-muted:#b9c9bf;
+  --clean-surface:#202b25;
+  --clean-paper:#17211c;
+  --clean-line:#43564a;
+  --clean-hover:#2c3b32;
+  --clean-selected:#354f40;
+  --clean-primary:#a5dfbd;
+  --clean-on-primary:#173425;
+  --clean-focus:#b8e8cb;
+}
+.revista-shell.wrap {padding-top:16px}
+.revista-shell>.topbar:has(.field-brand) {background:var(--clean-paper);border-color:var(--clean-line);padding-bottom:12px}
+.revista-shell .atlas-nav {border-color:var(--clean-line);padding-right:12px}
+.revista-shell .atlas-list {gap:4px}
+.revista-shell .atlas-list section {gap:4px;border-color:var(--clean-line);padding-top:12px;margin-top:8px}
+.revista-shell .atlas-list h2 {color:var(--clean-muted);font:600 12px/1.4 var(--font-body);margin:0 10px 4px}
+.revista-shell :is(.atlas-list,.atlas-flyout) button {
+  display:flex;align-items:center;gap:10px;min-height:40px;padding:9px 10px;
+  text-align:left;white-space:normal;font:600 14px/1.35 var(--font-body);
+  color:var(--clean-ink);background:transparent;border:0;border-radius:10px;box-shadow:none;
+}
+.revista-shell :is(.atlas-list,.atlas-flyout) button:not(:disabled):hover {background:var(--clean-hover);filter:none}
+.revista-shell :is(.atlas-list,.atlas-flyout) button[aria-current=page] {background:var(--clean-selected);color:var(--clean-ink);font-weight:700;text-decoration:none}
+.revista-shell .wl-nav-icon {width:20px;height:20px;flex:0 0 20px}
+.revista-shell .wl-nav-label {min-width:0;overflow-wrap:anywhere}
+.revista-shell .revista-page>.panel,.revista-shell .revista-page>.sticker-book>.panel {
+  background:var(--clean-surface);border:1px solid var(--clean-line);border-radius:16px;
+  box-shadow:none;padding:clamp(14px,2.5vw,24px);margin-bottom:16px;
+}
+.revista-shell .revista-page>.panel>.section-title,
+.revista-shell .revista-page>.panel>h2,
+.revista-shell .revista-page>.sticker-book>.panel>h2 {
+  font:700 clamp(20px,2.5vw,28px)/1.25 var(--font-body);letter-spacing:-.025em;
+  color:var(--clean-ink);text-transform:none;margin-top:0;
+}
+.revista-shell .revista-feature {background:var(--clean-surface);color:var(--clean-ink);border-color:var(--clean-line);border-radius:16px}
+.revista-shell .revista-feature h1 {font:750 clamp(25px,3.3vw,40px)/1.12 var(--font-body);letter-spacing:-.035em}
+.revista-shell .revista-feature p {color:var(--clean-muted);line-height:1.5}
+.revista-shell .revista-feature figure:after {background:linear-gradient(90deg,var(--clean-surface),transparent 18%)}
+/* Plain action buttons only: exclude inline custom art, card actions and game-specific skins. */
+.revista-shell .revista-page button:not([class]):not([style]):not(:is(.tcard *,.field-notebook *,.field-dialog *)),
+.revista-shell .revista-page button.ghost:not([style]):not(:is(.ovbtn,.tcard *,.field-notebook *,.field-dialog *)),
+.revista-shell .topbar button.ghost:not([style]),
+.revista-shell .revista-notice {
+  min-height:40px;border-radius:11px;padding:9px 15px;font:650 14px/1.4 var(--font-body);
+  border:1px solid transparent;box-shadow:none;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+  max-width:100%;overflow-wrap:anywhere;
+}
+.revista-shell .revista-page button:not([class]):not([style]):not(:is(.tcard *,.field-notebook *,.field-dialog *)) {background:var(--clean-primary);color:var(--clean-on-primary)}
+.revista-shell .revista-page button.ghost:not([style]):not(:is(.ovbtn,.tcard *,.field-notebook *,.field-dialog *)),
+.revista-shell .topbar button.ghost:not([style]),.revista-shell .revista-notice {
+  color:var(--clean-ink);background:transparent;border-color:var(--clean-line);
+}
+.revista-shell .revista-page button.ghost:not([style]):not(:is(.ovbtn,.tcard *,.field-notebook *,.field-dialog *)):not(:disabled):hover,
+.revista-shell .topbar button.ghost:not(:disabled):hover,
+.revista-shell .revista-notice:not(:disabled):hover {background:var(--clean-hover);filter:none}
+.revista-shell .revista-page button.ghost[aria-pressed=true]:not(:is(.tcard *,.field-notebook *,.field-dialog *)) {background:var(--clean-selected);border-color:var(--clean-primary);color:var(--clean-ink)}
+.revista-shell .revista-page :is(.seg,.notebook-view-switch) {gap:4px;flex-wrap:wrap}
+.revista-shell .revista-page .seg {background:var(--clean-hover);border-color:var(--clean-line);border-radius:12px;padding:4px}
+.revista-shell .revista-page .seg button {min-height:34px;padding:7px 11px;border-radius:8px;color:var(--clean-muted);background:transparent;box-shadow:none}
+.revista-shell .revista-page .seg button.on {background:var(--clean-surface);color:var(--clean-ink);box-shadow:0 1px 3px #00000014}
+.revista-shell .revista-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea):not(:is(.field-notebook *,.field-dialog *,.tcard *)) {
+  background:var(--clean-surface);color:var(--clean-ink);border:1px solid var(--clean-line);border-radius:10px;
+}
+.revista-shell :is(button,a,input,select,textarea):focus-visible {outline:2px solid var(--clean-focus);outline-offset:3px}
+.revista-shell .field-notebook :focus-visible,.revista-shell .field-dialog :focus-visible {outline-color:#b8e4de}
+.revista-shell .sticker-book .albent.dim:has(button.ghost) {opacity:1}
+.revista-shell .sticker-book .albent.dim .miss {opacity:.65}
+.revista-shell .sticker-book .albent button.ghost:not([style]) {width:100%;padding:7px 4px;min-height:36px;font-size:12px}
+@media(max-width:850px) {
+ .revista-shell .atlas-nav {padding:0 0 14px}
+ .revista-shell .atlas-strip {border:0;gap:4px}
+ .revista-shell .atlas-strip button {border:0;border-radius:10px;min-height:52px;padding:7px 2px;color:var(--clean-ink);background:transparent;font:600 12px/1.3 var(--font-body)}
+ .revista-shell .atlas-strip button[data-active=true],.revista-shell .atlas-strip button[aria-expanded=true] {background:var(--clean-selected)}
+ .revista-shell .atlas-flyout {border:1px solid var(--clean-line);border-radius:12px;margin-top:6px;background:var(--clean-surface);box-shadow:0 8px 24px #0000001a}
+ .revista-shell .atlas-flyout button {min-height:44px}
+ .revista-shell .revista-page button:not([class]):not([style]):not(:is(.tcard *,.field-notebook *,.field-dialog *)),
+ .revista-shell .revista-page button.ghost:not([style]):not(:is(.ovbtn,.tcard *,.field-notebook *,.field-dialog *)) {min-height:44px}
+ .revista-shell .sticker-book .albent button.ghost:not([style]) {min-height:44px}
+}
+@media(max-width:760px){.revista-shell .revista-feature figure:after{background:linear-gradient(0deg,var(--clean-surface),transparent 16%)}}
+@media(prefers-reduced-motion:reduce){.revista-shell .revista-page button,.revista-shell .atlas-nav button{transition:none}}
