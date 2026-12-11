@@ -61,7 +61,7 @@ function FieldAlbums({lang,target,onNavigate,setTarget}){
  h("div",{className:"seg"},[["biome","Por bioma","By biome"],["family","Por família","By family"]].map(([id,pt,eg])=>h("button",{key:id,className:id===group?"on":"",onClick:()=>groupBy(id)},t(pt,eg)))),
  !owner&&target&&book?.species.some(sp=>sp.species_id===target)&&h("button",{className:"ghost",onClick:()=>{window.__focusSpecies=book.species.find(sp=>sp.species_id===target).common_name;onNavigate("especies")}},t("Ver minha meta","View my goal"))),
  error?h("p",{role:"alert"},error," ",h("button",{onClick:refresh},t("Atualizar","Retry"))):!book&&h("p",null,t("Carregando álbum…","Loading album…")),
- Array.from(pages).sort(([a],[b])=>a.localeCompare(b,lang)).map(([key,items])=>h("section",{key,id:"album-"+key,className:"panel"},h("h3",null,key+" · "+items.filter(sp=>entry(sp,key)).length+"/"+items.length),h("div",{className:"albumgrid"},items.map(sp=>slot(sp,key))))),
+ Array.from(pages).sort(([a],[b])=>a.localeCompare(b,lang)).map(([key,items])=>h("section",{key,id:"album-"+key,className:"panel"},h("h3",null,key+" · "+items.filter(sp=>entry(sp,key)).length+"/"+items.length),!owner&&setTarget&&key!=="—"&&h("button",{className:"ghost","aria-pressed":target===group+":"+key,onClick:()=>setTarget(group+":"+key)},t("Definir meta deste grupo","Set group goal")),h("div",{className:"albumgrid"},items.map(sp=>slot(sp,key))))),
  picker&&h(SealPopup,{title:picker.sp.common_name,onDismiss:()=>choose(null),locked:saving},
   picker.previous&&h("p",null,t("A troca é definitiva. A carta que já está no álbum não volta para a sua coleção. O novo exemplar sai da coleção e ocupa este espaço.","Replacement is permanent. The card already in your album will not return to your collection. The new copy leaves your collection and takes its place.")),
   picker.selected?h("div",null,h(CardFace,{c:picker.selected,lang}),h("button",{disabled:saving,onClick:()=>paste(picker.selected)},t("Confirmar troca definitiva","Confirm permanent replacement"))):
@@ -201,4 +201,44 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail})
     state?.used>=3 && h("p",null,t("As saídas se renovam à meia-noite, horário de Brasília.","Outings reset at midnight, Brasília time.")),
     busy && h("p",{role:"status"},t("Consultando diário…","Checking journal…")),
     error && h("p",{role:"alert"},t("Não foi possível consultar a expedição.","Could not retrieve the expedition.")," ",h("button",{onClick:()=>visit()},t("Consultar diário","Check journal"))));
+}
+
+function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail}){
+ const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
+ const [state,setState]=React.useState(null),[error,fail]=React.useState(false),[revision,retry]=React.useReducer(n=>n+1,0);
+ React.useEffect(()=>{
+  let live=true;setState(null);fail(false);
+  if(!target)return;
+  (async()=>{
+   const [catalog,entries,exp]=await Promise.all([
+    db.from("v_species_catalog").select("species_id,common_name,biomes,primary_biome,family"),
+    db.from("album_entries").select("species_id,biome"),
+    Promise.resolve(db.rpc("app_timed_expedition",{})).catch(()=>({error:true}))
+   ]);
+   if(catalog.error||entries.error)throw Error();
+   const species=catalog.data||[],deposits=entries.data||[];
+   const group=target.startsWith("biome:")?"biome":target.startsWith("family:")?"family":"species";
+   const key=group==="species"?target:target.slice(group.length+1);
+   const biomes=sp=>sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
+   const selected=species.filter(sp=>group==="species"?String(sp.species_id)===key:group==="family"?sp.family===key:biomes(sp).includes(key));
+   const missing=selected.filter(sp=>!deposits.some(d=>d.species_id===sp.species_id&&(group!=="biome"||d.biome===key)));
+   if(live)setState({selected,missing,key,group,routes:exp.error?[]:exp.data?.routes||[],routeError:!!exp.error});
+  })().catch(()=>{if(live)fail(true)});
+  return()=>{live=false};
+ },[target,revision]);
+ React.useEffect(()=>{const update=()=>retry();window.addEventListener("focus",update);return()=>window.removeEventListener("focus",update)},[]);
+ const title=state?.group==="species"?state.selected[0]?.common_name:state?.key;
+ return h("section",{className:"panel"},h("h3",null,t("Meu objetivo","My goal")),
+ !target?h("p",null,t("Escolha uma espécie, bioma ou família no álbum.","Choose a species, biome or family in your album.")):
+ error?h("p",{role:"alert"},t("Não foi possível carregar a meta.","Could not load goal.")," ",h("button",{onClick:retry},t("Tentar novamente","Retry"))):
+ !state?h("p",null,t("Carregando…","Loading…")):
+ !state.selected.length?h("p",null,t("Meta indisponível no catálogo.","Goal unavailable in catalog.")):
+ h(React.Fragment,null,h("strong",null,title),h("p",null,(state.selected.length-state.missing.length)+" / "+state.selected.length+" "+t("espécies coladas","species pasted")),
+ h("progress",{max:state.selected.length,value:state.selected.length-state.missing.length,style:{width:"100%"}}),
+ !state.missing.length?h("p",null,t("Objetivo concluído!","Goal completed!")):h("ul",null,state.missing.map(sp=>{
+ const habitats=sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
+ const routes=state.routes.filter(r=>habitats.includes(r.biome)&&(state.group!=="biome"||r.biome===state.key));
+ return h("li",{key:sp.species_id},h("strong",null,sp.common_name),h("div",{className:"muted small"},habitats.join(", ")),routes.length?h("div",null,routes.map(r=>h("button",{key:r.id,className:"ghost",onClick:()=>goTrail(r.id)},(FIELD_TRAILS[r.id]?.[en?1:0]||r.id)))):h("small",null,state.routeError?t("Rotas indisponíveis no momento.","Routes unavailable right now."):t("Nenhuma rota correspondente disponível.","No matching route available.")));
+ })),state.missing.length>0&&h("p",{className:"muted small"},t("As rotas indicam biomas compatíveis, não garantem encontros ou cartas.","Routes indicate matching biomes, not guaranteed encounters or cards."))),
+ h("button",{className:"ghost",onClick:()=>onNavigate("albuns")},t("Ver álbum / alterar meta","View album / change goal")),target&&h("button",{className:"ghost",onClick:()=>setTarget("")},t("Remover meta","Clear goal")));
 }
