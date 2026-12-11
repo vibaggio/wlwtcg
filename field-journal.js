@@ -142,7 +142,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
     try {
       let args={};
       if(action==="start"){
-        if(!preview||active||expired||state.used>=3)return;
+        if(!preview||active||expired||error||state.used>=3||Date.now()+offset.current>=Date.parse(state.reset))return;
         if(!request.current)request.current=crypto.randomUUID();
         args={p_action:"start_v2",p_id:request.current,p_trail:route.id,p_tactic:[strategy,gear,weather].join('/')};
       } else if(action==="decide")args={p_action:action,p_id:state.active.id,p_tactic:choice};
@@ -156,7 +156,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
   }
   React.useEffect(()=>{visit();const tick=setInterval(()=>setClock(Date.now()+offset.current),1000);return ()=>clearInterval(tick);},[]);
   const expired=state && clock>=Date.parse(state.reset);
-  React.useEffect(()=>{if(expired)visit();},[expired]);
+  React.useEffect(()=>{if(!expired)return;const refreshDay=()=>{if(!pending.current)visit()};refreshDay();const timer=setInterval(refreshDay,5000);return()=>clearInterval(timer)},[expired]);
   const routes=state?.routes||[],route=routes.find(r=>r.id===trail)||routes[0],active=state?.active;
   React.useEffect(()=>{if(!active?.id||active.event)return;const sync=()=>{if(!document.hidden&&!pending.current)visit("sync")};const timer=setInterval(sync,30000);document.addEventListener("visibilitychange",sync);return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",sync)}},[active?.id,active?.event]);
   const biomes=[...new Set(routes.map(r=>r.biome))];
@@ -165,10 +165,10 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
   const seconds=active?Math.max(0,Math.ceil((Date.parse(active.ready)-clock)/1000)):0;
   const lens=state?.finished>=3;
   const key=[route?.id,strategy,gear,weather,state?.used,state?.finished,state?.reset,retry].join('/');
-  const preview=expeditionPreviewFor(quote,key,route,gear,strategy,weather);
-  React.useEffect(()=>{let live=true;setQuote(null);if(!route||active||state.used>=3)return;
+  const preview=expired?null:expeditionPreviewFor(quote,key,route,gear,strategy,weather);
+  React.useEffect(()=>{let live=true;setQuote(null);if(!route||active||expired||state.used>=3)return;
    const timer=setTimeout(()=>{db.rpc("app_timed_expedition",{p_action:"preview",p_trail:route.id,p_tactic:[strategy,gear,weather].join("/")}).then(r=>{if(!live)return;const candidate={key,data:r.data?.preview||null,error:!!r.error};setQuote(expeditionPreviewFor(candidate,key,route,gear,strategy,weather)?candidate:{key,error:true})}).catch(()=>{if(live)setQuote({key,error:true})})},180);return ()=>{live=false;clearTimeout(timer)}
-  },[key,active?.id]);
+  },[key,active?.id,expired]);
   const activeGear=active?.tactic?.replace(/^kit_/,"");
   return h("section",{className:"panel field-page"},
     h("h2",null,t("Expedição fotográfica","Photo expedition")),
