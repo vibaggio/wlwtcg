@@ -42,3 +42,18 @@
 @keyframes mist-clear{to{opacity:0}}
 @keyframes card-light{from{background-position:180% 0}to{background-position:-120% 0}}
 @media(prefers-reduced-motion:reduce){.edge-mist,.field-scene.depart .field-walker,.field-scene.depart:after{display:none}}
+
+/* Expedition planning, scoped to the authenticated field page. */
+.revista-shell .field-page .expedition-choice-note{display:block;margin-top:.45rem;font-weight:400;line-height:1.45;color:var(--clean-muted,var(--muted));}
+.revista-shell .field-page .expedition-goal-guide,.revista-shell .field-page .expedition-forecast{margin:.85rem 0;padding:clamp(.75rem,2vw,1rem);border:1px solid var(--clean-line,var(--line));border-radius:12px;background:var(--clean-paper,var(--panel));color:var(--clean-ink,var(--text))}
+.revista-shell .field-page .expedition-goal-guide p{margin:.35rem 0}
+.revista-shell .field-page .expedition-goal-guide small,.revista-shell .field-page .expedition-metrics small{color:var(--clean-muted,var(--muted));line-height:1.4}
+.revista-shell .field-page .expedition-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.revista-shell .field-page .expedition-metrics strong{display:block;font-size:clamp(1.3rem,4vw,1.8rem);font-variant-numeric:tabular-nums;margin-top:.2rem}
+.revista-shell .field-page .expedition-forecast progress{display:block;width:100%;height:10px;margin:.85rem 0;accent-color:var(--clean-primary,var(--accent))}
+.revista-shell .field-page .expedition-breakdown{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem .8rem;margin:.75rem 0 0}
+.revista-shell .field-page .expedition-breakdown dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
+.revista-shell .field-page .expedition-clue{padding:.65rem .8rem;border-inline-start:3px solid var(--clean-primary,var(--accent));background:var(--clean-selected,var(--panel));border-radius:6px}
+.revista-shell .field-page .expedition-start{justify-content:flex-end;align-items:center;margin-top:1rem}
+.revista-shell .field-page .expedition-start button{min-height:44px}
+@media(max-width:420px){.revista-shell .field-page .expedition-start button{width:100%}}
