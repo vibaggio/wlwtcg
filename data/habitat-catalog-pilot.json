@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "created_at": "2026-12-11",
   "scope": "All 55 catalog taxa; general habitat associations, not biome-specific occurrence or encounter weights",
   "runtime_enabled": false,
@@ -511,7 +511,24 @@
           "type": "range",
           "note": "No Brasil, avaliação ICMBio indica Pampa/RS; vínculos Cerrado e Pantanal precisam revisão."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "confirmed_restriction",
+        "conclusion": "ICMBio 2023 limita a distribuição brasileira ao Pampa. Excluir Cerrado e Pantanal da futura seleção.",
+        "sources": [
+          "https://doi.org/10.37002/salve.ficha.14005.2",
+          "https://revistaeletronica.icmbio.gov.br/BioBR/article/view/374"
+        ],
+        "hold_biomes": [
+          "Cerrado",
+          "Pantanal"
+        ],
+        "documented_biomes": [
+          "Pampa"
+        ],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "dea4af60-4658-4d4d-b2c8-87315992ac72",
@@ -544,7 +561,20 @@
           "type": "range",
           "note": "Avaliação ICMBio exclui Caatinga; revisar associação do catálogo antes de vincular trilhas."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "confirmed_restriction",
+        "conclusion": "ICMBio 2023 exclui Caatinga. Não inferir presença em toda trilha florestal.",
+        "sources": [
+          "https://doi.org/10.37002/salve.ficha.14009.2"
+        ],
+        "hold_biomes": [
+          "Caatinga"
+        ],
+        "documented_biomes": [],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "f1f3f984-8cc3-4074-9d6f-451cdbd3be67",
@@ -689,7 +719,20 @@
           "type": "range",
           "note": "Ocorrência no Cerrado do catálogo não validada por esta fonte; revisar distribuição brasileira."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "conservative_hold",
+        "conclusion": "ICMBio 2023 documenta Sul e expansão em áreas desmatadas da Mata Atlântica até São Paulo. Cerrado não confirmado por esta referência.",
+        "sources": [
+          "https://doi.org/10.37002/salve.ficha.14011.2"
+        ],
+        "hold_biomes": [
+          "Cerrado"
+        ],
+        "documented_biomes": [],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "b0530b1e-3756-4286-8b23-d87568963c80",
@@ -906,7 +949,19 @@
           "type": "alias",
           "note": "Nome científico atual na fonte: Spatula platalea. Preservar identificador."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "alias_confirmed",
+        "conclusion": "Lista CBRO 2021 adota Spatula platalea. Guardar nome aceito como alias informativo, mantendo identificador e nome legado.",
+        "sources": [
+          "https://www.wikiaves.com.br/wiki/wikiaves:2021:migracao_lista_cbro"
+        ],
+        "hold_biomes": [],
+        "documented_biomes": [],
+        "trail_eligibility": "not_evaluated"
+      },
+      "accepted_scientific_name": "Spatula platalea"
     },
     {
       "species_id": "a15235d5-bb7f-4485-b3b5-e190e74e3e00",
@@ -934,7 +989,19 @@
           "type": "alias",
           "note": "Nome científico atual na fonte: Spatula versicolor. Preservar identificador."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "alias_confirmed",
+        "conclusion": "Lista CBRO 2021 adota Spatula versicolor. Guardar nome aceito como alias informativo, mantendo identificador e nome legado.",
+        "sources": [
+          "https://www.wikiaves.com.br/wiki/wikiaves:2021:migracao_lista_cbro"
+        ],
+        "hold_biomes": [],
+        "documented_biomes": [],
+        "trail_eligibility": "not_evaluated"
+      },
+      "accepted_scientific_name": "Spatula versicolor"
     },
     {
       "species_id": "85791572-94e8-45c2-9a68-e3e180535ebf",
@@ -991,7 +1058,18 @@
           "type": "seasonal",
           "note": "BirdLife registra Brasil como área não reprodutiva; não assumir presença permanente."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "seasonality_confirmed",
+        "conclusion": "BirdLife classifica Brasil como área não reprodutiva. Não assumir residência permanente nem autorizar ocorrência ocasional como encontro regular.",
+        "sources": [
+          "https://datazone.birdlife.org/species/factsheet/lake-duck-oxyura-vittata"
+        ],
+        "hold_biomes": [],
+        "documented_biomes": [],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "080d746a-ee72-404b-bb37-f781b88bdf09",
@@ -1070,7 +1148,22 @@
           "type": "range",
           "note": "Estudos divergem quanto à distribuição e separação de G. flavidens; não extrapolar ao Cerrado."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "conflicting_evidence",
+        "conclusion": "Guia de roedores registra Cerrado, mas revisão de 2017 delimita Caatinga e trata G. flavidens como sinônimo; não autorizar novo vínculo Cerrado sem evidência local e identificação.",
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC5242261/",
+          "https://iris.paho.org/bitstream/handle/10665.2/49675/guiaroedores_por.pdf",
+          "https://repositorio.unb.br/handle/10482/3719"
+        ],
+        "hold_biomes": [
+          "Cerrado"
+        ],
+        "documented_biomes": [],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "9c49a3e9-7461-4382-97ff-c36a3ab2b839",
@@ -1128,7 +1221,22 @@
           "type": "provisional",
           "note": "Fontes divergem sobre limites taxonômicos e ocorrência no Cerrado; não usar para seleção de trilhas."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "provisional_hold",
+        "conclusion": "Revisão de 2017 sustenta Caatinga da Bahia; relatos do Tocantins/Cerrado carecem de evidência material segundo os autores. Habitat específico permanece provisório.",
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC5242261/"
+        ],
+        "hold_biomes": [
+          "Cerrado"
+        ],
+        "documented_biomes": [
+          "Caatinga"
+        ],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "b9575b9e-733f-4a45-b8bd-7557220b6450",
@@ -1205,7 +1313,8 @@
       "biome_scope": "Cerrado",
       "review_status": "literature_reviewed",
       "habitats": [
-        "forest"
+        "forest",
+        "open_grassland"
       ],
       "evidence": [
         {
@@ -1229,7 +1338,20 @@
           "type": "range",
           "note": "Preferência regional e ocorrência no Cerrado a validar; não afirmar campo úmido sem evidência específica."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "confirmed_local_record",
+        "conclusion": "Loss et al. 2015: dois espécimes em campo limpo seco no Parque Nacional das Sempre-Vivas, MG, em 2014. Ocorrência localizada; não generalizar para campos úmidos.",
+        "sources": [
+          "https://doi.org/10.15560/11.5.1742"
+        ],
+        "hold_biomes": [],
+        "documented_biomes": [
+          "Cerrado"
+        ],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "76d27e21-01bf-4734-91e7-681ee0cf4032",
@@ -1262,7 +1384,22 @@
           "type": "range",
           "note": "Revisão de limites com W. cerradensis necessária; não usar vínculo Cerrado automaticamente."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "confirmed_taxonomic_revision",
+        "conclusion": "Revisão em Journal of Mammalogy 106(1) distingue W. pyrrhorhinos (Caatinga de BA e norte de MG) de W. cerradensis (Cerrado/Caatinga). Manter ID e verificar identificação fotográfica.",
+        "sources": [
+          "https://academic.oup.com/jmammal/article/106/1/2/7888926"
+        ],
+        "hold_biomes": [
+          "Cerrado"
+        ],
+        "documented_biomes": [
+          "Caatinga"
+        ],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "42f41946-47b2-42d4-8e64-317c1b0d006c",
@@ -1298,7 +1435,19 @@
           "type": "seasonal",
           "note": "Campo úmido com uso sazonal em parte da distribuição."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "seasonality_confirmed",
+        "conclusion": "Animal Diversity Web registra uso sazonal de áreas inundáveis no delta de Buenos Aires; não extrapolar calendário para Brasil. SALVE indica RS e SC.",
+        "sources": [
+          "https://animaldiversity.org/accounts/Akodon_azarae/",
+          "https://doi.org/10.37002/salve.ficha.23130.2"
+        ],
+        "hold_biomes": [],
+        "documented_biomes": [],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "ee069010-2d34-4d95-a4cc-4a48783b4258",
@@ -1334,7 +1483,19 @@
           "type": "range",
           "note": "Separar distribuição nativa de populações introduzidas."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "native_introduced_confirmed",
+        "conclusion": "SALVE 2025 lista Caatinga, Cerrado e Mata Atlântica na distribuição atual; populações nativas no Nordeste, introduzidas no ES, PR, RJ, SP e SC; origem incerta em outras áreas. Não representar populações introduzidas como nativas.",
+        "sources": [
+          "https://doi.org/10.37002/salve.ficha.30216.2",
+          "https://www.gov.br/icmbio/pt-br/assuntos/centros-de-pesquisa/primatas-brasileiros/arquivos/fichas_primatas/2019_2022/callitrichidae/ficha-callithrix-jacchus.pdf"
+        ],
+        "hold_biomes": [],
+        "documented_biomes": [],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "20854ab7-d86a-4ac3-87f2-7f813821a328",
@@ -1361,7 +1522,19 @@
           "type": "range",
           "note": "Separar área nativa de populações introduzidas em outros biomas."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "native_introduced_confirmed",
+        "conclusion": "SALVE 2025 indica área nativa central e populações introduzidas no ES, RJ, PR e SC; registros de PE e SE provavelmente introduzidos. Validar região, não apenas bioma.",
+        "sources": [
+          "https://doi.org/10.37002/salve.ficha.30218.2",
+          "https://www.gov.br/icmbio/pt-br/assuntos/centros-de-pesquisa/primatas-brasileiros/arquivos/fichas_primatas/2019_2022/callitrichidae/ficha-callithrix-penicillata.pdf"
+        ],
+        "hold_biomes": [],
+        "documented_biomes": [],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "af422544-2394-4a87-958b-a0db638c78f0",
@@ -1394,7 +1567,18 @@
           "type": "provisional",
           "note": "Revisões separam espécies anteriormente agrupadas; confirmar identificação das cartas antes de mapear encontros."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "provisional_hold",
+        "conclusion": "Mammal Diversity Database registra complexo taxonômico e delimitação à localidade-tipo; várias populações não estão atribuídas com segurança. Revisar procedência e identificação das fotos; não alterar identidade de cartas.",
+        "sources": [
+          "https://www.mammaldiversity.org/taxon/1001126/"
+        ],
+        "hold_biomes": [],
+        "documented_biomes": [],
+        "trail_eligibility": "not_evaluated"
+      }
     },
     {
       "species_id": "bd67f33d-0b31-4b7a-8f73-1eb1c3b7762b",
@@ -1499,7 +1683,22 @@
           "type": "range",
           "note": "ICMBio indica ocorrência brasileira no Sul; revisar vínculos Cerrado e Pantanal."
         }
-      ]
+      ],
+      "followup_review": {
+        "date": "2026-12-11",
+        "status": "confirmed_restriction",
+        "conclusion": "ICMBio restringe ocorrência brasileira ao Sul (PR, SC, RS); não autorizar Cerrado e Pantanal.",
+        "sources": [
+          "https://doi.org/10.37002/salve.ficha.13998",
+          "https://revistaeletronica.icmbio.gov.br/BioBR/article/view/391"
+        ],
+        "hold_biomes": [
+          "Cerrado",
+          "Pantanal"
+        ],
+        "documented_biomes": [],
+        "trail_eligibility": "not_evaluated"
+      }
     }
   ],
   "updated_at": "2026-12-11",
@@ -1507,6 +1706,7 @@
     "habitats": "Non-exclusive WildLens categories; approximate IUCN crosswalk, not official species-level IUCN codes.",
     "review": "Desk research based on retrieved source text; not independent expert peer review. Source-specific ranges and taxonomy may differ. Provisional entries require stronger evidence.",
     "activation": "No habitat or biome association authorizes an encounter. Require biome-specific verification, eligible photos, tested simulation and a separate server-side release.",
-    "flags": "range, alias, seasonal, provisional indicate a separate issue; no live species names or distributions changed."
+    "flags": "range, alias, seasonal, provisional indicate a separate issue; no live species names or distributions changed.",
+    "followup_review": "Independent bibliographic follow-up of the 15 flagged taxa; documented_biomes is not exhaustive, hold_biomes is a conservative future-game rule, not a new distribution map. Original flags retained for audit. All encounter eligibility remains disabled."
   }
 }
