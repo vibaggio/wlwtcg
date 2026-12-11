@@ -1,4 +1,4 @@
-function FieldAlbums({lang,target,onNavigate}){
+function FieldAlbums({lang,target,onNavigate,setTarget}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [input,write]=React.useState(""),[owner,visit]=React.useState(""),[revision,refresh]=React.useReducer(n=>n+1,0);
  const [book,setBook]=React.useState(null),[error,fail]=React.useState(""),[group,groupBy]=React.useState("biome");
@@ -53,7 +53,7 @@ function FieldAlbums({lang,target,onNavigate}){
     return original?.card_id?h(React.Fragment,{key:original.card_id},h(DepositedCard,{card:original,lang}),!owner&&h("button",{className:"pastebtn",onClick:()=>options(sp,sticker.biome,original.card_id)},t("Trocar carta","Replace card"))):h("div",{key:sticker.biome,className:"album-archive-mark",title:t("Registro antigo · exemplar não preservado","Legacy entry · original unavailable"),style:{position:"relative",boxSizing:"border-box",width:"100%",aspectRatio:"63/88",border:"1px solid #a89968",borderRadius:10,background:"linear-gradient(145deg,#284e40,#173b32 70%)",color:"#e5d6a4",display:"grid",placeItems:"center",alignContent:"center",gap:8}},h("span",{"aria-hidden":true,style:{position:"absolute",inset:5,border:"1px solid #bba97166",borderRadius:6,pointerEvents:"none"}}),h("svg",{viewBox:"0 0 40 40",width:"32%",style:{maxWidth:48},fill:"none",stroke:"currentColor",strokeWidth:1.6,strokeLinejoin:"round","aria-hidden":true},h("path",{d:"M7 25c-2-10 6-17 25-19 0 15-7 24-18 22M6 34 26 13m-11 12-1-7m7 1 6-1"})),h("small",{style:{fontSize:11,letterSpacing:".04em",fontWeight:600}},t("Registro alfa","Alpha record")));
    }):
     h("div",{className:"miss","aria-label":t("Espaço vazio","Empty slot")},"?"),
-   h("div",{className:"nm"},sp.common_name),canPaste&&h("button",{className:"pastebtn",onClick:()=>options(sp,key)},t("Colar","Paste")));
+   h("div",{className:"nm"},sp.common_name),!owner&&!row&&setTarget&&h("button",{type:"button",className:"ghost", "aria-pressed":target===sp.species_id,onClick:()=>setTarget(sp.species_id)},t("Definir meta","Set goal")),canPaste&&h("button",{className:"pastebtn",onClick:()=>options(sp,key)},t("Colar","Paste")));
  }
  return h("section",{className:"sticker-book"},h("div",{className:"panel"},h("h2",null,owner?t("Álbum de ","Album · ")+(book?.title||owner):t("Meu álbum","My album")),
  h("form",{className:"field-row",onSubmit:e=>{e.preventDefault();if(input.trim()){visit(input.trim());refresh()}}},h("label",null,t("Visitar jogador","Visit a player"),h("input",{value:input,onChange:e=>write(e.target.value),maxLength:100})),h("button",{disabled:!input.trim()},t("Visitar","Visit")),owner&&h("button",{type:"button",className:"ghost",onClick:()=>{visit("");write("")}},t("Voltar ao meu álbum","Back to my album"))),
