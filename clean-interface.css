@@ -96,3 +96,12 @@
 }
 @media(max-width:760px){.revista-shell .revista-feature figure:after{background:linear-gradient(0deg,var(--clean-surface),transparent 16%)}}
 @media(prefers-reduced-motion:reduce){.revista-shell .revista-page button,.revista-shell .atlas-nav button{transition:none}}
+
+.revista-shell .match-discovery-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.revista-shell .match-discovery-item{border:1px solid var(--clean-line);border-radius:12px;padding:14px;min-width:0;color:var(--clean-ink);background:var(--clean-surface);overflow-wrap:anywhere}
+.revista-shell .match-discovery-item p{margin:6px 0 10px}
+.revista-shell .match-discovery-item button{margin:4px 4px 0 0;max-width:100%;white-space:normal}
+.revista-shell .field-notebook .match-discoveries{background:var(--field-panel);color:#f5f0e4;border-color:var(--field-line)}
+.revista-shell .field-notebook .match-discovery-item{background:var(--field-panel);color:#f5f0e4;border-color:var(--field-line)}
+.revista-shell .field-notebook .match-discoveries .muted{color:#d7e3dc}
+.revista-shell .field-notebook .match-discoveries button.ghost{color:#f5f0e4;border-color:var(--field-line)}
