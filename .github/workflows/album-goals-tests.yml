@@ -1,7 +1,7 @@
 name: Album goals checks
 on:
   push:
-    branches: [main, feat/album-goals-beta, feat/clean-interface-beta]
+    branches: [main, feat/album-goals-beta, feat/clean-interface-beta, feat/match-discoveries-beta]
   pull_request:
 permissions:
   contents: read

@@ -1,0 +1,23 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
+const source=read('match-discoveries.js'),app=read('app.min.js'),notebook=read('field-notebook.js'),html=read('index.html');
+const context=vm.createContext({});vm.runInContext(source,context);
+const {mergeRevealed,notebookRevealed,resolveMatchDiscoveries}=context;
+const catalog=[{species_id:'a',common_name:'Ariranha'},{species_id:'b',common_name:'Onça'},{species_id:'c',common_name:'Onça'},{species_id:'d',common_name:'Capivara'}];
+const ids=rows=>Array.from(rows,r=>r.species_id);
+test('all changed scripts parse',()=>{for(const s of [source,app,notebook])new vm.Script(s)});
+test('only board species, no hidden hands or reserves',()=>{const room={players:[{sites:{Rio:{card:{species_id:'a'}}},hand:{secret:{species_id:'b'}},reserve:[{species_id:'c'}]},{sites:{Lagoa:{card:{species_id:'d'}}},hand:{secret:{species_id:'c'}}}]};assert.deepEqual(ids(notebookRevealed(room)),['a','d']);assert.equal(notebookRevealed({...room,waiting:true}).length,0)});
+test('deduplicate observations and ignore support',()=>{const seen=mergeRevealed(mergeRevealed([],[{species_id:'a',common_name:'Ariranha'}]),[{species_id:'a'},{support:true,name:'Grupo familiar'}]);assert.equal(seen.length,1);assert.equal(seen[0].name,'Ariranha')});
+test('exact unique names only; reject ambiguity or unknown ID',()=>{const seen=mergeRevealed([],[{name:'Onça'},{name:'Capivara'},{species_id:'unknown',name:'Ariranha'},{name:'ariranha'}]);assert.deepEqual(ids(resolveMatchDiscoveries(seen,catalog,[])),['d'])});
+test('official identity disambiguates and conflicting name is rejected',()=>{assert.deepEqual(ids(resolveMatchDiscoveries([{id:'b',name:'Onça'},{id:'a',name:'Capivara'}],catalog,[])),['b'])});
+test('conflict survives later observations',()=>{const seen=mergeRevealed(mergeRevealed([],[{species_id:'a',name:'Ariranha'},{species_id:'a',name:'Capivara'}]),[{species_id:'a'}]);assert.equal(seen[0].conflict,true);assert.deepEqual(ids(resolveMatchDiscoveries(seen,catalog,[])),[])});
+test('already pasted species and duplicates excluded',()=>{assert.deepEqual(ids(resolveMatchDiscoveries([{id:'a',name:'Ariranha'},{name:'Ariranha'},{name:'Capivara'}],catalog,[{species_id:'d'}])),['a'])});
+test('observed species survives board replacement in same match',()=>{const old=mergeRevealed([],[{species_id:'a'}]);const next=mergeRevealed(old,[{species_id:'d'}]);assert.deepEqual(ids(resolveMatchDiscoveries(next,catalog,[])),['a','d'])});
+test('own album only; no mutation RPC in discovery component',()=>{assert.match(source,/goalReadAll\("album_entries","species_id",\["id"\],userId\)/);assert.doesNotMatch(source,/\.rpc\(|\.insert\(|\.update\(|\.delete\(/)});
+test('confirmation required to replace goal',()=>{assert.match(source,/if\(target&&String\(target\)!==id\)confirm\(\{id,previous:String\(target\)\}\)/);assert.match(source,/pending\?\.id===id/);assert.match(source,/String\(target\)!==pending.previous/);assert.match(source,/onClick:\(\)=>confirm\(null\)/)});
+test('discovery only on result screens and script loaded',()=>{assert.match(app,/b&&React.createElement\(MatchDiscoveries/);assert.match(app,/m&&React.createElement\(MatchDiscoveries/);assert.match(notebook,/finished && h\(MatchDiscoveries/);assert.ok(html.indexOf('match-discoveries.js')<html.indexOf('app.min.js'));assert.ok(html.includes('field-notebook.js?v=match-discoveries-1'))});
+
+test('local observation recovery is isolated by account and room',()=>{const storage=new Map();context.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};const {saveNotebookObservations,loadNotebookObservations,clearNotebookObservations}=context;saveNotebookObservations('user1','room1',[{id:'a',name:'Ariranha'}]);assert.equal(loadNotebookObservations('user1','room1')[0].id,'a');assert.equal(loadNotebookObservations('user2','room1').length,0);assert.equal(loadNotebookObservations('user1','room2').length,0);clearNotebookObservations('user1','room1');assert.equal(loadNotebookObservations('user1','room1').length,0)});
+test('malformed local observations fail safely',()=>{context.localStorage={getItem:()=>'{invalid json'};assert.equal(context.loadNotebookObservations('u','r').length,0)});

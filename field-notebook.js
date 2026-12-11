@@ -27,13 +27,16 @@ function FieldCard({ card, lang, flipped = false }) {
   return h(CardFace, { c: card, lang, fieldInfo: notebookStats(card) });
 }
 
-function FieldNotebook({ client, userId, lang }) {
+function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) {
   const h = fieldH;
   const {useState, useEffect, useRef} = React;
   const storageKey = 'wildlens.field-notebook.' + userId;
   const [code, setCode] = useState(() => localStorage.getItem(storageKey) || '');
   const [invite, setInvite] = useState('');
   const [room, setRoom] = useState(null);
+  const [observations, setObservations] = useState(()=>({code,seen:loadNotebookObservations(userId,code)}));
+  useEffect(()=>{if(!room||room.waiting)return;setObservations(prev=>({code:room.code,seen:mergeRevealed(prev.code===room.code?prev.seen:loadNotebookObservations(userId,room.code),notebookRevealed(room))}));},[room,userId]);
+  useEffect(()=>{if(observations.code)saveNotebookObservations(userId,observations.code,observations.seen);},[observations,userId]);
   const [cards, setCards] = useState(null);
   const [selected, select] = useState([]);
   const [filter, setFilter] = useState('');
@@ -66,6 +69,8 @@ function FieldNotebook({ client, userId, lang }) {
       const {data, error: failure} = await client.rpc('app_field_notebook_room', {p_action: 'state', p_code: code});
       if (!active) return;
       if (failure?.message === 'Sala indisponível.') {
+        clearNotebookObservations(userId,code);
+        setObservations({code:null,seen:[]});
         localStorage.removeItem(storageKey);
         setRoom(null);
         setCode('');
@@ -130,6 +135,8 @@ function FieldNotebook({ client, userId, lang }) {
   }
 
   function returnToLobby() {
+    clearNotebookObservations(userId,code);
+    setObservations({code:null,seen:[]});
     localStorage.removeItem(storageKey);
     setRoom(null);
     setCode('');
@@ -244,6 +251,7 @@ function FieldNotebook({ client, userId, lang }) {
         h('strong', null, own.name + ' · ' + own.points),
         h('p', {role: 'status', 'aria-live': 'polite'}, finished ? outcome : 'Dia ' + room.day + '/5 · ' + (turn ? 'Sua vez' : 'Vez de ' + rival.name)),
         h('strong', null, rival.name + ' · ' + rival.points)),
+      finished && h(MatchDiscoveries,{seen:mergeRevealed(observations.code===room.code?observations.seen:loadNotebookObservations(userId,room.code),notebookRevealed(room)),userId,lang,target,setTarget,onNavigate}),
       h('div', {className: 'field-sites'}, fieldSites.map(siteTile)),
       h('h2', null, 'Sua mão'),
       h('div', {className: 'field-card-grid'}, hand.map(card => cardTile(card, 'hand'))),
