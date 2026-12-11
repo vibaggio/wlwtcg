@@ -44,7 +44,7 @@ function ExpeditionGoalGuide({userId,target,biome,lang}){
  const g=state.summary;if(!g)return null;
  return h("aside",{className:"expedition-goal-guide"},h("strong",null,t("Meu objetivo","My goal")+" · "+g.title),h("p",null,!g.remaining?t("Objetivo já concluído.","Goal already completed."):g.compatible?g.compatible+" "+t("espécies pendentes associadas a este bioma","pending species associated with this biome")+(g.names.length?" · "+g.names.join(", "):""):t("Nenhuma espécie pendente associada a este bioma.","No pending species associated with this biome.")),h("small",null,t("Compatibilidade de bioma, não de trilha. Não garante encontrar uma espécie.","Biome compatibility, not trail compatibility. Does not guarantee a species encounter.")));
 }
-function ExpeditionForecast({preview,route,lang}){
+function ExpeditionForecast({preview,route,lang,lens}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  if(!preview)return null;
  const points=(n)=>Number.isFinite(n)?(n>0?"+":"")+n+" "+t("p.p.","pp"):"—";
@@ -56,5 +56,5 @@ function ExpeditionForecast({preview,route,lang}){
  h("p",{className:"small muted"},t("Previsão do servidor. Eventos durante a saída podem alterar o tempo ou a chance. Não é a chance de encontrar uma espécie específica.","Server forecast. Events may change time or chance. This is not the chance of finding a particular species.")),
  h("details",null,h("summary",null,t("Entenda sua previsão","Understand your forecast")),
  h("dl",{className:"expedition-breakdown"},
- ...[[t("Base da trilha","Trail base"),route.base+"%"],[t("Estratégia","Strategy"),points(preview.strategy_bonus)],[t("Equipamento","Equipment"),points(preview.gear_bonus)],[t("Conhecimento regional","Regional knowledge"),points(preview.knowledge)]].flatMap(([k,v])=>[h("dt",{key:k},k),h("dd",{key:k+"v"},v)]))));
+ ...[[t("Base da trilha","Trail base"),route.base+"%"],[t("Estratégia","Strategy"),points(preview.strategy_bonus)],[t("Equipamento","Equipment"),points(preview.gear_bonus)],[t("Conhecimento regional","Regional knowledge"),points(preview.knowledge)],[t("Teleobjetiva","Telephoto lens"),points(lens?10:0)],[t("Clima na previsão","Forecast weather"),points(preview.fog&&preview.weather==="detour"?-2:0)]].flatMap(([k,v])=>[h("dt",{key:k},k),h("dd",{key:k+"v"},v)]))));
 }
