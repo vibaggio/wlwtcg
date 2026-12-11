@@ -1,4 +1,4 @@
-function FieldAlbums({lang,target,onNavigate}){
+function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [input,write]=React.useState(""),[owner,visit]=React.useState(""),[revision,refresh]=React.useReducer(n=>n+1,0);
  const [book,setBook]=React.useState(null),[error,fail]=React.useState(""),[group,groupBy]=React.useState("biome");
@@ -7,8 +7,8 @@ function FieldAlbums({lang,target,onNavigate}){
  React.useEffect(()=>{
   let live=true;setBook(null);fail("");choose(null);notify("");
   (async()=>{
-   const [catalog,entries,inventory]=await Promise.all([db.from("v_species_catalog").select("species_id,common_name,family,biomes,primary_biome").order("common_name"),
-    owner?db.rpc("app_visit_stickers",{p_username:owner}):db.from("album_entries").select("species_id,biome,deposited_card"),
+   const [catalog,entries,inventory]=await Promise.all([goalReadAll("v_species_catalog","species_id,common_name,family,biomes,primary_biome",["species_id"]),
+    owner?db.rpc("app_visit_stickers",{p_username:owner}):goalReadAll("album_entries","species_id,biome,deposited_card",["id"],userId),
     owner?Promise.resolve({data:[]}):db.from("v_card_full").select("species_id,primary_biome")]);
    if(!live)return;
    if(catalog.error||entries.error||inventory.error)throw Error();
@@ -22,7 +22,7 @@ function FieldAlbums({lang,target,onNavigate}){
    setBook({species:catalog.data,deposits,bySpecies,ready,title:owner?entries.data.username:null});
   })().catch(()=>{if(live)fail(t("Não foi possível carregar o álbum.","Could not load the album."))});
   return ()=>{live=false};
- },[owner,revision,lang]);
+ },[owner,revision,lang,userId]);
  React.useEffect(()=>{if(book&&window.__albumBiome){document.getElementById("album-"+window.__albumBiome)?.scrollIntoView();delete window.__albumBiome}},[book]);
  async function options(sp,biome,previous=null){
   const request={sp,cards:null,previous};notify("");choose(request);
@@ -36,7 +36,7 @@ function FieldAlbums({lang,target,onNavigate}){
   if(owner||guard.current)return;guard.current=true;lock(true);
   try{const previous=picker.previous;
    const r=previous?await db.rpc("app_replace_album_card",{p_card:card.card_id,p_previous:previous}):await db.rpc("app_paste_card",{p_card:card.card_id});if(r.error||!r.data?.ok)throw Error();
-   choose(null);refresh();
+   choose(null);refresh();window.dispatchEvent(new Event("wl-album-updated"));
   }catch{notify(t("Não foi possível colar esta carta. Confira se ela continua disponível.","Could not paste this card. Check its availability."))}finally{guard.current=false;lock(false)}
  }
  const pages=new Map();
@@ -53,7 +53,7 @@ function FieldAlbums({lang,target,onNavigate}){
     return original?.card_id?h(React.Fragment,{key:original.card_id},h(DepositedCard,{card:original,lang}),!owner&&h("button",{className:"pastebtn",onClick:()=>options(sp,sticker.biome,original.card_id)},t("Trocar carta","Replace card"))):h("div",{key:sticker.biome,className:"album-archive-mark",title:t("Registro antigo · exemplar não preservado","Legacy entry · original unavailable"),style:{position:"relative",boxSizing:"border-box",width:"100%",aspectRatio:"63/88",border:"1px solid #a89968",borderRadius:10,background:"linear-gradient(145deg,#284e40,#173b32 70%)",color:"#e5d6a4",display:"grid",placeItems:"center",alignContent:"center",gap:8}},h("span",{"aria-hidden":true,style:{position:"absolute",inset:5,border:"1px solid #bba97166",borderRadius:6,pointerEvents:"none"}}),h("svg",{viewBox:"0 0 40 40",width:"32%",style:{maxWidth:48},fill:"none",stroke:"currentColor",strokeWidth:1.6,strokeLinejoin:"round","aria-hidden":true},h("path",{d:"M7 25c-2-10 6-17 25-19 0 15-7 24-18 22M6 34 26 13m-11 12-1-7m7 1 6-1"})),h("small",{style:{fontSize:11,letterSpacing:".04em",fontWeight:600}},t("Registro alfa","Alpha record")));
    }):
     h("div",{className:"miss","aria-label":t("Espaço vazio","Empty slot")},"?"),
-   h("div",{className:"nm"},sp.common_name),canPaste&&h("button",{className:"pastebtn",onClick:()=>options(sp,key)},t("Colar","Paste")));
+   h("div",{className:"nm"},sp.common_name),!owner&&!row&&setTarget&&h("button",{type:"button",className:"ghost", "aria-pressed":target===sp.species_id,onClick:()=>setTarget(sp.species_id)},t("Definir meta","Set goal")),canPaste&&h("button",{className:"pastebtn",onClick:()=>options(sp,key)},t("Colar","Paste")));
  }
  return h("section",{className:"sticker-book"},h("div",{className:"panel"},h("h2",null,owner?t("Álbum de ","Album · ")+(book?.title||owner):t("Meu álbum","My album")),
  h("form",{className:"field-row",onSubmit:e=>{e.preventDefault();if(input.trim()){visit(input.trim());refresh()}}},h("label",null,t("Visitar jogador","Visit a player"),h("input",{value:input,onChange:e=>write(e.target.value),maxLength:100})),h("button",{disabled:!input.trim()},t("Visitar","Visit")),owner&&h("button",{type:"button",className:"ghost",onClick:()=>{visit("");write("")}},t("Voltar ao meu álbum","Back to my album"))),
@@ -61,7 +61,7 @@ function FieldAlbums({lang,target,onNavigate}){
  h("div",{className:"seg"},[["biome","Por bioma","By biome"],["family","Por família","By family"]].map(([id,pt,eg])=>h("button",{key:id,className:id===group?"on":"",onClick:()=>groupBy(id)},t(pt,eg)))),
  !owner&&target&&book?.species.some(sp=>sp.species_id===target)&&h("button",{className:"ghost",onClick:()=>{window.__focusSpecies=book.species.find(sp=>sp.species_id===target).common_name;onNavigate("especies")}},t("Ver minha meta","View my goal"))),
  error?h("p",{role:"alert"},error," ",h("button",{onClick:refresh},t("Atualizar","Retry"))):!book&&h("p",null,t("Carregando álbum…","Loading album…")),
- Array.from(pages).sort(([a],[b])=>a.localeCompare(b,lang)).map(([key,items])=>h("section",{key,id:"album-"+key,className:"panel"},h("h3",null,key+" · "+items.filter(sp=>entry(sp,key)).length+"/"+items.length),h("div",{className:"albumgrid"},items.map(sp=>slot(sp,key))))),
+ Array.from(pages).sort(([a],[b])=>a.localeCompare(b,lang)).map(([key,items])=>h("section",{key,id:"album-"+key,className:"panel"},h("h3",null,key+" · "+items.filter(sp=>entry(sp,key)).length+"/"+items.length),!owner&&setTarget&&key!=="—"&&h("button",{className:"ghost","aria-pressed":target===group+":"+key,onClick:()=>setTarget(group+":"+key)},t("Definir meta deste grupo","Set group goal")),h("div",{className:"albumgrid"},items.map(sp=>slot(sp,key))))),
  picker&&h(SealPopup,{title:picker.sp.common_name,onDismiss:()=>choose(null),locked:saving},
   picker.previous&&h("p",null,t("A troca é definitiva. A carta que já está no álbum não volta para a sua coleção. O novo exemplar sai da coleção e ocupa este espaço.","Replacement is permanent. The card already in your album will not return to your collection. The new copy leaves your collection and takes its place.")),
   picker.selected?h("div",null,h(CardFace,{c:picker.selected,lang}),h("button",{disabled:saving,onClick:()=>paste(picker.selected)},t("Confirmar troca definitiva","Confirm permanent replacement"))):
@@ -201,4 +201,53 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail})
     state?.used>=3 && h("p",null,t("As saídas se renovam à meia-noite, horário de Brasília.","Outings reset at midnight, Brasília time.")),
     busy && h("p",{role:"status"},t("Consultando diário…","Checking journal…")),
     error && h("p",{role:"alert"},t("Não foi possível consultar a expedição.","Could not retrieve the expedition.")," ",h("button",{onClick:()=>visit()},t("Consultar diário","Check journal"))));
+}
+
+async function goalReadAll(table,columns,order,userId){
+ if(table==="album_entries"&&!userId)throw Error("Missing album owner");
+ const rows=[];for(let offset=0;offset<100000;offset+=200){let q=db.from(table).select(columns);if(table==="album_entries")q=q.eq("user_id",userId);for(const col of order)q=q.order(col);const r=await q.range(offset,offset+199);if(r.error)throw r.error;rows.push(...(r.data||[]));if((r.data||[]).length<200)return {data:rows};}throw Error("Album pagination limit");
+}
+function calculateAlbumGoal(target,species,deposits){
+   const group=String(target).startsWith("biome:")?"biome":String(target).startsWith("family:")?"family":"species";
+   const key=group==="species"?String(target):String(target).slice(group.length+1);
+   const biomes=sp=>sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
+   const selected=species.filter(sp=>group==="species"?String(sp.species_id)===key:group==="family"?sp.family===key:biomes(sp).includes(key));
+   const deposited=new Set(deposits.filter(d=>group!=="biome"||d.biome===key).map(d=>String(d.species_id)));
+   const missing=selected.filter(sp=>!deposited.has(String(sp.species_id)));
+ return {selected,missing,key,group};
+}
+function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail,userId}){
+ const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
+ const [state,setState]=React.useState(null),[error,fail]=React.useState(false),[revision,retry]=React.useReducer(n=>n+1,0);
+ React.useEffect(()=>{
+  let live=true;setState(null);fail(false);
+  if(!target)return;
+  (async()=>{
+   const [catalog,entries,exp]=await Promise.all([
+    goalReadAll("v_species_catalog","species_id,common_name,biomes,primary_biome,family",["species_id"]),
+    goalReadAll("album_entries","species_id,biome",["id"],userId),
+    Promise.resolve(db.rpc("app_timed_expedition",{})).catch(()=>({error:true}))
+   ]);
+   if(catalog.error||entries.error)throw Error();
+   const species=catalog.data||[],deposits=entries.data||[];
+   const {selected,missing,key,group}=calculateAlbumGoal(target,species,deposits);
+   if(live)setState({selected,missing,key,group,routes:exp.error||!Array.isArray(exp.data?.routes)?[]:exp.data.routes,active:!!exp.data?.active,routeError:!!exp.error});
+  })().catch(()=>{if(live)fail(true)});
+  return()=>{live=false};
+ },[target,revision,userId]);
+ React.useEffect(()=>{const update=()=>retry();window.addEventListener("focus",update);window.addEventListener("wl-album-updated",update);return()=>{window.removeEventListener("focus",update);window.removeEventListener("wl-album-updated",update)}},[]);
+ const title=state?.group==="species"?state.selected[0]?.common_name:state?.key;
+ return h("section",{className:"panel"},h("h3",null,t("Meu objetivo","My goal")),h("p",{className:"muted small"},t("Meta salva neste navegador, para sua conta.","Goal saved in this browser, for your account.")),
+ !target?h("p",null,t("Escolha uma espécie, bioma ou família no álbum.","Choose a species, biome or family in your album.")):
+ error?h("p",{role:"alert"},t("Não foi possível carregar a meta.","Could not load goal.")," ",h("button",{onClick:retry},t("Tentar novamente","Retry"))):
+ !state?h("p",null,t("Carregando…","Loading…")):
+ !state.selected.length?h("p",null,t("Meta indisponível no catálogo.","Goal unavailable in catalog.")):
+ h(React.Fragment,null,h("strong",null,title),h("p",null,(state.selected.length-state.missing.length)+" / "+state.selected.length+" "+t("espécies coladas","species pasted")),
+ h("progress",{max:state.selected.length,value:state.selected.length-state.missing.length,style:{width:"100%"}}),
+ !state.missing.length?h("p",null,t("Objetivo concluído!","Goal completed!")):h("ul",{style:{maxHeight:"20rem",overflowY:"auto",overflowWrap:"anywhere",paddingLeft:20}},state.missing.map(sp=>{
+ const habitats=sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
+ const routes=state.routes.filter(r=>habitats.includes(r.biome)&&(state.group!=="biome"||r.biome===state.key));
+ return h("li",{key:sp.species_id},h("strong",null,sp.common_name),h("div",{className:"muted small"},habitats.join(", ")),state.active?h("button",{className:"ghost",onClick:()=>onNavigate("expedition")},t("Ver expedição em andamento","View active expedition")):routes.length?h("div",{style:{display:"flex",flexWrap:"wrap",gap:6}},routes.map(r=>h("button",{key:r.id,className:"ghost",onClick:()=>goTrail(r.id)},(FIELD_TRAILS[r.id]?.[en?1:0]||r.id)))):h("small",null,state.routeError?t("Rotas indisponíveis no momento.","Routes unavailable right now."):t("Nenhuma rota correspondente disponível.","No matching route available.")));
+ })),state.missing.length>0&&h("p",{className:"muted small"},t("As rotas indicam biomas compatíveis, não garantem encontros ou cartas.","Routes indicate matching biomes, not guaranteed encounters or cards."))),
+ h("button",{className:"ghost",onClick:()=>onNavigate("albuns")},t("Ver álbum / alterar meta","View album / change goal")),target&&h("button",{className:"ghost",onClick:()=>setTarget("")},t("Remover meta","Clear goal")));
 }
