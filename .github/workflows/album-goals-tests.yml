@@ -1,0 +1,13 @@
+name: Album goals checks
+on:
+  push:
+    branches: [feat/album-goals-beta]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --version && node --test tests/album-goals.test.cjs
