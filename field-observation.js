@@ -24,3 +24,24 @@ function FieldResultReflection({registered,lang}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  return h("aside",{className:"field-observation"},h("h4",null,t("Aprendizado de campo","Field learning")),h("p",null,registered?t("Uma fotografia registra um instante. Respeitar a distância e o ambiente é parte da observação responsável.","A photograph captures a moment. Respecting distance and habitat is part of responsible observation."):t("Nem toda saída termina com uma fotografia. A natureza tem seu próprio ritmo; observe sem perseguir os animais.","Not every outing ends with a photograph. Nature has its own pace; observe without pursuing animals.")));
 }
+
+/* Retrospective educational review of a completed outing. No claim of reading,
+   identifying wildlife, or observing actual signs. Weather only with a recorded decision. */
+function fieldHistoryTopics(trail,event,decision){
+ const topics=[];
+ const route=fieldObservationPrompt(trail,null);
+ if(route)topics.push(route);
+ if((decision==="wait"||decision==="detour")&&Object.hasOwn(fieldObservationWeather,event))topics.push(fieldObservationWeather[event]);
+ return topics;
+}
+function FieldHistoryObservation({trail,event,decision,registered,lang}){
+ const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
+ if(typeof registered!=="boolean")return null;
+ const topics=fieldHistoryTopics(trail,event,decision);
+ if(!topics.length)return null;
+ return h("details",{className:"field-observation"},
+ h("summary",null,t("Revisar observações ecológicas","Review ecological observations")),
+ h("p",{className:"small muted"},t("Conteúdo educativo relacionado a esta saída concluída. Não comprova avistamentos nem leitura anterior das dicas.","Educational content related to this completed outing. It does not establish wildlife sightings or previous reading of tips.")),
+ ...topics.map((p,i)=>h("div",{key:i},h("h4",null,p[0][en?1:0]),h("p",null,p[1][en?1:0]))),
+ h(FieldResultReflection,{registered,lang}));
+}
