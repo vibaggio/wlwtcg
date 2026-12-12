@@ -30,13 +30,51 @@
 <link rel="stylesheet" href="revista.css?v=1">
 <link rel="stylesheet" href="field-notebook.css?v=2" />
 <link rel="stylesheet" href="clean-interface.css?v=2">
+<style>
+#root:not(:empty) + #startup { display:none; }
+#startup { max-width:36rem; margin:3rem auto; padding:0 1rem; }
+#startup [hidden] { display:none !important; }
+#startup-loading { visibility:hidden; animation:wl-startup-show 0s 400ms forwards; }
+@keyframes wl-startup-show { to { visibility:visible; } }
+@media(prefers-reduced-motion:reduce){#startup-loading{visibility:visible;animation:none}}
+</style>
+<noscript><style>#startup-loading{display:none}</style></noscript>
 </head>
 <body>
 <div id="root"></div>
+<main id="startup">
+  <p id="startup-loading" role="status">Carregando o WildLens… / Loading WildLens…</p>
+  <noscript>
+    <p>Ative o JavaScript e recarregue a página. / Enable JavaScript and reload the page.</p>
+    <a href="mailto:contato@wildlens.com.br">contato@wildlens.com.br</a>
+  </noscript>
+  <div id="startup-error" hidden>
+    <p role="alert">Não foi possível carregar o WildLens. / WildLens could not load.</p>
+    <button type="button" id="startup-retry">Tentar novamente / Try again</button>
+    <p><a href="mailto:contato@wildlens.com.br">contato@wildlens.com.br</a></p>
+  </div>
+</main>
+<script id="wl-startup-guard">
+(() => {
+  const root = document.getElementById("root");
+  const loading = document.getElementById("startup-loading");
+  const error = document.getElementById("startup-error");
+  function showError() {
+    if (root.hasChildNodes()) return;
+    loading.hidden = true;
+    error.hidden = false;
+  }
+  document.getElementById("startup-retry").addEventListener("click", () => location.reload());
+  window.addEventListener("error", event => {
+    if (event.target instanceof HTMLScriptElement && event.target.hasAttribute("data-startup")) showError();
+  }, true);
+  window.addEventListener("load", () => setTimeout(showError, 10000), {once:true});
+})();
+</script>
 
-<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script data-startup crossorigin="anonymous" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script data-startup crossorigin="anonymous" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script data-startup crossorigin="anonymous" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 
 <script src="quiz-duel.js?v=consolidation-1"></script>
 <script src="expedition-planning.js?v=1"></script>
@@ -47,7 +85,7 @@
 <script src="field-journal.js?v=species-diary-1"></script>
 <script src="field-notebook.js?v=match-discoveries-1"></script>
 <script src="match-discoveries.js?v=1"></script>
-<script src="app.min.js?v=quiz-consolidation-1"></script>
+<script src="app.min.js?v=quiz-consolidation-1" data-startup></script>
 <script src="profile-seals.js"></script>
 <script src="shop-and-album.js?v=economia1"></script>
 <script src="admin-card-counts.js"></script>
