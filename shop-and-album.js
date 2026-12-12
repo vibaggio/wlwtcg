@@ -99,7 +99,7 @@ function PackShop({lang,coins,onChanged,onNavigate,allowBuy}){
  const ids=result.data,cards=[],discoveries=[];
  for(let start=0;start<ids.length;start+=50){const part=ids.slice(start,start+50);
  const [a,b]=await Promise.all([db.from('v_card_full').select('*').in('card_id',part),db.rpc('app_pack_discoveries',{p_cards:part})]);if(a.error||b.error)throw a.error||b.error;cards.push(...a.data);discoveries.push(...b.data)}
- const fresh=cards.filter(c=>discoveries.includes(c.card_id));setReveal({cards,summary:{discoveries,newIds:fresh.map(c=>c.species_id),names:fresh.map(c=>c.common_name),alts:[]}});pending.current=null;
+ const fresh=cards.filter(c=>discoveries.includes(c.card_id));setReveal({cards,summary:{discoveries,discoveriesKnown:true,newIds:fresh.map(c=>c.species_id),names:fresh.map(c=>c.common_name),alts:[]}});pending.current=null;
  window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);
  }catch(e){fail(e.message)}finally{guard.current=false;lock(false)}
  }
