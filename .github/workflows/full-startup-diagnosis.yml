@@ -19,7 +19,6 @@ jobs:
           node-version: '22'
       - name: Check current CDN integrity
         run: node scripts/check-frontend-integrity.cjs
-        continue-on-error: true
       - run: npm install --no-save --ignore-scripts --package-lock=false playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node scripts/test-full-startup-browser.cjs
