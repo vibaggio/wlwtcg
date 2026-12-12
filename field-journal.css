@@ -67,3 +67,19 @@
 .revista-shell .field-page .field-observation h4{margin:.35rem 0;font-size:1rem}
 .revista-shell .field-page .field-observation p{margin:.4rem 0;line-height:1.5}
 .revista-shell .field-page .field-observation small{color:var(--clean-muted,var(--muted));line-height:1.4}
+
+.revista-shell .field-page .expedition-diary{margin:.8rem 0 1rem;min-width:0}
+.revista-shell .field-page .diary-toggle{min-height:44px;width:100%;text-align:start}
+.revista-shell .field-page .diary-content{margin:.65rem 0;padding:clamp(.75rem,2vw,1.25rem);border:1px solid var(--clean-line,var(--line));border-radius:12px;color:var(--clean-ink,var(--text));background:var(--clean-paper,var(--panel))}
+.revista-shell .field-page .diary-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;padding:.8rem 0;border-block:1px solid var(--clean-line,var(--line))}
+.revista-shell .field-page .diary-stats strong{display:block;font-size:clamp(1.2rem,4vw,1.8rem);font-variant-numeric:tabular-nums}
+.revista-shell .field-page .diary-stats small{display:block;overflow-wrap:anywhere}
+.revista-shell .field-page .diary-filters{margin:.85rem 0}
+.revista-shell .field-page .diary-records{list-style:none;padding:0;margin:0}
+.revista-shell .field-page .diary-records li{padding:.8rem 0;border-bottom:1px solid var(--clean-line,var(--line));overflow-wrap:anywhere}
+.revista-shell .field-page .diary-records small{display:block;line-height:1.45}
+.revista-shell .field-page .diary-records p{margin:.35rem 0}
+.revista-shell .field-page .diary-registered{font-weight:700;color:var(--clean-primary,var(--accent))}
+.revista-shell .field-page .diary-pagination{justify-content:space-between;align-items:center;margin:.8rem 0}
+.revista-shell .field-page .diary-content button{min-height:44px}
+@media(max-width:360px){.revista-shell .field-page .diary-stats{grid-template-columns:1fr}.revista-shell .field-page .diary-pagination{justify-content:start}}
