@@ -18,7 +18,7 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  const CardFace=({c})=>h('div',{className:'tcard'},c.common_name),WildLensMark=()=>null,WildLensWordmark=()=>null;
  `+slice('function PackStage(','function CrachaBody(')+slice('function ReturnQuestion(','function AdminFocusPicker(')+`
  const root=ReactDOM.createRoot(document.getElementById('root'));
- function pack(lang,n=5){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,common_name:'Animal '+i}));root.render(h(PackReveal,{key:lang+count+n,cards,lang,onNavigate:v=>navigation=v,summary:{newIds:[],names:[],alts:[],discoveries:[]},coins:0,onClose:()=>{}}))}
+ function pack(lang,n=5,known=true){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,species_id:'sp'+i,common_name:'Animal '+i}));root.render(h(PackReveal,{key:lang+count+n,cards,lang,onNavigate:v=>navigation=v,summary:{newIds:['sp0'],names:['Animal 0'],alts:[],discoveries:['id0'],discoveriesKnown:known},coins:0,onClose:()=>{}}))}
  function feedback(lang){root.render(h(FeedbackTab,{key:lang,lang}))}
  `});
  await page.evaluate(()=>pack('pt'));
@@ -33,6 +33,12 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.getByRole('button',{name:'Reveal all'}).click();
  await page.getByText('5 cards received',{exact:false}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Play with these 5 cards'}).count(),0);
+ assert.equal(await page.getByText('First species record',{exact:true}).count(),1);
+ assert.equal(await page.getByText('Additional specimen',{exact:true}).count(),4);
+ await page.evaluate(()=>pack('pt',4,false));
+ await page.getByRole('button',{name:'Revelar todas'}).click();
+ await page.getByText('Cartas recebidas; não foi possível confirmar quais espécies são inéditas.').waitFor();
+ assert.equal(await page.getByText('Exemplar adicional',{exact:true}).count(),0);
  await page.evaluate(()=>feedback('en'));
  await page.locator('form textarea').fill('Explore more');
  await page.evaluate(()=>{fail=true});
