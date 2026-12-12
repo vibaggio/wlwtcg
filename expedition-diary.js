@@ -11,9 +11,9 @@ function normalizeExpeditionHistory(data){
  });
  return {total:data.total,stats:{outings:stats.outings,registered:stats.registered,biomes:stats.biomes},items};
 }
-function ExpeditionDiary({userId,lang,revision}){
+function ExpeditionDiary({userId,lang,revision,defaultOpen=false}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
- const [open,setOpen]=React.useState(false),[trail,setTrail]=React.useState(""),[outcome,setOutcome]=React.useState(""),[page,setPage]=React.useState(0),[attempt,retry]=React.useReducer(n=>n+1,0),[state,setState]=React.useState(null);
+ const [open,setOpen]=React.useState(defaultOpen),[trail,setTrail]=React.useState(""),[outcome,setOutcome]=React.useState(""),[page,setPage]=React.useState(0),[attempt,retry]=React.useReducer(n=>n+1,0),[state,setState]=React.useState(null);
  const key=JSON.stringify([userId,trail,outcome,page,attempt,revision]);
  React.useEffect(()=>{let live=true;if(!open||!userId)return;
  setState(null);
