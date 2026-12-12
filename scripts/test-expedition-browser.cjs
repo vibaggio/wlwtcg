@@ -5,7 +5,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  const browser=await chromium.launch({headless:true});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message)});
  await page.route('http://wildlens.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div class="revista-shell"><main class="revista-page" data-view="expedition"><section class="revista-feature"><div><h1>Expedições</h1><p>Prepare seu equipamento e escolha uma rota.</p></div><figure></figure></section><div id="root"></div></main></div>'}));
  await page.goto('http://wildlens.test/');
  for(const f of ['styles.css','field-journal.css','shop-and-album.css','revista.css','field-notebook.css','clean-interface.css'])await page.addStyleTag({content:read(f)});
@@ -57,6 +57,8 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  await page.getByRole('button',{name:'Meu diário',exact:true}).click();
  await start.click();
  await page.getByText('Não foi possível confirmar a partida.',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>starts.length),1,'start must reach the RPC before showing a network error');
+ assert.equal(await page.evaluate(()=>used),0,'failed request must not consume an outing');
  await page.getByRole('button',{name:'Tentar novamente',exact:true}).click();
  await start.click();
  await page.getByRole('button',{name:'Revelar registro',exact:true}).click();
