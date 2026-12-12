@@ -22,10 +22,11 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  const conservLabel=(status,lang)=>status;
  const rarityOf=tier=>RARITY[tier]||RARITY.comum;
  `+'const '+slice('RARITY={','const SCRAP=')+`
+ const CardModal=({c,onClose,manage})=>h('div',{role:'dialog'},h('p',null,'Exact card: '+c.card_id+'; manage='+manage),h('button',{onClick:onClose},'Close specimen'));
  const CardFace=({c})=>h('div',{className:'tcard'},c.common_name),WildLensMark=()=>null,WildLensWordmark=()=>null;
  `+goalSource+slice('function PackStage(','function CrachaBody(')+slice('function ReturnQuestion(','function AdminFocusPicker(')+`
  const root=ReactDOM.createRoot(document.getElementById('root'));
- function pack(lang,n=5,known=true){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,species_id:'sp'+i,common_name:'Animal '+i,scientific_name:'Species '+i,family:'Family '+i,primary_biome:'Pantanal',conservation_status:'LC',rarity_tier:['comum','incomum','rara','lendaria','lendaria_reversa'][i],alt_art:i===0}));root.render(h(PackReveal,{key:lang+count+n,cards,lang,userId:'test-user',target:'biome:Pantanal',onNavigate:v=>navigation=v,summary:{newIds:['sp0'],names:['Animal 0'],alts:[],discoveries:['id0'],discoveriesKnown:known},coins:0,onClose:()=>{}}))}
+ function pack(lang,n=5,known=true,exchange=false,fromCollection=false){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,species_id:'sp'+i,common_name:'Animal '+i,serial_number:100+i,scientific_name:'Species '+i,family:'Family '+i,primary_biome:'Pantanal',conservation_status:'LC',rarity_tier:['comum','incomum','rara','lendaria','lendaria_reversa'][i],alt_art:i===0}));root.render(h(PackReveal,{key:lang+count+n,cards,lang,userId:'test-user',target:'biome:Pantanal',showExchange:exchange,fromCollection,onNavigate:v=>navigation=v,summary:{newIds:['sp0'],names:['Animal 0'],alts:[],discoveries:['id0'],discoveriesKnown:known},coins:0,onClose:()=>navigation='closed'}))}
  function feedback(lang){root.render(h(FeedbackTab,{key:lang,lang}))}
  `});
  await page.evaluate(()=>pack('pt'));
@@ -55,6 +56,13 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.getByText('Meet this species',{exact:true}).click();
  await page.getByText('Species 0',{exact:true}).waitFor();
  await page.getByText('4 species from this pack may help your goal.').waitFor();
+ assert.equal(await page.getByRole('button',{name:'Browse market'}).count(),0);
+ await page.getByText('Inspect received specimens',{exact:true}).click();
+ await page.getByRole('button',{name:'View specimen Animal 2 #102'}).click();
+ await page.getByText('Exact card: id2; manage=false',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Close specimen'}).click();
+ await page.getByRole('button',{name:'Compare in collection'}).click();
+ assert.equal(await page.evaluate(()=>navigation),'colecao');
  await page.getByText('4 potential album slots').click();
  await page.getByText('Animal 1 · Pantanal',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Follow my goal'}).click();
@@ -62,10 +70,19 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.getByRole('button',{name:'View in the Encyclopedia'}).click();
  assert.equal(await page.evaluate(()=>navigation),'especies');
  assert.equal(await page.evaluate(()=>window.__focusSpecies),'Animal 0');
+ await page.evaluate(()=>pack('pt',5,true,true,true));
+ await page.getByRole('button',{name:'Revelar todas'}).click();
+ await page.getByRole('button',{name:'Consultar mercado'}).click();
+ assert.equal(await page.evaluate(()=>navigation),'mercado');
+ await page.getByRole('button',{name:'Consultar trocas'}).click();
+ assert.equal(await page.evaluate(()=>navigation),'trocas');
+ await page.getByRole('button',{name:'Comparar na coleção'}).click();
+ assert.equal(await page.evaluate(()=>navigation),'closed');
  await page.evaluate(()=>{progressFail=true;pack('pt',4,false)});
  await page.getByRole('button',{name:'Revelar todas'}).click();
  await page.getByText('Cartas recebidas; não foi possível confirmar quais espécies são inéditas.').waitFor();
  assert.equal(await page.getByText('Exemplar adicional',{exact:true}).count(),0);
+ assert.equal(await page.getByText('Cada exemplar tem seu valor',{exact:true}).count(),0);
  await page.getByText('Progresso do álbum indisponível. Suas cartas foram recebidas.').waitFor();
  await page.evaluate(()=>{progressFail=false});
  await page.getByRole('button',{name:'Consultar progresso novamente'}).click();
