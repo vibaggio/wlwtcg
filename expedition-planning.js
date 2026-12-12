@@ -52,9 +52,8 @@ function ExpeditionForecast({preview,route,lang,lens}){
  h("div",{className:"expedition-metrics",role:"status","aria-live":"polite"},
  h("div",null,h("small",null,t("Chance de registro","Capture chance")),h("strong",null,preview.chance+"%")),
  h("div",null,h("small",null,t("Duração prevista","Estimated duration")),h("strong",null,preview.minutes+" min"))),
- h("progress",{value:preview.chance,max:100,"aria-label":t("Chance de registro","Capture chance")}),
- h("p",{className:"small muted"},t("Previsão do servidor. Eventos durante a saída podem alterar o tempo ou a chance. Não é a chance de encontrar uma espécie específica.","Server forecast. Events may change time or chance. This is not the chance of finding a particular species.")),
- h("details",null,h("summary",null,t("Entenda sua previsão","Understand your forecast")),
+ h("details",null,h("summary",null,t("Sobre a previsão","About the forecast")),
+ h("p",{className:"small muted"},t("Eventos podem alterar o tempo ou a chance de registro. Não é a chance de encontrar uma espécie específica.","Events may change time or capture chance. This is not the chance of finding a particular species.")),
  h("dl",{className:"expedition-breakdown"},
  ...[[t("Base da trilha","Trail base"),route.base+"%"],[t("Estratégia","Strategy"),points(preview.strategy_bonus)],[t("Equipamento","Equipment"),points(preview.gear_bonus)],[t("Conhecimento regional","Regional knowledge"),points(preview.knowledge)],[t("Teleobjetiva","Telephoto lens"),points(lens?10:0)],[t("Clima na previsão","Forecast weather"),points(preview.fog&&preview.weather==="detour"?-2:0)]].flatMap(([k,v])=>[h("dt",{key:k},k),h("dd",{key:k+"v"},v)]))));
 }

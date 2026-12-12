@@ -1,0 +1,24 @@
+name: Full startup diagnosis
+on:
+  pull_request:
+    paths:
+      - scripts/test-full-startup-browser.cjs
+      - .github/workflows/full-startup-diagnosis.yml
+      - index.html
+      - app.min.js
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check current CDN integrity
+        run: node scripts/check-frontend-integrity.cjs
+      - run: npm install --no-save --ignore-scripts --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/test-full-startup-browser.cjs

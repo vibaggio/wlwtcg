@@ -83,3 +83,40 @@
 .revista-shell .field-page .diary-pagination{justify-content:space-between;align-items:center;margin:.8rem 0}
 .revista-shell .field-page .diary-content button{min-height:44px}
 @media(max-width:360px){.revista-shell .field-page .diary-stats{grid-template-columns:1fr}.revista-shell .field-page .diary-pagination{justify-content:start}}
+
+/* Compact expedition, scoped to the expedition view. */
+.revista-shell .revista-page[data-view="expedition"]>.revista-feature{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-bottom:8px;border-radius:12px}
+.revista-shell .revista-page[data-view="expedition"]>.revista-feature>div{padding:10px 14px}
+.revista-shell .revista-page[data-view="expedition"]>.revista-feature h1{font-size:clamp(20px,3vw,28px);margin:0}
+.revista-shell .revista-page[data-view="expedition"]>.revista-feature p{display:none}
+.revista-shell .revista-page[data-view="expedition"]>.revista-feature figure{min-height:84px}
+.revista-shell .field-page.expedition-compact{padding:clamp(10px,2vw,20px);min-width:0}
+.expedition-compact .expedition-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px}
+.expedition-compact .expedition-head h2{font:700 clamp(17px,3vw,22px)/1.2 system-ui;margin:0}
+.expedition-compact .expedition-quota{font-size:.82rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.expedition-compact fieldset.expedition-plan{padding:0;border:0;margin:0;min-width:0}
+.expedition-compact .expedition-plan legend{font-size:.9rem;margin-bottom:6px}
+.expedition-compact .expedition-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.expedition-compact .expedition-selects label{min-width:0;font-size:.8rem;line-height:1.2}
+.expedition-compact .expedition-selects select{width:100%;min-width:0;max-width:100%;height:44px;font-size:14px;text-overflow:ellipsis;padding:5px 22px 5px 7px}
+.revista-shell .field-page.expedition-compact .expedition-forecast{padding:8px 10px;margin:8px 0;background:transparent;border-radius:8px}
+.expedition-compact .expedition-forecast .expedition-metrics{gap:8px}
+.expedition-compact .expedition-forecast details{font-size:.78rem;margin-top:4px}
+.expedition-compact .expedition-primary{display:block;width:100%;min-height:46px;border:0;background:var(--clean-primary,var(--accent));color:var(--clean-on-primary,#fff);font-weight:750;border-radius:10px}
+.expedition-compact .expedition-primary:disabled{opacity:.55;cursor:not-allowed}
+.expedition-compact .expedition-secondary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
+.expedition-compact .expedition-secondary button{min-width:0;font-size:clamp(10px,2.7vw,13px);padding:5px 3px;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.expedition-compact .expedition-secondary button[aria-expanded=true]{background:var(--clean-selected,var(--panel));border-color:var(--clean-primary,var(--accent))}
+.expedition-compact .expedition-extra,.expedition-compact .expedition-last,.expedition-compact .expedition-error{margin:8px 0;padding:8px 10px;border:1px solid var(--clean-line,var(--line));border-radius:8px}
+.expedition-compact .expedition-extra p,.expedition-compact .expedition-error p{margin:4px 0}
+.expedition-compact .expedition-error{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.expedition-compact .expedition-preview-status{font-size:.82rem;min-height:34px;margin:6px 0}
+.expedition-compact .expedition-timer{display:grid;gap:3px;text-align:center;margin:10px 0;font-variant-numeric:tabular-nums}
+.expedition-compact .expedition-timer strong{font-size:2rem}
+.expedition-compact .expedition-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.expedition-compact .habitat-guide-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:220px;overflow:auto}
+.revista-shell .field-page.expedition-compact .habitat-guide-list li{display:grid;align-content:start;min-width:0;padding:8px;border:1px solid var(--clean-line,var(--line));border-radius:8px;overflow-wrap:anywhere}
+.expedition-compact .diary-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.expedition-compact .diary-filters label,.expedition-compact .diary-filters select{min-width:0;max-width:100%}
+@media(max-width:760px){.revista-shell .revista-page[data-view="expedition"]>.revista-feature{display:grid}.revista-shell .revista-page[data-view="expedition"]>.revista-feature figure{min-height:72px}.expedition-compact .expedition-last{font-size:.8rem}}
+@media(max-width:350px){.expedition-compact .expedition-secondary{grid-template-columns:repeat(2,minmax(0,1fr))}}
