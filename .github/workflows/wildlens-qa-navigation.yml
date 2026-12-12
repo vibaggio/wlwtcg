@@ -1,0 +1,137 @@
+name: WildLens QA navigation
+on: workflow_dispatch
+permissions: {}
+concurrency: wildlens-qa-login
+jobs:
+  login:
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main'
+    environment: wildlens-qa
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        profile: [BEGINNER, PLAYER, ADVANCED]
+    steps:
+      - name: Install Playwright
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --save-exact playwright@1.56.1
+          ./node_modules/.bin/playwright install chromium --only-shell
+      - name: Check login through the official UI
+        env:
+          BASE: ${{ secrets.QA_BASE_URL }}
+          EMAIL: ${{ secrets[format('QA_{0}_EMAIL', matrix.profile)] }}
+          PASSWORD: ${{ secrets[format('QA_{0}_PASSWORD', matrix.profile)] }}
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright')
+          const {BASE,EMAIL,PASSWORD,PROFILE}=process.env
+          delete process.env.PASSWORD
+          delete process.env.EMAIL
+          const site='https://wildlens.com.br'
+          const auth='https://jpwaszlegloctkrfvpca.supabase.co'
+          let stage='configuration', browser, submitted=false
+          async function run(){
+            if(![site,site+'/'].includes(BASE)||!PASSWORD||EMAIL!=='qa-'+PROFILE.toLowerCase()+'@email.wildlens.com.br') throw Error()
+            stage='browser'
+            browser=await chromium.launch()
+            const page=await browser.newPage({locale:'pt-BR',serviceWorkers:'block'})
+            page.setDefaultTimeout(20000)
+            const login=u=>u.origin===auth && u.pathname==='/auth/v1/token' && u.search==='?grant_type=password'
+            await page.route('**/*',route=>{
+              const req=route.request(), u=new URL(req.url())
+              if(req.isNavigationRequest() && u.origin!==site)return route.abort()
+              if(['GET','HEAD','OPTIONS'].includes(req.method()))return route.continue()
+              if(req.method()==='POST' && u.origin===auth && [
+                '/rest/v1/rpc/app_legal_status_v2','/rest/v1/rpc/app_my_access',
+                '/rest/v1/rpc/app_account_status','/rest/v1/rpc/app_is_admin','/rest/v1/rpc/app_alpha_status'
+              ].includes(u.pathname))return route.continue()
+              if(!submitted && req.method()==='POST' && login(u)){
+                submitted=true
+                return route.continue()
+              }
+              return route.abort()
+            })
+            stage='login form'
+            await page.goto(site,{waitUntil:'domcontentloaded'})
+            const button=name=>page.getByRole('button',{name,exact:true})
+            await button('Entrar no WildLens').click()
+            if(new URL(page.url()).origin!==site)throw Error()
+            await page.locator('input[type=email]').fill(EMAIL)
+            await page.locator('input[type=password]').fill(PASSWORD)
+            const alpha=page.waitForResponse(r=>r.url()===auth+'/rest/v1/rpc/app_alpha_status' && r.request().method()==='POST').catch(()=>null)
+            stage='authentication'
+            const [response]=await Promise.all([
+              page.waitForResponse(r=>r.request().method()==='POST' && login(new URL(r.url()))),
+              button('Entrar').click()
+            ])
+            if(response.status()!==200){
+              stage='authentication HTTP '+response.status()
+              if((await response.json()).error_code==='invalid_credentials')stage='credentials rejected'
+              throw Error()
+            }
+            if((await response.json()).user?.email!==EMAIL)throw Error()
+            console.log('Authenticated matching QA account')
+            stage='post-login interface'
+            await page.locator('input[type=password]').waitFor({state:'hidden'})
+            stage='alpha status'
+            const status=await alpha
+            if(!status?.ok())throw Error()
+            const {claimed}=await status.json()
+            if(claimed===false){
+              await button('Agora não').click()
+              await button('Agora não').waitFor({state:'hidden'})
+              console.log('Alpha reward dismissed without claim')
+            }else if(claimed!==true)throw Error()
+            const routes=[
+              ['colecao','Coleção','acervo'],['albuns','Álbuns','acervo'],['especies','Enciclopédia','acervo'],
+              ['quiz','Quiz','jogar'],['expedition','Expedição','jogar'],['jogar','Desafios','jogar'],
+              ['caderno','Caderno de Campo','jogar'],['pacotes','Pacotes','loja'],['mercado','Mercado','loja'],
+              ['loja','Cosméticos','loja'],['trocas','Trocas','loja'],['apoiador','Apoiador','loja'],
+              ['conquistas','Conquistas','mais'],['ranking','Ranking','mais'],['conta','Conta','mais'],['hoje','Hoje','hoje']]
+            let failures=0
+            page.setDefaultTimeout(4000)
+            for(const [width,height] of [[360,800],[390,844],[430,932],[768,1024],[1366,768],[1920,1080]]){
+              await page.setViewportSize({width,height})
+              await page.waitForTimeout(250)
+              const mobile=await page.locator('.atlas-strip').isVisible()
+              let count=0
+              for(const [key,label,group] of routes){
+                stage=width+' '+key
+                try{
+                  const nav=page.locator('.atlas-list')
+                  const find=root=>root.getByRole('button',{name:new RegExp('^'+label+'(?: |$)')})
+                  if(!await nav.locator('button').filter({hasText:label}).count() && ['mercado','loja','trocas'].includes(key)){
+                    console.log('Unavailable '+stage);continue
+                  }
+                  if(mobile){
+                    await page.locator('[data-group="'+group+'"]').click()
+                    if(group!=='hoje')await find(page.locator('.atlas-flyout')).click()
+                  }else await find(nav).click()
+                  const main=page.locator('main[data-view="'+key+'"]')
+                  await main.waitFor({state:'visible'})
+                  await page.waitForTimeout(300)
+                  const layout=await main.evaluate(el=>({
+                    overflow:document.documentElement.scrollWidth-innerWidth,
+                    empty:!el.innerText.trim()&&!el.querySelector('canvas,img')
+                  }))
+                  if(layout.overflow>2||layout.empty){
+                    console.log('Layout issue '+stage+' overflow='+layout.overflow+' empty='+layout.empty)
+                    failures++
+                  }else count++
+                }catch{
+                  console.log('Navigation failed '+stage)
+                  failures++
+                  await page.keyboard.press('Escape')
+                }
+              }
+              console.log('Viewport '+width+' passed='+count)
+            }
+            stage='navigation checks'
+            if(failures)throw Error()
+          }
+          run().catch(()=>{console.error('Stopped at '+stage);process.exitCode=1})
+            .finally(async()=>{if(browser)await browser.close()})
+          JS
