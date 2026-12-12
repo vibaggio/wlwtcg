@@ -105,3 +105,25 @@
 .revista-shell .field-notebook .match-discovery-item{background:var(--field-panel);color:#f5f0e4;border-color:var(--field-line)}
 .revista-shell .field-notebook .match-discoveries .muted{color:#d7e3dc}
 .revista-shell .field-notebook .match-discoveries button.ghost{color:#f5f0e4;border-color:var(--field-line)}
+
+/* Today: restrained, responsive activity rows and disclosures. */
+.revista-shell .revista-page[data-view="hoje"] .today-dashboard,.revista-shell .today-goal,.revista-shell .discovery-diary-hub{min-width:0;overflow-wrap:anywhere}
+.revista-shell .today-activity{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--clean-line)}
+.revista-shell .today-activity-icon{display:grid;place-items:center;width:30px;height:30px;color:var(--clean-primary)}
+.revista-shell .today-activity-icon svg{width:23px;height:23px}
+.revista-shell .today-activity-copy{min-width:0}
+.revista-shell .today-activity-copy .small{font-size:.76rem;line-height:1.4}
+.revista-shell .today-activity button,.revista-shell .today-mission-total button{min-height:44px;max-width:100%;white-space:normal;padding:7px 10px;font-size:.82rem}
+.revista-shell .today-primary{background:var(--clean-primary);color:var(--clean-on-primary);border:1px solid transparent;border-radius:10px;font-weight:700}
+.revista-shell .today-primary:disabled{opacity:.55}
+.revista-shell .today-mission-total{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0}
+.revista-shell .today-news,.revista-shell .today-goal-details{margin:8px 0}
+.revista-shell .today-news>summary,.revista-shell .today-goal-details>summary{cursor:pointer;font-weight:700;padding:10px 0}
+.revista-shell .today-goal-list{list-style:none;padding:0;margin:6px 0;display:grid;gap:8px;max-height:260px;overflow:auto}
+.revista-shell .today-goal-list li{min-width:0;padding:8px;border:1px solid var(--clean-line);border-radius:8px;overflow-wrap:anywhere}
+.revista-shell .today-goal-list button{max-width:100%;white-space:normal}
+.revista-shell .discovery-diary-hub .diary-toggle{width:100%;min-height:44px;text-align:start;margin:4px 0}
+.revista-shell .discovery-diary-hub .diary-content{min-width:0;overflow-wrap:anywhere}
+.revista-shell .discovery-diary-hub .diary-records{list-style:none;padding:0}
+.revista-shell .discovery-diary-hub .diary-records li{padding:8px 0;border-bottom:1px solid var(--clean-line)}
+@media(max-width:350px){.revista-shell .today-activity{grid-template-columns:minmax(0,1fr) auto;gap:6px}.revista-shell .today-activity-icon{display:none}.revista-shell .today-activity button{max-width:105px}}
