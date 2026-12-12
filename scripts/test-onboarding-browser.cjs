@@ -32,7 +32,24 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  function feedback(lang){root.render(h(FeedbackTab,{key:lang,lang}))}
  function showDiaryHub(){root.render(h(DiscoveryDiaryHub,{userId:'test-user',lang:'pt',focusRequested:true,onHandled:()=>navigation='diary-focused'}))}
  `});
+ await page.emulateMedia({reducedMotion:'no-preference'});
  await page.evaluate(()=>pack('pt'));
+ await page.getByRole('checkbox',{name:'Pular animações'}).check();
+ assert.equal(await page.locator('.pack-opening').evaluate(el=>el.classList.contains('pack-no-motion')),true);
+ await page.getByRole('button',{name:'Romper o lacre'}).press('Enter');
+ await page.getByRole('button',{name:'Próxima carta'}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Próxima carta'}).evaluate(el=>el===document.activeElement),true);
+ assert.equal(await page.locator('.wl-single').evaluate(el=>getComputedStyle(el).animationName),'none');
+ await page.getByRole('button',{name:'Revelar todas'}).press('Enter');
+ await page.getByRole('heading',{name:'Suas cartas'}).waitFor();
+ assert.equal(await page.getByRole('heading',{name:'Suas cartas'}).evaluate(el=>el===document.activeElement),true);
+ assert.equal(await page.locator('.pack-front').count(),5);
+ assert.deepEqual(await page.locator('.pack-front').evaluateAll(els=>els.map(el=>getComputedStyle(el).animationName)),Array(5).fill('none'));
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.evaluate(()=>{count=3;pack('en')});
+ await page.getByRole('button',{name:'Reveal all'}).click();
+ await page.getByRole('heading',{name:'Your cards'}).waitFor();
+ await page.evaluate(()=>{count=1;pack('pt')});
  assert.equal(await page.getByRole('button',{name:'Jogar com estas 5 cartas'}).count(),0);
  await page.getByRole('button',{name:'Romper o lacre'}).click();
  await page.getByText('Raridade da carta: Comum',{exact:true}).waitFor();
