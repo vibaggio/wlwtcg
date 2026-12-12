@@ -16,7 +16,8 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  const {useState,useEffect}=React;
  const h=React.createElement;
  let count=1, fail=false, calls=[], navigation=null;
- const db={from:n=>({select:()=>n==='pack_openings'?Promise.resolve({count}):({order:()=>({limit:async()=>({data:[]})})})}),rpc:async(name,args)=>{calls.push({name,args});return {error:fail?{message:'network'}:null}}};
+ const FIELD_TRAILS={river:['Margem do rio','Riverbank']};const habitatGuideCandidates=(r,catalog)=>r.id==='river'&&r.biome==='Pantanal'?catalog:[];
+ const db={from:n=>({select:()=>n==='pack_openings'?Promise.resolve({count}):({order:()=>({limit:async()=>({data:[]})})})}),rpc:async(name,args)=>{if(name==='app_timed_expedition')return {data:{routes:[{id:'river',biome:'Pantanal'}],active:null}};calls.push({name,args});return {error:fail?{message:'network'}:null}}};
  let progressFail=false;
  const goalReadAll=async(table,cols,order,userId)=>{if(progressFail)throw Error('network');if(table==='album_entries'){if(userId!=='test-user')throw Error('owner');return {data:[{species_id:'sp0',biome:'Pantanal'}]}}return {data:Array.from({length:5},(_,i)=>({species_id:'sp'+i,common_name:'Animal '+i,biomes:['Pantanal'],family:'Family '+i}))}};
  const conservLabel=(status,lang)=>status;
@@ -26,7 +27,7 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  const CardFace=({c})=>h('div',{className:'tcard'},c.common_name),WildLensMark=()=>null,WildLensWordmark=()=>null;
  `+goalSource+slice('function PackStage(','function CrachaBody(')+slice('function ReturnQuestion(','function AdminFocusPicker(')+`
  const root=ReactDOM.createRoot(document.getElementById('root'));
- function pack(lang,n=5,known=true,exchange=false,fromCollection=false){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,species_id:'sp'+i,common_name:'Animal '+i,serial_number:100+i,scientific_name:'Species '+i,family:'Family '+i,primary_biome:'Pantanal',conservation_status:'LC',rarity_tier:['comum','incomum','rara','lendaria','lendaria_reversa'][i],alt_art:i===0}));root.render(h(PackReveal,{key:lang+count+n,cards,lang,userId:'test-user',target:'biome:Pantanal',showExchange:exchange,fromCollection,onNavigate:v=>navigation=v,summary:{newIds:['sp0'],names:['Animal 0'],alts:[],discoveries:['id0'],discoveriesKnown:known},coins:0,onClose:()=>navigation='closed'}))}
+ function pack(lang,n=5,known=true,exchange=false,fromCollection=false){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,species_id:'sp'+i,common_name:'Animal '+i,serial_number:100+i,scientific_name:'Species '+i,family:'Family '+i,primary_biome:'Pantanal',conservation_status:'LC',rarity_tier:['comum','incomum','rara','lendaria','lendaria_reversa'][i],alt_art:i===0}));root.render(h(PackReveal,{key:lang+count+n,cards,lang,userId:'test-user',target:'biome:Pantanal',showExchange:exchange,fromCollection,goTrail:id=>navigation='trail:'+id,onOpenDiary:()=>navigation='diary',onNavigate:v=>navigation=v,summary:{newIds:['sp0'],names:['Animal 0'],alts:[],discoveries:['id0'],discoveriesKnown:known},coins:0,onClose:()=>navigation='closed'}))}
  function feedback(lang){root.render(h(FeedbackTab,{key:lang,lang}))}
  `});
  await page.evaluate(()=>pack('pt'));
@@ -56,6 +57,11 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.getByText('Meet this species',{exact:true}).click();
  await page.getByText('Species 0',{exact:true}).waitFor();
  await page.getByText('4 species from this pack may help your goal.').waitFor();
+ await page.getByText('Where to explore next',{exact:true}).click();
+ await page.getByRole('button',{name:'Plan this trail'}).click();
+ assert.equal(await page.evaluate(()=>navigation),'trail:river');
+ await page.getByRole('button',{name:'View my discovery diary'}).click();
+ assert.equal(await page.evaluate(()=>navigation),'diary');
  assert.equal(await page.getByRole('button',{name:'Browse market'}).count(),0);
  await page.getByText('Inspect received specimens',{exact:true}).click();
  await page.getByRole('button',{name:'View specimen Animal 2 #102'}).click();
