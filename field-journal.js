@@ -149,7 +149,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
       } else if(action==="decide")args={p_action:action,p_id:state.active.id,p_tactic:choice};
       else if(action==="reveal")args={p_action:action,p_id:state.active.id};
       const {data,error}=await db.rpc("app_timed_expedition",args);
-      if(error||!data||!Array.isArray(data.routes)||!Array.isArray(data.owned)||!Number.isFinite(data.used)||!Number.isFinite(Date.parse(data.now))||!Number.isFinite(Date.parse(data.reset)))throw Error("expedition_response");
+      if(error||!data||(data.routes!==null&&!Array.isArray(data.routes))||!Array.isArray(data.owned)||!Number.isFinite(data.used)||!Number.isFinite(Date.parse(data.now))||!Number.isFinite(Date.parse(data.reset)))throw Error("expedition_response");
       if(action==="start"&&!data.active)throw Error("start_not_confirmed");
       if(action==='start' && data.active?.id===args.p_id){setDeparture(data.active.id);window.dispatchEvent(new Event('wl-expedition-start'))}
       if(action==="decide"||action==="reveal")window.dispatchEvent(new Event("wl-expedition-start"));
@@ -190,7 +190,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
         selectField(t("Estratégia","Strategy"),strategy,setStrategy,Object.entries(fieldStrategies).map(([id,pair])=>h("option",{key:id,value:id},label(pair))))),
       preview&&h(ExpeditionForecast,{preview,route,lang,lens}),
       !preview&&h("div",{className:"expedition-preview-status",role:"status"},quote?.key===key&&quote.error?t("Previsão indisponível.","Forecast unavailable."):error?t("Atualize o estado da expedição.","Refresh expedition status."):t("Consultando previsão…","Checking forecast…"),quote?.key===key&&quote.error&&h("button",{type:"button",className:"ghost",onClick:refresh},t("Consultar previsão novamente","Retry forecast"))),
-      h("button",{type:"button",className:"expedition-primary",disabled:!preview||busy||!!error||!!expired,onClick:()=>visit("start")},busy?t("Confirmando…","Confirming…"):t("Iniciar expedição","Start expedition"))),
+      h("button",{type:"button",className:"expedition-primary",disabled:!preview||busy||!!error||!!expired,onClick:()=>{setPanel("");visit("start")}},busy?t("Confirmando…","Confirming…"):t("Iniciar expedição","Start expedition"))),
     state&&!active&&!routes.length&&h("p",null,t("Nenhuma trilha disponível agora.","No trails available right now.")),
     active&&h("div",{className:"field-picker expedition-active"},h("h3",null,[activeRoute?.biome,title(active.trail)].filter(Boolean).join(" · ")),
       h("p",{className:"small"},[active.preparation?[(expeditionGear[active.preparation.gear]||expeditionGear.basic)[en?1:0],(fieldStrategies[active.preparation.strategy]||fieldStrategies.wait)[en?1:0]].join(" · "):activeGear&&FIELD_GEAR[activeGear]&&label(FIELD_GEAR[activeGear]),active.chance+"%"].filter(Boolean).join(" · ")),
