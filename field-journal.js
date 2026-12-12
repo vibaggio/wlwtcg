@@ -175,7 +175,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
   const toggle=name=>setPanel(p=>p===name?"":name);
   const actionLabel=failedAction==="start"?t("Não foi possível confirmar a partida.","Could not confirm departure."):failedAction==="decide"?t("Não foi possível confirmar a decisão.","Could not confirm your decision."):failedAction==="reveal"?t("Não foi possível confirmar o registro.","Could not confirm the result."):t("Não foi possível consultar a expedição.","Could not retrieve the expedition.");
   const recover=()=>{if(!pending.current){refresh();visit("status")}};
-  const selectField=(name,value,change,options)=>h("label",null,name,h("select",{value,onChange:e=>change(e.target.value)},options));
+  const selectField=(name,value,change,options)=>h("label",null,name,h("select",{"aria-label":name,value,onChange:e=>change(e.target.value)},options));
   return h("section",{className:"panel field-page expedition-compact"},
     h("header",{className:"expedition-head"},h("h2",null,t("Expedição fotográfica","Photo expedition")),state&&h("span",{className:"expedition-quota"},Math.max(0,3-state.used)+"/3 "+t("saídas","outings"))),
     error&&h("div",{className:"expedition-error",role:"alert"},h("p",null,actionLabel),h("button",{type:"button",className:"ghost",disabled:busy,onClick:recover},t("Tentar novamente","Try again"))),
