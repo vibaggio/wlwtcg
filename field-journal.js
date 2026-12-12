@@ -130,29 +130,31 @@ function FieldScene({biome,gear,character,active,departure,fog,lang}){
  h("figcaption",null,biome+" · "+(expeditionGear[gear]||expeditionGear.basic)[lang==="en"?1:0]));
 }
 
+function expeditionRequestId(){if(typeof crypto.randomUUID==="function")return crypto.randomUUID();const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;const x=Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");return [x.slice(0,8),x.slice(8,12),x.slice(12,16),x.slice(16,20),x.slice(20)].join("-")}
 function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,userId,target}) {
   const h=React.createElement, en=lang==="en", t=(pt,eg)=>en?eg:pt, label=pair=>pair[en?1:0];
   const [state,setState]=React.useState(null),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false);
   const [trail,setTrail]=React.useState(initialTrail||"river"),[gear,setGear]=React.useState("basic"),[strategy,setStrategy]=React.useState("wait"),[weather,setWeather]=React.useState("detour"),[quote,setQuote]=React.useState(null),[retry,refresh]=React.useReducer(n=>n+1,0),[clock,setClock]=React.useState(Date.now);
   const pending=React.useRef(false),offset=React.useRef(0),request=React.useRef(null);
-  const [departure,setDeparture]=React.useState(null),[diaryRevision,refreshDiary]=React.useReducer(n=>n+1,0);
+  const [departure,setDeparture]=React.useState(null),[diaryRevision,refreshDiary]=React.useReducer(n=>n+1,0),[panel,setPanel]=React.useState(""),[failedAction,setFailedAction]=React.useState(null);
   React.useEffect(()=>{if(!departure)return;const id=setTimeout(()=>setDeparture(null),1100);return()=>clearTimeout(id)},[departure]);
   async function visit(action="status",choice=null) {
-    if(pending.current)return;pending.current=true;if(action!=="sync"){setBusy(true);setError(false);}
+    if(pending.current)return;pending.current=true;if(action!=="sync"){setBusy(true);setError(false);setFailedAction(null);}
     try {
       let args={};
       if(action==="start"){
         if(!preview||active||expired||error||state.used>=3||Date.now()+offset.current>=Date.parse(state.reset))return;
-        if(!request.current)request.current=crypto.randomUUID();
+        if(!request.current)request.current=expeditionRequestId();
         args={p_action:"start_v2",p_id:request.current,p_trail:route.id,p_tactic:[strategy,gear,weather].join('/')};
       } else if(action==="decide")args={p_action:action,p_id:state.active.id,p_tactic:choice};
       else if(action==="reveal")args={p_action:action,p_id:state.active.id};
-      const {data,error}=await db.rpc("app_timed_expedition",args);
-      if(error||!data)throw Error();
+      const {data,error:rpcError}=await db.rpc("app_timed_expedition",args);
+      if(rpcError||!data||(data.routes!==null&&!Array.isArray(data.routes))||!Array.isArray(data.owned)||!Number.isFinite(data.used)||!Number.isFinite(Date.parse(data.now))||!Number.isFinite(Date.parse(data.reset)))throw Error("expedition_response");
+      if(action==="start"&&!data.active)throw Error("start_not_confirmed");
       if(action==='start' && data.active?.id===args.p_id){setDeparture(data.active.id);window.dispatchEvent(new Event('wl-expedition-start'))}
       if(action==="decide"||action==="reveal")window.dispatchEvent(new Event("wl-expedition-start"));
-      request.current=null;offset.current=Date.parse(data.now)-Date.now();setClock(Date.now()+offset.current);setState(data);if(action==="reveal"&&!data.active){refreshDiary();onChanged?.();}
-    }catch{if(action!=="sync")setError(true);}finally{pending.current=false;setBusy(false);}
+      if(action==="start"||data.active)request.current=null;offset.current=Date.parse(data.now)-Date.now();setClock(Date.now()+offset.current);setState(data);if(action==="reveal"&&!data.active){refreshDiary();onChanged?.();}
+    }catch{if(action!=="sync"){setError(true);setFailedAction(action);}}finally{pending.current=false;setBusy(false);}
   }
   React.useEffect(()=>{visit();const tick=setInterval(()=>setClock(Date.now()+offset.current),1000);return ()=>clearInterval(tick);},[]);
   const expired=state && clock>=Date.parse(state.reset);
@@ -166,47 +168,47 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
   const lens=state?.finished>=3;
   const key=[route?.id,strategy,gear,weather,state?.used,state?.finished,state?.reset,retry].join('/');
   const preview=expired?null:expeditionPreviewFor(quote,key,route,gear,strategy,weather);
-  React.useEffect(()=>{let live=true;setQuote(null);if(!route||active||expired||state.used>=3)return;
+  React.useEffect(()=>{let live=true;setQuote(null);if(!route||active||expired||state.used>=3||error)return;
    const timer=setTimeout(()=>{db.rpc("app_timed_expedition",{p_action:"preview",p_trail:route.id,p_tactic:[strategy,gear,weather].join("/")}).then(r=>{if(!live)return;const candidate={key,data:r.data?.preview||null,error:!!r.error};setQuote(expeditionPreviewFor(candidate,key,route,gear,strategy,weather)?candidate:{key,error:true})}).catch(()=>{if(live)setQuote({key,error:true})})},180);return ()=>{live=false;clearTimeout(timer)}
-  },[key,active?.id,expired]);
+  },[key,active?.id,expired,error]);
   const activeGear=active?.tactic?.replace(/^kit_/,"");
-  return h("section",{className:"panel field-page"},
-    h("h2",null,t("Expedição fotográfica","Photo expedition")),
-    h(ExpeditionDiary,{key:userId,userId,lang,revision:diaryRevision+":"+(state?.finished??"")}),
-    h(SpeciesFieldDiary,{key:"species:"+userId,userId,lang,revision:diaryRevision+":"+(state?.finished??"")}),
-    route && h(FieldScene,{biome:(activeRoute||route).biome,gear:active?.preparation?.gear||gear,character,active,departure:!!departure&&departure===active?.id,fog:active?.event==="fog",lang}),
-    state && h("div",{className:"field-summary"},h("strong",null,Math.max(0,3-state.used)+"/3 "+t("saídas hoje","outings left today")),
-      h("span",null,lens?t("Teleobjetiva equipada","Telephoto lens equipped"):t("Câmera básica","Basic camera"))),
-    state && !lens && h("p",{className:"muted"},t("Teleobjetiva após três saídas concluídas","Telephoto lens after three completed outings")+" · "+state.finished+"/3"),
-    state && !active && state.used<3 && route && h("fieldset",{disabled:busy},h("legend",null,t("Preparar saída","Plan outing")),
-      h("div",{className:"field-controls"},
-        h("label",null,t("Bioma","Biome"),h("select",{value:route.biome,onChange:e=>setTrail(routes.find(r=>r.biome===e.target.value).id)},biomes.map(b=>h("option",{key:b},b)))),
-        h("label",null,t("Trilha","Trail"),h("select",{value:route.id,onChange:e=>setTrail(e.target.value)},routes.filter(r=>r.biome===route.biome).map(r=>h("option",{key:r.id,value:r.id},title(r.id)))),expeditionTrailNotes[route.id]&&h("small",{className:"expedition-choice-note"},label(expeditionTrailNotes[route.id]))),
-        h("label",null,t("Equipamento de campo","Field equipment"),h("select",{value:gear,onChange:e=>setGear(e.target.value)},Object.entries(expeditionGear).filter(([id])=>id==="basic"||state.owned.includes(id)).map(([id,pair])=>h("option",{key:id,value:id},label(pair)))),h("small",{className:"expedition-choice-note"},label(expeditionGearNotes[gear]||expeditionGearNotes.basic))),
-        h("label",null,t("Estratégia","Strategy"),h("select",{value:strategy,onChange:e=>setStrategy(e.target.value)},Object.entries(fieldStrategies).map(([id,pair])=>h("option",{key:id,value:id},label(pair)))),h("small",{className:"expedition-choice-note"},label(expeditionStrategyNotes[strategy]||expeditionStrategyNotes.wait)))),
-      target && h(ExpeditionGoalGuide,{key:userId,userId,target,biome:route.biome,lang}),
-      h(HabitatTrailGuide,{key:userId,route,lang,userId,target}),
-      preview?.hint && fieldStrategies[preview.hint] && h("p",{className:"expedition-clue"},t("Pista dos binóculos","Binocular clue")+" · "+label(fieldStrategies[preview.hint])),
-      preview && h("p",null,t("Conhecimento regional","Regional knowledge")+" · "+preview.hits+" "+t("acertos distintos","distinct correct answers")+" · +"+preview.knowledge+" p.p."),
-      preview && h(ExpeditionForecast,{preview,route,lang,lens}),
-      quote?.key===key&&quote.error&&h("button",{onClick:refresh},t("Consultar previsão novamente","Retry forecast")),
-      h("div",{className:"field-row expedition-start"},!preview&&h("span",{role:"status"},quote?.key===key&&quote.error?t("Previsão indisponível.","Forecast unavailable."):t("Consultando previsão…","Checking forecast…")),
-        h("button",{disabled:!preview||busy||!!error||!!expired,onClick:()=>visit("start")},t("Iniciar expedição","Start expedition")))),
-    state && !active && !routes.length && h("p",null,t("Nenhuma trilha disponível agora.","No trails available right now.")),
-    !active && h(EquipmentStore,{lang,onPurchase:(data,item)=>{setState(data);setGear(item);onChanged?.()}}),
-    active && h("div",{className:"field-picker"},h("h3",null,[activeRoute?.biome,title(active.trail)].filter(Boolean).join(" · ")),
-      h("p",null,[active.preparation?label(expeditionGear[active.preparation.gear])+" · "+label(fieldStrategies[active.preparation.strategy]):activeGear && FIELD_GEAR[activeGear] && label(FIELD_GEAR[activeGear]),active.chance+"%"].filter(Boolean).join(" · ")),
-      h(FieldObservation,{trail:active.trail,event:active.event,lang}),
-      !departure && h("button",{className:"ghost",onClick:()=>setDeparture(active.id)},t("Rever partida","Replay departure")),
-      active.event ? h("div",{role:"status"},h("h3",null,active.event==="rain"?t("Começou a chover na trilha","Rain on the trail"):t("A neblina chegou à trilha","Fog on the trail")),
-      h("button",{disabled:busy,onClick:()=>visit("decide","wait")},t("Esperar (+5 min)","Wait (+5 min)"))," ",
-      h("button",{disabled:busy,onClick:()=>visit("decide","detour")},t("Mudar de ponto (−2 p.p.)","Change viewpoint (−2 pp)"))) :
-      seconds>0?h("p",null,t("Volte para revelar o registro em ","Return to reveal the result in ")+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")):
-      h("button",{disabled:busy,onClick:()=>visit("reveal")},t("Revelar registro","Reveal result"))),
-    !active && state?.last && h("div",{role:"status"},h("h3",null,t("Última saída","Last outing")),state.last.card?h(React.Fragment,null,h("p",null,t("Carta adicionada à coleção","Card added to collection")+" · "+state.last.species),h("button",{onClick:openCollection},t("Ver coleção","View collection"))):h("p",null,t("O animal escapou da foto.","The animal slipped away.")),h(FieldResultReflection,{registered:!!state.last.card,lang})), 
-    state?.used>=3 && h("p",null,t("As saídas se renovam à meia-noite, horário de Brasília.","Outings reset at midnight, Brasília time.")),
-    busy && h("p",{role:"status"},t("Consultando diário…","Checking journal…")),
-    error && h("p",{role:"alert"},t("Não foi possível consultar a expedição.","Could not retrieve the expedition.")," ",h("button",{onClick:()=>visit()},t("Consultar diário","Check journal"))));
+  const toggle=name=>setPanel(p=>p===name?"":name);
+  const actionLabel=failedAction==="start"?t("Não foi possível confirmar a partida.","Could not confirm departure."):failedAction==="decide"?t("Não foi possível confirmar a decisão.","Could not confirm your decision."):failedAction==="reveal"?t("Não foi possível confirmar o registro.","Could not confirm the result."):t("Não foi possível consultar a expedição.","Could not retrieve the expedition.");
+  const recover=()=>{if(!pending.current){refresh();visit("status")}};
+  const selectField=(name,value,change,options)=>h("label",null,name,h("select",{"aria-label":name,value,onChange:e=>change(e.target.value)},options));
+  return h("section",{className:"panel field-page expedition-compact"},
+    h("header",{className:"expedition-head"},h("h2",null,t("Expedição fotográfica","Photo expedition")),state&&h("span",{className:"expedition-quota"},Math.max(0,3-state.used)+"/3 "+t("saídas","outings"))),
+    error&&h("div",{className:"expedition-error",role:"alert"},h("p",null,actionLabel),h("button",{type:"button",className:"ghost",disabled:busy,onClick:recover},t("Tentar novamente","Try again"))),
+    !state&&!error&&h("p",{role:"status"},t("Consultando expedição…","Checking expedition…")),
+    active&&route&&h(FieldScene,{biome:(activeRoute||route).biome,gear:active?.preparation?.gear||gear,character,active,departure:!!departure&&departure===active?.id,fog:active?.event==="fog",lang}),
+    state&&!active&&state.used<3&&route&&h("fieldset",{className:"expedition-plan",disabled:busy},
+      h("legend",null,t("Prepare sua saída","Plan your outing")),
+      h("div",{className:"field-controls expedition-selects"},
+        selectField(t("Bioma","Biome"),route.biome,b=>{const next=routes.find(r=>r.biome===b);if(next)setTrail(next.id)},biomes.map(b=>h("option",{key:b},b))),
+        selectField(t("Trilha","Trail"),route.id,setTrail,routes.filter(r=>r.biome===route.biome).map(r=>h("option",{key:r.id,value:r.id},title(r.id)))),
+        selectField(t("Equipamento","Equipment"),gear,setGear,Object.entries(expeditionGear).filter(([id])=>id==="basic"||state.owned.includes(id)).map(([id,pair])=>h("option",{key:id,value:id},label(pair)))),
+        selectField(t("Estratégia","Strategy"),strategy,setStrategy,Object.entries(fieldStrategies).map(([id,pair])=>h("option",{key:id,value:id},label(pair))))),
+      preview&&h(ExpeditionForecast,{preview,route,lang,lens}),
+      !preview&&h("div",{className:"expedition-preview-status",role:"status"},quote?.key===key&&quote.error?t("Previsão indisponível.","Forecast unavailable."):error?t("Atualize o estado da expedição.","Refresh expedition status."):t("Consultando previsão…","Checking forecast…"),quote?.key===key&&quote.error&&h("button",{type:"button",className:"ghost",onClick:refresh},t("Consultar previsão novamente","Retry forecast"))),
+      h("button",{type:"button",className:"expedition-primary",disabled:!preview||busy||!!error||!!expired,onClick:()=>{setPanel("");visit("start")}},busy?t("Confirmando…","Confirming…"):t("Iniciar expedição","Start expedition"))),
+    state&&!active&&!routes.length&&h("p",null,t("Nenhuma trilha disponível agora.","No trails available right now.")),
+    active&&h("div",{className:"field-picker expedition-active"},h("h3",null,[activeRoute?.biome,title(active.trail)].filter(Boolean).join(" · ")),
+      h("p",{className:"small"},[active.preparation?[(expeditionGear[active.preparation.gear]||expeditionGear.basic)[en?1:0],(fieldStrategies[active.preparation.strategy]||fieldStrategies.wait)[en?1:0]].join(" · "):activeGear&&FIELD_GEAR[activeGear]&&label(FIELD_GEAR[activeGear]),active.chance+"%"].filter(Boolean).join(" · ")),
+      active.event?h("div",{role:"status"},h("h3",null,active.event==="rain"?t("Chuva na trilha","Rain on the trail"):t("Neblina na trilha","Fog on the trail")),h("div",{className:"expedition-actions"},h("button",{disabled:busy||!!error,onClick:()=>visit("decide","wait")},t("Esperar (+5 min)","Wait (+5 min)")),h("button",{disabled:busy||!!error,onClick:()=>visit("decide","detour")},t("Mudar de ponto (−2 p.p.)","Change viewpoint (−2 pp)")))):
+      seconds>0?h("div",{className:"expedition-timer",role:"status"},h("small",null,t("Registro disponível em","Result available in")),h("strong",null,Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"))):h("button",{className:"expedition-primary",disabled:busy||!!error,onClick:()=>visit("reveal")},t("Revelar registro","Reveal result")),
+      h("details",null,h("summary",null,t("Observação de campo","Field observation")),h(FieldObservation,{trail:active.trail,event:active.event,lang}),!departure&&h("button",{type:"button",className:"ghost",onClick:()=>setDeparture(active.id)},t("Rever partida","Replay departure")))),
+    state?.used>=3&&!active&&h("p",{className:"small"},t("Novas saídas à meia-noite (Brasília).","Outings reset at midnight (Brasília).")),
+    h("nav",{className:"expedition-secondary","aria-label":t("Mais opções da expedição","More expedition options")},
+      !active&&route&&h("button",{type:"button",className:"ghost","aria-expanded":panel==="inhabitants",onClick:()=>toggle("inhabitants")},t("Habitantes","Inhabitants")),
+      !active&&h("button",{type:"button",className:"ghost","aria-expanded":panel==="equipment",onClick:()=>toggle("equipment")},t("Equipamentos","Equipment")),
+      h("button",{type:"button",className:"ghost","aria-expanded":panel==="diary",onClick:()=>toggle("diary")},t("Meu diário","My diary")),
+      route&&h("button",{type:"button",className:"ghost","aria-expanded":panel==="details",onClick:()=>toggle("details")},t("Detalhes","Details"))),
+    panel==="inhabitants"&&!active&&route&&h(HabitatTrailGuide,{key:route.id,userId,route,lang,target,defaultOpen:true}),
+    panel==="equipment"&&!active&&h(EquipmentStore,{lang,onPurchase:(data,item)=>{setState(data);setGear(item);onChanged?.()}}),
+    panel==="diary"&&h("div",{className:"expedition-diary-panel"},h(ExpeditionDiary,{key:userId,userId,lang,defaultOpen:true,revision:diaryRevision+":"+(state?.finished??"")}),h(SpeciesFieldDiary,{key:"species:"+userId,userId,lang,revision:diaryRevision+":"+(state?.finished??"")})),
+    panel==="details"&&route&&h("div",{className:"expedition-extra"},h("p",null,expeditionTrailNotes[route.id]&&label(expeditionTrailNotes[route.id])),h("p",null,label(expeditionGearNotes[gear]||expeditionGearNotes.basic)),h("p",null,label(expeditionStrategyNotes[strategy]||expeditionStrategyNotes.wait)),h("p",{className:"small"},lens?t("Teleobjetiva equipada","Telephoto lens equipped"):t("Teleobjetiva após três saídas concluídas","Telephoto lens after three completed outings")+" · "+state.finished+"/3"),preview&&h("p",{className:"small"},t("Conhecimento regional","Regional knowledge")+" · "+preview.hits+" · +"+preview.knowledge+" p.p."),preview?.hint&&fieldStrategies[preview.hint]&&h("p",{className:"expedition-clue"},t("Pista dos binóculos","Binocular clue")+" · "+label(fieldStrategies[preview.hint])),target&&h(ExpeditionGoalGuide,{key:userId,userId,target,biome:route.biome,lang})),
+    !active&&state?.last&&h("details",{className:"expedition-last"},h("summary",null,t("Última saída","Last outing")),state.last.card?h(React.Fragment,null,h("p",null,t("Carta adicionada à coleção","Card added to collection")+" · "+state.last.species),h("button",{onClick:openCollection},t("Ver coleção","View collection"))):h("p",null,t("O animal escapou da foto.","The animal slipped away.")),h(FieldResultReflection,{registered:!!state.last.card,lang})));
+
 }
 
 async function goalReadAll(table,columns,order,userId){
