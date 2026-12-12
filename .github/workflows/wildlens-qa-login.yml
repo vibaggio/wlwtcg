@@ -1,0 +1,76 @@
+name: WildLens QA login
+on: workflow_dispatch
+permissions: {}
+concurrency: wildlens-qa-login
+jobs:
+  login:
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main'
+    environment: wildlens-qa
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        profile: [BEGINNER, PLAYER, ADVANCED]
+    steps:
+      - name: Install Playwright
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --save-exact playwright@1.56.1
+          ./node_modules/.bin/playwright install chromium --only-shell
+      - name: Check login through the official UI
+        env:
+          BASE: ${{ secrets.QA_BASE_URL }}
+          EMAIL: ${{ secrets[format('QA_{0}_EMAIL', matrix.profile)] }}
+          PASSWORD: ${{ secrets[format('QA_{0}_PASSWORD', matrix.profile)] }}
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright')
+          const {BASE,EMAIL,PASSWORD,PROFILE}=process.env
+          delete process.env.PASSWORD
+          delete process.env.EMAIL
+          const site='https://wildlens.com.br'
+          const auth='https://jpwaszlegloctkrfvpca.supabase.co'
+          let stage='configuration', browser, submitted=false
+          async function run(){
+            if(![site,site+'/'].includes(BASE)||!PASSWORD||EMAIL!=='qa-'+PROFILE.toLowerCase()+'@email.wildlens.com.br') throw Error()
+            stage='browser'
+            browser=await chromium.launch()
+            const page=await browser.newPage({locale:'pt-BR',serviceWorkers:'block'})
+            page.setDefaultTimeout(20000)
+            const login=u=>u.origin===auth && u.pathname==='/auth/v1/token' && u.search==='?grant_type=password'
+            await page.route('**/*',route=>{
+              const req=route.request(), u=new URL(req.url())
+              if(req.isNavigationRequest() && u.origin!==site)return route.abort()
+              if(['GET','HEAD','OPTIONS'].includes(req.method()))return route.continue()
+              if(!submitted && req.method()==='POST' && login(u)){
+                submitted=true
+                return route.continue()
+              }
+              return route.abort()
+            })
+            stage='login form'
+            await page.goto(site,{waitUntil:'domcontentloaded'})
+            const button=name=>page.getByRole('button',{name,exact:true})
+            await button('Entrar no WildLens').click()
+            if(new URL(page.url()).origin!==site)throw Error()
+            await page.locator('input[type=email]').fill(EMAIL)
+            await page.locator('input[type=password]').fill(PASSWORD)
+            stage='authentication'
+            const [response]=await Promise.all([
+              page.waitForResponse(r=>r.request().method()==='POST' && login(new URL(r.url()))),
+              button('Entrar').click()
+            ])
+            if(response.status()!==200 || (await response.json()).user?.email!==EMAIL)throw Error()
+            console.log('Authenticated matching QA account')
+            stage='post-login interface'
+            await page.locator('input[type=password]').waitFor({state:'hidden'})
+            const consent=button('Aceitar e continuar')
+            const game=page.getByText(/^(Álbum|Expedição|Hoje|Coleção|Minha coleção)$/i)
+            await consent.or(game).first().waitFor({state:'visible'})
+            console.log(await consent.isVisible()?'Consent required; stopped before acceptance':'Game navigation visible')
+          }
+          run().catch(()=>{console.error('Stopped at '+stage);process.exitCode=1})
+            .finally(async()=>{if(browser)await browser.close()})
+          JS
