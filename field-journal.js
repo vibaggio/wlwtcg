@@ -173,6 +173,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
   return h("section",{className:"panel field-page"},
     h("h2",null,t("Expedição fotográfica","Photo expedition")),
     h(ExpeditionDiary,{key:userId,userId,lang,revision:diaryRevision+":"+(state?.finished??"")}),
+    h(SpeciesFieldDiary,{key:"species:"+userId,userId,lang,revision:diaryRevision+":"+(state?.finished??"")}),
     route && h(FieldScene,{biome:(activeRoute||route).biome,gear:active?.preparation?.gear||gear,character,active,departure:!!departure&&departure===active?.id,fog:active?.event==="fog",lang}),
     state && h("div",{className:"field-summary"},h("strong",null,Math.max(0,3-state.used)+"/3 "+t("saídas hoje","outings left today")),
       h("span",null,lens?t("Teleobjetiva equipada","Telephoto lens equipped"):t("Câmera básica","Basic camera"))),
