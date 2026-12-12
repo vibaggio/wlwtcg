@@ -35,7 +35,7 @@ test('no guide for unknown discoveries or all new species, no mutation added to 
  assert.equal(ctx.PackAdditionalGuide({cards,summary:{discoveries:[],discoveriesKnown:false},lang:'pt'}),null);
  assert.equal(ctx.PackAdditionalGuide({cards,summary:{discoveries:['a','b','c']},lang:'pt'}),null);
  assert.doesNotMatch(slice('function PackAdditionalGuide(','function PackReveal('),/db\.|\.rpc\(|localStorage|onRelease|onPaste/);
- assert.match(app,/fromCollection:true,showExchange,onClose:/);
+ assert.match(app,/fromCollection:true,showExchange,goTrail,onOpenDiary,onClose:/);
  assert.match(app,/allowBuy:F&&V,showExchange:F,lang:t/);
  assert.match(shop,/h\(PackReveal,\{lang,coins,onNavigate,userId,target,showExchange,/);
  new vm.Script(app);new vm.Script(shop);
