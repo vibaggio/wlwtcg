@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{
@@ -11,8 +12,9 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({headless:true});
  let failed=false;
  try{
- for(const [name,url] of [['published','https://wildlens.com.br/'],['repository','http://127.0.0.1:'+server.address().port+'/']]){
- const page=await browser.newPage({viewport:{width:390,height:844}});
+ const local='http://127.0.0.1:'+server.address().port+'/';
+ for(const [name,url,viewport] of [['published','https://wildlens.com.br/',{width:390,height:844}],['repository-mobile',local,{width:390,height:844}],['repository-desktop',local,{width:1366,height:768}]]){
+ const page=await browser.newPage({viewport});
  const errors=[];
  const safe=s=>String(s).replace(/https?:\/\/[^\s"'<>]+/g,v=>{try{const u=new URL(v);return u.origin+u.pathname}catch{return '[url]'}});
  page.on('pageerror',e=>{errors.push(safe(e.message));console.log(name,'JS ERROR',safe(e.stack||e.message))});
@@ -22,13 +24,26 @@ const server=http.createServer((req,res)=>{
  try{
  const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
  console.log(name,'DOCUMENT',response?.status());
- await page.waitForFunction(()=>document.querySelector('#root')?.hasChildNodes()||document.querySelector('#startup-error:not([hidden])'),{},{timeout:20000}).catch(()=>{});
+ await page.getByRole('button',{name:'Entrar no WildLens',exact:true}).waitFor({timeout:20000});
  const result=await page.evaluate(()=>({mounted:!!document.querySelector('#root')?.hasChildNodes(),fallback:!!document.querySelector('#startup-error:not([hidden])'),react:typeof React,reactDOM:typeof ReactDOM,supabase:typeof supabase,scripts:[...document.scripts].filter(s=>s.src).map(s=>new URL(s.src).pathname+new URL(s.src).search)}));
  console.log(name,'RESULT',JSON.stringify(result));
- if(!result.mounted||errors.length)failed=true;
+ if(!response?.ok()||!result.mounted||result.fallback||result.react!=='object'||result.reactDOM!=='object'||result.supabase!=='object'||errors.length)failed=true;
  }catch(e){failed=true;console.log(name,'NAVIGATION ERROR',safe(e.message))}
  await page.close();
  }
+ const recovery=await browser.newPage({viewport:{width:390,height:844}});
+ try{
+ const dependency='https://unpkg.com/react@18.3.1/umd/react.production.min.js';
+ await recovery.route(dependency,r=>r.abort());
+ await recovery.goto(local,{waitUntil:'domcontentloaded',timeout:25000});
+ await recovery.locator('#startup-error').waitFor({state:'visible',timeout:20000});
+ assert.equal(await recovery.locator('#root').evaluate(el=>el.hasChildNodes()),false);
+ await recovery.unroute(dependency);
+ await recovery.locator('#startup-retry').click();
+ await recovery.getByRole('button',{name:'Entrar no WildLens',exact:true}).waitFor({timeout:20000});
+ assert.equal(await recovery.locator('#startup-error').isVisible(),false);
+ console.log('RECOVERY PASS: missing essential script, fallback and retry');
+ }catch(e){failed=true;console.log('RECOVERY FAIL',e.message)}finally{await recovery.close()}
  }finally{await browser.close();server.close()}
  if(failed)process.exitCode=1;
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});
