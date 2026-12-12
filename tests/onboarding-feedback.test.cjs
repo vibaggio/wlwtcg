@@ -14,3 +14,20 @@ test('first pack selects exact five cards and navigates',async()=>{const s=setup
 test('later packs, failed count, and duplicate IDs do not offer shortcut',async()=>{for(const options of [{count:2},{fail:true},{cards:Array.from({length:5},()=>({card_id:'same'}))}])assert.equal(await setup(options).init(),null)});
 test('storage failure leaves player in place and displays recovery',async()=>{const s=setup({storageFail:true}),view=await s.init();view.children[0].props.onClick();assert.equal(s.navigated(),undefined);assert.equal(s.render().children[1].props.role,'status')});
 test('explicit integration in both pack paths and feedback',()=>{assert.match(app,/allRevealed&&React.createElement\(React.Fragment,null,React.createElement\(FirstPackNext/);assert.match(app,/summary:packSummary,onNavigate,visitAlbum:/);assert.match(shop,/h\(PackReveal,\{lang,coins,onNavigate,/);assert.match(app,/function FeedbackTab\(props\).*FeedbackForm.*ReturnQuestion/);assert.doesNotMatch(html,/<script[^>]+src="alpha-onboarding.js"/);new vm.Script(app);new vm.Script(shop)});
+
+test('optional feedback renders independently, validates input, retries and prevents duplicate submissions',async()=>{
+ const q=app.slice(app.indexOf('function ReturnQuestion('),app.indexOf('function FeedbackTab('));
+ let states=['',''],index=0,attempts=[],response;
+ const ref={current:false};
+ const React={Fragment:'fragment',createElement:(type,props,...children)=>({type,props,children}),useRef:()=>ref,useState:()=>{const i=index++;return [states[i],v=>{states[i]=v}]}};
+ const ctx={React,db:{rpc:(name,args)=>{attempts.push({name,args});return new Promise(resolve=>{response=resolve})}}};
+ vm.runInNewContext(q,ctx);
+ const render=()=>{index=0;return ctx.ReturnQuestion({lang:'pt'})};
+ const event={preventDefault(){}};
+ let view=render();assert.equal(view.type,'form');
+ await view.props.onSubmit(event);assert.equal(attempts.length,0);
+ view.children[0].children[0].children[1].props.onChange({target:{value:'  Explorar mais  '}});
+ view=render();let pending=view.props.onSubmit(event);await view.props.onSubmit(event);assert.equal(attempts.length,1);assert.equal(attempts[0].name,'app_send_feedback');assert.equal(attempts[0].args.p_message,'Explorar mais');assert.equal(attempts[0].args.p_context.question,'return_intent_v1');
+ response({error:Error('network')});await pending;assert.equal(render().children[0].children[2].props.role,'alert');
+ pending=render().props.onSubmit(event);response({error:null});await pending;assert.equal(render().children[0].props.role,'status');await render().props.onSubmit(event);assert.equal(attempts.length,2);
+});
