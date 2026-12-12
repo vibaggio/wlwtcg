@@ -183,6 +183,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
         h("label",null,t("Equipamento de campo","Field equipment"),h("select",{value:gear,onChange:e=>setGear(e.target.value)},Object.entries(expeditionGear).filter(([id])=>id==="basic"||state.owned.includes(id)).map(([id,pair])=>h("option",{key:id,value:id},label(pair)))),h("small",{className:"expedition-choice-note"},label(expeditionGearNotes[gear]||expeditionGearNotes.basic))),
         h("label",null,t("Estratégia","Strategy"),h("select",{value:strategy,onChange:e=>setStrategy(e.target.value)},Object.entries(fieldStrategies).map(([id,pair])=>h("option",{key:id,value:id},label(pair)))),h("small",{className:"expedition-choice-note"},label(expeditionStrategyNotes[strategy]||expeditionStrategyNotes.wait)))),
       target && h(ExpeditionGoalGuide,{key:userId,userId,target,biome:route.biome,lang}),
+      h(HabitatTrailGuide,{key:userId,route,lang,userId,target}),
       preview?.hint && fieldStrategies[preview.hint] && h("p",{className:"expedition-clue"},t("Pista dos binóculos","Binocular clue")+" · "+label(fieldStrategies[preview.hint])),
       preview && h("p",null,t("Conhecimento regional","Regional knowledge")+" · "+preview.hits+" "+t("acertos distintos","distinct correct answers")+" · +"+preview.knowledge+" p.p."),
       preview && h(ExpeditionForecast,{preview,route,lang,lens}),
