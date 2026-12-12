@@ -44,6 +44,10 @@ jobs:
               const req=route.request(), u=new URL(req.url())
               if(req.isNavigationRequest() && u.origin!==site)return route.abort()
               if(['GET','HEAD','OPTIONS'].includes(req.method()))return route.continue()
+              if(req.method()==='POST' && u.origin===auth && [
+                '/rest/v1/rpc/app_legal_status_v2','/rest/v1/rpc/app_my_access',
+                '/rest/v1/rpc/app_account_status','/rest/v1/rpc/app_is_admin'
+              ].includes(u.pathname))return route.continue()
               if(!submitted && req.method()==='POST' && login(u)){
                 submitted=true
                 return route.continue()
@@ -62,14 +66,19 @@ jobs:
               page.waitForResponse(r=>r.request().method()==='POST' && login(new URL(r.url()))),
               button('Entrar').click()
             ])
-            if(response.status()!==200 || (await response.json()).user?.email!==EMAIL)throw Error()
+            if(response.status()!==200){
+              stage='authentication HTTP '+response.status()
+              if((await response.json()).error_code==='invalid_credentials')stage='credentials rejected'
+              throw Error()
+            }
+            if((await response.json()).user?.email!==EMAIL)throw Error()
             console.log('Authenticated matching QA account')
             stage='post-login interface'
             await page.locator('input[type=password]').waitFor({state:'hidden'})
-            const consent=button('Aceitar e continuar')
+            const consent=button('Aceitar e continuar').or(page.getByText(/^Termo de confidencialidade/i))
             const game=page.getByText(/^(Álbum|Expedição|Hoje|Coleção|Minha coleção)$/i)
             await consent.or(game).first().waitFor({state:'visible'})
-            console.log(await consent.isVisible()?'Consent required; stopped before acceptance':'Game navigation visible')
+            console.log(await consent.first().isVisible()?'Consent required; stopped before acceptance':'Game navigation visible')
           }
           run().catch(()=>{console.error('Stopped at '+stage);process.exitCode=1})
             .finally(async()=>{if(browser)await browser.close()})
