@@ -135,7 +135,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
   const [state,setState]=React.useState(null),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false);
   const [trail,setTrail]=React.useState(initialTrail||"river"),[gear,setGear]=React.useState("basic"),[strategy,setStrategy]=React.useState("wait"),[weather,setWeather]=React.useState("detour"),[quote,setQuote]=React.useState(null),[retry,refresh]=React.useReducer(n=>n+1,0),[clock,setClock]=React.useState(Date.now);
   const pending=React.useRef(false),offset=React.useRef(0),request=React.useRef(null);
-  const [departure,setDeparture]=React.useState(null);
+  const [departure,setDeparture]=React.useState(null),[diaryRevision,refreshDiary]=React.useReducer(n=>n+1,0);
   React.useEffect(()=>{if(!departure)return;const id=setTimeout(()=>setDeparture(null),1100);return()=>clearTimeout(id)},[departure]);
   async function visit(action="status",choice=null) {
     if(pending.current)return;pending.current=true;if(action!=="sync"){setBusy(true);setError(false);}
@@ -151,7 +151,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
       if(error||!data)throw Error();
       if(action==='start' && data.active?.id===args.p_id){setDeparture(data.active.id);window.dispatchEvent(new Event('wl-expedition-start'))}
       if(action==="decide"||action==="reveal")window.dispatchEvent(new Event("wl-expedition-start"));
-      request.current=null;offset.current=Date.parse(data.now)-Date.now();setClock(Date.now()+offset.current);setState(data);if(action==="reveal"&&!data.active)onChanged?.();
+      request.current=null;offset.current=Date.parse(data.now)-Date.now();setClock(Date.now()+offset.current);setState(data);if(action==="reveal"&&!data.active){refreshDiary();onChanged?.();}
     }catch{if(action!=="sync")setError(true);}finally{pending.current=false;setBusy(false);}
   }
   React.useEffect(()=>{visit();const tick=setInterval(()=>setClock(Date.now()+offset.current),1000);return ()=>clearInterval(tick);},[]);
@@ -172,6 +172,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
   const activeGear=active?.tactic?.replace(/^kit_/,"");
   return h("section",{className:"panel field-page"},
     h("h2",null,t("Expedição fotográfica","Photo expedition")),
+    h(ExpeditionDiary,{key:userId,userId,lang,revision:diaryRevision+":"+(state?.finished??"")}),
     route && h(FieldScene,{biome:(activeRoute||route).biome,gear:active?.preparation?.gear||gear,character,active,departure:!!departure&&departure===active?.id,fog:active?.event==="fog",lang}),
     state && h("div",{className:"field-summary"},h("strong",null,Math.max(0,3-state.used)+"/3 "+t("saídas hoje","outings left today")),
       h("span",null,lens?t("Teleobjetiva equipada","Telephoto lens equipped"):t("Câmera básica","Basic camera"))),
