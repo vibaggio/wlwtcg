@@ -50,9 +50,9 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  assert.equal(await page.getByRole('button',{name:'Play with these 5 cards'}).count(),0);
  assert.equal(await page.getByText('First species record',{exact:true}).count(),1);
  assert.equal(await page.getByText('Additional specimen',{exact:true}).count(),4);
- assert.equal(await page.locator('.pack-rarity-label').count(),5);
+ assert.equal(await page.locator('.pack-grid .pack-rarity-label').count(),5);
  assert.equal(await page.locator('.pack-rarity-celebrate').count(),0);
- await page.getByText('Card rarity: Reverse legendary',{exact:true}).waitFor();
+ await page.locator('.pack-grid').getByText('Card rarity: Reverse legendary',{exact:true}).waitFor();
  await page.getByText('Meet this species',{exact:true}).click();
  await page.getByText('Species 0',{exact:true}).waitFor();
  await page.getByText('4 species from this pack may help your goal.').waitFor();
