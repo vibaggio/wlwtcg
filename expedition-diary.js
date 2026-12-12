@@ -40,7 +40,8 @@ function ExpeditionDiary({userId,lang,revision}){
  h("p",{className:r.registered?"diary-registered":""},r.registered?t("Registro fotográfico obtido","Photograph obtained")+(r.species?" · "+r.species:""):t("Sem registro fotográfico","No photograph obtained")),
  (r.gear||r.strategy)&&h("small",null,[r.gear&&label(expeditionGear,r.gear),r.strategy&&label(fieldStrategies,r.strategy)].filter(Boolean).join(" · ")),
  r.event&&h("small",null,[r.event==="rain"?t("Chuva","Rain"):t("Neblina","Fog"),r.decision==="wait"?t("Decidiu esperar","Chose to wait"):r.decision==="detour"?t("Mudou de ponto","Changed viewpoint"):null].filter(Boolean).join(" · ")),
- r.source==="legacy"&&h("small",{className:"muted"},t("Registro antigo · detalhes limitados","Legacy record · limited details"))))):h("p",null,t("Nenhuma saída neste filtro.","No outings match this filter.")),
+ r.source==="legacy"&&h("small",{className:"muted"},t("Registro antigo · detalhes limitados","Legacy record · limited details")),
+ typeof FieldHistoryObservation==="function"&&h(FieldHistoryObservation,{trail:r.trail,event:r.source==="timed"?r.event:null,decision:r.source==="timed"?r.decision:null,registered:r.registered,lang})))):h("p",null,t("Nenhuma saída neste filtro.","No outings match this filter.")),
  h("div",{className:"field-row diary-pagination"},h("button",{type:"button",className:"ghost",disabled:page===0,onClick:()=>setPage(p=>Math.max(0,p-1))},t("Anterior","Previous")),h("span",{role:"status"},t("Página ","Page ")+(page+1)),h("button",{type:"button",className:"ghost",disabled:(page+1)*diaryPageSize>=data.total||(page+1)*diaryPageSize>10000,onClick:()=>setPage(p=>p+1)},t("Próxima","Next"))),
  h("button",{type:"button",className:"ghost",onClick:()=>{setPage(0);retry()}},t("Atualizar diário","Refresh diary")))));
 }
