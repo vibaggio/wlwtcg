@@ -11,3 +11,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --version && node --test tests/*.test.cjs
+      - name: Verify frontend CDN integrity
+        if: github.event_name == 'pull_request' && github.head_ref == 'fix/startup-dependency-integrity'
+        run: node scripts/check-frontend-integrity.cjs
