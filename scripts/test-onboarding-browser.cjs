@@ -15,15 +15,19 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  const h=React.createElement;
  let count=1, fail=false, calls=[], navigation=null;
  const db={from:n=>({select:()=>n==='pack_openings'?Promise.resolve({count}):({order:()=>({limit:async()=>({data:[]})})})}),rpc:async(name,args)=>{calls.push({name,args});return {error:fail?{message:'network'}:null}}};
+ const rarityLabel=(tier,en)=>en?'Common':'Comum',conservLabel=(status,lang)=>status;
  const CardFace=({c})=>h('div',{className:'tcard'},c.common_name),WildLensMark=()=>null,WildLensWordmark=()=>null;
  `+slice('function PackStage(','function CrachaBody(')+slice('function ReturnQuestion(','function AdminFocusPicker(')+`
  const root=ReactDOM.createRoot(document.getElementById('root'));
- function pack(lang,n=5,known=true){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,species_id:'sp'+i,common_name:'Animal '+i}));root.render(h(PackReveal,{key:lang+count+n,cards,lang,onNavigate:v=>navigation=v,summary:{newIds:['sp0'],names:['Animal 0'],alts:[],discoveries:['id0'],discoveriesKnown:known},coins:0,onClose:()=>{}}))}
+ function pack(lang,n=5,known=true){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,species_id:'sp'+i,common_name:'Animal '+i,scientific_name:'Species '+i,family:'Family '+i,primary_biome:'Pantanal',conservation_status:'LC',rarity_tier:'comum'}));root.render(h(PackReveal,{key:lang+count+n,cards,lang,onNavigate:v=>navigation=v,summary:{newIds:['sp0'],names:['Animal 0'],alts:[],discoveries:['id0'],discoveriesKnown:known},coins:0,onClose:()=>{}}))}
  function feedback(lang){root.render(h(FeedbackTab,{key:lang,lang}))}
  `});
  await page.evaluate(()=>pack('pt'));
  assert.equal(await page.getByRole('button',{name:'Jogar com estas 5 cartas'}).count(),0);
  await page.getByRole('button',{name:'Romper o lacre'}).click();
+ await page.getByText('Conheça esta espécie',{exact:true}).click();
+ await page.getByText('Species 0',{exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Ver na Enciclopédia'}).count(),0);
  for(let i=0;i<4;i++)await page.getByRole('button',{name:'Próxima carta'}).click();
  await page.getByRole('button',{name:'Ver resumo'}).click();
  await page.getByRole('button',{name:'Jogar com estas 5 cartas'}).click();
@@ -35,6 +39,11 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  assert.equal(await page.getByRole('button',{name:'Play with these 5 cards'}).count(),0);
  assert.equal(await page.getByText('First species record',{exact:true}).count(),1);
  assert.equal(await page.getByText('Additional specimen',{exact:true}).count(),4);
+ await page.getByText('Meet this species',{exact:true}).click();
+ await page.getByText('Species 0',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'View in the Encyclopedia'}).click();
+ assert.equal(await page.evaluate(()=>navigation),'especies');
+ assert.equal(await page.evaluate(()=>window.__focusSpecies),'Animal 0');
  await page.evaluate(()=>pack('pt',4,false));
  await page.getByRole('button',{name:'Revelar todas'}).click();
  await page.getByText('Cartas recebidas; não foi possível confirmar quais espécies são inéditas.').waitFor();
