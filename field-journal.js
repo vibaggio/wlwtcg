@@ -194,13 +194,14 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
     !active && h(EquipmentStore,{lang,onPurchase:(data,item)=>{setState(data);setGear(item);onChanged?.()}}),
     active && h("div",{className:"field-picker"},h("h3",null,[activeRoute?.biome,title(active.trail)].filter(Boolean).join(" · ")),
       h("p",null,[active.preparation?label(expeditionGear[active.preparation.gear])+" · "+label(fieldStrategies[active.preparation.strategy]):activeGear && FIELD_GEAR[activeGear] && label(FIELD_GEAR[activeGear]),active.chance+"%"].filter(Boolean).join(" · ")),
+      h(FieldObservation,{trail:active.trail,event:active.event,lang}),
       !departure && h("button",{className:"ghost",onClick:()=>setDeparture(active.id)},t("Rever partida","Replay departure")),
       active.event ? h("div",{role:"status"},h("h3",null,active.event==="rain"?t("Começou a chover na trilha","Rain on the trail"):t("A neblina chegou à trilha","Fog on the trail")),
       h("button",{disabled:busy,onClick:()=>visit("decide","wait")},t("Esperar (+5 min)","Wait (+5 min)"))," ",
       h("button",{disabled:busy,onClick:()=>visit("decide","detour")},t("Mudar de ponto (−2 p.p.)","Change viewpoint (−2 pp)"))) :
       seconds>0?h("p",null,t("Volte para revelar o registro em ","Return to reveal the result in ")+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")):
       h("button",{disabled:busy,onClick:()=>visit("reveal")},t("Revelar registro","Reveal result"))),
-    !active && state?.last && h("div",{role:"status"},h("h3",null,t("Última saída","Last outing")),state.last.card?h(React.Fragment,null,h("p",null,t("Carta adicionada à coleção","Card added to collection")+" · "+state.last.species),h("button",{onClick:openCollection},t("Ver coleção","View collection"))):h("p",null,t("O animal escapou da foto.","The animal slipped away."))),
+    !active && state?.last && h("div",{role:"status"},h("h3",null,t("Última saída","Last outing")),state.last.card?h(React.Fragment,null,h("p",null,t("Carta adicionada à coleção","Card added to collection")+" · "+state.last.species),h("button",{onClick:openCollection},t("Ver coleção","View collection"))):h("p",null,t("O animal escapou da foto.","The animal slipped away.")),h(FieldResultReflection,{registered:!!state.last.card,lang})), 
     state?.used>=3 && h("p",null,t("As saídas se renovam à meia-noite, horário de Brasília.","Outings reset at midnight, Brasília time.")),
     busy && h("p",{role:"status"},t("Consultando diário…","Checking journal…")),
     error && h("p",{role:"alert"},t("Não foi possível consultar a expedição.","Could not retrieve the expedition.")," ",h("button",{onClick:()=>visit()},t("Consultar diário","Check journal"))));
