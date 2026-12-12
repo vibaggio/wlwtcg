@@ -245,17 +245,17 @@ function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail,userId}){
  },[target,revision,userId]);
  React.useEffect(()=>{const update=()=>retry();window.addEventListener("focus",update);window.addEventListener("wl-album-updated",update);return()=>{window.removeEventListener("focus",update);window.removeEventListener("wl-album-updated",update)}},[]);
  const title=state?.group==="species"?state.selected[0]?.common_name:state?.key;
- return h("section",{className:"panel"},h("h3",null,t("Meu objetivo","My goal")),h("p",{className:"muted small"},t("Meta salva neste navegador, para sua conta.","Goal saved in this browser, for your account.")),
+ return h("section",{className:"panel today-goal"},h("h3",null,t("Meu objetivo","My goal")),
  !target?h("p",null,t("Escolha uma espécie, bioma ou família no álbum.","Choose a species, biome or family in your album.")):
  error?h("p",{role:"alert"},t("Não foi possível carregar a meta.","Could not load goal.")," ",h("button",{onClick:retry},t("Tentar novamente","Retry"))):
  !state?h("p",null,t("Carregando…","Loading…")):
  !state.selected.length?h("p",null,t("Meta indisponível no catálogo.","Goal unavailable in catalog.")):
  h(React.Fragment,null,h("strong",null,title),h("p",null,(state.selected.length-state.missing.length)+" / "+state.selected.length+" "+t("espécies coladas","species pasted")),
  h("progress",{max:state.selected.length,value:state.selected.length-state.missing.length,style:{width:"100%"}}),
- !state.missing.length?h("p",null,t("Objetivo concluído!","Goal completed!")):h("ul",{style:{maxHeight:"20rem",overflowY:"auto",overflowWrap:"anywhere",paddingLeft:20}},state.missing.map(sp=>{
+ !state.missing.length?h("p",null,t("Objetivo concluído!","Goal completed!")):h("details",{className:"today-goal-details"},h("summary",null,state.missing.length+" "+t("espécies pendentes","species remaining")),h("ul",{className:"today-goal-list"},state.missing.map(sp=>{
  const habitats=sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
  const routes=state.routes.filter(r=>habitats.includes(r.biome)&&(state.group!=="biome"||r.biome===state.key));
  return h("li",{key:sp.species_id},h("strong",null,sp.common_name),h("div",{className:"muted small"},habitats.join(", ")),state.active?h("button",{className:"ghost",onClick:()=>onNavigate("expedition")},t("Ver expedição em andamento","View active expedition")):routes.length?h("div",{style:{display:"flex",flexWrap:"wrap",gap:6}},routes.map(r=>h("button",{key:r.id,className:"ghost",onClick:()=>goTrail(r.id)},(FIELD_TRAILS[r.id]?.[en?1:0]||r.id)))):h("small",null,state.routeError?t("Rotas indisponíveis no momento.","Routes unavailable right now."):t("Nenhuma rota correspondente disponível.","No matching route available.")));
- })),state.missing.length>0&&h("p",{className:"muted small"},t("As rotas indicam biomas compatíveis, não garantem encontros ou cartas.","Routes indicate matching biomes, not guaranteed encounters or cards."))),
+ })),h("p",{className:"muted small"},t("As rotas indicam biomas compatíveis, não garantem encontros ou cartas.","Routes indicate matching biomes, not guaranteed encounters or cards.")))),
  h("button",{className:"ghost",onClick:()=>onNavigate("albuns")},t("Ver álbum / alterar meta","View album / change goal")),target&&h("button",{className:"ghost",onClick:()=>setTarget("")},t("Remover meta","Clear goal")));
 }
