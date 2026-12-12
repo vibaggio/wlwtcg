@@ -62,3 +62,8 @@
 .revista-shell .field-page .habitat-guide-list{list-style:none;padding:0;margin:.6rem 0;max-height:18rem;overflow-y:auto}
 .revista-shell .field-page .habitat-guide-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35rem .65rem;padding:.55rem 0;border-bottom:1px solid var(--clean-line,var(--line))}
 .revista-shell .field-page .habitat-goal-label{font-weight:600;color:var(--clean-primary,var(--accent))}
+
+.revista-shell .field-page .field-observation{margin:.85rem 0;padding:clamp(.75rem,2vw,1rem);border:1px solid var(--clean-line,var(--line));border-radius:12px;background:var(--clean-paper,var(--panel));color:var(--clean-ink,var(--text))}
+.revista-shell .field-page .field-observation h4{margin:.35rem 0;font-size:1rem}
+.revista-shell .field-page .field-observation p{margin:.4rem 0;line-height:1.5}
+.revista-shell .field-page .field-observation small{color:var(--clean-muted,var(--muted));line-height:1.4}
