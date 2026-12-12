@@ -1,0 +1,37 @@
+name: WildLens isolated regression
+on:
+  push:
+    branches: [qa/regression-01c5431a]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 01c5431a66fbb5ab355f43e9ca14b781de165fde
+      - name: Unit tests
+        run: node --test tests/*.test.cjs
+      - name: Integrity
+        if: always()
+        run: node scripts/check-frontend-integrity.cjs
+      - name: Browser dependencies
+        if: always()
+        run: |
+          npm install --no-save --ignore-scripts --package-lock=false react@18.3.1 react-dom@18.3.1 playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: onboarding
+        if: always()
+        run: node scripts/test-onboarding-browser.cjs
+      - name: today
+        if: always()
+        run: node scripts/test-today-browser.cjs
+      - name: expedition
+        if: always()
+        run: node scripts/test-expedition-browser.cjs
+      - name: full-startup
+        if: always()
+        run: node scripts/test-full-startup-browser.cjs
