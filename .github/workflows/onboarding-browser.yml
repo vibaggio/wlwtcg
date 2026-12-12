@@ -1,0 +1,23 @@
+name: Onboarding browser regression
+on:
+  pull_request:
+    paths:
+      - app.min.js
+      - shop-and-album.js
+      - index.html
+      - scripts/test-onboarding-browser.cjs
+      - .github/workflows/onboarding-browser.yml
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts --package-lock=false react@18.3.1 react-dom@18.3.1 playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/test-onboarding-browser.cjs

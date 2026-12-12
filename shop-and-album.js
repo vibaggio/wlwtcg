@@ -103,7 +103,7 @@ function PackShop({lang,coins,onChanged,onNavigate,allowBuy}){
  window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);
  }catch(e){fail(e.message)}finally{guard.current=false;lock(false)}
  }
- if(reveal)return h('div',{ref:revealPanel},h(PackReveal,{lang,coins,extraPrice:offer.price,onOpenAnother:allowBuy&&offer.paid.eligible?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>setReveal(null)}));
+ if(reveal)return h('div',{ref:revealPanel},h(PackReveal,{lang,coins,onNavigate,extraPrice:offer.price,onOpenAnother:allowBuy&&offer.paid.eligible?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>setReveal(null)}));
  return h('section',{className:'panel'},h('h2',null,t('Loja de pacotes','Pack shop')),h('div',{className:'shop-layout'},h('nav',null,h('strong',null,t('Pacotes','Packs')),h('button',{className:'ghost',onClick:()=>onNavigate('loja')},t('Cosméticos','Cosmetics'))),
  h('div',{className:'shop-center'},h('div',{className:'shop-booster'},h('span',{className:'shop-foil','aria-hidden':true}),h(WildLensMark,{size:64,idp:'shop-pack'}),h('strong',null,'WildLens'),h('small',null,t('Fauna do Brasil','Brazilian wildlife'))),
  h('p',null,t('Seu saldo','Balance')+' · '+coins),!free&&offer&&h('label',null,t('Quantidade','Quantity'),' ',h('input',{type:'number',min:1,max,step:1,disabled:busy||max<1,value:count,onChange:e=>setQty(Math.trunc(Number(e.target.value)))})),
