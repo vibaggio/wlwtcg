@@ -1,0 +1,15 @@
+const test=require("node:test"),assert=require("node:assert/strict");
+const {routes,distribution,evaluate}=require("../scripts/simulate-habitat-encounters.cjs");
+const {species}=require("../data/encounter-simulation-snapshot.json");
+const catalog=require("../data/habitat-catalog-pilot.json").species;
+const index=new Map(catalog.map(s=>[s.species_id,s]));
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-10,`${a} != ${b}`);
+test("all 55 species remain reachable",()=>{assert.equal(evaluate(species,catalog,.15,"within_weight").coverage,55)});
+test("all routes preserve probability mass and individual probability floor",()=>{for(const r of Object.values(routes)){const rows=distribution(species,r,index,.15);close(rows.reduce((a,s)=>a+s.p,0),1);for(const s of rows)assert.ok(s.p/s.base>=.85-1e-10)}});
+test("conservation weight groups retain exactly their original mass",()=>{for(const r of Object.values(routes)){const rows=distribution(species,r,index,.15);for(const weight of new Set(rows.map(s=>s.weight))){const group=rows.filter(s=>s.weight===weight);close(group.reduce((a,s)=>a+s.base,0),group.reduce((a,s)=>a+s.p,0))}}});
+test("habitat compatibility improves in each existing route",()=>{for(const r of evaluate(species,catalog,.15,"within_weight").details)assert.ok(r.pilot>r.baseline)});
+test("worst modeled goal time remains below 18% increase",()=>{const r=evaluate(species,catalog,.15,"within_weight");assert.ok(r.worstTimeRatio<1.18);assert.ok(r.rareWorstTimeRatio<1.18)});
+test("zero influence reproduces original distribution",()=>{for(const r of Object.values(routes))for(const s of distribution(species,r,index,0))close(s.base,s.p)});
+test("no compatible group retains original distribution",()=>{for(const s of distribution(species,routes.river,new Map(),.15))close(s.base,s.p)});
+test("invalid inputs rejected",()=>{assert.throws(()=>distribution(species,routes.river,index,-1));assert.throws(()=>distribution(species,routes.river,index,.2,"unknown"))});
+test("simulator not loaded by live application",()=>{const html=require("node:fs").readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8");assert.ok(!html.includes("simulate-habitat-encounters"));});
