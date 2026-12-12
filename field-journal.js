@@ -148,8 +148,8 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
         args={p_action:"start_v2",p_id:request.current,p_trail:route.id,p_tactic:[strategy,gear,weather].join('/')};
       } else if(action==="decide")args={p_action:action,p_id:state.active.id,p_tactic:choice};
       else if(action==="reveal")args={p_action:action,p_id:state.active.id};
-      const {data,error}=await db.rpc("app_timed_expedition",args);
-      if(error||!data||(data.routes!==null&&!Array.isArray(data.routes))||!Array.isArray(data.owned)||!Number.isFinite(data.used)||!Number.isFinite(Date.parse(data.now))||!Number.isFinite(Date.parse(data.reset)))throw Error("expedition_response");
+      const {data,error:rpcError}=await db.rpc("app_timed_expedition",args);
+      if(rpcError||!data||(data.routes!==null&&!Array.isArray(data.routes))||!Array.isArray(data.owned)||!Number.isFinite(data.used)||!Number.isFinite(Date.parse(data.now))||!Number.isFinite(Date.parse(data.reset)))throw Error("expedition_response");
       if(action==="start"&&!data.active)throw Error("start_not_confirmed");
       if(action==='start' && data.active?.id===args.p_id){setDeparture(data.active.id);window.dispatchEvent(new Event('wl-expedition-start'))}
       if(action==="decide"||action==="reveal")window.dispatchEvent(new Event("wl-expedition-start"));
