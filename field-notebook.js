@@ -87,7 +87,7 @@ function FieldCard({ card, lang, flipped = false }) {
     h('span', { className: 'field-caption' }, 'Carta de apoio'),
     h('strong', null, 'Grupo familiar'),
     h('small', null, 'Associe a uma espécie compatível'));
-  return h(CardFace, { c: card, lang, fieldInfo: notebookStats(card) });
+  return h(CardFace, { c: card, lang, fieldInfo: notebookStats(card,lang) });
 }
 
 function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) {
@@ -350,15 +350,15 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
 
 const NotebookView = React.createContext(null);
 
-function notebookStats(rule) {
-  const h = React.createElement;
+function notebookStats(rule,lang='pt') {
+  const h = React.createElement,en=lang==='en';
   const habitats = rule?.habitats || [];
-  const short = {'Campo inundável':'Campo', 'Mata ciliar':'Mata'};
+  const short = en?{'Campo inundável':'Flooded field','Mata ciliar':'Riparian forest'}:{'Campo inundável':'Campo','Mata ciliar':'Mata'};
   const cell = (value, label) => h('div', {className:'stat'}, h('div',{className:'v'},value),h('div',{className:'l'},label));
-  const action = {search:'Buscar',lagoon:'Lagoa',flood:'Campo',forest:'Mata',none:'Foto'};
+  const action = en?{search:'Search',lagoon:'Lagoon',flood:'Field',forest:'Forest',none:'Photo'}:{search:'Buscar',lagoon:'Lagoa',flood:'Campo',forest:'Mata',none:'Foto'};
   return h('div',{className:'statrow notebook-statrow'},
-    cell(habitats.map(site=>short[site] || site).join(' / ') || '—','Habitat'),
-    cell(action[rule?.ability] || '—',rule?.ability && rule.ability !== 'none' ? 'Grupo familiar' : 'Registro'));
+    cell(habitats.map(site=>short[site] || site).join(' / ') || '—',en?'Habitat':'Habitat'),
+    cell(action[rule?.ability] || '—',rule?.ability && rule.ability !== 'none' ? (en?'Family group':'Grupo familiar') : (en?'Field record':'Registro')));
 }
 
 function NotebookCollection({client,userId,lang='pt',children}) {
@@ -394,8 +394,8 @@ function NotebookCollection({client,userId,lang='pt',children}) {
     h(NotebookView.Provider,{value:mode==='campo'?{rules,failure,lang}:null},children));
 }
 function notebookDetails(view,card) {
-  const rule=view.rules?.get(card.card_id);
-  if(!rule)return React.createElement('p',null,view.failure?'Dados do Caderno indisponíveis.':view.rules?'Esta espécie ainda não participa do teste do Pantanal.':'Carregando dados do Caderno…');
-  return React.createElement('div',null,React.createElement('b',null,'Habitats'),React.createElement('p',null,rule.habitats.join(' · ')),
-    React.createElement('b',null,'Função no Caderno de Campo'),React.createElement('p',null,fieldAbilities[rule.ability]),React.createElement(FieldEcologyNote,{card:rule,lang:view.lang}));
+  const rule=view.rules?.get(card.card_id),en=view.lang==='en',t=(pt,eg)=>en?eg:pt;
+  if(!rule)return React.createElement('p',null,view.failure?t('Dados do Caderno indisponíveis.','Field Notebook data is unavailable.'):view.rules?t('Esta espécie ainda não participa do teste do Pantanal.','This species is not part of the Pantanal pilot yet.'):t('Carregando dados do Caderno…','Loading Field Notebook data…'));
+  return React.createElement('div',null,React.createElement('b',null,t('Habitats','Habitats')),React.createElement('p',null,rule.habitats.map(site=>fieldDeckSiteLabel(site,view.lang)).join(' · ')),
+    React.createElement('b',null,t('Função no Caderno de Campo','Field Notebook role')),React.createElement('p',null,fieldAbilities[rule.ability]),React.createElement(FieldEcologyNote,{card:rule,lang:view.lang}));
 }
