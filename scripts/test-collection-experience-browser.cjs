@@ -79,7 +79,7 @@ const collection=from(notebook,'function NotebookCollection(','function notebook
   await page.locator('input[type=search][aria-label="Buscar espécies"]').fill('Capivara');
   await page.getByRole('button',{name:'Abrir detalhes de Capivara'}).waitFor();
   assert.equal(await page.locator('.wl-species-card').count(),1);
-  await page.getByRole('textbox',{name:'Buscar espécies'}).fill('');
+  await page.locator('input[type=search][aria-label="Buscar espécies"]').fill('');
   await page.locator('.wl-species-filters>summary').click();
   await page.getByLabel('Estado de conservação').selectOption('DD');
   assert.equal(await page.locator('.wl-species-card').count(),1);
