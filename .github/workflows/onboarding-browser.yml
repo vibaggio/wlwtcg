@@ -5,6 +5,8 @@ on:
       - app.min.js
       - app-experience.css
       - scripts/test-app-experience-browser.cjs
+      - scripts/test-collection-experience-browser.cjs
+      - tests/collection-experience.test.cjs
       - shop-and-album.js
       - index.html
       - scripts/test-onboarding-browser.cjs
@@ -35,3 +37,4 @@ jobs:
       - run: node scripts/test-today-browser.cjs
       - run: node scripts/test-notebook-deck-browser.cjs
       - run: node scripts/test-app-experience-browser.cjs
+      - run: node scripts/test-collection-experience-browser.cjs
