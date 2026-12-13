@@ -246,3 +246,6 @@
 .revista-shell .revista-page .wild-footer button.ghost:not([style]){color:#f0ffef;background:transparent;border-color:#a7ccbb}
 .revista-shell .revista-page .wild-footer button.ghost:not([style]):not(:disabled):hover{color:#fff;background:#12382f}
 .revista-shell .revista-page .wild-footer button.ghost:focus-visible{outline:3px solid #ffd079;outline-offset:3px}
+
+/* Forest heroes keep their own readable foreground in both page themes. */
+.revista-shell .revista-page :is(.wl-collection-hero,.wl-album-hero) .wl-eyebrow{color:#f0ffef}

@@ -93,6 +93,25 @@ const collection=from(notebook,'function NotebookCollection(','function notebook
   await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
   await page.setViewportSize({width:1440,height:900});
   await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
+  // Check the actual production cascade at the two forest heroes.
+  const luminance=hex=>hex.match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((v,c,i)=>v+c*[.2126,.7152,.0722][i],0);
+  const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+  for(const [theme,width] of [['light',320],['dark',390],['light',1280],['dark',1280]]){
+    await page.setViewportSize({width,height:844});
+    await page.evaluate(theme=>{
+      document.documentElement.dataset.theme=theme;
+      document.getElementById('qa-hero-contrast')?.remove();
+      const shell=document.createElement('div');shell.id='qa-hero-contrast';shell.className='revista-shell';
+      shell.innerHTML='<main class="revista-page" data-view="colecao"><section class="wl-collection-hero"><div class="wl-collection-hero-copy"><span class="wl-eyebrow">ACERVO DE CAMPO</span></div></section></main><main class="revista-page" data-view="albuns"><header class="wl-album-hero"><div><span class="wl-eyebrow">CADERNO DE DESCOBERTAS</span></div></header></main>';
+      document.body.append(shell);
+    },theme);
+    for(const [selector,stops] of [['.wl-collection-hero',['103b30','235a43','337553']],['.wl-album-hero',['153d31','2c624a','397657']]]){
+      const label=page.locator('#qa-hero-contrast '+selector+' .wl-eyebrow');
+      assert.equal(await label.evaluate(el=>getComputedStyle(el).color),'rgb(240, 255, 239)');
+      for(const stop of stops)assert.ok(contrast('f0ffef',stop)>=4.5,selector+' '+stop);
+    }
+  }
+  await page.evaluate(()=>document.getElementById('qa-hero-contrast')?.remove());
   assert.deepEqual(errors,[]);
   const rpcCalls=await page.evaluate(()=>window.rpcCalls);
   assert.ok(rpcCalls.filter(name=>name==='app_field_notebook_cards').length>=2);
