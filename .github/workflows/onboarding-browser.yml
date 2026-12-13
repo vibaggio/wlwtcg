@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - app.min.js
+      - app-experience.css
+      - scripts/test-app-experience-browser.cjs
       - shop-and-album.js
       - index.html
       - scripts/test-onboarding-browser.cjs
@@ -34,3 +36,4 @@ jobs:
       - run: node scripts/test-shop-checkout-browser.cjs
       - run: node scripts/test-today-browser.cjs
       - run: node scripts/test-notebook-deck-browser.cjs
+      - run: node scripts/test-app-experience-browser.cjs
