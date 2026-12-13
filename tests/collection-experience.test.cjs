@@ -18,6 +18,9 @@ test('the personal collection uses the existing card and the same specimen IDs',
  assert.match(home,/React\.createElement\(Card,\{key:c\.card_id,c,manage:!0/);
  assert.match(home,/wl-collection-hero/);
  assert.match(home,/wl-collection-progress/);
+ assert.match(home,/missingSpecies=Math\.max\(0,totalSpecies-ownedSpecies\)/);
+ assert.match(home,/wl-collection-explore/);
+ assert.match(home,/wl-collection-goal/);
  assert.match(home,/wl-collection-cards/);
  assert.match(home,/wl-collection-filters/);
  assert.match(home,/wl-rarity-legend/);
