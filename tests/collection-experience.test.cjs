@@ -69,7 +69,7 @@ test('visual hierarchy and mobile breakpoints are scoped to collection, album an
  assert.match(albumCss,/@media\(max-width:360px\)/);
 });
 test('cache versions point to the new collection experience',()=>{
- for(const token of ['field-journal.css?v=collection-experience-1','field-notebook.css?v=collection-experience-1','app-experience.css?v=4','field-journal.js?v=collection-experience-1','field-notebook.js?v=collection-experience-1','app.min.js?v=collection-experience-1'])assert.ok(html.includes(token),token);
+ for(const token of ['field-journal.css?v=naturalist-journey-1','field-notebook.css?v=collection-experience-1','app-experience.css?v=4','field-journal.js?v=naturalist-journey-1','field-notebook.js?v=collection-experience-1','app.min.js?v=collection-experience-1'])assert.ok(html.includes(token),token);
 });
 
 test('forest hero labels keep readable foreground and versioned CSS',()=>{
