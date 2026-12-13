@@ -67,7 +67,7 @@ const collection=from(notebook,'function NotebookCollection(','function notebook
   assert.equal(await page.locator('.wl-species-science').count(),0);
   await page.getByRole('button',{name:'Abrir detalhes de Ariranha'}).click();
   await page.getByText('João Fotógrafo',{exact:true}).waitFor();
-  await page.getByText('Em perigo',{exact:true}).waitFor();
+  await page.locator('.wl-species-facts').getByText('Em perigo',{exact:true}).waitFor();
   await page.getByText('Na natureza',{exact:true}).waitFor();
   assert.equal(await page.locator('.wl-species-science').evaluate(el=>el.open),false,'scientific and collection statistics start collapsed');
   await page.getByText('Dados científicos e coleção',{exact:true}).click();
@@ -76,7 +76,7 @@ const collection=from(notebook,'function NotebookCollection(','function notebook
   await page.getByRole('button',{name:'Explorar o Pantanal'}).waitFor();
   await page.getByRole('button',{name:'Explorar o Pantanal'}).click();
   assert.equal(await page.locator('#species-route').textContent(),'expedition');
-  await page.getByRole('textbox',{name:'Buscar espécies'}).fill('Capivara');
+  await page.getByRole('searchbox',{name:'Buscar espécies'}).fill('Capivara');
   await page.getByRole('button',{name:'Abrir detalhes de Capivara'}).waitFor();
   assert.equal(await page.locator('.wl-species-card').count(),1);
   await page.getByRole('textbox',{name:'Buscar espécies'}).fill('');
