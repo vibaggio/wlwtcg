@@ -66,7 +66,7 @@ const collection=from(notebook,'function NotebookCollection(','function notebook
   assert.equal(await page.locator('.wl-species-filters').evaluate(el=>el.open),false,'advanced filters start collapsed');
   assert.equal(await page.locator('.wl-species-science').count(),0);
   await page.getByRole('button',{name:'Abrir detalhes de Ariranha'}).click();
-  await page.getByText('João Fotógrafo',{exact:true}).waitFor();
+  await page.locator('.wl-species-thumb figcaption').getByText('João Fotógrafo',{exact:true}).waitFor();
   await page.locator('.wl-species-facts').getByText('Em perigo',{exact:true}).waitFor();
   await page.getByText('Na natureza',{exact:true}).waitFor();
   assert.equal(await page.locator('.wl-species-science').evaluate(el=>el.open),false,'scientific and collection statistics start collapsed');
