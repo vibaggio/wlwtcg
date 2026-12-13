@@ -13,7 +13,7 @@ test('mobile navigation has exactly five primary destinations and a separate Mor
  for(const key of expected){const next=mobile.indexOf('["'+key+'"');assert.ok(next>previous,key);previous=next}
  assert.match(mobile,/menuGroups=\[\.\.\.groups,\["mais"/);
  assert.match(mobile,/className:"atlas-mobile-tools"/);
- assert.match(mobile,/const moreKeys=/);
+ assert.match(mobile,/moreKeys=\[\.\.\.destinations/);
  assert.match(mobile,/aria-expanded:open==="mais"/);
  assert.match(mobile,/querySelector\('\[data-group="'\+open\+'"]'\)/);
 });
