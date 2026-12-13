@@ -22,12 +22,12 @@ const contrast=(a,b)=>{
  for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
  await page.addScriptTag({content:`
  const h=React.createElement,calls=[];
- const card=(card_id,species_id,common_name,serial_number,habitats,ability,alt_art=false)=>({card_id,species_id,common_name,serial_number,habitats,ability,alt_art,rarity_tier:alt_art?'lendaria':'comum'});
+ const card=(card_id,species_id,common_name,serial_number,habitats,ability,alt_art=false,scientific_name=null)=>({card_id,species_id,scientific_name,common_name,serial_number,habitats,ability,alt_art,rarity_tier:alt_art?'lendaria':'comum'});
  const owned=[
   card('cap-original','f33a44b4-1b46-4c93-ac38-5cd4dd8127f6','Capivara',101,['Lagoa','Campo inundável'],'lagoon'),
   card('cap-alt','f33a44b4-1b46-4c93-ac38-5cd4dd8127f6','Capivara',102,['Lagoa','Campo inundável'],'lagoon',true),
   card('otter','62a7d94c-e0a4-44de-a3de-0a1a079d42e9','Ariranha',103,['Rio','Lagoa'],'search'),
-  card('coati','b9575b9e-733f-4a45-b8bd-7557220b6450','Quati',104,['Mata ciliar','Campo inundável'],'forest'),
+  card('coati','qa-generated-coati-id','Quati',104,['Mata ciliar','Campo inundável'],'forest',false,'Nasua nasua'),
   card('rhea','a884369a-358c-4023-8613-b8d8d64c82bd','Ema com nome de exemplo muito comprido',105,['Campo inundável'],'none'),
  ];
  const CardFace=({c,fieldInfo})=>h('div',{className:'tcard',style:{overflowWrap:'anywhere'}},h('strong',null,c.common_name),fieldInfo);
@@ -91,6 +91,10 @@ const contrast=(a,b)=>{
  await choose('Ariranha, número 103');
  await page.getByText('3/4 locais possíveis',{exact:true}).waitFor();
  await choose('Quati, número 104');
+ await page.getByRole('button',{name:'Consultar selecionada: Quati #104',exact:true}).click();
+ await page.locator('.field-ecology-note summary').click();
+ await page.getByText('Forrageador onívoro diurno',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Fechar carta',exact:true}).click();
  await page.getByText('3/3 espécies',{exact:true}).waitFor();
  await page.getByText('4/4 locais possíveis',{exact:true}).waitFor();
  await page.getByText('Até 3 em campo',{exact:true}).waitFor();
