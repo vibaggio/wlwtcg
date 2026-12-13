@@ -4,7 +4,7 @@
 
 Adiciona contexto naturalista opcional, fonteado e recolhido por padrão ao detalhe das cartas do Caderno de Campo e ao detalhe da coleção no modo Campo. Os perfis descrevem alimentação e comportamento geral; não atribuem novas habilidades, pontos, raridade, peso de encontro, elegibilidade ou bônus. Não alteram a face oficial da carta nem o payload das RPCs. As notas avisam que não confirmam ocorrência local nem mudam regras.
 
-Os 11 perfis correspondem a espécies presentes no catálogo público de 55 espécies. *Anas platalea* permanece com o nome de origem do catálogo e o nome aceito *Spatula platalea* é registado como referência taxonômica. O cadastro experimental privado contém ainda *Jabiru mycteria*, mas a espécie não está no catálogo público nem no snapshot de encontros atual. Uma consulta somente de leitura ao projeto hospedado de ensaio encontrou zero cartas dessa espécie; portanto, ela fica explicitamente pendente, sem inventar registro, foto ou carta.
+Os 11 perfis correspondem a espécies presentes no catálogo público de 55 espécies. *Anas platalea* permanece com o nome de origem do catálogo e o nome aceito *Spatula platalea* é registado como referência taxonômica. O cadastro experimental privado contém ainda *Jabiru mycteria*, mas a espécie não está no catálogo público nem no snapshot de encontros atual. A literatura do Pantanal documenta a espécie e sua pesca em lagoas em secagem; portanto, a lacuna é de catalogação do produto, não de ausência ecológica. Uma consulta somente de leitura ao projeto hospedado de ensaio encontrou zero cartas dessa espécie; ela fica explicitamente pendente, sem inventar registro, foto ou carta.
 
 ## Estado ecológico e limites de uso
 
