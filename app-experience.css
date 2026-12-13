@@ -70,3 +70,44 @@
  .revista-shell .wl-feature-copy h1{font-size:30px}
 }
 @media(prefers-reduced-motion:reduce){.wl-welcome-overlay{backdrop-filter:none}}
+
+/* Phase 2: make Explore and Play feel like game destinations, not long forms. */
+.revista-shell .revista-page[data-view="jogar"] .wl-game-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:5px;border:1px solid var(--clean-line);border-radius:15px;background:var(--clean-hover)}
+.revista-shell .revista-page[data-view="jogar"] .wl-game-modes button{min-width:0;min-height:48px;padding:8px 7px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--clean-muted);font-weight:800;white-space:normal;line-height:1.25}
+.revista-shell .revista-page[data-view="jogar"] .wl-game-modes button.on{background:var(--clean-surface);border-color:var(--clean-line);color:var(--clean-ink);box-shadow:0 2px 8px #10251b12}
+.revista-shell .revista-page[data-view="jogar"] .wl-game-intro{position:relative;overflow:hidden;border:0;background:linear-gradient(125deg,#103d30,#285c45 72%,#337456);color:#f4efdf}
+.revista-shell .revista-page[data-view="jogar"] .wl-game-intro:after{content:"";position:absolute;right:-24px;top:-40px;width:170px;height:170px;border:1px solid #ffffff24;border-radius:50%;box-shadow:0 0 0 18px #ffffff0b,0 0 0 38px #ffffff08;pointer-events:none}
+.revista-shell .revista-page[data-view="jogar"] .wl-game-intro .section-title{position:relative;z-index:1;color:#fff;font-size:clamp(20px,2.5vw,27px);letter-spacing:-.03em}
+.revista-shell .revista-page[data-view="jogar"] .wl-game-intro p{position:relative;z-index:1;max-width:42ch;margin:8px 0 0;color:#e3eee6;line-height:1.45}
+.revista-shell .revista-page[data-view="jogar"] .wl-game-guide{border-style:dashed;background:var(--clean-paper)}
+.revista-shell .revista-page[data-view="jogar"] .wl-game-guide .section-title{font-size:15px}
+.revista-shell .revista-page[data-view="jogar"] .wl-game-team{border-color:var(--clean-primary);box-shadow:inset 0 0 0 1px var(--clean-selected)}
+.revista-shell .revista-page[data-view="jogar"] .wl-game-empty{display:grid;gap:8px;justify-items:start}
+.revista-shell .revista-page[data-view="jogar"] .wl-game-status{display:flex;align-items:center;gap:10px}
+.revista-shell .revista-page[data-view="jogar"] .btable{gap:14px}
+.revista-shell .revista-page[data-view="jogar"] .bfield{border-radius:18px;border-color:var(--clean-line);background:var(--clean-paper);padding:clamp(10px,2vw,18px)}
+.revista-shell .revista-page[data-view="jogar"] .duel-card{filter:drop-shadow(0 8px 12px #0002)}
+.revista-shell .revista-page[data-view="jogar"] .duel-vs{font-size:28px}
+.revista-shell .revista-page[data-view="expedition"] .field-page.expedition-compact{overflow:hidden;border-radius:20px;padding:clamp(12px,2.4vw,22px)}
+.revista-shell .revista-page[data-view="expedition"] .expedition-head{margin-bottom:12px}
+.revista-shell .revista-page[data-view="expedition"] .expedition-head h2{font-size:clamp(21px,3vw,28px);font-weight:850;letter-spacing:-.035em}
+.revista-shell .expedition-scene-preview{margin:0 0 14px;padding:8px;border:1px solid var(--clean-line);border-radius:18px;background:var(--clean-paper);overflow:hidden}
+.revista-shell .expedition-scene-title{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:4px 5px 9px;color:var(--clean-ink)}
+.revista-shell .expedition-scene-title strong{font-size:16px}
+.revista-shell .expedition-scene-title span{font-size:13px;color:var(--clean-muted);text-align:end}
+.revista-shell .expedition-scene-preview .field-scene{margin:0;border-radius:12px;min-height:138px;overflow:hidden}
+.revista-shell .expedition-scene-preview .field-scene svg{display:block;width:100%;height:150px}
+.revista-shell .revista-page[data-view="expedition"] .expedition-plan legend{font-size:16px;font-weight:850;letter-spacing:-.02em;margin-bottom:10px}
+.revista-shell .revista-page[data-view="expedition"] .expedition-selects label{display:grid;gap:6px;padding:10px;border:1px solid var(--clean-line);border-radius:13px;background:var(--clean-paper);font-size:12px;font-weight:750;color:var(--clean-muted)}
+.revista-shell .revista-page[data-view="expedition"] .expedition-selects select{height:46px;border-radius:10px;background:var(--clean-surface);color:var(--clean-ink);font-weight:650}
+.revista-shell .revista-page[data-view="expedition"] .expedition-forecast{border:1px solid var(--clean-line);border-radius:15px;background:var(--clean-paper);padding:12px;margin:12px 0}
+.revista-shell .revista-page[data-view="expedition"] .expedition-primary{min-height:52px;border-radius:14px;font-size:15px;letter-spacing:.01em}
+.revista-shell .revista-page[data-view="expedition"] .expedition-secondary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.revista-shell .revista-page[data-view="expedition"] .expedition-secondary button{border:1px solid var(--clean-line);border-radius:12px;background:var(--clean-surface);font-size:13px;font-weight:750}
+.revista-shell .revista-page[data-view="expedition"] .expedition-secondary button[aria-expanded=true]{background:var(--clean-selected);border-color:var(--clean-primary)}
+@media(max-width:520px){
+ .revista-shell .revista-page[data-view="jogar"] .wl-game-modes{grid-template-columns:1fr}
+ .revista-shell .revista-page[data-view="jogar"] .wl-game-modes button{min-height:44px;text-align:left}
+ .revista-shell .revista-page[data-view="expedition"] .expedition-selects{grid-template-columns:1fr}
+ .revista-shell .expedition-scene-preview .field-scene svg{height:124px}
+}
