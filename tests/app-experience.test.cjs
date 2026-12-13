@@ -55,6 +55,6 @@ test('responsive styles and cache version are present',()=>{
  assert.match(css,/@media\(max-width:850px\)/);
  assert.match(css,/@media\(max-width:760px\)/);
  assert.match(css,/prefers-reduced-motion/);
- assert.match(html,/app-experience\.css\?v=3/);
- assert.match(html,/app\.min\.js\?v=app-experience-3/);
+ assert.match(html,/app-experience\.css\?v=4/);
+ assert.match(html,/app\.min\.js\?v=collection-experience-1/);
 });

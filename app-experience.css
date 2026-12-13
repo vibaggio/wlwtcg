@@ -112,7 +112,140 @@
  .revista-shell .expedition-scene-preview .field-scene svg{height:124px}
 }
 
+/* Collection and field-guide presentation: preserve official card faces and specimen identity. */
+.wl-collection-page{display:grid;gap:14px;min-width:0}
+.wl-collection-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(220px,.85fr);align-items:center;gap:clamp(14px,3vw,28px);padding:clamp(18px,3vw,30px);border-radius:20px;overflow:hidden;background:linear-gradient(125deg,#103b30,#235a43 72%,#337553);color:#f7f1df}
+.wl-collection-hero-copy{min-width:0}
+.wl-collection-hero-copy h1{margin:6px 0 8px;font-size:clamp(24px,3.4vw,38px);line-height:1.08;letter-spacing:-.035em}
+.wl-collection-hero-copy p{max-width:38ch;margin:0;color:#e0eade;font-size:14px;line-height:1.5}
+.wl-collection-progress{min-width:0;padding:16px;border:1px solid #ffffff30;border-radius:15px;background:#071e1838}
+.wl-collection-progress-top{display:flex;align-items:baseline;gap:9px}
+.wl-collection-progress-top strong{font-size:clamp(30px,5vw,42px);line-height:1;font-variant-numeric:tabular-nums}
+.wl-collection-progress-top span,.wl-collection-progress-meta,.wl-collection-progress small{font-size:12px;color:#e0eade}
+.wl-collection-progress-meta{margin-top:5px;font-weight:750}
+.wl-collection-progress-track,.wl-album-progress-track{height:9px;margin:12px 0 8px;border-radius:99px;overflow:hidden;background:#ffffff30}
+.wl-collection-progress-track span,.wl-album-progress-track span{display:block;height:100%;border-radius:inherit;background:#f4c978;transition:width .25s ease}
+.wl-collection-progress small{display:block}
+.wl-collection-view{display:grid;gap:10px;margin:0 0 14px;padding:14px 16px;border:1px solid var(--clean-line);border-radius:16px;background:var(--clean-surface);color:var(--clean-ink)}
+.wl-collection-view-head{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}
+.wl-collection-view-head>div:first-child{min-width:0}
+.wl-collection-view-head strong{display:block;margin-top:3px;font-size:14px}
+.wl-collection-view-head p{margin:3px 0 0;color:var(--clean-muted);font-size:12px;line-height:1.4}
+.wl-collection-view .notebook-view-switch{display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:4px;border:1px solid var(--clean-line);border-radius:12px;background:var(--clean-hover)}
+.wl-collection-view .notebook-view-switch button{min-height:42px;padding:8px 13px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--clean-muted);font-weight:800}
+.wl-collection-view .notebook-view-switch button[aria-pressed=true]{border-color:var(--clean-line);background:var(--clean-selected);color:var(--clean-ink)}
+.wl-collection-mode-status,.wl-collection-mode-error{margin:0;padding:8px 10px;border-radius:9px;background:var(--clean-hover);color:var(--clean-muted);font-size:12px}
+.wl-collection-mode-error{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--clean-ink)}
+.wl-collection-mode-error button{min-height:38px}
+.wl-collection-panel{min-width:0;margin:0}
+.wl-collection-panel>.section-title{margin-bottom:10px}
+.wl-collection-toolbar{min-width:0}
+.wl-collection-bulk{min-width:0}
+.wl-collection-filters{margin:12px 0;padding:0 12px;border:1px solid var(--clean-line);border-radius:12px;background:var(--clean-paper);color:var(--clean-ink)}
+.wl-collection-filters>summary,.wl-species-filters>summary,.wl-species-science>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;cursor:pointer;font-weight:800;list-style:none}
+.wl-collection-filters>summary::-webkit-details-marker,.wl-species-filters>summary::-webkit-details-marker,.wl-species-science>summary::-webkit-details-marker{display:none}
+.wl-collection-filters>summary:after,.wl-species-filters>summary:after,.wl-species-science>summary:after{content:"+";font-size:20px;color:var(--clean-muted)}
+.wl-collection-filters[open]>summary:after,.wl-species-filters[open]>summary:after,.wl-species-science[open]>summary:after{content:"−"}
+.wl-filter-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--clean-selected);color:var(--clean-ink);font-size:11px}
+.wl-rarity-legend{margin:4px 0 12px;color:var(--clean-muted)}
+.wl-rarity-legend>summary{min-height:38px;display:flex;align-items:center;cursor:pointer;font-size:12px;font-weight:750}
+.wl-rarity-items{display:flex;flex-wrap:wrap;gap:8px 14px;padding:8px 0}
+.wl-rarity-items>span{display:inline-flex;align-items:center;gap:6px;font-size:11px}
+.wl-rarity-items i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.wl-rarity-items button{min-height:32px;padding:3px 8px;font-size:11px}
+.wl-collection-cards.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.8vw,14px);align-items:start}
+.wl-collection-cards>*{min-width:0}
+.wl-collection-cards .tcard{width:100%;max-width:100%}
+.wl-collection-cards .selcard{min-width:0}
+.wl-species-page{display:grid;gap:12px;min-width:0}
+.wl-species-heading{display:flex;align-items:end;justify-content:space-between;gap:14px}
+.wl-species-heading h1{margin:5px 0;font-size:clamp(24px,3vw,34px);line-height:1.08;letter-spacing:-.035em}
+.wl-species-heading p{margin:0;color:var(--clean-muted);font-size:13px}
+.wl-species-total{display:grid;justify-items:end;line-height:1}
+.wl-species-total strong{font-size:30px;font-variant-numeric:tabular-nums}
+.wl-species-total span{margin-top:4px;color:var(--clean-muted);font-size:11px}
+.wl-species-search{display:grid;gap:5px;color:var(--clean-muted);font-size:12px;font-weight:800}
+.wl-species-search input{width:100%;min-height:46px;margin:0;padding:10px 12px;border:1px solid var(--clean-line);border-radius:11px;background:var(--clean-surface);color:var(--clean-ink);font:inherit;font-size:14px}
+.wl-species-filters{padding:0 12px;border:1px solid var(--clean-line);border-radius:12px;background:var(--clean-paper);color:var(--clean-ink)}
+.wl-species-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 0 12px}
+.wl-species-filter-grid label{display:grid;gap:5px;min-width:0;color:var(--clean-muted);font-size:11px;font-weight:750}
+.wl-species-filter-grid select{width:100%;min-width:0;min-height:42px;padding:7px 9px;border:1px solid var(--clean-line);border-radius:9px;background:var(--clean-surface);color:var(--clean-ink)}
+.wl-species-filter-grid button{align-self:end;min-height:42px}
+.wl-species-results-head{display:flex;justify-content:space-between;align-items:center}
+.wl-species-list{display:grid;gap:9px;min-width:0}
+.wl-species-card{min-width:0;overflow:hidden;border:1px solid var(--clean-line);border-radius:15px;background:var(--clean-surface);color:var(--clean-ink)}
+.wl-species-summary{display:grid;grid-template-columns:76px minmax(0,1fr) 22px;align-items:center;gap:12px;width:100%;min-width:0;padding:10px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.wl-species-thumb{position:relative;width:76px;height:76px;margin:0;overflow:hidden;border-radius:11px;background:var(--clean-hover)}
+.wl-species-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.wl-species-thumb>span{display:grid;place-items:center;width:100%;height:100%;color:var(--clean-muted);font-size:24px}
+.wl-species-thumb figcaption{position:absolute;inset:auto 0 0;padding:3px 4px;overflow:hidden;background:#101d19c9;color:#fff;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.wl-species-summary-copy{display:grid;gap:3px;min-width:0}
+.wl-species-name{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.wl-species-scientific{color:var(--clean-muted);font-size:11px;overflow-wrap:anywhere}
+.wl-species-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.wl-species-badges .badge{font-size:9px;padding:3px 6px}
+.wl-species-status,.wl-species-complete{display:inline-flex;align-items:center;padding:3px 6px;border-radius:99px;background:var(--clean-selected);color:var(--clean-ink);font-size:9px;font-weight:800}
+.wl-species-owned{color:var(--clean-muted);font-size:10px}
+.wl-species-chevron{color:var(--clean-muted);font-size:21px;text-align:center}
+.wl-species-card.is-open{border-color:var(--clean-primary);box-shadow:0 0 0 1px var(--clean-selected)}
+.wl-species-detail{display:grid;gap:12px;padding:0 14px 14px;border-top:1px solid var(--clean-line)}
+.wl-species-actions{display:flex;flex-wrap:wrap;gap:7px;padding-top:12px}
+.wl-species-actions button{min-height:40px}
+.wl-species-description{margin:0;color:var(--clean-ink);font-size:13px;line-height:1.55}
+.wl-species-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.wl-species-facts>div{display:grid;gap:3px;min-width:0;padding:9px;border:1px solid var(--clean-line);border-radius:10px;background:var(--clean-paper)}
+.wl-species-facts span{color:var(--clean-muted);font-size:10px;font-weight:750}
+.wl-species-facts strong{font-size:12px;overflow-wrap:anywhere}
+.wl-species-photos{min-width:0}
+.wl-species-photos h3{margin:0 0 6px;font-size:13px}
+.wl-species-science{padding:0 10px;border:1px solid var(--clean-line);border-radius:11px;background:var(--clean-paper);color:var(--clean-ink)}
+.wl-species-science-content{display:grid;gap:9px;padding:0 0 10px}
+.wl-species-ranges{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.wl-species-ranges .stat{min-width:0;padding:8px;background:var(--clean-surface)}
+.wl-species-ranges .stat .v{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.wl-species-ranges .stat .l{font-size:10px}
+.wl-species-rarities,.wl-species-biome-counts{display:flex;flex-wrap:wrap;gap:6px}
+.wl-species-rarity{display:inline-flex;align-items:center;gap:5px;padding:5px 7px;border:1px solid var(--clean-line);border-radius:99px;background:var(--clean-surface);font-size:10px}
+.wl-species-rarity i{width:8px;height:8px;border-radius:50%}
+.wl-species-rarity-label,.wl-species-biome-label{margin-top:4px}
+.wl-species-error{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--clean-line);border-radius:10px}
+.wl-species-error button{min-height:38px}
+.wl-collection-page :is(button,summary,input,select):focus-visible,.wl-species-page :is(button,summary,input,select,a):focus-visible{outline:3px solid var(--clean-focus);outline-offset:3px}
+@media(max-width:760px){
+ .wl-collection-hero{grid-template-columns:minmax(0,1fr)}
+ .wl-collection-view-head{align-items:flex-start;flex-direction:column}
+ .wl-collection-view .notebook-view-switch{width:100%}
+ .wl-collection-view .notebook-view-switch button{flex:1}
+}
+@media(max-width:520px){
+ .wl-species-heading{align-items:center}
+ .wl-species-filter-grid{grid-template-columns:minmax(0,1fr)}
+ .wl-species-summary{grid-template-columns:64px minmax(0,1fr) 18px;gap:9px;padding:8px}
+ .wl-species-thumb{width:64px;height:64px}
+ .wl-species-actions button{flex:1 1 100%}
+ .wl-species-facts{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:360px){
+ .wl-collection-hero{padding:14px}
+ .wl-collection-view{padding:12px}
+ .wl-species-summary{grid-template-columns:56px minmax(0,1fr) 16px}
+ .wl-species-thumb{width:56px;height:56px}
+ .wl-species-name{font-size:12px}
+ .wl-species-scientific{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.wl-collection-progress-track span,.wl-album-progress-track span{transition:none}}
+
+.wl-collection-explore{min-height:40px;margin-top:12px;padding:8px 13px;border:1px solid #ffffff55;border-radius:10px;background:#ffffff15;color:#fff;font-size:12px;font-weight:800}
+.wl-collection-goal{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;border:1px solid var(--clean-line);border-radius:14px;background:var(--clean-surface);color:var(--clean-ink)}
+.wl-collection-goal>div{display:grid;gap:3px;min-width:0}
+.wl-collection-goal strong{font-size:13px}
+.wl-collection-goal button{min-height:40px;flex-shrink:0}
+@media(max-width:520px){.wl-collection-goal{align-items:flex-start;flex-direction:column}.wl-collection-goal button{width:100%}}
+
 /* Keep footer actions readable on the forest gradient in either theme. */
 .revista-shell .revista-page .wild-footer button.ghost:not([style]){color:#f0ffef;background:transparent;border-color:#a7ccbb}
 .revista-shell .revista-page .wild-footer button.ghost:not([style]):not(:disabled):hover{color:#fff;background:#12382f}
 .revista-shell .revista-page .wild-footer button.ghost:focus-visible{outline:3px solid #ffd079;outline-offset:3px}
+
+/* Forest heroes keep their own readable foreground in both page themes. */
+.revista-shell .revista-page :is(.wl-collection-hero,.wl-album-hero) .wl-eyebrow{color:#f0ffef}

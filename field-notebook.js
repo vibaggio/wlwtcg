@@ -87,7 +87,7 @@ function FieldCard({ card, lang, flipped = false }) {
     h('span', { className: 'field-caption' }, 'Carta de apoio'),
     h('strong', null, 'Grupo familiar'),
     h('small', null, 'Associe a uma espécie compatível'));
-  return h(CardFace, { c: card, lang, fieldInfo: notebookStats(card) });
+  return h(CardFace, { c: card, lang, fieldInfo: notebookStats(card,lang) });
 }
 
 function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) {
@@ -350,44 +350,52 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
 
 const NotebookView = React.createContext(null);
 
-function notebookStats(rule) {
-  const h = React.createElement;
+function notebookStats(rule,lang='pt') {
+  const h = React.createElement,en=lang==='en';
   const habitats = rule?.habitats || [];
-  const short = {'Campo inundável':'Campo', 'Mata ciliar':'Mata'};
+  const short = en?{'Campo inundável':'Flooded field','Mata ciliar':'Riparian forest'}:{'Campo inundável':'Campo','Mata ciliar':'Mata'};
   const cell = (value, label) => h('div', {className:'stat'}, h('div',{className:'v'},value),h('div',{className:'l'},label));
-  const action = {search:'Buscar',lagoon:'Lagoa',flood:'Campo',forest:'Mata',none:'Foto'};
+  const action = en?{search:'Search',lagoon:'Lagoon',flood:'Field',forest:'Forest',none:'Photo'}:{search:'Buscar',lagoon:'Lagoa',flood:'Campo',forest:'Mata',none:'Foto'};
   return h('div',{className:'statrow notebook-statrow'},
-    cell(habitats.map(site=>short[site] || site).join(' / ') || '—','Habitat'),
-    cell(action[rule?.ability] || '—',rule?.ability && rule.ability !== 'none' ? 'Grupo familiar' : 'Registro'));
+    cell(habitats.map(site=>short[site] || site).join(' / ') || '—',en?'Habitat':'Habitat'),
+    cell(action[rule?.ability] || '—',rule?.ability && rule.ability !== 'none' ? (en?'Family group':'Grupo familiar') : (en?'Field record':'Registro')));
 }
 
-function NotebookCollection({client, userId, children}) {
-  const h=React.createElement;
-  const [mode,setMode]=React.useState('super');
-  const [rules,setRules]=React.useState(null);
-  const [failure,setFailure]=React.useState(false);
-  const [attempt,retry]=React.useState(0);
+function NotebookCollection({client,userId,lang='pt',children}) {
+  const h=React.createElement,en=lang==='en',storageKey='wl_collection_view_'+userId;
+  const [mode,setMode]=React.useState(()=>{try{return localStorage.getItem(storageKey)==='campo'?'campo':'super'}catch{return 'super'}});
+  const [rules,setRules]=React.useState(null),[failure,setFailure]=React.useState(false),[loading,setLoading]=React.useState(false),[attempt,retry]=React.useState(0);
   React.useEffect(()=>{
-    if(mode!=='campo') return;
-    let active=true;
-    setFailure(false);
+    if(mode!=='campo'){setRules(null);setFailure(false);setLoading(false);return}
+    let active=true;setRules(null);setFailure(false);setLoading(true);
     client.rpc('app_field_notebook_cards').then(({data,error})=>{
       if(!active)return;
-      if(error){setFailure(true);return;}
+      if(error){setFailure(true);return}
       setRules(new Map((data||[]).map(card=>[card.card_id,card])));
-    }).catch(()=>{if(active)setFailure(true)});
+    }).catch(()=>{if(active)setFailure(true)}).finally(()=>{if(active)setLoading(false)});
     return ()=>{active=false};
   },[client,userId,mode,attempt]);
-  return h(React.Fragment,null,
-    h('div',{className:'notebook-view-switch',role:'group','aria-label':'Visualização das cartas'},
-      [['super','Super Trunfo'],['campo','Caderno de Campo']].map(([key,title])=>
-        h('button',{key,type:'button',className:mode===key?'':'ghost','aria-pressed':mode===key,onClick:()=>setMode(key)},title))),
-    mode==='campo' && failure && h('button',{onClick:()=>retry(attempt+1)},'Recarregar dados do Caderno'),
+  function changeMode(next){
+    setMode(next);
+    try{localStorage.setItem(storageKey,next)}catch{}
+  }
+  return h('section',{className:'wl-collection-view','data-mode':mode},
+    h('div',{className:'wl-collection-view-head'},
+      h('div',null,h('span',{className:'wl-eyebrow'},en?'CARD VIEW':'MODO DE VISUALIZAÇÃO'),
+        h('strong',null,en?'The same card, two ways to play':'A mesma carta, duas formas de jogar'),
+        h('p',null,en?'Switch the information shown without changing your specimen.':'Alterne as informações exibidas sem trocar seu exemplar.')),
+      h('div',{className:'notebook-view-switch',role:'group','aria-label':en?'Card view':'Visualização das cartas'},
+        [['super',en?'Super Trump':'Super Trunfo'],['campo',en?'Field Notebook':'Caderno de Campo']].map(([key,title])=>
+          h('button',{key,type:'button',className:mode===key?'':'ghost','aria-pressed':mode===key,onClick:()=>changeMode(key)},title)))),
+    mode==='campo'&&loading&&h('p',{className:'wl-collection-mode-status',role:'status'},en?'Loading Field Notebook details…':'Carregando dados do Caderno de Campo…'),
+    mode==='campo'&&failure&&h('div',{className:'wl-collection-mode-error',role:'alert'},
+      h('span',null,en?'Field Notebook details are unavailable.':'Os dados do Caderno de Campo estão indisponíveis.'),
+      h('button',{type:'button',className:'ghost',onClick:()=>retry(value=>value+1)},en?'Try again':'Tentar novamente')),
     h(NotebookView.Provider,{value:mode==='campo'?{rules,failure,lang}:null},children));
 }
 function notebookDetails(view,card) {
-  const rule=view.rules?.get(card.card_id);
-  if(!rule)return React.createElement('p',null,view.failure?'Dados do Caderno indisponíveis.':view.rules?'Esta espécie ainda não participa do teste do Pantanal.':'Carregando dados do Caderno…');
-  return React.createElement('div',null,React.createElement('b',null,'Habitats'),React.createElement('p',null,rule.habitats.join(' · ')),
-    React.createElement('b',null,'Função no Caderno de Campo'),React.createElement('p',null,fieldAbilities[rule.ability]),React.createElement(FieldEcologyNote,{card:rule,lang:view.lang}));
+  const rule=view.rules?.get(card.card_id),en=view.lang==='en',t=(pt,eg)=>en?eg:pt;
+  if(!rule)return React.createElement('p',null,view.failure?t('Dados do Caderno indisponíveis.','Field Notebook data is unavailable.'):view.rules?t('Esta espécie ainda não participa do teste do Pantanal.','This species is not part of the Pantanal pilot yet.'):t('Carregando dados do Caderno…','Loading Field Notebook data…'));
+  return React.createElement('div',null,React.createElement('b',null,t('Habitats','Habitats')),React.createElement('p',null,rule.habitats.map(site=>fieldDeckSiteLabel(site,view.lang)).join(' · ')),
+    React.createElement('b',null,t('Função no Caderno de Campo','Field Notebook role')),React.createElement('p',null,en?({search:'On play, search for a Family Group in the reserve. With support, photos of this card are worth +1.',lagoon:'With a Family Group, photos of this card at the Lagoon are worth +1.',flood:'With a Family Group, photos of this card in the Flooded Field are worth +1.',forest:'With a Family Group, photos of this card in the Riparian Forest are worth +1.',none:'Photograph this habitat to score points.'}[rule.ability]||fieldAbilities[rule.ability]):fieldAbilities[rule.ability]),React.createElement(FieldEcologyNote,{card:rule,lang:view.lang}));
 }
