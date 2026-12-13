@@ -65,6 +65,10 @@ const contrast=(a,b)=>{
  const sourceColors=await sourceLink.evaluate(el=>({foreground:getComputedStyle(el).color,background:getComputedStyle(el.closest('dialog')).backgroundColor,rel:el.rel,target:el.target}));
  assert.ok(contrast(sourceColors.foreground,sourceColors.background)>=4.5,'ecology source link contrast below WCAG AA: '+JSON.stringify(sourceColors));
  assert.equal(sourceColors.rel,'noopener noreferrer');assert.equal(sourceColors.target,'_blank');
+ await page.setViewportSize({width:320,height:568});
+ assert.equal(await page.locator('.field-dialog').evaluate(el=>getComputedStyle(el).overflowY),'auto');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'ecology detail horizontal overflow on small phone');
+ await page.setViewportSize({width:390,height:844});
  assert.equal(await page.locator('.field-ecology-sources a').first().getAttribute('href'),'https://animaldiversity.org/accounts/Hydrochoerus_hydrochaeris/');
  await page.getByRole('button',{name:'Fechar carta',exact:true}).click();
  const serial=page.locator('.field-deck-serial').first();
