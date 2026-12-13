@@ -9,6 +9,9 @@ on:
       - scripts/test-today-browser.cjs
       - scripts/test-notebook-deck-browser.cjs
       - field-notebook.js
+      - field-notebook-ecology.js
+      - data/field-notebook-ecology-profiles.json
+      - tests/field-notebook-ecology.test.cjs
       - field-notebook.css
       - field-journal.js
       - clean-interface.css

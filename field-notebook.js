@@ -334,7 +334,8 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
         h('ol', null, room.history.slice().reverse().map((entry, index) =>
           h('li', {key: room.history.length - index}, 'Dia ' + entry.day + ' · ' + room.players[entry.player].name + ' · ' + entry.note))))),
     detail && h('dialog', {className: 'field-dialog', ref: dialog, onClose: () => setDetail(null),
-        'aria-labelledby': 'field-card-title'},
+        'aria-labelledby': 'field-card-title', 'data-species-id': detail.card.species_id || '',
+        'data-ecology-profile': fieldNotebookEcologyProfileForCard(detail.card) ? 'available' : 'missing'},
       h('div', {className: 'field-dialog-top'},
         h('h2', {id: 'field-card-title'}, detail.card.common_name),
         h('button', {className: 'ghost', onClick: () => dialog.current.close(), 'aria-label': 'Fechar carta'}, 'Fechar')),
@@ -342,6 +343,7 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
       h('button', {className: 'ghost', onClick: () => setFlipped(!flipped)}, flipped ? 'Ver frente' : 'Ver verso'),
       detail.card.alt_art && h('p', {className: 'field-caption'}, 'Foto alternativa'),
       h('p', null, detail.card.support ? fieldSupportText : fieldAbilities[detail.card.ability]),
+      h(FieldEcologyNote, {card:detail.card, lang}),
       error && h('p', {role: 'alert', className: 'field-alert'}, error),
       detailActions()));
 }
@@ -381,11 +383,11 @@ function NotebookCollection({client, userId, children}) {
       [['super','Super Trunfo'],['campo','Caderno de Campo']].map(([key,title])=>
         h('button',{key,type:'button',className:mode===key?'':'ghost','aria-pressed':mode===key,onClick:()=>setMode(key)},title))),
     mode==='campo' && failure && h('button',{onClick:()=>retry(attempt+1)},'Recarregar dados do Caderno'),
-    h(NotebookView.Provider,{value:mode==='campo'?{rules,failure}:null},children));
+    h(NotebookView.Provider,{value:mode==='campo'?{rules,failure,lang}:null},children));
 }
 function notebookDetails(view,card) {
   const rule=view.rules?.get(card.card_id);
   if(!rule)return React.createElement('p',null,view.failure?'Dados do Caderno indisponíveis.':view.rules?'Esta espécie ainda não participa do teste do Pantanal.':'Carregando dados do Caderno…');
   return React.createElement('div',null,React.createElement('b',null,'Habitats'),React.createElement('p',null,rule.habitats.join(' · ')),
-    React.createElement('b',null,'Função no Caderno de Campo'),React.createElement('p',null,fieldAbilities[rule.ability]));
+    React.createElement('b',null,'Função no Caderno de Campo'),React.createElement('p',null,fieldAbilities[rule.ability]),React.createElement(FieldEcologyNote,{card:rule,lang:view.lang}));
 }

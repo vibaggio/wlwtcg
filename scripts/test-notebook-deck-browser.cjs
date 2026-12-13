@@ -22,13 +22,13 @@ const contrast=(a,b)=>{
  for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
  await page.addScriptTag({content:`
  const h=React.createElement,calls=[];
- const card=(card_id,species_id,common_name,serial_number,habitats,ability,alt_art=false)=>({card_id,species_id,common_name,serial_number,habitats,ability,alt_art,rarity_tier:alt_art?'lendaria':'comum'});
+ const card=(card_id,species_id,common_name,serial_number,habitats,ability,alt_art=false,scientific_name=null)=>({card_id,species_id,scientific_name,common_name,serial_number,habitats,ability,alt_art,rarity_tier:alt_art?'lendaria':'comum'});
  const owned=[
-  card('cap-original','cap','Capivara',101,['Lagoa','Campo inundável'],'lagoon'),
-  card('cap-alt','cap','Capivara',102,['Lagoa','Campo inundável'],'lagoon',true),
-  card('otter','ott','Ariranha',103,['Rio','Lagoa'],'search'),
-  card('coati','coa','Quati',104,['Mata ciliar','Campo inundável'],'forest'),
-  card('rhea','rhe','Ema com nome de exemplo muito comprido',105,['Campo inundável'],'none'),
+  card('cap-original','f33a44b4-1b46-4c93-ac38-5cd4dd8127f6','Capivara',101,['Lagoa','Campo inundável'],'lagoon'),
+  card('cap-alt','f33a44b4-1b46-4c93-ac38-5cd4dd8127f6','Capivara',102,['Lagoa','Campo inundável'],'lagoon',true),
+  card('otter','62a7d94c-e0a4-44de-a3de-0a1a079d42e9','Ariranha',103,['Rio','Lagoa'],'search'),
+  card('coati','qa-generated-coati-id','Quati',104,['Mata ciliar','Campo inundável'],'forest',false,'Nasua nasua'),
+  card('rhea','a884369a-358c-4023-8613-b8d8d64c82bd','Ema com nome de exemplo muito comprido',105,['Campo inundável'],'none'),
  ];
  const CardFace=({c,fieldInfo})=>h('div',{className:'tcard',style:{overflowWrap:'anywhere'}},h('strong',null,c.common_name),fieldInfo);
  const CardBack=()=>h('div',null,'Verso');
@@ -41,7 +41,7 @@ const contrast=(a,b)=>{
   if(name==='app_field_notebook_room')return {data:waiting};
   throw Error('Unexpected request');
  }};
- `+read('field-notebook.js')+`
+ `+read('field-notebook-ecology.js')+read('field-notebook.js')+`
  const root=ReactDOM.createRoot(document.getElementById('root'));
  const mount=(lang,userId)=>root.render(h(FieldNotebook,{key:userId,client,userId,lang}));
  `});
@@ -56,6 +56,21 @@ const contrast=(a,b)=>{
  assert.equal(await page.locator('.field-deck-details').evaluate(el=>el.open),false);
  assert.equal(await page.getByRole('button',{name:'Criar sala',exact:true}).isEnabled(),false);
  await choose('Capivara, número 101');
+ await page.getByRole('button',{name:'Consultar selecionada: Capivara #101',exact:true}).click();
+ await page.locator('.field-ecology-note').waitFor();
+ assert.equal(await page.locator('.field-ecology-note').evaluate(el=>el.open),false);
+ await page.locator('.field-ecology-note summary').click();
+ await page.getByText('Grazadora social de áreas úmidas',{exact:true}).waitFor();
+ const sourceLink=page.locator('.field-ecology-sources a').first();
+ const sourceColors=await sourceLink.evaluate(el=>({foreground:getComputedStyle(el).color,background:getComputedStyle(el.closest('dialog')).backgroundColor,rel:el.rel,target:el.target}));
+ assert.ok(contrast(sourceColors.foreground,sourceColors.background)>=4.5,'ecology source link contrast below WCAG AA: '+JSON.stringify(sourceColors));
+ assert.equal(sourceColors.rel,'noopener noreferrer');assert.equal(sourceColors.target,'_blank');
+ await page.setViewportSize({width:320,height:568});
+ assert.equal(await page.locator('.field-dialog').evaluate(el=>getComputedStyle(el).overflowY),'auto');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'ecology detail horizontal overflow on small phone');
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.locator('.field-ecology-sources a').first().getAttribute('href'),'https://animaldiversity.org/accounts/Hydrochoerus_hydrochaeris/');
+ await page.getByRole('button',{name:'Fechar carta',exact:true}).click();
  const serial=page.locator('.field-deck-serial').first();
  for(const theme of ['light','dark']){
   await page.locator('html').evaluate((el,dark)=>dark?el.setAttribute('data-theme','dark'):el.removeAttribute('data-theme'),theme==='dark');
@@ -76,6 +91,10 @@ const contrast=(a,b)=>{
  await choose('Ariranha, número 103');
  await page.getByText('3/4 locais possíveis',{exact:true}).waitFor();
  await choose('Quati, número 104');
+ await page.getByRole('button',{name:'Consultar selecionada: Quati #104',exact:true}).click();
+ await page.locator('.field-ecology-note summary').click();
+ await page.getByText('Forrageador onívoro diurno',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Fechar carta',exact:true}).click();
  await page.getByText('3/3 espécies',{exact:true}).waitFor();
  await page.getByText('4/4 locais possíveis',{exact:true}).waitFor();
  await page.getByText('Até 3 em campo',{exact:true}).waitFor();
@@ -108,6 +127,10 @@ const contrast=(a,b)=>{
  await page.getByText('0/3 species',{exact:true}).waitFor();
  await page.getByRole('combobox',{name:'Site',exact:true}).waitFor();
  await choose('Capivara, número 101');await choose('Ariranha, número 103');await choose('Quati, número 104');
+ await page.getByRole('button',{name:'Inspect selected: Capivara #101',exact:true}).click();
+ await page.locator('.field-ecology-note summary').click();
+ await page.getByText('Social wetland grazer',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Fechar carta',exact:true}).click();
  await page.getByText('4/4 possible sites',{exact:true}).waitFor();
  await page.locator('.field-deck-details summary').click();
  await page.getByText('Family group: 3 compatible species',{exact:true}).waitFor();

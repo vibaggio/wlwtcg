@@ -44,7 +44,7 @@
 .field-support-face strong { font: 700 1.3rem Georgia, serif; }
 .field-card-back .cardback { width: 100%; height: 100%; }
 .field-card-label { display: block; margin-top: 5px; }
-.field-dialog { box-sizing: border-box; width: min(480px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 16px; color: #f5f0e4; background: #192a24; border: 1px solid #829d8a; border-radius: 12px; }
+.field-dialog { box-sizing: border-box; width: min(480px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 16px; color: #f5f0e4; background: #192a24; border: 1px solid #829d8a; border-radius: 12px; }
 .field-dialog::backdrop { background: #060c0bdd; }
 .field-dialog-card { width: min(235px, 75%); margin: 12px auto; }
 .field-dialog .field-card-info { font-size: .85rem; }
@@ -76,3 +76,14 @@
 @media(max-width:380px){.field-deck-guide{padding:8px}.field-deck-sites li{font-size:.75rem}.field-notebook .field-filters label:has(select){width:100%}.field-notebook .field-filters select{flex:1}}
 
 .field-deck-serial{color:var(--muted);font-size:.72rem;font-weight:400}
+
+/* Optional natural-history context is kept collapsed, separate from game abilities. */
+.field-ecology-note{margin:10px 0 4px;padding-top:8px;border-top:1px solid var(--field-line);min-width:0}
+.field-ecology-note summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--text)}
+.field-ecology-note summary::before{content:'+';margin-right:7px;font-weight:800}
+.field-ecology-note[open] summary::before{content:'−'}
+.field-ecology-note .field-ecology-role{display:block;margin:5px 0;color:var(--text);overflow-wrap:anywhere}
+.field-ecology-note p{margin:5px 0;line-height:1.45;overflow-wrap:anywhere}
+.field-ecology-sources{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:baseline;margin-top:6px;min-width:0}
+.field-ecology-sources a{color:#b8e4de;font-size:.78rem;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
+.field-ecology-note :is(summary,a):focus-visible{outline:2px solid #b8e4de;outline-offset:2px}
