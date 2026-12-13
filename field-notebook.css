@@ -85,5 +85,5 @@
 .field-ecology-note .field-ecology-role{display:block;margin:5px 0;color:var(--text);overflow-wrap:anywhere}
 .field-ecology-note p{margin:5px 0;line-height:1.45;overflow-wrap:anywhere}
 .field-ecology-sources{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:baseline;margin-top:6px;min-width:0}
-.field-ecology-sources a{color:var(--accent);font-size:.78rem;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
+.field-ecology-sources a{color:#b8e4de;font-size:.78rem;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
 .field-ecology-note :is(summary,a):focus-visible{outline:2px solid #b8e4de;outline-offset:2px}
