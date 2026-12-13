@@ -40,6 +40,7 @@ Próxima etapa de estudo: formular habilidades que mudem decisões e custo de op
 - Fonte de dados: `data/field-notebook-ecology-profiles.json`; 11 perfis com fontes primárias/institucionais ou literatura científica e um registro pendente de catálogo.
 - Renderização: `field-notebook-ecology.js`; detalhes recolhidos por padrão, idioma PT/EN, links externos com `noopener noreferrer`.
 - Integração: detalhe de carta na partida e detalhes da coleção no modo Caderno.
+- A resolução usa UUID do catálogo quando disponível e, para bancos de QA que recriam UUIDs, faz fallback exato por nome científico atual ou aceito; nunca usa correspondência aproximada por nome popular.
 - Não há RPC, escrita local, alteração de carta, pontuação ou regra no componente.
 - Testes: correspondência dos 11 IDs com o catálogo, ausência explícita do tuiuiú, fontes HTTPS, PT/EN, ausência de campos de mecânica e integração nos dois pontos da UI.
 - Browser QA: valida perfil de Capivara nos dois idiomas, links, contraste, layout e preservação dos payloads de sala. A homologação real no laboratório de três sessões será executada antes de integrar.
