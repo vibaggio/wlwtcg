@@ -215,19 +215,19 @@
         "en": "Flexible forest forager"
       },
       "observation": {
-        "pt": "Alterna deslocamento, descanso e forrageio; estudos no Cerrado registraram consumo de frutos, invertebrados e sementes, além de uso sazonal do solo.",
-        "en": "Alternates travel, rest and foraging; studies in the Cerrado recorded fruit, invertebrate and seed consumption, as well as seasonal use of the ground."
+        "pt": "Habita florestas e matas de galeria; estudos no Cerrado registram deslocamento, descanso, alimentação e forrageio, com frutos, invertebrados e sementes. O gênero Sapajus também é conhecido por habilidades manipulativas e uso de ferramentas.",
+        "en": "Uses forests and gallery forests; Cerrado studies recorded traveling, resting, feeding and foraging, with fruit, invertebrates and seeds. The genus Sapajus is also known for manipulative abilities and tool use."
       },
       "sources": [
         {
           "title": "ICMBio — Ficha Sapajus cay",
           "url": "https://www.gov.br/icmbio/pt-br/assuntos/centros-de-pesquisa/primatas-brasileiros/arquivos/fichas_primatas/CEBIDAE/ficha_sapajus_cay.pdf",
-          "supports": "Forest and gallery-forest habitat, behavioral plasticity and manipulative/tool-use context."
+          "supports": "Species distribution in Mato Grosso do Sul, forest and gallery-forest habitats; behavioral plasticity and manipulative/tool-use abilities described for the genus Sapajus."
         },
         {
           "title": "Júnior et al. (2020) — Behavioral activities and diet of Sapajus cay",
           "url": "https://doi.org/10.1080/01650521.2019.1708228",
-          "supports": "Activity budget and diet recorded in a Cerrado forest remnant."
+          "supports": "Activity budget and diet recorded in a Cerrado forest remnant: traveling, resting, feeding, foraging, fruit, invertebrates and seeds."
         }
       ]
     },
@@ -241,14 +241,14 @@
         "en": "Surface filter-feeder"
       },
       "observation": {
-        "pt": "Filtra pequenos organismos e sementes da superfície da água em lagoas rasas e banhados. No Pantanal, uma publicação estadual registra a espécie como visitante rara em baías e salinas, sobretudo entre maio e julho.",
-        "en": "Filters small organisms and seeds from the water surface in shallow lagoons and marshes. A Mato Grosso do Sul state publication records it as a rare visitor to Pantanal bays and salt flats, especially from May to July."
+        "pt": "Usa o bico largo para filtrar microrganismos da água superficial ao redor da vegetação aquática, em lagoas rasas, banhados e charcos temporários. No Pantanal, é visitante rara em baías e salinas, sobretudo de maio a julho.",
+        "en": "Uses its broad bill to filter microorganisms from surface water around aquatic vegetation in shallow lagoons, marshes and temporary pools. In the Pantanal, it is a rare visitor to bays and salt flats, especially from May to July."
       },
       "sources": [
         {
           "title": "Ministerio del Medio Ambiente de Chile — Spatula platalea assessment",
           "url": "https://clasificacionespecies.mma.gob.cl/wp-content/uploads/2019/10/Spatula_platalea_12RCE_FIN.pdf",
-          "supports": "Surface filtering behavior, shallow-water habitats and accepted-name discussion."
+          "supports": "Specialized broad bill filters surface water around aquatic vegetation; shallow lakes, lagoons, marshes and temporary pools; former name Anas platalea."
         },
         {
           "title": "NCBI Taxonomy — Spatula platalea",
