@@ -26,6 +26,8 @@ test('the known Tuiuiu seed gap stays explicit and cannot become a playable prof
  assert.equal(habitat.species.some(x=>x.scientific_name==='Jabiru mycteria'||x.accepted_scientific_name==='Jabiru mycteria'),false);
  assert.equal(snapshot.species.some(x=>x.scientific_name==='Jabiru mycteria'),false);
  assert.equal(profiles.has(pending.species_id),false);
+ assert.ok(pending.role.pt&&pending.observation.pt&&pending.sources.length>=2);
+ for(const source of pending.sources)assert.equal(new URL(source.url).protocol,'https:');
  assert.equal(Note({card:{scientific_name:'Jabiru mycteria'},lang:'pt'}),null);
 });
 test('profiles have cited natural-history context, not game effects or encounter controls',()=>{
