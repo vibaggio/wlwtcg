@@ -1,6 +1,9 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const app=fs.readFileSync(path.join(__dirname,'..','app.min.js'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+// Test real inline styles (including startup/welcome CSS), not just isolated React.
+const inlineStyles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]);
 const journal=fs.readFileSync(path.join(__dirname,'..','field-journal.js'),'utf8');
 const diaries=['expedition-diary.js','species-field-diary.js'].map(p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8')).join('\n');
 const goalSource=journal.slice(journal.indexOf('function calculateAlbumGoal('),journal.indexOf('function AlbumGoalToday('));
@@ -12,6 +15,8 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('http://wildlens.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><div id="root"></div>'}));
  await page.goto('http://wildlens.test/');
+ assert.ok(inlineStyles.length>0,'production inline CSS included');
+ for(const content of inlineStyles)await page.addStyleTag({content});
  for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
  await page.addScriptTag({content:`
  const {useState,useEffect}=React;
@@ -74,6 +79,14 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  assert.deepEqual(await page.locator('.pack-grid .tcard').allTextContents(),Array.from({length:5},(_,i)=>'Animal '+i));
  const shortcut=page.getByRole('button',{name:'Jogar com estas 5 cartas'});
  await shortcut.waitFor();
+ assert.equal(await shortcut.isVisible(),true);
+ assert.ok(await shortcut.evaluate(el=>getComputedStyle(el.closest('.pack-play-next')).display!=='none'));
+ for(const width of [320,390,768,1280]){
+   await page.setViewportSize({width,height:844});
+   assert.ok(await shortcut.isVisible(),'first pack shortcut visible with actual inline CSS at '+width);
+ }
+ await page.setViewportSize({width:390,height:844});
+ console.log('PASS first pack shortcut visible with production inline CSS at four widths');
  const readsBefore=await page.evaluate(()=>openingReads);
  // Re-render the same card IDs with fresh arrays/callbacks: no new read or flicker.
  await page.evaluate(()=>{openingDelay=500;pack('pt')});

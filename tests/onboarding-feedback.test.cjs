@@ -14,6 +14,10 @@ test('first pack selects exact five cards and navigates',async()=>{const s=setup
 test('later packs, failed count, and duplicate IDs do not offer shortcut',async()=>{for(const options of [{count:0},{count:2},{count:10},{fail:true},{userId:null},{cards:Array.from({length:5},()=>({card_id:'same'}))}])assert.equal(await setup(options).init(),null)});
 test('first pack shortcut cannot navigate while checkout is busy',async()=>{const s=setup({busy:true}),view=await s.init();assert.equal(view.children[0].props.disabled,true);view.children[0].props.onClick();assert.equal(s.stored(),undefined);assert.equal(s.navigated(),undefined)});
 test('storage failure leaves player in place and displays recovery',async()=>{const s=setup({storageFail:true}),view=await s.init();view.children[0].props.onClick();assert.equal(s.navigated(),undefined);assert.equal(s.render().children[1].props.role,'status')});
+test('legacy onboarding CSS must not hide the integrated first-pack shortcut',()=>{
+ assert.doesNotMatch(html,/\.pack-play-next\s*\{\s*display\s*:\s*none/);
+ assert.doesNotMatch(html,/\.first-pack-flow:has/);
+});
 test('explicit integration in both pack paths and feedback',()=>{assert.match(app,/allRevealed&&React.createElement\(React.Fragment,null,React.createElement\(FirstPackNext/);assert.match(app,/summary:packSummary,onNavigate,userId:session.user.id,target,visitAlbum:/);assert.match(shop,/h\(PackReveal,\{lang,coins,onNavigate,/);assert.match(app,/function FeedbackTab\(props\).*FeedbackForm.*ReturnQuestion/);assert.doesNotMatch(html,/<script[^>]+src="alpha-onboarding.js"/);new vm.Script(app);new vm.Script(shop)});
 
 test('optional feedback renders independently, validates input, retries and prevents duplicate submissions',async()=>{
