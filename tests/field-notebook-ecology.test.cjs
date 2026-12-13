@@ -28,6 +28,7 @@ test('synthetic database UUIDs resolve only by exact scientific or accepted scie
   if(p.accepted_scientific_name)assert.deepEqual(JSON.parse(JSON.stringify(lookup({species_id:'synthetic-another',scientific_name:p.accepted_scientific_name}))),p);
  }
  assert.equal(lookup({species_id:'synthetic',scientific_name:'unknown species'}),null);
+ assert.equal(lookup({species_id:'synthetic',common_name:'Capivara'}),null,'never fuzzy-match a popular name');
 });
 test('the known Tuiuiu seed gap stays explicit and cannot become a playable profile by inference',()=>{
  const pending=data.pending_catalog_species.find(x=>x.scientific_name==='Jabiru mycteria');
