@@ -73,8 +73,11 @@ const shop=fs.readFileSync(path.join(__dirname,'..','shop-and-album.js'),'utf8')
  await Promise.all([boot(actor,100),boot(actor,100,second)]);
  const buy=p=>p.getByRole('button',{name:'Comprar · 100 moedas'});
  await Promise.all([buy(page).waitFor(),buy(second).waitFor()]);
- await Promise.all([buy(page).click(),buy(second).click()]);
- await Promise.all([page,second].map(p=>p.locator('#receipt,[role=alert],button:has-text("Retomar abertura")').first().waitFor()));
+ // A storage notification can change a buy button to Resume before its click.
+ // Both are legitimate concurrent attempts; wait for a settled receipt or error.
+ const attempt=p=>p.getByRole('button',{name:/^(Comprar · 100 moedas|Retomar abertura)$/});
+ await Promise.all([attempt(page).click(),attempt(second).click()]);
+ await Promise.all([page,second].map(p=>p.locator('#receipt,[role=alert]').first().waitFor()));
  assert.equal(chargeCount,1);
  const shared=await page.evaluate(u=>shopPendingOrder(u),actor);
  assert.ok(shared?.p_request);
@@ -91,7 +94,21 @@ const shop=fs.readFileSync(path.join(__dirname,'..','shop-and-album.js'),'utf8')
  assert.deepEqual(await page.evaluate(u=>shopPendingOrder(u),owner),winning);
  assert.deepEqual(await page.evaluate(u=>shopPendingOrder(u),actor),shared);
  assert.equal(await page.evaluate(()=>typeof navigator.locks),'undefined');
+ // Explicit null remains canonical even if the old candidate's localStorage survives.
+ const legacyUser='88888888-8888-4888-8888-888888888888';
+ const legacy={...candidate,p_request:'99999999-9999-4999-8999-999999999999'};
+ await page.evaluate(({legacyUser,legacy})=>localStorage.setItem('wl_shop_order_v1:'+legacyUser,JSON.stringify(legacy)),{legacyUser,legacy});
+ assert.deepEqual(await second.evaluate(u=>shopPendingOrder(u),legacyUser),legacy);
+ assert.equal(await page.evaluate(({legacyUser,legacy})=>shopPendingOrder(legacyUser,'clear',legacy.p_request),{legacyUser,legacy}),null);
+ assert.equal(await second.evaluate(u=>shopPendingOrder(u),legacyUser),null);
+ // An unavailable transaction store must never fall back to an unsafe purchase.
+ await second.addInitScript(()=>{Object.defineProperty(window,'indexedDB',{configurable:true,value:undefined})});
+ const chargesBefore=chargeCount;
+ await boot(actor,100,second);
+ await second.getByRole('alert').getByText('O navegador não conseguiu guardar o pedido com segurança. Verifique o armazenamento e recarregue.').waitFor();
+ assert.ok(await buy(second).isDisabled());
+ assert.equal(chargeCount,chargesBefore);
  assert.deepEqual(errors,[]);
- console.log('PASS simulated transport: committed checkout response lost, reload, account isolation, incomplete card read, unknown discoveries, exact receipt, acknowledge');
+ console.log('PASS simulated transport: committed checkout response lost, reload, account isolation, incomplete card read, unknown discoveries, exact receipt, acknowledge, concurrent tabs without Web Locks, stale clear, legacy import, unavailable storage, session change');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
