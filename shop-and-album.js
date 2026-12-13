@@ -46,7 +46,7 @@ function VisualCosmetics({lang,coins,onChanged}){
     if(r.error)throw r.error;preview(null);await load();await onChanged?.();
   }catch(e){fail(e.message)}finally{guard.current=false;lock(false)}
  }
- return h('section',{className:'panel'},h('h2',null,t('Cosméticos e equipamentos','Cosmetics and equipment')),err&&h('p',{role:'alert'},err),
+ return h('section',{className:'panel wl-shop-page wl-cosmetics-shop'},h('header',{className:'wl-shop-header'},h('div',null,h('h2',null,t('Cosméticos e equipamentos','Cosmetics and equipment')),h('p',null,t('Personalize seu explorador e confira os equipamentos.','Customize your explorer and browse equipment.'))),h('div',{className:'wl-shop-balance'},h('span',null,t('Seu saldo','Balance')),h('strong',null,coins+' '+t('moedas','coins')))),err&&h('p',{role:'alert',className:'wl-shop-error'},err),
  h('div',{className:'shop-layout'},h('nav',{'aria-label':t('Filtros','Filters')},categories.map(([id,pt,eng])=>h('button',{type:'button',key:id,'aria-pressed':filter===id,onClick:()=>choose(id)},t(pt,eng)))),
  h('div',{className:'shop-items'},roster.filter(x=>filter==='all'||filter===x.slot).map(x=>h('button',{key:x.slot+x.key,type:'button',className:'shop-item',onClick:()=>{fail('');preview(x)}},h(ItemDrawing,{item:x,base:cfg}),h('b',null,x.name),h('small',null,x.owned?t('Adquirido','Owned'):x.price+' '+t('moedas','coins')))))),
  pick&&h(SealPopup,{title:pick.name,onDismiss:()=>preview(null),locked:busy},drawing(pick,true),h('p',null,pick.owned?t('Já está na sua coleção.','Already in your collection.'):pick.price+' '+t('moedas','coins')),err&&h('p',{role:'alert'},err),!pick.owned&&h('button',{disabled:busy||!data.allowed||coins<pick.price,onClick:buy},t('Confirmar compra','Confirm purchase')),h('button',{className:'ghost',disabled:busy,onClick:()=>preview(null)},t('Fechar','Close'))));
@@ -244,10 +244,13 @@ function PackShopAccount({lang,coins,onChanged,onNavigate:navigate,allowBuy,user
  const goTrail=typeof trail==='function'?id=>leave(()=>trail(id)):undefined;
  const onOpenDiary=typeof diary==='function'?()=>leave(diary):undefined;
  if(reveal)return h('div',{ref:revealPanel},h(PackReveal,{lang,coins,onNavigate,userId,target,showExchange,goTrail,onOpenDiary,extraPrice:offer?.price??0,onOpenAnother:allowBuy&&offer?.paid.eligible?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))}));
- return h('section',{className:'panel'},h('h2',null,t('Loja de pacotes','Pack shop')),h('div',{className:'shop-layout'},h('nav',null,h('strong',null,t('Pacotes','Packs')),h('button',{className:'ghost',onClick:()=>onNavigate('loja')},t('Cosméticos','Cosmetics'))),
- h('div',{className:'shop-center'},h('div',{className:'shop-booster'},h('span',{className:'shop-foil','aria-hidden':true}),h(WildLensMark,{size:64,idp:'shop-pack'}),h('strong',null,'WildLens'),h('small',null,t('Fauna do Brasil','Brazilian wildlife'))),
- h('p',null,t('Seu saldo','Balance')+' · '+coins),!pending&&!free&&offer&&h('label',null,t('Quantidade','Quantity'),' ',h('input',{type:'number',min:1,max,step:1,disabled:busy||max<1,value:count,onChange:e=>setQty(Math.trunc(Number(e.target.value)))})),
- h('button',{ref:buyButton,disabled:busy||!storageReady||(!pending&&(!offer||(free?!offer.basic.eligible:(!offer.paid.eligible||!allowBuy||max<1)))),onClick:()=>open()},busy?t('Abrindo…','Opening…'):pending?t('Retomar abertura','Resume opening'):free?t('Abrir grátis','Open free'):t('Comprar','Buy')+' · '+(offer?count*offer.price:'…')+' '+t('moedas','coins')),error&&h('p',{role:'alert'},error))));
+ return h('section',{className:'panel wl-shop-page wl-pack-shop'},
+ h('header',{className:'wl-shop-header'},h('div',null,h('h2',null,t('Loja de pacotes','Pack shop')),h('p',null,t('Descubra novas espécies e amplie sua coleção.','Discover new species and expand your collection.'))),h('button',{className:'ghost wl-shop-route',type:'button',onClick:()=>onNavigate('loja')},t('Cosméticos','Cosmetics'))),
+ h('div',{className:'wl-pack-offer'},h('div',{className:'wl-pack-art'},h('div',{className:'shop-booster'},h('span',{className:'shop-foil','aria-hidden':true}),h(WildLensMark,{size:64,idp:'shop-pack'}),h('strong',null,'WildLens'),h('small',null,t('Fauna do Brasil','Brazilian wildlife')))),
+ h('div',{className:'shop-center wl-pack-details'},h('h3',null,t('Fauna do Brasil','Brazilian wildlife')),
+ h('div',{className:'wl-shop-balance'},h('span',null,t('Seu saldo','Balance')),h('strong',null,coins+' '+t('moedas','coins'))),
+ !pending&&!free&&offer&&h('label',null,t('Quantidade','Quantity'),' ',h('input',{type:'number',min:1,max,step:1,disabled:busy||max<1,value:count,onChange:e=>setQty(Math.trunc(Number(e.target.value)))})),
+ h('button',{ref:buyButton,disabled:busy||!storageReady||(!pending&&(!offer||(free?!offer.basic.eligible:(!offer.paid.eligible||!allowBuy||max<1)))),onClick:()=>open()},busy?t('Abrindo…','Opening…'):pending?t('Retomar abertura','Resume opening'):free?t('Abrir grátis','Open free'):t('Comprar','Buy')+' · '+(offer?count*offer.price:'…')+' '+t('moedas','coins')),error&&h('p',{role:'alert',className:'wl-shop-error'},error))));
 }
 function DepositedCard({card,lang}){
  const [open,set]=React.useState(false);
