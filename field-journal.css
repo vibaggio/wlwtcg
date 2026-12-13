@@ -156,3 +156,18 @@
  .wl-album-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 }
 @media(max-width:360px){.wl-album-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Read-only overview of current album coverage, collapsed until opened. */
+.wl-naturalist-journey{margin:0;min-width:0;padding:12px 14px}
+.wl-naturalist-journey>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+.wl-naturalist-journey>summary::-webkit-details-marker{display:none}
+.wl-naturalist-journey>summary:after{content:"+";font-size:20px}
+.wl-naturalist-journey[open]>summary:after{content:"−"}
+.wl-naturalist-journey>summary>span{margin-left:auto;font-size:12px;color:var(--clean-muted);white-space:nowrap}
+.wl-naturalist-journey>p{margin:0 0 10px}
+.wl-naturalist-biomes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;list-style:none;margin:0;padding:0}
+.wl-naturalist-biome{display:grid;align-content:start;gap:6px;min-width:0;padding:10px;border:1px solid var(--clean-line);background:var(--clean-paper);border-radius:12px}
+.wl-naturalist-biome-label{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px;overflow-wrap:anywhere}
+.wl-naturalist-biome-label>span,.wl-naturalist-complete{color:var(--clean-muted);font-size:12px}
+.wl-naturalist-biome progress{width:100%;height:10px;accent-color:var(--clean-primary)}
+.wl-naturalist-biome button{min-height:44px;white-space:normal}
