@@ -76,9 +76,11 @@ const collection=from(notebook,'function NotebookCollection(','function notebook
   await page.getByRole('button',{name:'Explorar o Pantanal'}).waitFor();
   await page.getByRole('button',{name:'Explorar o Pantanal'}).click();
   assert.equal(await page.locator('#species-route').textContent(),'expedition');
+  console.log('Collection browser: search species input is present.');
   await page.locator('input[type=search][aria-label="Buscar espécies"]').fill('Capivara');
   await page.getByRole('button',{name:'Abrir detalhes de Capivara'}).waitFor();
   assert.equal(await page.locator('.wl-species-card').count(),1);
+  console.log('Collection browser: clear species search.');
   await page.locator('input[type=search][aria-label="Buscar espécies"]').fill('');
   await page.locator('.wl-species-filters>summary').click();
   await page.getByLabel('Estado de conservação').selectOption('DD');
