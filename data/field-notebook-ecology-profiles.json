@@ -141,18 +141,23 @@
       "scientific_name": "Panthera onca",
       "common_name": "Onça-pintada",
       "role": {
-        "pt": "Predador solitário de emboscada",
-        "en": "Solitary ambush predator"
+        "pt": "Predador aquático oportunista",
+        "en": "Aquatic-resource opportunist"
       },
       "observation": {
-        "pt": "É geralmente solitária e territorial; caça usando cobertura, surpresa e aceleração, e utiliza também ambientes úmidos e cursos d’água.",
-        "en": "Is generally solitary and territorial; hunts using cover, surprise and acceleration, and also uses wet habitats and waterways."
+        "pt": "Geralmente solitária e territorial; no Pantanal, porém, um estudo na Estação Ecológica de Taiamã registrou adultos do mesmo sexo pescando cooperativamente, deslocando-se juntos e brincando quando recursos aquáticos eram abundantes. Esse registro é local e não elimina a variação entre populações.",
+        "en": "Generally solitary and territorial; in the Pantanal, however, a study at Taiama Ecological Station recorded same-sex adults fishing cooperatively, travelling together and playing when aquatic resources were abundant. This is a local finding and does not erase variation among populations."
       },
       "sources": [
         {
           "title": "U.S. Fish & Wildlife Service — Jaguar",
           "url": "https://www.fws.gov/species/jaguar-panthera-onca",
           "supports": "Solitary territorial behavior, wet habitats and ambush hunting."
+        },
+        {
+          "title": "Eriksson et al. (2022) — Extensive aquatic subsidies lead to territorial breakdown and high density of an apex predator",
+          "url": "https://doi.org/10.1002/ecy.3543",
+          "supports": "At Taiama Ecological Station in the Pantanal, documented extensive fish and aquatic-reptile consumption and same-sex adult cooperative fishing, co-travelling and play; local evidence, not a universal claim about all jaguar populations."
         }
       ]
     },
@@ -215,14 +220,14 @@
         "en": "Flexible forest forager"
       },
       "observation": {
-        "pt": "Habita florestas e matas de galeria; estudos no Cerrado registram deslocamento, descanso, alimentação e forrageio, com frutos, invertebrados e sementes. O gênero Sapajus também é conhecido por habilidades manipulativas e uso de ferramentas.",
-        "en": "Uses forests and gallery forests; Cerrado studies recorded traveling, resting, feeding and foraging, with fruit, invertebrates and seeds. The genus Sapajus is also known for manipulative abilities and tool use."
+        "pt": "Habita florestas e matas de galeria; estudo de uma população de S. cay no Cerrado registrou deslocamento, descanso, alimentação e forrageio, com frutos, invertebrados e sementes. O trabalho aponta hábitos oportunistas e plasticidade alimentar, mas não documenta uso de ferramentas para a população observada.",
+        "en": "Uses forests and gallery forests; a study of an S. cay group in the Cerrado recorded travelling, resting, feeding and foraging, with fruit, invertebrates and seeds. The study notes opportunistic habits and dietary plasticity, but does not document tool use in the observed population."
       },
       "sources": [
         {
           "title": "ICMBio — Ficha Sapajus cay",
           "url": "https://www.gov.br/icmbio/pt-br/assuntos/centros-de-pesquisa/primatas-brasileiros/arquivos/fichas_primatas/CEBIDAE/ficha_sapajus_cay.pdf",
-          "supports": "Species distribution in Mato Grosso do Sul, forest and gallery-forest habitats; behavioral plasticity and manipulative/tool-use abilities described for the genus Sapajus."
+          "supports": "ICMBio distribution in Mato Grosso do Sul and forest/gallery-forest habitats. Tool use reported for other Sapajus taxa or at genus level is not species-specific evidence for the S. cay population described here."
         },
         {
           "title": "Júnior et al. (2020) — Behavioral activities and diet of Sapajus cay",
