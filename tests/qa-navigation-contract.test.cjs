@@ -1,0 +1,23 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.join(__dirname,'..');
+const app=fs.readFileSync(path.join(root,'app.min.js'),'utf8');
+const workflow=fs.readFileSync(path.join(root,'.github/workflows/wildlens-qa-navigation.yml'),'utf8');
+test('protected production QA uses the current mobile destinations and welcome',()=>{
+  const script=workflow.split("node <<'JS'\n")[1].split('\n          JS')[0];
+  assert.doesNotThrow(()=>new Function(script));
+  const routes=script.match(/const routes=(\[[\s\S]*?\])\s+let failures/)[1];
+  const groups=app.match(/const groups=(\[\["hoje"[\s\S]*?\]\]);/)[1];
+  const routeList=Function('return '+routes)();
+  const groupMap=new Map(Function('en','return '+groups)(false).flatMap(([group,label,keys])=>keys.map(key=>[key,group])));
+  for(const [key,label,group] of routeList)assert.equal(group,groupMap.get(key)||'mais',key);
+  assert.ok(routeList.some(([key])=>key==='instrucoes'));
+  assert.match(script,/Fechar apresentação/);
+  assert.ok(script.includes("await find(page.locator('.atlas-flyout')).click()"));
+  assert.ok(!script.includes("if(group!=='hoje')"));
+  assert.match(workflow,/^on: workflow_dispatch$/m);
+  assert.match(workflow,/^permissions: \{\}$/m);
+  assert.match(workflow,/environment: wildlens-qa/);
+});
