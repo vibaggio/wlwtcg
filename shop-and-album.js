@@ -132,18 +132,20 @@ function shopReceiptCards(ids,cards,userId){
 
 // Static design previews only. Deliberately no SKU, price, eligibility or purchase callback.
 const PACK_LOCKED_PREVIEWS=Object.freeze([
- Object.freeze({key:'pampa',title:'Pampa',kind:['Bioma','Biome'],art:'brand/packs/pampa-preview-v1.svg',description:['Campos, horizontes e vida silvestre.','Grasslands, horizons and wildlife.']}),
- Object.freeze({key:'felidae',title:'Felidae',kind:['Família','Family'],art:'brand/packs/felidae-preview-v1.svg',description:['Felinos da natureza brasileira.','Wild cats of Brazil.']})
+ Object.freeze({key:'pampa',title:'Pampa',kind:['Pacote de bioma','Biome pack'],art:'brand/packs/pampa-fechado-v2.webp'}),
+ Object.freeze({key:'felidae',title:'Felidae',kind:['Pacote de família','Family pack'],art:'brand/packs/felidae-fechado-v2.webp'})
 ]);
 function PackLockedPreviews({lang}){
  const h=shopH,l=lang==='en'?1:0;
  return h('section',{className:'wl-pack-upcoming','aria-labelledby':'wl-pack-upcoming-title'},
-   h('h3',{id:'wl-pack-upcoming-title'},l?'Future packs':'Próximos pacotes'),
+   h('h3',{id:'wl-pack-upcoming-title',className:'wl-pack-shelf-label'},l?'Coming soon':'Em breve'),
    h('div',{className:'wl-pack-upcoming-grid'},PACK_LOCKED_PREVIEWS.map(model=>
      h('article',{key:model.key,className:'wl-pack-locked','data-pack-preview':model.key},
-       h('div',{className:'wl-pack-locked-art'},h('img',{src:model.art,alt:'',width:320,height:520,decoding:'async',draggable:false})),
-       h('div',{className:'wl-pack-locked-details'},h('span',{className:'wl-pack-kind'},model.kind[l]),h('h4',null,model.title),h('p',null,model.description[l]),
-         h('span',{className:'wl-pack-locked-state'},h('svg',{viewBox:'0 0 20 20',width:16,height:16,fill:'none',stroke:'currentColor',strokeWidth:1.7,'aria-hidden':true},h('rect',{x:4,y:9,width:12,height:8,rx:2}),h('path',{d:'M7 9V6a3 3 0 0 1 6 0v3'})),l?'Locked · in development':'Bloqueado · em desenvolvimento'))))));
+       h('div',{className:'wl-pack-locked-art'},
+         h('img',{src:model.art,alt:'',width:560,height:909,decoding:'async',draggable:false,onError:e=>{e.currentTarget.hidden=true}}),
+         h('span',{className:'wl-pack-preview-fallback','aria-hidden':true},'WildLens',h('strong',null,model.title)),
+         h('span',{className:'wl-pack-locked-state'},h('svg',{viewBox:'0 0 20 20',width:16,height:16,fill:'none',stroke:'currentColor',strokeWidth:1.7,'aria-hidden':true},h('rect',{x:4,y:9,width:12,height:8,rx:2}),h('path',{d:'M7 9V6a3 3 0 0 1 6 0v3'})),h('span',{className:'wl-pack-sr-only'},l?'Locked: ':'Bloqueado: '),l?'Coming soon':'Em breve')),
+       h('div',{className:'wl-pack-locked-details'},h('h4',null,model.title),h('p',null,model.kind[l]))))));
 }
 function PackOpeningDialog({lang,busy,onPause,sourceRef,returnRef,panelRef,children}){
  const h=shopH,en=lang==='en',dialogRef=React.useRef(null),titleId=React.useId();
@@ -328,13 +330,14 @@ function PackShopAccount({lang,coins,onChanged,onNavigate:navigate,allowBuy,user
  function pauseReveal(){if(!guard.current&&!busy)setReveal(null)}
  return h('section',{className:'panel wl-shop-page wl-pack-shop'},
  h('div',{className:'wl-pack-catalog',inert:reveal?'':undefined},
- h('header',{className:'wl-shop-header'},h('div',null,h('h2',null,t('Loja de pacotes','Pack shop')),h('p',null,t('Descubra novas espécies e amplie sua coleção.','Discover new species and expand your collection.'))),h('button',{className:'ghost wl-shop-route',type:'button',onClick:()=>onNavigate('loja')},t('Cosméticos','Cosmetics'))),
+ h('header',{className:'wl-shop-header'},h('div',null,h('span',{className:'wl-pack-eyebrow'},t('Coleções WildLens','WildLens collections')),h('h2',null,t('Loja de pacotes','Pack shop')),h('p',null,t('Descubra novas espécies e amplie sua coleção.','Discover new species and expand your collection.'))),h('button',{className:'ghost wl-shop-route',type:'button',onClick:()=>onNavigate('loja')},t('Cosméticos','Cosmetics'))),
+ h('div',{className:'wl-pack-shelf'},h('section',{className:'wl-pack-available','aria-labelledby':'wl-pack-available-title'},h('h3',{id:'wl-pack-available-title',className:'wl-pack-shelf-label'},t('Disponível agora','Available now')),
  h('div',{className:'wl-pack-offer'},h('div',{className:'wl-pack-art'},h('div',{className:'wl-envelope-store'},h('img',{ref:shelfArt,src:'brand/packs/arara-fechado-v1.webp',width:560,height:909,alt:t('Envelope WildLens ilustrado com uma arara-azul','WildLens envelope illustrated with a hyacinth macaw'),decoding:'async',onError:e=>{e.currentTarget.hidden=true}}),h('span',{className:'wl-envelope-fallback'},'WildLens',h('small',null,t('Fauna do Brasil','Brazilian wildlife'))))),
- h('div',{className:'shop-center wl-pack-details'},h('h3',null,t('Fauna do Brasil','Brazilian wildlife')),
+ h('div',{className:'shop-center wl-pack-details'},h('span',{className:'wl-pack-kicker'},t('Coleção geral','General collection')),h('h3',null,t('Fauna do Brasil','Brazilian wildlife')),
  h('div',{className:'wl-shop-balance'},h('span',null,t('Seu saldo','Balance')),h('strong',null,coins+' '+t('moedas','coins'))),
  !pending&&!free&&offer&&h('label',null,t('Quantidade','Quantity'),' ',h('input',{type:'number',min:1,max,step:1,disabled:busy||max<1,value:count,onChange:e=>setQty(Math.trunc(Number(e.target.value)))})),
- h('button',{ref:buyButton,disabled:busy||!storageReady||(!pending&&(!offer||(free?!offer.basic.eligible:(!offer.paid.eligible||!allowBuy||max<1)))),onClick:()=>open()},busy?t('Abrindo…','Opening…'):pending?t('Retomar abertura','Resume opening'):free?t('Abrir grátis','Open free'):t('Comprar','Buy')+' · '+(offer?count*offer.price:'…')+' '+t('moedas','coins')),error&&h('p',{role:'alert',className:'wl-shop-error'},error))),
- h(PackLockedPreviews,{lang})),
+ h('button',{ref:buyButton,disabled:busy||!storageReady||(!pending&&(!offer||(free?!offer.basic.eligible:(!offer.paid.eligible||!allowBuy||max<1)))),onClick:()=>open()},busy?t('Abrindo…','Opening…'):pending?t('Retomar abertura','Resume opening'):free?t('Abrir grátis','Open free'):t('Comprar','Buy')+' · '+(offer?count*offer.price:'…')+' '+t('moedas','coins')),error&&h('p',{role:'alert',className:'wl-shop-error'},error)))),
+ h(PackLockedPreviews,{lang}))),
  reveal&&h(PackOpeningDialog,{lang,busy,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{lang,coins,onNavigate,userId,target,showExchange,goTrail,onOpenDiary,extraPrice:offer?.price??0,onOpenAnother:allowBuy&&offer?.paid.eligible?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
 }
 

@@ -1,19 +1,50 @@
-/* Pack catalogue and top-layer reveal. The shelf stays mounted throughout the receipt. */
-.revista-shell .wl-pack-catalog{display:grid;gap:16px;min-width:0}
-.revista-shell .wl-pack-upcoming{display:grid;gap:10px;min-width:0}
-.revista-shell .wl-pack-upcoming>h3{margin:4px 0 0;font-size:clamp(16px,2vw,20px);color:var(--clean-ink)}
-.revista-shell .wl-pack-upcoming-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.revista-shell .wl-pack-locked{display:grid;grid-template-columns:minmax(72px,112px) minmax(0,1fr);gap:12px;align-items:center;min-width:0;border:1px solid var(--clean-line);border-radius:15px;background:var(--clean-paper);padding:12px;overflow:hidden}
-.revista-shell .wl-pack-locked-art{min-width:0;display:grid;place-items:center;align-self:stretch;border-radius:10px;background:#e4e0c6;padding:8px}
-.revista-shell .wl-pack-locked[data-pack-preview=felidae] .wl-pack-locked-art{background:#d7c9ad}
-.revista-shell .wl-pack-locked-art img{width:100%;height:auto;display:block;max-width:100%;filter:drop-shadow(0 3px 4px #142d2540)}
-.revista-shell .wl-pack-locked-details{display:grid;gap:5px;min-width:0}
-.revista-shell .wl-pack-locked-details h4{font-size:clamp(17px,2vw,21px);margin:0;color:var(--clean-ink);line-height:1.15}
-.revista-shell .wl-pack-kind{font-size:11px;font-weight:800;color:var(--clean-muted);letter-spacing:.07em;text-transform:uppercase}
-.revista-shell .wl-pack-locked-details p{margin:0;font-size:12px;line-height:1.4;color:var(--clean-muted);overflow-wrap:anywhere}
-.revista-shell .wl-pack-locked-state{display:flex;align-items:center;gap:5px;width:fit-content;max-width:100%;color:var(--clean-ink);font-size:11px;font-weight:750;border:1px solid var(--clean-line);border-radius:8px;padding:5px 7px;line-height:1.3;overflow-wrap:anywhere}
-.revista-shell .wl-pack-locked-state svg{flex:none}
-@media(max-width:650px){.revista-shell .wl-pack-upcoming-grid{gap:9px}.revista-shell .wl-pack-locked{grid-template-columns:minmax(0,1fr);gap:7px;padding:9px;align-content:start}.revista-shell .wl-pack-locked-art{padding:6px;min-height:108px}.revista-shell .wl-pack-locked-art img{width:min(80px,100%)}.revista-shell .wl-pack-locked-state{font-size:10px;align-items:flex-start}.revista-shell .wl-pack-locked-details p{font-size:11px}}
+/* Editorial WildLens shelf: warm naturalist envelopes, not foil or neon. */
+.revista-shell .wl-pack-catalog{display:grid;gap:clamp(14px,2vw,22px);min-width:0;container-type:inline-size;container-name:wl-shelf}
+.revista-shell .wl-pack-shop{padding:clamp(8px,1.6vw,18px);border:0;background:transparent;box-shadow:none}
+.revista-shell .wl-pack-catalog .wl-shop-header{align-items:center;gap:10px 16px;padding:clamp(14px,2.4vw,26px);border:1px solid #506e53;border-radius:18px;background:radial-gradient(ellipse at 90% 10%,#42634b 0%,transparent 60%),linear-gradient(120deg,#173b2e,#213e32);color:#fff8e8}
+.revista-shell .wl-pack-catalog .wl-shop-header>div{flex:1;min-width:0}
+.revista-shell .wl-pack-eyebrow{display:block;color:#e0c89b;font:800 10px/1.4 var(--font-body);letter-spacing:.13em;text-transform:uppercase;margin-bottom:5px}
+.revista-shell .wl-pack-catalog .wl-shop-header h2{color:#fff8e8;font:700 clamp(25px,3.2vw,39px)/1.08 Georgia,serif;letter-spacing:-.025em;margin:0 0 5px}
+.revista-shell .wl-pack-catalog .wl-shop-header p{color:#dce5d6;font-size:13px;line-height:1.4;max-width:40ch}
+.revista-shell .wl-pack-catalog .wl-shop-header .wl-shop-route{width:auto;min-width:0;background:#254635;color:#fff8e8;border:1px solid #9caf98;border-radius:9px;font-size:12px;min-height:44px;padding:8px 12px}
+.revista-shell .wl-pack-shelf{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,2.4vw,24px);min-width:0;align-items:start}
+.revista-shell .wl-pack-available,.revista-shell .wl-pack-upcoming{display:grid;gap:10px;min-width:0;align-content:start}
+.revista-shell .wl-pack-catalog .wl-pack-shelf-label{display:flex;align-items:center;gap:8px;margin:0;color:var(--clean-ink);font:800 clamp(15px,1.8vw,19px)/1.3 var(--font-body)}
+.revista-shell .wl-pack-shelf-label::before{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:#759c70}
+.revista-shell .wl-pack-upcoming .wl-pack-shelf-label::before{background:#b99a64}
+.revista-shell .wl-pack-catalog .wl-pack-offer{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);min-width:0;gap:0;min-height:0;align-items:stretch;border:1px solid #58705b;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 16% 35%,#46654a 0%,#203f32 46%,#17382b 100%);color:#fff8e8;box-shadow:0 8px 18px #10291c12}
+.revista-shell .wl-pack-catalog .wl-pack-art{padding:clamp(10px,2vw,22px);background:transparent;min-width:0}
+.revista-shell .wl-pack-catalog .wl-envelope-store{--wl-envelope-width:236px;width:min(100%,var(--wl-envelope-width));align-self:center}
+.revista-shell .wl-pack-catalog .wl-envelope-store img{filter:drop-shadow(0 9px 9px #0a1d145e)}
+.revista-shell .wl-pack-catalog .wl-pack-details{gap:9px;padding:clamp(12px,2vw,23px) clamp(11px,2vw,23px) clamp(12px,2vw,23px) 0;min-width:0;align-content:center}
+.revista-shell .wl-pack-kicker{font-size:10px;font-weight:800;color:#e4cc98;letter-spacing:.09em;text-transform:uppercase;overflow-wrap:anywhere}
+.revista-shell .wl-pack-catalog .wl-pack-details h3{color:#fff8e8;font:700 clamp(20px,2.5vw,30px)/1.04 Georgia,serif;letter-spacing:-.025em;overflow-wrap:anywhere}
+.revista-shell .wl-pack-catalog .wl-shop-balance{background:#173629;border-color:#81957c;color:#fff8e8;padding:8px 10px;gap:2px}
+.revista-shell .wl-pack-catalog .wl-shop-balance span{color:#d8e4d4;font-size:11px}
+.revista-shell .wl-pack-catalog .wl-shop-balance strong{color:#fff8e8;font-size:clamp(14px,1.7vw,19px)}
+.revista-shell .wl-pack-catalog .wl-pack-details label{color:#f2efdf;font-size:12px;gap:5px;grid-template-columns:minmax(0,1fr) minmax(48px,64px)}
+.revista-shell .wl-pack-catalog .wl-pack-details input{background:#f9f2e1;color:#203b2e;border-color:#b7ba9d;min-height:44px;padding:6px}
+.revista-shell .revista-page .wl-pack-catalog .wl-pack-details>button:not([class]):not([style]){background:#e4ce99;color:#18382a;border:1px solid #f0ddad;min-height:46px;padding:8px 9px;font-size:13px;line-height:1.25;white-space:normal;box-shadow:none}
+.revista-shell .revista-page .wl-pack-catalog .wl-pack-details>button:not([class]):not([style]):disabled{opacity:.65}
+.revista-shell .wl-pack-catalog .wl-shop-error{color:var(--clean-ink);background:var(--clean-surface);font-size:12px}
+.revista-shell .wl-pack-upcoming-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.6vw,14px);min-width:0;align-items:stretch}
+.revista-shell .wl-pack-locked{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;align-content:start;gap:0;min-width:0;padding:0;border:1px solid #a99d7e;border-radius:16px;overflow:hidden;background:var(--clean-surface);color:var(--clean-ink);cursor:default}
+.revista-shell .wl-pack-locked-art{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:clamp(9px,1.6vw,17px);isolation:isolate;background:radial-gradient(ellipse at 50% 34%,#777d52,#464f37 76%)}
+.revista-shell .wl-pack-locked[data-pack-preview=felidae] .wl-pack-locked-art{background:radial-gradient(ellipse at 50% 34%,#65744e,#354a37 76%)}
+.revista-shell .wl-pack-locked-art img{display:block;width:min(100%,193px);height:auto;aspect-ratio:560/909;object-fit:contain;max-width:100%;filter:saturate(.9) drop-shadow(0 6px 6px #142d254d)}
+.revista-shell .wl-pack-locked-art img[hidden]{display:none}
+.revista-shell .wl-pack-preview-fallback{display:none;width:min(100%,193px);aspect-ratio:560/909;place-content:center;text-align:center;gap:5px;background:#dfc89b;border:2px solid #526348;border-radius:8px;color:#263e30;font:700 13px/1.3 Georgia,serif}
+.revista-shell .wl-pack-locked-art img[hidden]+.wl-pack-preview-fallback{display:grid}
+.revista-shell .wl-pack-locked-state{display:flex;position:absolute;z-index:1;left:50%;bottom:13%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);box-sizing:border-box;align-items:center;justify-content:center;gap:5px;padding:7px 10px;background:#20382e;color:#fff5dc;border:1px solid #d9c28d;border-radius:999px;box-shadow:0 2px 5px #0c231c40;font-size:clamp(10px,1.2vw,13px);font-weight:850;line-height:1.15;text-align:center}
+.revista-shell .wl-pack-locked-state svg{flex:none;width:14px;height:14px}
+.revista-shell .wl-pack-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.revista-shell .wl-pack-locked-details{padding:10px 8px 12px;display:grid;gap:3px;min-width:0;text-align:center}
+.revista-shell .wl-pack-locked-details h4{font:700 clamp(17px,2.1vw,22px)/1.15 Georgia,serif;margin:0;color:var(--clean-ink)}
+.revista-shell .wl-pack-locked-details p{margin:0;font-size:12px;line-height:1.35;color:var(--clean-muted);overflow-wrap:anywhere}
+.revista-shell .wl-pack-catalog :is(button,input):focus-visible{outline:3px solid #f4d58c;outline-offset:3px}
+@container wl-shelf (min-width:800px){.revista-shell .wl-pack-shelf{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}.revista-shell .wl-pack-available,.revista-shell .wl-pack-upcoming{grid-template-rows:auto 1fr;align-self:stretch}.revista-shell .wl-pack-upcoming-grid{align-self:stretch}.revista-shell .wl-pack-locked-art{align-self:stretch}}
+@container wl-shelf (max-width:360px){.revista-shell .wl-pack-catalog .wl-pack-art{padding:8px}.revista-shell .wl-pack-catalog .wl-pack-details{gap:7px;padding:12px 9px 12px 0}.revista-shell .wl-pack-catalog .wl-pack-details h3{font-size:21px}.revista-shell .wl-pack-catalog .wl-pack-details label{grid-template-columns:minmax(0,1fr);gap:4px}.revista-shell .wl-pack-catalog .wl-pack-details input{width:100%}.revista-shell .wl-pack-locked-art{padding:6px}.revista-shell .wl-pack-locked-state{padding:5px 7px;font-size:10px;gap:3px}.revista-shell .wl-pack-locked-details p{font-size:11px}}
+@media(max-width:650px){.revista-shell .wl-pack-catalog .wl-shop-header{padding:12px;gap:8px}.revista-shell .wl-pack-catalog .wl-shop-header p{font-size:12px}.revista-shell .wl-pack-catalog .wl-shop-header .wl-shop-route{min-height:44px;padding:7px 9px}.revista-shell .wl-pack-locked-art img{width:min(100%,136px)}.revista-shell .wl-pack-catalog .wl-envelope-store{--wl-envelope-width:164px}}
 /* Native dialog is in the browser top layer, so the complete game remains behind its backdrop. */
 dialog.wl-pack-opening-dialog{box-sizing:border-box;position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:transparent;color:#fff9eb;overflow:auto;overscroll-behavior:contain;--clean-ink:#fff9eb;--clean-muted:#dddccf;--clean-surface:#263b30;--clean-paper:#20352c;--clean-line:#708276;--clean-focus:#ffdfa0;--line:#829185;--muted:#dddccf}
 dialog.wl-pack-opening-dialog[open]{display:flex;flex-direction:column}
