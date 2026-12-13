@@ -7,32 +7,26 @@ const user='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222
 const order={p_request:id,p_product:product,p_version:'v1',p_price:100,p_quantity:2,p_free:false};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const store=()=>{const values=new Map();return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k),values}};
-test('durable request retains exact checkout parameters across reload and account switch',()=>{
- const s=store();ctx.shopSaveOrder(s,user,{...order,token:'never-save'});
+test('legacy draft request is imported without retaining extraneous data',()=>{
+ const s=store();s.setItem(ctx.shopOrderKey(user),JSON.stringify({...order,token:'never-save'}));
  assert.deepEqual(clone(ctx.shopReadOrder(s,user)),order);
  assert.equal(ctx.shopReadOrder(s,other),null);
- assert.ok(![...s.values.values()][0].includes('token'));
- ctx.shopSaveOrder(s,other,{...order,p_request:newId});
- ctx.shopClearOrder(s,user,id);
- assert.equal(ctx.shopReadOrder(s,user),null);
- assert.equal(ctx.shopReadOrder(s,other).p_request,newId);
+ assert.equal(ctx.shopOrderKey(user)==ctx.shopOrderKey(other),false);
 });
-test('a stale tab cannot replace or clear a newer order',()=>{
- const s=store();ctx.shopSaveOrder(s,user,order);
- assert.throws(()=>ctx.shopSaveOrder(s,user,{...order,p_request:newId}),/shop_order_changed/);
- ctx.shopSaveOrder(s,user,{...order,p_request:newId},id);
- assert.equal(ctx.shopClearOrder(s,user,id).p_request,newId);
- assert.equal(ctx.shopClearOrder(s,user,newId),null);
+test('atomic transition requires an exact prior request; stale acknowledgement cannot clear a newer one',()=>{
+ const first=ctx.shopOrderTransition(null,'save',null,order);
+ assert.deepEqual(clone(first),order);
+ assert.throws(()=>ctx.shopOrderTransition(first,'save',null,{...order,p_request:newId}),/shop_order_changed/);
+ const second=ctx.shopOrderTransition(first,'save',id,{...order,p_request:newId});
+ assert.equal(ctx.shopOrderTransition(second,'clear',id).p_request,newId);
+ assert.equal(ctx.shopOrderTransition(second,'clear',newId),null);
 });
-test('malformed or unavailable persistent storage fails closed',()=>{
+test('malformed legacy requests fail closed; explicit null is not a new order',()=>{
  const s=store();s.setItem(ctx.shopOrderKey(user),'{');
  assert.throws(()=>ctx.shopReadOrder(s,user),/shop_order_invalid/);
- assert.throws(()=>ctx.shopSaveOrder(s,user,order),/shop_order_invalid/);
- const blocked=store();blocked.setItem=()=>{throw Error('storage blocked')};
- assert.throws(()=>ctx.shopSaveOrder(blocked,user,order),/storage blocked/);
- assert.equal(ctx.shopReadOrder(blocked,user),null);
  assert.throws(()=>ctx.shopValidateOrder({...order,p_quantity:0}),/shop_order_invalid/);
  assert.throws(()=>ctx.shopValidateOrder({...order,p_free:true}),/shop_order_invalid/);
+ assert.equal(ctx.shopOrderTransition(null,'read',null),null);
 });
 test('receipt must contain the same exact unique owned cards, returned in receipt order',()=>{
  const one={card_id:id,owner_id:user},two={card_id:newId,owner_id:user};
