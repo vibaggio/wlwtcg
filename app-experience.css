@@ -234,3 +234,10 @@
  .wl-species-scientific{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.wl-collection-progress-track span,.wl-album-progress-track span{transition:none}}
+
+.wl-collection-explore{min-height:40px;margin-top:12px;padding:8px 13px;border:1px solid #ffffff55;border-radius:10px;background:#ffffff15;color:#fff;font-size:12px;font-weight:800}
+.wl-collection-goal{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;border:1px solid var(--clean-line);border-radius:14px;background:var(--clean-surface);color:var(--clean-ink)}
+.wl-collection-goal>div{display:grid;gap:3px;min-width:0}
+.wl-collection-goal strong{font-size:13px}
+.wl-collection-goal button{min-height:40px;flex-shrink:0}
+@media(max-width:520px){.wl-collection-goal{align-items:flex-start;flex-direction:column}.wl-collection-goal button{width:100%}}
