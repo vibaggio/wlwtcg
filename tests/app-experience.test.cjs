@@ -1,1 +1,61 @@
-const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');const path=require('node:path');const read=n=>fs.readFileSync(path.resolve(__dirname,'..',n),'utf8');const app=read('app.min.js'),css=read('app-experience.css'),html=read('index.html');test('app bundle parses',()=>new vm.Script(app));test('five primary navigation groups preserve existing destinations',()=>{for(const key of ['hoje','explorar','jogar','colecao','loja','instrucoes','expedition','especies','quiz','caderno','pacotes','conta'])assert.ok(app.includes(key),key)});test('first-access tutorial is user-scoped and dismissible',()=>{assert.match(app,/wl_app_welcome_v1_\+e\.user\.id/);assert.match(app,/function closeWelcome\(\)/);assert.match(app,/role:"dialog"/)});test('instructions provide navigation and replay entry point',()=>{assert.match(app,/function InstructionsTab/);assert.match(app,/onReplay/);assert.match(app,/a==="instrucoes"/)});test('responsive and reduced motion styles exist',()=>{assert.match(css,/@media\(max-width:850px\)/);assert.match(css,/@media\(max-width:520px\)/);assert.match(css,/prefers-reduced-motion/);assert.match(html,/app-experience\.css\?v=1/)});
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
+const app=read('app.min.js'),css=read('app-experience.css'),html=read('index.html');
+const mobile=app.slice(app.indexOf('function AtlasMobile('),app.indexOf('function AtlasNav('));
+const main=app.slice(app.indexOf('function Main('),app.indexOf('function AuthCallback('));
+test('app bundle parses',()=>new vm.Script(app));
+test('mobile navigation has exactly five primary destinations and a separate More menu',()=>{
+ const expected=['hoje','explorar','jogar','colecao','loja'];
+ let previous=-1;
+ for(const key of expected){const next=mobile.indexOf('["'+key+'"');assert.ok(next>previous,key);previous=next}
+ assert.match(mobile,/const menuGroups=\[\.\.\.groups,\["mais"/);
+ assert.match(mobile,/className:"atlas-mobile-tools"/);
+ assert.match(mobile,/const moreKeys=/);
+ assert.match(mobile,/aria-expanded:open==="mais"/);
+ assert.match(mobile,/querySelector\('\[data-group="\'\+open\+\'"\]'\)/);
+});
+test('desktop navigation preserves all secondary routes',()=>{
+ const start=main.indexOf('p=['),end=main.indexOf('];return',start),nav=main.slice(start,end);
+ for(const key of ['hoje','explorar','jogar','colecao','loja','mais','instrucoes','conquistas','ranking','conta','feedback','sobre','admin'])assert.ok(nav.includes('key:"'+key+'"'),key);
+});
+test('first-access preference is scoped to the authenticated user and device',()=>{
+ assert.match(main,/localStorage\.getItem\("wl_app_welcome_v1_"\+e\.user\.id\)/);
+ assert.match(main,/localStorage\.setItem\("wl_app_welcome_v1_"\+e\.user\.id,"seen"\)/);
+ assert.match(main,/defer:showWelcome\|\|replayWelcome/);
+});
+test('welcome dialog supports accessible keyboard dismissal and focus restoration',()=>{
+ assert.match(app,/function WelcomeDialog\(/);
+ assert.match(app,/role:"dialog","aria-modal":true/);
+ assert.match(app,/event\.key==="Escape"/);
+ assert.match(app,/event\.key==="Tab"/);
+ assert.match(app,/returnFocus\.current\.focus\(\)/);
+ assert.match(app,/document\.body\.style\.overflow="hidden"/);
+});
+test('instructions are permanent, searchable and link to existing destinations',()=>{
+ assert.match(app,/function InstructionsTab\(/);
+ assert.match(app,/type:"search"/);
+ assert.match(app,/data-topic/);
+ assert.match(main,/a==="instrucoes"&&React\.createElement\(InstructionsTab/);
+ assert.match(main,/onReplay:()=>setReplayWelcome\(true\)/);
+});
+test('homepage reduces first-visit copy and prioritizes activity, collection and check-in',()=>{
+ assert.match(app,/Sua próxima descoberta/);
+ assert.match(app,/wl-feature-action/);
+ assert.match(app,/today-first-steps/);
+ assert.match(app,/today-activities-panel/);
+ assert.match(app,/today-checkin-panel/);
+ assert.match(app,/today-collection-panel/);
+ assert.doesNotMatch(app,/Em três passos você já entra no jogo|Three steps and you're in the game/);
+});
+test('responsive styles and cache version are present',()=>{
+ assert.match(css,/repeat\(5,minmax\(0,1fr\)\)/);
+ assert.match(css,/@media\(max-width:850px\)/);
+ assert.match(css,/@media\(max-width:760px\)/);
+ assert.match(css,/prefers-reduced-motion/);
+ assert.match(html,/app-experience\.css\?v=2/);
+ assert.match(html,/app\.min\.js\?v=app-experience-2/);
+});
