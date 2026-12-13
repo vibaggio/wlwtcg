@@ -16,7 +16,7 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.route('http://wildlens.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><div id="root"></div>'}));
  await page.route('http://wildlens.test/brand/packs/**',r=>{
    const name=new URL(r.request().url()).pathname.split('/').pop();
-   return ['arara-fechado-v1.webp','arara-aberto-v1.webp'].includes(name)?r.fulfill({contentType:'image/webp',body:fs.readFileSync(path.join(__dirname,'..','brand','packs',name))}):r.abort();
+   return ['arara-fechado-v1.webp','arara-corpo-v2.webp','arara-aba-frente-v2.webp','arara-aba-verso-v2.webp'].includes(name)?r.fulfill({contentType:'image/webp',body:fs.readFileSync(path.join(__dirname,'..','brand','packs',name))}):r.abort();
  });
  await page.goto('http://wildlens.test/');
  assert.ok(inlineStyles.length>0,'production inline CSS included');
@@ -44,7 +44,8 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  `});
  // Check the production art and the animated envelope on mobile and desktop.
  const captures=path.join(__dirname,'..','qa-shop-screens');fs.mkdirSync(captures,{recursive:true});
- const loaded=()=>page.waitForFunction(()=>[...document.querySelectorAll('.wl-envelope-closed,.wl-envelope-open')].length===2&&[...document.querySelectorAll('.wl-envelope-closed,.wl-envelope-open')].every(el=>el.complete&&el.naturalWidth===560));
+ const loaded=()=>page.waitForFunction(()=>{const images=[...document.querySelectorAll('.wl-envelope-closed,.wl-envelope-open,.wl-envelope-face')];return images.length===4&&images.every(el=>el.complete&&el.naturalWidth===560)});
+ const seam=()=>page.locator('.wl-envelope-scene').evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}});
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.evaluate(()=>pack('pt',3));await loaded();
  for(const width of [320,390,1280]){
@@ -55,12 +56,25 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.setViewportSize({width:390,height:844});
  const seal=page.getByRole('button',{name:'Romper o lacre'});
  assert.equal(await seal.evaluate(el=>document.activeElement===el),true);
+ const closedSeam=await seam();
  await seal.press('Enter');
  await page.locator('.wl-envelope-trigger.is-opening').waitFor();
+ assert.deepEqual(await seam(),closedSeam,'the envelope body and hinge axis must not move');
  assert.equal(await seal.isDisabled(),true);
- assert.notEqual(await page.locator('.wl-envelope-flap').evaluate(el=>getComputedStyle(el).animationName),'none');
+ const hinge=await page.locator('.wl-envelope-flap').evaluate(el=>{
+   const style=getComputedStyle(el),frames=el.getAnimations()[0].effect.getKeyframes();
+   return {name:style.animationName,origin:style.transformOrigin,transformStyle:style.transformStyle,angles:frames.map(f=>f.transform),faceCount:el.querySelectorAll('.wl-envelope-face').length,backHidden:[...el.querySelectorAll('.wl-envelope-face')].every(face=>getComputedStyle(face).backfaceVisibility==='hidden')};
+ });
+ assert.equal(hinge.name,'wl-envelope-hinge-lift');
+ assert.equal(parseFloat(hinge.origin.split(' ')[1]),0,'rotation axis is the top seam');
+ assert.equal(hinge.transformStyle,'preserve-3d');
+ assert.equal(hinge.faceCount,2);assert.equal(hinge.backHidden,true);
+ assert.ok(hinge.angles.every(v=>/^rotateX\([0-9.]+deg\)$/.test(v)),'no translation or independent tear');
+ assert.ok(hinge.angles.includes('rotateX(180deg)'),'flap reaches a fully open position');
  assert.equal(await page.locator('.wl-envelope-emerging[aria-hidden=true]').count(),1);
- await page.waitForTimeout(820);
+ await page.waitForTimeout(360);
+ await page.screenshot({path:path.join(captures,'envelope-hinge-mid-390.png')});
+ await page.waitForTimeout(480);
  await page.screenshot({path:path.join(captures,'envelope-opening-390.png')});
  await page.getByRole('button',{name:'Próxima carta'}).waitFor();
  assert.deepEqual(await page.locator('.wl-single>.tcard').allTextContents(),['Animal 0']);
@@ -82,7 +96,14 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.getByRole('button',{name:'Romper o lacre'}).click();
  await page.getByRole('button',{name:'Próxima carta'}).waitFor();
  assert.deepEqual(await page.locator('.wl-single>.tcard').allTextContents(),['Animal 0']);
- console.log('PASS envelope artwork, responsive stage, keyboard, motion preference change and image failure');
+ // The reverse face is also optional: missing art must not strand the receipt.
+ await page.evaluate(()=>pack('en',4));await loaded();
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.locator('.wl-envelope-face-back').dispatchEvent('error');
+ await page.getByRole('button',{name:'Unseal pack'}).click();
+ await page.getByRole('button',{name:'Next card'}).waitFor();
+ assert.deepEqual(await page.locator('.wl-single>.tcard').allTextContents(),['Animal 0']);
+ console.log('PASS fixed-axis two-sided envelope hinge, responsive stage, keyboard, motion preference change and image failure');
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.evaluate(()=>pack('pt'));
  await page.getByRole('checkbox',{name:'Pular animações'}).check();

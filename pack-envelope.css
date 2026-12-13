@@ -10,18 +10,22 @@
 .wl-pack-shop .wl-envelope-receipt>.pack-opening>div>.panel{padding:0;margin:0;background:transparent;box-shadow:none;border:0}
 .wl-opening-stage{display:grid;justify-items:center;align-items:center;gap:9px;padding:clamp(12px,2.4vw,22px);border-radius:16px;min-width:0;background:radial-gradient(ellipse at 50% 38%,#506c50 0%,#284c3b 48%,#142e26 100%);color:#fff9e9;isolation:isolate;text-align:center}
 .wl-opening-stage>span{max-width:100%;overflow-wrap:anywhere;color:inherit}
-.wl-opening-stage .wl-envelope-trigger{appearance:none;display:block;position:relative;isolation:isolate;box-sizing:border-box;width:min(var(--wl-envelope-width),100%);aspect-ratio:560/996;height:auto;min-height:44px;max-width:100%;background:none;border:0;border-radius:12px;margin:0;padding:0;cursor:pointer;perspective:680px;overflow:visible;box-shadow:none;touch-action:manipulation;color:#fff9e9}
+.wl-opening-stage .wl-envelope-trigger{appearance:none;display:block;position:relative;isolation:isolate;box-sizing:border-box;width:min(var(--wl-envelope-width),100%);aspect-ratio:560/1125;height:auto;min-height:44px;max-width:100%;background:none;border:0;border-radius:12px;margin:0;padding:0;cursor:pointer;overflow:visible;box-shadow:none;touch-action:manipulation;color:#fff9e9}
 .wl-opening-stage .wl-envelope-trigger:disabled{opacity:1;cursor:default}
 .wl-opening-stage .wl-envelope-trigger:focus-visible{outline:3px solid #ffdf9a;outline-offset:4px}
-.wl-envelope-layer{position:absolute;display:block;bottom:0;left:50%;height:auto;width:95%;max-width:none;transform:translateX(-50%);pointer-events:none;user-select:none;-webkit-user-drag:none}
+/* One stationary coordinate system for the body and both sides of its hinged flap.
+   The upper seam is the rotation axis; the flap never translates or tears away. */
+.wl-envelope-scene{display:block;position:absolute;bottom:0;left:50%;width:95%;aspect-ratio:560/909;transform:translateX(-50%);perspective:900px;perspective-origin:50% 0;pointer-events:none;user-select:none}
+.wl-envelope-layer{position:absolute;display:block;inset:0;width:100%;height:100%;max-width:none;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .wl-envelope-closed{z-index:2;filter:drop-shadow(0 9px 10px #10251d55)}
-.wl-envelope-open{z-index:1;width:100%;opacity:0}
-.wl-envelope-flap,.wl-envelope-seal{opacity:0}
-.wl-envelope-flap{z-index:4;clip-path:polygon(0 0,100% 0,100% 8%,52% 19%,48% 19%,0 8%);transform-origin:50% 0%}
-.wl-envelope-seal{z-index:5;clip-path:polygon(44% 0,57% 0,57% 14%,61% 16%,61% 23%,56% 24%,57% 27%,44% 27%,43% 24%,40% 23%,40% 16%,44% 14%);transform-origin:50% 12%}
-/* The front pocket covers the rising decorative card back. No specimen data is used here. */
-.wl-envelope-pocket{z-index:3;clip-path:polygon(0 23%,5% 23%,12% 26%,23% 29%,33% 31%,42% 32.4%,50% 33%,59% 32.4%,68% 30.5%,79% 27.5%,90% 25%,95% 23%,100% 23%,100% 100%,0 100%)}
-.wl-envelope-emerging{position:absolute;z-index:2;left:50%;bottom:58%;width:53%;aspect-ratio:63/88;display:grid;align-content:center;justify-items:center;gap:5px;box-sizing:border-box;border:2px solid #bda46d;border-radius:7px;outline:1px solid #8a7449;outline-offset:-6px;background:radial-gradient(ellipse at 45% 33%,#385d45,#162f25 75%);color:#eddbab;box-shadow:0 3px 7px #10271e66;opacity:0;pointer-events:none;font:700 clamp(10px,2vw,14px)/1.15 Georgia,serif;letter-spacing:.035em}
+.wl-envelope-open{z-index:1;opacity:0;filter:drop-shadow(0 9px 10px #10251d55)}
+.wl-envelope-flap{position:absolute;display:block;left:0;top:0;width:100%;aspect-ratio:560/196;z-index:4;transform-origin:50% 0%;transform-style:preserve-3d;visibility:hidden;pointer-events:none}
+.wl-envelope-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.wl-envelope-face-front{transform:rotateX(0deg)}
+.wl-envelope-face-back{transform:rotateX(180deg)}
+/* The front pocket occludes the rising decorative card; the lower macaw illustration is stationary. */
+.wl-envelope-pocket{z-index:6;opacity:0;clip-path:polygon(0 5.5%,5% 6.1%,12% 9%,23% 12%,33% 14%,42% 16.7%,50% 17.6%,59% 16.8%,68% 14.5%,79% 12%,90% 9%,96% 6%,100% 5.5%,100% 100%,0 100%)}
+.wl-envelope-emerging{position:absolute;z-index:5;left:50%;bottom:70%;width:52%;aspect-ratio:63/88;display:grid;align-content:center;justify-items:center;gap:5px;box-sizing:border-box;border:2px solid #bda46d;border-radius:7px;outline:1px solid #8a7449;outline-offset:-6px;background:radial-gradient(ellipse at 45% 33%,#385d45,#162f25 75%);color:#eddbab;box-shadow:0 3px 7px #10271e66;opacity:0;pointer-events:none;font:700 clamp(10px,2vw,14px)/1.15 Georgia,serif;letter-spacing:.035em}
 .wl-envelope-emerging img{display:block;width:42%;height:auto;max-width:44px;filter:sepia(.15)}
 .wl-envelope-trigger .wl-envelope-fallback{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:grid;z-index:5;pointer-events:none}
 .wl-opening-stage .wl-single{width:min(230px,85%);max-width:100%;min-width:0}
@@ -34,18 +38,20 @@
 @media (prefers-reduced-motion:no-preference){
  .wl-opening-stage .wl-envelope-trigger:not(:disabled){transition:transform .18s ease-out}
  .wl-opening-stage .wl-envelope-trigger:not(:disabled):active{transform:scale(.975)}
- .wl-envelope-trigger.is-opening .wl-envelope-closed{clip-path:polygon(0 8%,48% 19%,52% 19%,100% 8%,100% 100%,0 100%);animation:wl-envelope-body 1.12s both}
- .wl-envelope-trigger.is-opening .wl-envelope-seal{animation:wl-envelope-release .48s cubic-bezier(.22,.75,.26,1) both}
- .wl-envelope-trigger.is-opening .wl-envelope-flap{animation:wl-envelope-lift .53s .08s cubic-bezier(.2,.75,.24,1) both}
- .wl-envelope-trigger.is-opening .wl-envelope-open{animation:wl-envelope-open 1.12s both}
- .wl-envelope-trigger.is-opening .wl-envelope-emerging{animation:wl-envelope-emerge 1.12s both}
+ .wl-envelope-trigger.is-opening .wl-envelope-scene{animation:wl-envelope-scene-exit 1.48s linear both}
+ .wl-envelope-trigger.is-opening .wl-envelope-closed{clip-path:polygon(0 0,1.6% 3.3%,3.4% 6.1%,5.4% 8%,9.1% 9.6%,17% 11.7%,26% 14.2%,36% 16.8%,43% 19%,43% 21.3%,58% 21.3%,59% 18%,69% 15.4%,79% 12.8%,88% 10.6%,94% 8.6%,97% 6.5%,98.5% 4%,100% 0,100% 100%,0 100%);animation:wl-envelope-paper 1.48s linear both}
+ .wl-envelope-trigger.is-opening .wl-envelope-open{opacity:1}
+ .wl-envelope-trigger.is-opening .wl-envelope-flap{visibility:visible;animation:wl-envelope-hinge-lift 1.48s cubic-bezier(.35,.1,.22,1) both}
+ .wl-envelope-trigger.is-opening .wl-envelope-pocket{animation:wl-envelope-pocket-in 1.48s linear both}
+ .wl-envelope-trigger.is-opening .wl-envelope-emerging{animation:wl-envelope-emerge 1.48s both}
  .wl-opening-stage .wl-single{animation:wl-envelope-card-in .38s cubic-bezier(.18,.75,.26,1) both}
 }
-@keyframes wl-envelope-release{0%{opacity:1;transform:translateX(-50%)}35%{opacity:1;transform:translate(-45%,2%) rotate(7deg)}100%{opacity:0;transform:translate(-31%,9%) rotate(17deg)}}
-@keyframes wl-envelope-lift{0%{opacity:1;transform:translateX(-50%) rotateX(0)}40%{opacity:1;transform:translateX(-50%) translateY(-2%) rotateX(52deg)}75%{opacity:.55;transform:translateX(-50%) translateY(-8%) rotateX(109deg)}100%{opacity:0;transform:translateX(-50%) translateY(-12%) rotateX(145deg)}}
-@keyframes wl-envelope-body{0%,24%{opacity:1;transform:translateX(-50%)}55%{opacity:0;transform:translateX(-50%) translateY(1%)}100%{opacity:0;transform:translateX(-50%) translateY(5%)}}
-@keyframes wl-envelope-open{0%,15%{opacity:0;transform:translateX(-50%) translateY(3%) scale(.97)}48%,77%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(11%) scale(.92)}}
-@keyframes wl-envelope-emerge{0%,50%{opacity:0;transform:translate(-50%,59%) scale(.84)}58%{opacity:1;transform:translate(-50%,59%) scale(.84)}84%{opacity:1;transform:translate(-50%,2%) scale(1)}100%{opacity:0;transform:translate(-50%,-14%) scale(1.03)}}
+/* Only the surface illustration blends, not the rotating flap. Both faces stay on the hinge. */
+@keyframes wl-envelope-paper{0%,8%{opacity:1}38%,100%{opacity:0}}
+@keyframes wl-envelope-hinge-lift{0%,9%{transform:rotateX(0deg)}23%{transform:rotateX(40deg)}37%{transform:rotateX(105deg)}57%,100%{transform:rotateX(180deg)}}
+@keyframes wl-envelope-pocket-in{0%,39%{opacity:0}48%,100%{opacity:1}}
+@keyframes wl-envelope-emerge{0%,48%{opacity:0;transform:translate(-50%,58%) scale(.9)}53%{opacity:1;transform:translate(-50%,58%) scale(.9)}88%,100%{opacity:1;transform:translate(-50%,-4%) scale(1)}}
+@keyframes wl-envelope-scene-exit{0%,90%{opacity:1}100%{opacity:0}}
 @keyframes wl-envelope-card-in{from{opacity:0;transform:perspective(800px) translateY(18px) rotateY(-16deg) scale(.94)}to{opacity:1;transform:perspective(800px) translateY(0) rotateY(0) scale(1)}}
-@media (prefers-reduced-motion:reduce){.wl-opening-stage .wl-envelope-trigger,.wl-opening-stage .wl-envelope-layer,.wl-opening-stage .wl-envelope-emerging,.wl-opening-stage .wl-single{animation:none!important;transition:none!important}}
-.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-trigger,.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-layer,.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-emerging,.pack-opening.pack-no-motion .wl-opening-stage .wl-single{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.wl-opening-stage .wl-envelope-trigger,.wl-opening-stage .wl-envelope-scene,.wl-opening-stage .wl-envelope-flap,.wl-opening-stage .wl-envelope-layer,.wl-opening-stage .wl-envelope-emerging,.wl-opening-stage .wl-single{animation:none!important;transition:none!important}}
+.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-trigger,.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-scene,.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-flap,.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-layer,.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-emerging,.pack-opening.pack-no-motion .wl-opening-stage .wl-single{animation:none!important;transition:none!important}
