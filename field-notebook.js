@@ -21,7 +21,7 @@ const fieldH = React.createElement;
 function fieldDeckRule(card) {
   return !!card && typeof card.card_id === 'string' && !!card.card_id && typeof card.species_id === 'string' && !!card.species_id &&
     Array.isArray(card.habitats) && card.habitats.length > 0 && new Set(card.habitats).size === card.habitats.length &&
-    card.habitats.every(site => fieldSites.includes(site)) && Object.prototype.hasOwnProperty.call(fieldAbilities, card.ability);
+    card.habitats.every(site => fieldSites.includes(site)) && typeof card.ability === 'string' && Object.prototype.hasOwnProperty.call(fieldAbilities, card.ability);
 }
 function fieldDeckSupportSites(card) {
   if (!fieldDeckRule(card)) return [];
