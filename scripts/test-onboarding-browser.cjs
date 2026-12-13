@@ -16,9 +16,9 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.addScriptTag({content:`
  const {useState,useEffect}=React;
  const h=React.createElement;
- let count=1, fail=false, calls=[], navigation=null;
+ let count=1, fail=false, calls=[], navigation=null, openingReads=0, openingReadError=false, openingDelay=0;
  const FIELD_TRAILS={river:['Margem do rio','Riverbank']},habitatRouteBiomes={river:'Pantanal'},expeditionGear={},fieldStrategies={};const habitatGuideCandidates=(r,catalog)=>r.id==='river'&&r.biome==='Pantanal'?catalog:[];
- const db={from:n=>({select:()=>n==='pack_openings'?Promise.resolve({count}):({order:()=>({limit:async()=>({data:[]})})})}),rpc:async(name,args)=>{if(name==='app_timed_expedition')return {data:{routes:[{id:'river',biome:'Pantanal'}],active:null}};if(name==='app_expedition_history')return {data:{total:1,stats:{outings:1,registered:1,biomes:1},items:[{day:'2026-12-01',trail:'river',biome:'Pantanal',registered:true,species:'Capivara',source:'timed'}]}};if(name==='app_species_field_history')return {data:{total:1,unresolved:0,items:[{species_id:'1776dc0c-d52a-40ef-8fae-b006ff501371',common_name:'Capivara',scientific_name:'Hydrochoerus hydrochaeris',photographs:1,first_day:'2026-12-01',last_day:'2026-12-01',biomes:['Pantanal'],in_album:false}]}};calls.push({name,args});return {error:fail?{message:'network'}:null}}};
+ const db={from:n=>({select:()=>n==='pack_openings'?({eq:(field,owner)=>({limit:async n=>{if(field!=='user_id'||owner!=='test-user'||n!==2)throw Error('incorrect opening scope');openingReads++;if(openingDelay)await new Promise(r=>setTimeout(r,openingDelay));return openingReadError?{data:null,error:{message:'network'}}:{data:Array.from({length:Math.min(count,n)},(_,i)=>({id:String(i)}))}}})}):({order:()=>({limit:async()=>({data:[]})})})}),rpc:async(name,args)=>{if(name==='app_timed_expedition')return {data:{routes:[{id:'river',biome:'Pantanal'}],active:null}};if(name==='app_expedition_history')return {data:{total:1,stats:{outings:1,registered:1,biomes:1},items:[{day:'2026-12-01',trail:'river',biome:'Pantanal',registered:true,species:'Capivara',source:'timed'}]}};if(name==='app_species_field_history')return {data:{total:1,unresolved:0,items:[{species_id:'1776dc0c-d52a-40ef-8fae-b006ff501371',common_name:'Capivara',scientific_name:'Hydrochoerus hydrochaeris',photographs:1,first_day:'2026-12-01',last_day:'2026-12-01',biomes:['Pantanal'],in_album:false}]}};calls.push({name,args});return {error:fail?{message:'network'}:null}}};
  let progressFail=false;
  const goalReadAll=async(table,cols,order,userId)=>{if(progressFail)throw Error('network');if(table==='album_entries'){if(userId!=='test-user')throw Error('owner');return {data:[{species_id:'sp0',biome:'Pantanal'}]}}return {data:Array.from({length:5},(_,i)=>({species_id:'sp'+i,common_name:'Animal '+i,biomes:['Pantanal'],family:'Family '+i}))}};
  const conservLabel=(status,lang)=>status;
@@ -72,7 +72,15 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.getByRole('heading',{name:'Suas cartas'}).waitFor();
  assert.equal(await page.locator('.wl-single').count(),0,'no orphan reveal card after summary');
  assert.deepEqual(await page.locator('.pack-grid .tcard').allTextContents(),Array.from({length:5},(_,i)=>'Animal '+i));
- await page.getByRole('button',{name:'Jogar com estas 5 cartas'}).click();
+ const shortcut=page.getByRole('button',{name:'Jogar com estas 5 cartas'});
+ await shortcut.waitFor();
+ const readsBefore=await page.evaluate(()=>openingReads);
+ // Re-render the same card IDs with fresh arrays/callbacks: no new read or flicker.
+ await page.evaluate(()=>{openingDelay=500;pack('pt')});
+ await shortcut.waitFor();
+ assert.equal(await page.evaluate(()=>openingReads),readsBefore);
+ await shortcut.click();
+ await page.evaluate(()=>{openingDelay=0});
  assert.equal(await page.evaluate(()=>navigation),'jogar');
  assert.equal(await page.evaluate(()=>localStorage.getItem('wl_lastteam')),'["id0","id1","id2","id3","id4"]');
  await page.evaluate(()=>{count=2;pack('en')});
@@ -139,7 +147,13 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  assert.equal(await page.locator('.wl-single').count(),0);
  assert.deepEqual(await page.locator('.pack-grid .tcard').allTextContents(),Array.from({length:5},(_,i)=>'Animal '+i));
  console.log('PASS unique reveal siblings: exact visible specimen at every transition, no orphan cards, mixed discoveries');
- await page.evaluate(()=>showDiaryHub());
+ // A failed opening lookup must not falsely mark a pack as the first one.
+ await page.evaluate(()=>{count=1;openingReadError=true;pack('en',5,true,false,false,['id1'])});
+ await page.getByRole('button',{name:'Reveal all'}).click();
+ await page.getByRole('heading',{name:'Your cards'}).waitFor();
+ await page.waitForFunction(()=>openingReads>0);
+ assert.equal(await page.getByRole('button',{name:'Play with these 5 cards'}).count(),0);
+ await page.evaluate(()=>{openingReadError=false;showDiaryHub()});
  await page.getByRole('heading',{name:'Meu diário de descobertas'}).waitFor();
  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Meu diário de descobertas');
  await page.getByRole('button',{name:'Meu diário de expedições'}).click();
