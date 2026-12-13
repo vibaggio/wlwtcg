@@ -54,3 +54,23 @@
 .field-code { display: inline-block; letter-spacing: .12em; margin: 0 12px 0 0; }
 
 .notebook-view-switch{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}.notebook-statrow .stat:first-child{flex:1.45}.tcard .notebook-statrow .stat .v{font-size:5cqw}.tcard .notebook-statrow .stat .l{font-size:3.6cqw}.field-card-button,.field-dialog-card{container-type:inline-size}.field-notebook .field-card-button{line-height:normal}.field-dialog-card .tcard,.field-tile .tcard{color:var(--text)}
+
+/* Compact, advisory preparation; stays in the lobby and never modifies card faces. */
+.field-deck-guide{min-width:0;background:var(--field-panel);border:1px solid var(--field-line);border-radius:10px;padding:10px;margin:10px 0 14px}
+.field-deck-summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0;font-size:.82rem;line-height:1.4}
+.field-deck-summary strong{font-size:1rem;color:#f5f0e4}
+.field-deck-summary span{color:#e0daca}
+.field-deck-selected{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.field-notebook .field-deck-selected button{font-size:.8rem;min-height:44px;max-width:100%;padding:6px 10px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.field-deck-details{margin-top:6px}
+.field-deck-details summary{cursor:pointer;font-size:.85rem;font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px}
+.field-deck-details summary::before{content:'+';font-weight:800}
+.field-deck-details[open] summary::before{content:'−'}
+.field-deck-sites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:0}
+.field-deck-sites li{min-width:0;border:1px solid var(--field-line);border-radius:7px;padding:6px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:3px;font-size:.78rem;overflow-wrap:anywhere}
+.field-deck-sites li small{grid-column:1/-1;color:#e0daca}
+.field-deck-details p{margin:6px 0 0;overflow-wrap:anywhere}
+.field-deck-guide :is(button,summary):focus-visible,.field-notebook .field-filters select:focus-visible{outline:2px solid #b8e4de;outline-offset:2px}
+.field-notebook .field-filters label{min-width:0;max-width:100%;flex-wrap:wrap}
+.field-notebook .field-filters :is(input[type=search],select){min-width:0;max-width:100%;min-height:44px}
+@media(max-width:380px){.field-deck-guide{padding:8px}.field-deck-sites li{font-size:.75rem}.field-notebook .field-filters label:has(select){width:100%}.field-notebook .field-filters select{flex:1}}
