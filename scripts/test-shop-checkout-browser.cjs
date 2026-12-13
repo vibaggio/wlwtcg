@@ -14,10 +14,17 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  await context.addInitScript(()=>{Object.defineProperty(navigator,'locks',{configurable:true,value:undefined})});
  const page=await context.newPage(),firstPage=page;
  const errors=[],calls=[],receipts=new Map(),users=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'],product='33333333-3333-4333-8333-333333333333',cards=['44444444-4444-4444-8444-444444444444','55555555-5555-4555-8555-555555555555'];
- let actor=users[0],balance=100,drop=true,missing=false,discoveryError=true,chargeCount=0;
+ let actor=users[0],balance=100,drop=true,missing=false,discoveryError=true,chargeCount=0,acceptMissing=false,missingConfirmations=0;
  page.on('pageerror',e=>errors.push(e.message));
- page.on('dialog',d=>d.accept());
+ page.on('dialog',d=>{
+   if(d.message().startsWith('Este pacote já foi adquirido.')){missingConfirmations++;return acceptMissing?d.accept():d.dismiss()}
+   return d.accept();
+ });
  await context.route('http://localhost:4173/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="pt"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div></html>'}));
+ await context.route('http://localhost:4173/brand/packs/**',r=>{
+   const name=new URL(r.request().url()).pathname.split('/').pop();
+   return ['arara-fechado-v1.webp','arara-aberto-v1.webp'].includes(name)?r.fulfill({contentType:'image/webp',body:fs.readFileSync(path.join(__dirname,'..','brand','packs',name))}):r.abort();
+ });
  await context.exposeFunction('qaSession',async()=>actor);
  await context.exposeFunction('qaRpc',async(name,args,sessionUser)=>{
    if(name==='app_next_free_pack')return {data:'2099-01-01T00:00:00Z'};
@@ -47,6 +54,7 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
    await boot(users[0],100,firstPage,lang);
    const buyButton=page.getByRole('button',{name:lang==='en'?'Buy · 100 coins':'Comprar · 100 moedas'});
    await buyButton.waitFor();
+   await page.waitForFunction(()=>{const img=document.querySelector('.wl-envelope-store img');return img?.complete&&img.naturalWidth===560});
    for(const theme of ['light','dark']){
      await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
      for(const width of [320,360,390,430,768,1440]){
@@ -80,9 +88,13 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  await page.getByRole('button',{name:'Retomar abertura'}).click();
  await page.getByRole('alert').getByText('Não foi possível recuperar todas as cartas do recibo. Retome a abertura.').waitFor();
  assert.equal(chargeCount,1);assert.deepEqual(calls[1].request,stored);
+ assert.equal(missingConfirmations,1,'declining missing inventory acknowledgement retains the receipt');
+ assert.deepEqual(await page.evaluate(u=>shopPendingOrder(u),actor),stored);
  missing=false;await boot(actor,0);
  await page.getByRole('button',{name:'Retomar abertura'}).click();
  await page.locator('#receipt').waitFor();
+ assert.equal(await page.getByRole('heading',{name:'Loja de pacotes'}).count(),1,'shop heading remains during reveal');
+ assert.equal(await page.locator('.wl-envelope-receipt #receipt').count(),1,'receipt remains in the shop panel');
  let receipt=JSON.parse(await page.locator('#receipt').textContent());
  assert.deepEqual(receipt.ids,cards);assert.equal(receipt.summary.discoveriesKnown,false);assert.deepEqual(receipt.summary.discoveries,[]);
  assert.equal(chargeCount,1);
@@ -93,6 +105,8 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  receipt=JSON.parse(await page.locator('#receipt').textContent());
  assert.deepEqual(receipt.ids,cards);assert.equal(receipt.summary.discoveriesKnown,true);assert.deepEqual(receipt.summary.discoveries,[cards[0]]);
  await page.getByRole('button',{name:'Voltar',exact:true}).click();
+ await page.locator('.wl-pack-offer').waitFor();
+ assert.equal(await page.locator('#receipt').count(),0);
  await page.getByRole('heading',{name:'Loja de pacotes'}).waitFor();
  assert.equal(await page.evaluate(u=>shopPendingOrder(u),actor),null);
  assert.ok(calls.every(x=>x.actor===users[0]&&JSON.stringify(x.request)===JSON.stringify(stored)));
@@ -102,6 +116,17 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  await page.getByRole('button',{name:'Comprar · 100 moedas'}).click();
  await page.getByRole('alert').getByText('Sua conta mudou. Entre novamente para retomar o pedido.').waitFor();
  assert.equal(chargeCount,1);assert.equal(await page.evaluate(u=>shopPendingOrder(u),users[0]),null);
+ // The updated base also permits explicitly acknowledging a confirmed receipt
+ // after some of its cards have left inventory. It must never charge twice.
+ actor=users[0];balance=100;chargeCount=0;receipts.clear();calls.length=0;missing=true;acceptMissing=true;
+ await boot(actor,100);
+ await page.getByRole('button',{name:'Comprar · 100 moedas'}).click();
+ await page.getByRole('alert').getByText('Abertura encerrada. Nenhuma nova cobrança foi realizada. Confira sua coleção e seu álbum.').waitFor();
+ assert.equal(missingConfirmations,2);assert.equal(chargeCount,1);assert.equal(balance,0);
+ assert.equal(calls.length,1);assert.equal(receipts.size,1);
+ assert.equal(await page.evaluate(u=>shopPendingOrder(u),actor),null);
+ assert.equal(await page.locator('#receipt').count(),0);
+ missing=false;acceptMissing=false;
  actor=users[0];balance=100;chargeCount=0;receipts.clear();calls.length=0;
  const second=await context.newPage();second.on('pageerror',e=>errors.push(e.message));second.on('dialog',d=>d.accept());
  await Promise.all([boot(actor,100),boot(actor,100,second)]);
@@ -143,6 +168,6 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  assert.ok(await buy(second).isDisabled());
  assert.equal(chargeCount,chargesBefore);
  assert.deepEqual(errors,[]);
- console.log('PASS simulated transport: committed checkout response lost, reload, account isolation, incomplete card read, unknown discoveries, exact receipt, acknowledge, concurrent tabs without Web Locks, stale clear, legacy import, unavailable storage, session change');
+ console.log('PASS simulated transport: committed checkout response lost, reload, account isolation, incomplete card read (decline and acknowledge), unknown discoveries, exact receipt, acknowledge, concurrent tabs without Web Locks, stale clear, legacy import, unavailable storage, session change');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
