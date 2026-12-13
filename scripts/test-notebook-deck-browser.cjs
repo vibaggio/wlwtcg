@@ -1,6 +1,16 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const luminance=hex=>{
+ const rgb=hex.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+};
+const contrast=(a,b)=>{
+ const rgb=s=>s.match(/[0-9.]+/g).slice(0,3).map(x=>Math.round(Number(x)).toString(16).padStart(2,'0')).join('');
+ const x=luminance(rgb(a)),y=luminance(rgb(b));
+ return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+};
+
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -46,6 +56,13 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  assert.equal(await page.locator('.field-deck-details').evaluate(el=>el.open),false);
  assert.equal(await page.getByRole('button',{name:'Criar sala',exact:true}).isEnabled(),false);
  await choose('Capivara, número 101');
+ const serial=page.locator('.field-deck-serial').first();
+ for(const theme of ['light','dark']){
+  await page.locator('html').evaluate((el,dark)=>dark?el.setAttribute('data-theme','dark'):el.removeAttribute('data-theme'),theme==='dark');
+  const colors=await serial.evaluate(el=>({foreground:getComputedStyle(el).color,background:getComputedStyle(el.parentElement).backgroundColor}));
+  assert.ok(contrast(colors.foreground,colors.background)>=4.5,'serial number contrast below WCAG AA in '+theme+' theme: '+JSON.stringify(colors));
+ }
+ await page.locator('html').evaluate(el=>el.removeAttribute('data-theme'));
  await page.getByText('2/4 locais possíveis',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Capivara, foto alternativa, número 102',exact:true}).click();
  await page.getByRole('button',{name:'Trocar a cópia no baralho',exact:true}).click();
