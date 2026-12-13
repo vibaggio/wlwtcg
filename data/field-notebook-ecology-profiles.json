@@ -75,14 +75,19 @@
         "en": "Diurnal omnivorous forager"
       },
       "observation": {
-        "pt": "É ativo durante o dia; fêmeas e jovens formam bandos e procuram frutos e invertebrados no solo e nas árvores.",
-        "en": "Is active during the day; females and young form bands and search for fruit and invertebrates on the ground and in trees."
+        "pt": "É diurno e onívoro; fêmeas e jovens formam bandos. No Pantanal, estudos registraram forrageio por crustáceos e outros invertebrados em campos próximos a lagoas durante a seca, além do consumo de frutos em ambientes arbóreos.",
+        "en": "Is diurnal and omnivorous; females and young form bands. Pantanal studies recorded foraging for crustaceans and other invertebrates in grasslands near ponds during the dry season, as well as fruit feeding in arboreal habitats."
       },
       "sources": [
         {
           "title": "Animal Diversity Web — Nasua nasua",
           "url": "https://animaldiversity.org/accounts/Nasua_nasua/",
           "supports": "Diurnal activity, female-and-young bands, omnivory, fruit and invertebrates."
+        },
+        {
+          "title": "Alho (2008) — Biodiversity of the Pantanal: response to seasonal flooding regime",
+          "url": "https://www.scielo.br/j/bjb/a/cTbDFzkGmpNjD4RKnsxfTwn/?lang=en",
+          "supports": "Coatis forage on crabs and other invertebrates in grasslands near ponds in the dry season and on fruit in arboreal habitats."
         }
       ]
     },
@@ -236,8 +241,8 @@
         "en": "Surface filter-feeder"
       },
       "observation": {
-        "pt": "Usa o bico largo para filtrar pequenos organismos e sementes da superfície da água, em lagoas rasas, banhados e outras áreas úmidas.",
-        "en": "Uses its broad bill to filter small organisms and seeds from the water surface in shallow lagoons, marshes and other wetlands."
+        "pt": "Filtra pequenos organismos e sementes da superfície da água em lagoas rasas e banhados. No Pantanal, uma publicação estadual registra a espécie como visitante rara em baías e salinas, sobretudo entre maio e julho.",
+        "en": "Filters small organisms and seeds from the water surface in shallow lagoons and marshes. A Mato Grosso do Sul state publication records it as a rare visitor to Pantanal bays and salt flats, especially from May to July."
       },
       "sources": [
         {
@@ -249,6 +254,11 @@
           "title": "NCBI Taxonomy — Spatula platalea",
           "url": "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=75853",
           "supports": "Current name Spatula platalea and basionym Anas platalea."
+        },
+        {
+          "title": "SEMADESC (2026) — Aves migratórias ocorrentes no Pantanal",
+          "url": "https://www.semadesc.ms.gov.br/wp-content/uploads/2026/05/LIVRO-AVES-MIGRATORIAS-OCORRENTES-NO-PANTANAL.pdf",
+          "supports": "Rare Pantanal occurrence in bays and salt flats, mainly May–July."
         }
       ]
     }
