@@ -9,14 +9,13 @@ const mobile=app.slice(app.indexOf('function AtlasMobile('),app.indexOf('functio
 const main=app.slice(app.indexOf('function Main('),app.indexOf('function AuthCallback('));
 test('app bundle parses',()=>new vm.Script(app));
 test('mobile navigation has exactly five primary destinations and a separate More menu',()=>{
- const expected=['hoje','explorar','jogar','colecao','loja'];
- let previous=-1;
+ const expected=['hoje','explorar','jogar','colecao','loja'];let previous=-1;
  for(const key of expected){const next=mobile.indexOf('["'+key+'"');assert.ok(next>previous,key);previous=next}
- assert.match(mobile,/const menuGroups=\[\.\.\.groups,\["mais"/);
+ assert.match(mobile,/menuGroups=\[\.\.\.groups,\["mais"/);
  assert.match(mobile,/className:"atlas-mobile-tools"/);
  assert.match(mobile,/const moreKeys=/);
  assert.match(mobile,/aria-expanded:open==="mais"/);
- assert.match(mobile,/querySelector\('\[data-group="\'\+open\+\'"\]'\)/);
+ assert.match(mobile,/querySelector\('\[data-group="'\+open\+'"]'\)/);
 });
 test('desktop navigation preserves all secondary routes',()=>{
  const start=main.indexOf('p=['),end=main.indexOf('];return',start),nav=main.slice(start,end);
@@ -40,7 +39,7 @@ test('instructions are permanent, searchable and link to existing destinations',
  assert.match(app,/type:"search"/);
  assert.match(app,/data-topic/);
  assert.match(main,/a==="instrucoes"&&React\.createElement\(InstructionsTab/);
- assert.match(main,/onReplay:()=>setReplayWelcome\(true\)/);
+ assert.match(main,/onReplay:\(\)=>setReplayWelcome\(true\)/);
 });
 test('homepage reduces first-visit copy and prioritizes activity, collection and check-in',()=>{
  assert.match(app,/Sua próxima descoberta/);
