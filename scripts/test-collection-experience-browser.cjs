@@ -1,0 +1,97 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const app=read('app.min.js'),notebook=read('field-notebook.js');
+const from=(source,start,end)=>{const i=source.indexOf(start),j=source.indexOf(end,i+start.length);assert.ok(i>=0&&j>i,start);return source.slice(i,j)};
+const species=from(app,'function SpeciesTab(','function QuizTab(');
+const collection=from(notebook,'function NotebookCollection(','function notebookDetails(');
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div>');
+  for(const file of ['styles.css','field-journal.css','field-notebook.css','clean-interface.css','app-experience.css'])await page.addStyleTag({content:read(file)});
+  for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
+  const harness=`
+   const {useState,useEffect}=React,h=React.createElement;
+   const NotebookView=React.createContext(null);
+   ${collection}
+   ${species}
+   const calls=[];
+   const client={rpc:async(name)=>{calls.push(name);await new Promise(resolve=>setTimeout(resolve,35));return {data:[{card_id:'card-1',species_id:'ariranha',habitats:['Rio','Lagoa'],ability:'search'}],error:null}}};
+   const photo='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+   const catalog=[
+    {species_id:'ariranha',common_name:'Ariranha',scientific_name:'Pteronura brasiliensis',family:'Mustelidae',biomes:['Pantanal'],primary_biome:'Pantanal',conservation_status:'EN',description:'Predadora semiaquática de rios e áreas úmidas.',photos:[{id:'p1',src:photo,credit:'João Fotógrafo'}],attribute_ranges:{mass:{min:22,max:35,unit:'kg',display_name:'Massa'}}},
+    {species_id:'capivara',common_name:'Capivara',scientific_name:'Hydrochoerus hydrochaeris',family:'Caviidae',biomes:['Pantanal'],primary_biome:'Pantanal',conservation_status:'LC',description:'Roedor semiaquático e social.',photos:[],attribute_ranges:{}},
+    {species_id:'long-name',common_name:'Espécie de nome muito comprido para testar a quebra de linha no celular',scientific_name:'Species longissima',family:'Testidae',biomes:['Cerrado'],primary_biome:'Cerrado',conservation_status:'DD',description:'Descrição de teste.',photos:[],attribute_ranges:{}}
+   ];
+   const progressRows=[
+    {species_id:'ariranha',owned_count:2,all_rarities:false,n_comum:1,n_incomum:1,n_rara:0,n_lendaria:0,best_float:.8},
+    {species_id:'capivara',owned_count:0,all_rarities:false,n_comum:0,n_incomum:0,n_rara:0,n_lendaria:0}
+   ];
+   const db={rpc:async(name)=>({data:name==='app_my_progress'?progressRows:[],error:null}),from:()=>({select:()=>Promise.resolve({data:[{species_id:'ariranha',primary_biome:'Pantanal'},{species_id:'capivara',primary_biome:'Pantanal'}],error:null})})};
+   const encyclopediaCatalog=async()=>({data:catalog,error:null});
+   const biomeStyle=value=>({s:value,c:value==='Pantanal'?'#28634a':'#806b42'});
+   const conservLabel=value=>({EN:'Em perigo',LC:'Pouco preocupante',DD:'Dados insuficientes'}[value]||value);
+   const rarityLabel=value=>({comum:'Comum',incomum:'Incomum',rara:'Rara',lendaria:'Lendária'}[value]||value);
+   const RARITY={comum:{color:'#9aa0a6'},incomum:{color:'#3c9d72'},rara:{color:'#3979ba'},lendaria:{color:'#d1a348'}};
+   const ATTR_ORDER=['mass'];
+   const attrUnitLabel=(key,unit)=>unit||'';
+   const AttrIcon=({title})=>h('span',null,title||'Atributo');
+   const EncyclopediaPhotos=({species})=>h('div',{className:'test-photo-gallery'},(species.photos||[]).map(photo=>h('span',{key:photo.id},photo.credit||'Sem crédito')));
+   const FieldEcologyNote=({card,lang})=>h('details',{className:'field-ecology-note'},h('summary',null,lang==='en'?'In nature':'Na natureza'),h('p',null,card.common_name+' · perfil ecológico de teste'));
+   function ModeProbe(){const view=React.useContext(NotebookView);return h('p',{id:'mode-probe','data-mode':view?'campo':'super'},view?(view.rules?view.rules.size:'loading')+' · '+view.lang:'Super Trunfo')}
+   function CollectionDemo(){return h(NotebookCollection,{client,userId:'qa-user',lang:'pt'},h(ModeProbe))}
+   function SpeciesDemo(){const [target,setTarget]=useState(''),[route,setRoute]=useState('');return h('div',null,h(SpeciesTab,{lang:'pt',target,setTarget,onNavigate:setRoute}),h('span',{id:'species-route'},route))}
+  `;
+  await page.addScriptTag({content:harness});
+  await page.evaluate(()=>{window.root=ReactDOM.createRoot(document.getElementById('root'));window.root.render(React.createElement(CollectionDemo))});
+  await page.getByRole('button',{name:'Caderno de Campo'}).click();
+  await page.getByText('1 · pt',{exact:true}).waitFor();
+  assert.equal(await page.locator('#mode-probe').getAttribute('data-mode'),'campo');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('wl_collection_view_qa-user')),'campo');
+  assert.equal(await page.locator('.wl-collection-view .notebook-view-switch button[aria-pressed=true]').textContent(),'Caderno de Campo');
+  await page.evaluate(()=>window.root.unmount());
+  await page.evaluate(()=>{window.root=ReactDOM.createRoot(document.getElementById('root'));window.root.render(React.createElement(CollectionDemo))});
+  await page.getByText('1 · pt',{exact:true}).waitFor();
+  assert.equal(await page.locator('#mode-probe').getAttribute('data-mode'),'campo','saved card view should survive leaving and reopening Collection');
+  await page.getByRole('button',{name:'Super Trunfo'}).click();
+  assert.equal(await page.locator('#mode-probe').getAttribute('data-mode'),'super');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('wl_collection_view_qa-user')),'super');
+  await page.evaluate(()=>window.root.unmount());
+  await page.evaluate(()=>{window.root=ReactDOM.createRoot(document.getElementById('root'));window.root.render(React.createElement(SpeciesDemo))});
+  await page.getByRole('button',{name:'Abrir detalhes de Ariranha'}).waitFor();
+  assert.equal(await page.locator('.wl-species-filters').evaluate(el=>el.open),false,'advanced filters start collapsed');
+  assert.equal(await page.locator('.wl-species-science').count(),0);
+  await page.getByRole('button',{name:'Abrir detalhes de Ariranha'}).click();
+  await page.getByText('João Fotógrafo',{exact:true}).waitFor();
+  await page.getByText('Em perigo',{exact:true}).waitFor();
+  await page.getByText('Na natureza',{exact:true}).waitFor();
+  assert.equal(await page.locator('.wl-species-science').evaluate(el=>el.open),false,'scientific and collection statistics start collapsed');
+  await page.getByText('Dados científicos e coleção',{exact:true}).click();
+  await page.getByText('Distribuição de raridade do jogo · não é estado de conservação',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Quero encontrar'}).click();
+  await page.getByRole('button',{name:'Explorar o Pantanal'}).waitFor();
+  await page.getByRole('button',{name:'Explorar o Pantanal'}).click();
+  assert.equal(await page.locator('#species-route').textContent(),'expedition');
+  await page.getByRole('textbox',{name:'Buscar espécies'}).fill('Capivara');
+  await page.getByRole('button',{name:'Abrir detalhes de Capivara'}).waitFor();
+  assert.equal(await page.locator('.wl-species-card').count(),1);
+  await page.getByRole('textbox',{name:'Buscar espécies'}).fill('');
+  await page.locator('.wl-species-filters>summary').click();
+  await page.getByLabel('Estado de conservação').selectOption('DD');
+  assert.equal(await page.locator('.wl-species-card').count(),1);
+  await page.setViewportSize({width:320,height:568});
+  await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
+  await page.setViewportSize({width:768,height:1024});
+  await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
+  await page.setViewportSize({width:1440,height:900});
+  await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
+  assert.deepEqual(errors,[]);
+  assert.ok(calls.filter(name=>name==='app_field_notebook_cards').length>=2);
+  console.log('Chromium: same-card view switch, user preference persistence, species photos/credits, ecology, conservation, rarity separation, search, filters and 320-1440px layouts passed.');
+ }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});
