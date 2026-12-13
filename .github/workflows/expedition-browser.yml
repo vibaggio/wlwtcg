@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - field-journal.js
+      - app.min.js
+      - app-experience.css
+      - tests/explore-play-experience.test.cjs
       - field-journal.css
       - expedition-planning.js
       - habitat-guidance.js

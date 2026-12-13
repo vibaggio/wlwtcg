@@ -181,6 +181,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
     error&&h("div",{className:"expedition-error",role:"alert"},h("p",null,actionLabel),h("button",{type:"button",className:"ghost",disabled:busy,onClick:recover},t("Tentar novamente","Try again"))),
     !state&&!error&&h("p",{role:"status"},t("Consultando expedição…","Checking expedition…")),
     active&&route&&h(FieldScene,{biome:(activeRoute||route).biome,gear:active?.preparation?.gear||gear,character,active,departure:!!departure&&departure===active?.id,fog:active?.event==="fog",lang}),
+    state&&!active&&route&&h("div",{className:"expedition-scene-preview"},h("div",{className:"expedition-scene-title"},h("strong",null,route.biome),h("span",null,title(route.id))),h(FieldScene,{biome:route.biome,gear,character,active:null,departure:false,fog:false,lang})),
     state&&!active&&state.used<3&&route&&h("fieldset",{className:"expedition-plan",disabled:busy},
       h("legend",null,t("Prepare sua saída","Plan your outing")),
       h("div",{className:"field-controls expedition-selects"},

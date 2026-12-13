@@ -6,7 +6,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message)});
- await page.route('http://wildlens.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div class="revista-shell"><main class="revista-page" data-view="expedition"><section class="revista-feature"><div><h1>Expedições</h1><p>Prepare seu equipamento e escolha uma rota.</p></div><figure></figure></section><div id="root"></div></main></div>'}));
+ await page.route('http://wildlens.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div class="revista-shell"><main class="revista-page" data-view="expedition"><div id="root"></div></main></div>'}));
  await page.goto('http://wildlens.test/');
  for(const f of ['styles.css','field-journal.css','shop-and-album.css','revista.css','field-notebook.css','clean-interface.css'])await page.addStyleTag({content:read(f)});
  for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
@@ -32,6 +32,8 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  root.render(h(FieldExpedition,{userId:'test-user',lang:'pt',openCollection:()=>{},onChanged:()=>{}}));
  `});
  const start=page.getByRole('button',{name:'Iniciar expedição',exact:true});
+ await page.locator('.expedition-scene-preview .field-scene').waitFor();
+ await page.locator('.expedition-scene-title').getByText('Margem do rio',{exact:true}).waitFor();
  await start.waitFor();
  await page.waitForFunction(()=>!document.querySelector('.expedition-primary')?.disabled);
  for(const [width,height] of [[320,568],[390,844],[768,1024],[1366,768]]){
