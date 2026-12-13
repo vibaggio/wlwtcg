@@ -8,7 +8,7 @@ const source=read('field-notebook-ecology.js'),notebook=read('field-notebook.js'
 const ctx={React:{createElement:(type,props,...children)=>({type,props:props||{},children})}};
 vm.createContext(ctx);vm.runInContext(source,ctx);
 const profiles=vm.runInContext('fieldNotebookEcologyProfiles',ctx),Note=ctx.FieldEcologyNote;
-function flatten(node){if(node==null||typeof node!=='object')return [];return [node,...(node.children||[]).flatMap(flatten)]}
+function flatten(node){if(Array.isArray(node))return node.flatMap(flatten);if(node==null||typeof node!=='object')return [];return [node,...(node.children||[]).flatMap(flatten)]}
 test('all current Caderno profiles map to unique public catalog species',()=>{
  assert.equal(data.profiles.length,11);assert.equal(profiles.size,11);
  const ids=new Set();
