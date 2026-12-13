@@ -335,7 +335,7 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
           h('li', {key: room.history.length - index}, 'Dia ' + entry.day + ' · ' + room.players[entry.player].name + ' · ' + entry.note))))),
     detail && h('dialog', {className: 'field-dialog', ref: dialog, onClose: () => setDetail(null),
         'aria-labelledby': 'field-card-title', 'data-species-id': detail.card.species_id || '',
-        'data-ecology-profile': fieldNotebookEcologyProfiles.has(detail.card.species_id) ? 'available' : 'missing'},
+        'data-ecology-profile': fieldNotebookEcologyProfileForCard(detail.card) ? 'available' : 'missing'},
       h('div', {className: 'field-dialog-top'},
         h('h2', {id: 'field-card-title'}, detail.card.common_name),
         h('button', {className: 'ghost', onClick: () => dialog.current.close(), 'aria-label': 'Fechar carta'}, 'Fechar')),
