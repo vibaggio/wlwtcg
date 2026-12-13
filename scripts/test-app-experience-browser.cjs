@@ -8,6 +8,7 @@ const css=[read('revista.css'),read('clean-interface.css'),read('app-experience.
 const from=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return app.slice(i,j)};
 const icons=from('const atlasIcons={','function AtlasNav(');
 const welcome=from('function WelcomeDialog(','function Main(');
+const game=from('function JogarTab(','\nfunction HeaderPhoto()');
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -58,8 +59,25 @@ const welcome=from('function WelcomeDialog(','function Main(');
   await page.getByRole('dialog').getByRole('button',{name:'Ver instruções'}).click();
   assert.equal(await page.locator('#welcome-route').textContent(),'instrucoes');
   assert.equal(await page.getByRole('dialog').count(),0);
-  assert.deepEqual(errors,[]);
+  await page.evaluate(()=>window.testRoot.render(React.createElement(GameDemo)));
+  await page.locator('.wl-game-team').waitFor();
+  assert.equal(await page.locator('.wl-game-modes button').count(),3);
+  assert.equal(await page.locator('.wl-game-intro').innerText(),'Desafios de Campo\nEscolha 5 cartas e vença a natureza em 5 rodadas.');
+  await page.getByText('Como funciona',{exact:true}).click();
+  await page.getByText('Escolha 5 cartas para o seu time.',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Amistoso'}).click();
+  await page.locator('#friendly-mode').waitFor();
+  await page.getByRole('button',{name:'Ranqueada'}).click();
+  await page.locator('#ranked-mode').waitFor();
+  await page.getByRole('button',{name:'Contra a natureza'}).click();
+  await page.locator('.wl-game-intro').waitFor();
+  await page.setViewportSize({width:390,height:844});
+  const mobileModeColumns=await page.locator('.wl-game-modes').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  assert.equal(mobileModeColumns,1);
   await page.setViewportSize({width:1440,height:900});
-  console.log('Chromium: five mobile destinations, More menu, keyboard escape/focus, and welcome modal passed.');
+  const desktopModeColumns=await page.locator('.wl-game-modes').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  assert.equal(desktopModeColumns,3);
+  assert.deepEqual(errors,[]);
+  console.log('Chromium: five mobile destinations, More menu, welcome accessibility, and Play mode selector passed.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
