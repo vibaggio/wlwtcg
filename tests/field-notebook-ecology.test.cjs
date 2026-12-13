@@ -40,6 +40,17 @@ test('the known Tuiuiu seed gap stays explicit and cannot become a playable prof
  for(const source of pending.sources)assert.equal(new URL(source.url).protocol,'https:');
  assert.equal(Note({card:{scientific_name:'Jabiru mycteria'},lang:'pt'}),null);
 });
+test('jaguar profile includes local Taiama sociality without generalizing to every population',()=>{
+ const p=data.profiles.find(x=>x.scientific_name==='Panthera onca');
+ assert.match(p.observation.pt,/Geralmente solitária/);
+ assert.match(p.observation.pt,/Estação Ecológica de Taiamã/);
+ assert.ok(p.sources.some(s=>s.url==='https://doi.org/10.1002/ecy.3543'&&/co-travelling/.test(s.supports)));
+});
+test('Sapajus cay profile does not infer species-level tool use from genus-level reports',()=>{
+ const p=data.profiles.find(x=>x.scientific_name==='Sapajus cay');
+ assert.match(p.observation.pt,/não documenta uso de ferramentas/);
+ assert.ok(p.sources[0].supports.includes('not species-specific evidence'));
+});
 test('profiles have cited natural-history context, not game effects or encounter controls',()=>{
  for(const p of data.profiles){
   assert.ok(p.role.pt&&p.role.en&&p.observation.pt&&p.observation.en);
