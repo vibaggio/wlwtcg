@@ -12,3 +12,61 @@
 @media(max-width:850px){.revista-shell .revista-layout{display:block}.revista-shell .atlas-nav{position:sticky;top:0;z-index:20;background:var(--clean-paper);padding:5px 0 10px}.revista-shell .atlas-strip{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.revista-shell .atlas-strip button{min-height:54px;font-size:11px}.revista-shell .atlas-flyout{position:absolute;inset:100% 0 auto;max-height:min(60vh,420px);overflow:auto}.wl-instruction-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.revista-shell.wrap{padding:8px 10px 90px}.revista-shell .topbar:has(.field-brand){margin-bottom:10px}.revista-shell .field-brand{min-height:76px}.revista-shell .topbar .stats{gap:6px}.wl-page-heading{align-items:start}.wl-instruction-card{min-height:120px;padding:15px}.wl-welcome-actions{display:grid}}
 @media(prefers-reduced-motion:reduce){.wl-welcome-overlay *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Five primary destinations; secondary routes stay in the compact More menu. */
+@media(max-width:850px){
+ .revista-shell .atlas-mobile-tools{display:flex;justify-content:flex-end;min-height:30px;margin:0 2px 4px}
+ .revista-shell .atlas-mobile-tools button{display:flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:1px solid var(--clean-line);border-radius:999px;background:var(--clean-surface);color:var(--clean-muted);font:650 12px/1.2 var(--font-body)}
+ .revista-shell .atlas-mobile-tools button[data-active=true],.revista-shell .atlas-mobile-tools button[aria-expanded=true]{background:var(--clean-selected);color:var(--clean-ink);border-color:var(--clean-primary)}
+ .revista-shell .atlas-mobile-tools .wl-nav-icon{width:16px;height:16px}
+ .revista-shell .atlas-strip{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .revista-shell .atlas-strip button[aria-current=page]{background:var(--clean-selected);border-bottom-color:var(--clean-primary);color:var(--clean-ink)}
+}
+.revista-shell .revista-page>.revista-feature{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:stretch;margin-bottom:14px}
+.revista-shell .wl-feature-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:clamp(18px,3vw,32px)}
+.revista-shell .wl-feature-copy h1{margin:0;font-size:clamp(28px,3.8vw,44px)}
+.revista-shell .wl-feature-copy p{margin:0;max-width:34ch;font-size:15px}
+.revista-shell .wl-feature-action{min-height:44px;margin-top:6px;padding:10px 16px;border:0;border-radius:12px;background:var(--clean-primary);color:var(--clean-on-primary);font-weight:800}
+.revista-shell .wl-feature-action:focus-visible,.revista-shell .wl-instruction-card:focus-visible,.revista-shell .wl-welcome-dialog :focus-visible{outline:3px solid var(--clean-focus);outline-offset:3px}
+.revista-shell .today-dashboard{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(220px,.75fr);gap:12px;align-items:start}
+.revista-shell .today-dashboard>.today-activities-panel{grid-column:1;grid-row:span 2}
+.revista-shell .today-dashboard>.today-checkin-panel,.revista-shell .today-dashboard>.today-collection-panel{grid-column:2}
+.revista-shell .today-dashboard>.today-first-steps,.revista-shell .today-dashboard>.today-news{grid-column:1/-1}
+.revista-shell .today-dashboard>.panel{min-width:0;margin:0;padding:clamp(14px,2vw,20px);border-radius:16px}
+.revista-shell .today-dashboard>.today-activities-panel .today-activity{padding:9px 0}
+.revista-shell .today-dashboard>.today-collection-panel .pbar{margin-top:8px}
+.revista-shell .today-dashboard>.today-checkin-panel button{min-height:42px;padding:8px 12px}
+.revista-shell .today-dashboard>.today-first-steps{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.revista-shell .today-dashboard>.today-first-steps .section-title{margin:0}
+.revista-shell .today-dashboard>.today-first-steps p{flex:1 1 180px;margin:0}
+.revista-shell .today-dashboard>.today-first-steps button{width:auto!important;min-height:42px}
+.revista-shell .today-dashboard>.today-news{margin:0;padding:0 14px;border:1px solid var(--clean-line);border-radius:14px}
+.revista-shell .today-dashboard>.today-news>summary{min-height:44px;display:flex;align-items:center}
+.wl-instruction-search{display:grid;gap:6px;color:var(--clean-muted);font-size:13px;font-weight:700}
+.wl-instruction-search input{width:100%;min-height:44px;padding:10px 12px}
+.wl-instruction-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wl-instruction-topic{min-width:0;padding:14px 16px;border:1px solid var(--clean-line);border-radius:15px;background:var(--clean-surface);color:var(--clean-ink)}
+.wl-instruction-topic summary{cursor:pointer;list-style:none;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wl-instruction-topic summary::-webkit-details-marker{display:none}
+.wl-instruction-topic summary:after{content:"+";font-size:20px;color:var(--clean-muted)}
+.wl-instruction-topic[open] summary:after{content:"−"}
+.wl-instruction-topic p{margin:10px 0 0;color:var(--clean-muted);font-size:14px;line-height:1.5}
+.wl-instruction-topic .wl-instruction-detail{font-size:13px}
+.wl-instruction-topic button{margin-top:12px;min-height:40px}
+.wl-welcome-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wl-welcome-close{width:40px;height:40px;min-height:40px!important;padding:0!important;border-radius:50%!important;font-size:22px!important}
+.wl-welcome-highlights{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 4px}
+.wl-welcome-highlights span{padding:7px 10px;border-radius:999px;background:var(--clean-selected);color:var(--clean-ink);font-size:12px;font-weight:800}
+.wl-welcome-actions button{min-height:48px}
+@media(max-width:850px){
+ .revista-shell .today-dashboard{grid-template-columns:minmax(0,1fr)}
+ .revista-shell .today-dashboard>.today-activities-panel,.revista-shell .today-dashboard>.today-checkin-panel,.revista-shell .today-dashboard>.today-collection-panel{grid-column:1;grid-row:auto}
+ .wl-instruction-list{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+ .revista-shell .revista-page>.revista-feature{display:flex;flex-direction:column-reverse}
+ .revista-shell .revista-page>.revista-feature figure{min-height:160px}
+ .revista-shell .wl-feature-copy{padding:16px 18px}
+ .revista-shell .wl-feature-copy h1{font-size:30px}
+}
+@media(prefers-reduced-motion:reduce){.wl-welcome-overlay{backdrop-filter:none}}
