@@ -4,10 +4,19 @@ const fs=require('node:fs');
 const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 const app=read('app.min.js');
-const css=[read('revista.css'),read('clean-interface.css'),read('app-experience.css')].join('\n');
+// Load every local stylesheet and inline style in actual document order.
+const html=read('index.html');
+const css=[...html.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/style>/gi)].flatMap(m=>{
+ if(m[1]!==undefined)return [m[1]];
+ if(!/\brel=["']stylesheet["']/i.test(m[0]))return [];
+ const href=m[0].match(/\bhref=["']([^"']+)["']/i)?.[1];
+ if(!href||/^https?:\/\//i.test(href))return []; // external fonts are not part of cascade assertions
+ return [read(href.split('?')[0])];
+}).join('\n');
 const from=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return app.slice(i,j)};
 const icons=from('const atlasIcons={','function AtlasNav(');
 const welcome=from('function WelcomeDialog(','function Main(');
+const footer=from('function GameFooter(','const atlasIcons=');
 const game=from('function JogarTab(','\nfunction HeaderPhoto()');
 (async()=>{
  const browser=await chromium.launch({headless:true});
@@ -21,6 +30,7 @@ const game=from('function JogarTab(','\nfunction HeaderPhoto()');
    const {useState,useEffect,useRef}=React;const h=React.createElement;
    ${icons}
    ${welcome}
+   ${footer}
    ${game}
    const cards=Array.from({length:5},(_,index)=>({card_id:'card-'+index,common_name:'Espécie '+index,attributes:{}}));
    const db={from:()=>({select:()=>({order:()=>Promise.resolve({data:cards})})})};
@@ -72,7 +82,10 @@ const game=from('function JogarTab(','\nfunction HeaderPhoto()');
   await page.evaluate(()=>window.testRoot.render(React.createElement(GameDemo)));
   await page.locator('.wl-game-team').waitFor();
   assert.equal(await page.locator('.wl-game-modes button').count(),3);
-  assert.equal(await page.locator('.wl-game-intro').innerText(),'Desafios de Campo\n\nEscolha 5 cartas e vença a natureza em 5 rodadas.');
+  // Assert authored content, not CSS text-transform or newline formatting.
+  assert.equal(await page.locator('.wl-game-intro .section-title').textContent(),'Desafios de Campo');
+  assert.equal(await page.locator('.wl-game-intro p').textContent(),'Escolha 5 cartas e vença a natureza em 5 rodadas.');
+  assert.ok(await page.locator('.wl-game-intro .section-title').isVisible());
   await page.getByText('Como funciona',{exact:true}).click();
   await page.getByText('Escolha 5 cartas para o seu time.',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Amistoso'}).click();
@@ -87,6 +100,31 @@ const game=from('function JogarTab(','\nfunction HeaderPhoto()');
   await page.setViewportSize({width:1440,height:900});
   const desktopModeColumns=await page.locator('.wl-game-modes').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert.equal(desktopModeColumns,3);
+  // Use the real shared footer and theme cascade, not a mock button.
+  for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:844});
+    for(const theme of ['light','dark']){
+      for(const lang of ['pt','en']){
+        await page.evaluate(({theme,lang})=>{
+          document.documentElement.dataset.theme=theme;
+          window.testRoot.render(React.createElement('div',{className:'revista-shell'},React.createElement('main',{className:'revista-page','data-view':'hoje'},React.createElement(GameFooter,{lang,onNavigate:()=>{}}))));
+        },{theme,lang});
+        const button=page.getByRole('button',{name:lang==='en'?'About':'Sobre',exact:true});
+        await button.waitFor();
+        await page.mouse.move(0,0);
+        await button.evaluate(el=>el.scrollIntoView({block:'nearest'}));
+        await page.waitForFunction(el=>getComputedStyle(el).color==='rgb(240, 255, 239)'&&getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)',await button.elementHandle());
+        const actual=await button.evaluate(el=>({fg:getComputedStyle(el).color,bg:getComputedStyle(el).backgroundColor,visible:el.getBoundingClientRect().width>0}));
+        assert.equal(actual.visible,true);
+        assert.equal(actual.fg,'rgb(240, 255, 239)');
+        assert.equal(actual.bg,'rgba(0, 0, 0, 0)');
+        await button.focus();
+        assert.equal(await button.evaluate(el=>document.activeElement===el),true);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+      }
+    }
+  }
+  console.log('Chromium: real footer contrast and focus in PT/EN, light/dark, 320/390/1280px');
   assert.deepEqual(errors,[]);
   console.log('Chromium: five mobile destinations, More menu, welcome accessibility, and Play mode selector passed.');
  }finally{await browser.close()}

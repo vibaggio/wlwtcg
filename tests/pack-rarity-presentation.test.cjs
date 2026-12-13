@@ -22,7 +22,11 @@ test('celebration is only for the three existing higher rarities during individu
  assert.match(app,/wl-rarity-emphasis \.55s ease-out 1/);
 });
 test('both reveal paths use the same rarity presentation without altering CardFace',()=>{
- assert.match(app,/h\(PackRarityLabel,\{key:card.card_id,card,lang,celebrate:true\}\)/);
+ const stage=slice('function PackStage(','function packRewardStats(');
+ assert.match(stage,/h\("div",\{key:"face:"\+card\.card_id,className:"wl-single"/);
+ assert.match(stage,/h\(PackRarityLabel,\{key:"rarity:"\+card\.card_id,card,lang,celebrate:true\}\)/);
+ assert.match(stage,/h\(DiscoveryFieldNote,\{key:"note:"\+card\.card_id,card,lang\}\)/);
+ assert.doesNotMatch(stage,/key:card\.card_id/);
  assert.match(app,/React.createElement\(PackRarityLabel,\{card:c,lang\}\)/);
  new vm.Script(app);
 });

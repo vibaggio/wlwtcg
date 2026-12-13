@@ -29,7 +29,7 @@ test('zero cards, all new and neutral bilingual labels',()=>{
 test('both existing reward paths preserve confirmation status and the first-pack flow',()=>{
  assert.match(app,/discoveriesKnown=false/);assert.match(app,/discoveries=result\.data;discoveriesKnown=true/);
  assert.match(app,/setPackSummary\(\{names,alts,biome,count,discoveries,discoveriesKnown,/);
- assert.match(shop,/summary:\{discoveries,discoveriesKnown:true,/);
+ assert.match(shop,/summary:\{discoveries,discoveriesKnown,/);assert.match(shop,/discoveries=discoveriesKnown\?found:\[\]/);
  assert.match(app,/allRevealed&&React.createElement\(React.Fragment,null,React.createElement\(FirstPackNext/);
  new vm.Script(app);new vm.Script(shop);
 });
