@@ -61,6 +61,10 @@ const contrast=(a,b)=>{
  assert.equal(await page.locator('.field-ecology-note').evaluate(el=>el.open),false);
  await page.locator('.field-ecology-note summary').click();
  await page.getByText('Grazadora social de áreas úmidas',{exact:true}).waitFor();
+ const sourceLink=page.locator('.field-ecology-sources a').first();
+ const sourceColors=await sourceLink.evaluate(el=>({foreground:getComputedStyle(el).color,background:getComputedStyle(el.closest('dialog')).backgroundColor,rel:el.rel,target:el.target}));
+ assert.ok(contrast(sourceColors.foreground,sourceColors.background)>=4.5,'ecology source link contrast below WCAG AA: '+JSON.stringify(sourceColors));
+ assert.equal(sourceColors.rel,'noopener noreferrer');assert.equal(sourceColors.target,'_blank');
  assert.equal(await page.locator('.field-ecology-sources a').first().getAttribute('href'),'https://animaldiversity.org/accounts/Hydrochoerus_hydrochaeris/');
  await page.getByRole('button',{name:'Fechar carta',exact:true}).click();
  const serial=page.locator('.field-deck-serial').first();
