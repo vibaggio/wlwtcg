@@ -72,6 +72,6 @@
 @media(prefers-reduced-motion:reduce){.wl-welcome-overlay{backdrop-filter:none}}
 
 /* Keep footer actions readable on the forest gradient in either theme. */
-.revista-shell .wild-footer button.ghost{color:#f0ffef;background:transparent;border-color:#a7ccbb}
-.revista-shell .wild-footer button.ghost:hover{color:#fff;background:#12382f}
-.revista-shell .wild-footer button.ghost:focus-visible{outline:3px solid #ffd079;outline-offset:3px}
+.revista-shell .revista-page .wild-footer button.ghost:not([style]){color:#f0ffef;background:transparent;border-color:#a7ccbb}
+.revista-shell .revista-page .wild-footer button.ghost:not([style]):not(:disabled):hover{color:#fff;background:#12382f}
+.revista-shell .revista-page .wild-footer button.ghost:focus-visible{outline:3px solid #ffd079;outline-offset:3px}
