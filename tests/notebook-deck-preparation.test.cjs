@@ -49,3 +49,10 @@ test('guide uses existing selection and preserves authoritative RPC payloads',()
  const guide=source.slice(source.indexOf('// Advisory deck preparation'),source.indexOf('function FieldCard('));
  assert.doesNotMatch(guide,/\.rpc\(|localStorage|\.insert\(|\.update\(/);
 });
+
+test('selected specimen serial uses the accessible muted token in light and dark themes',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'..','field-notebook.css'),'utf8');
+ assert.match(css,/\.field-deck-serial\s*\{\s*color:\s*var\(--muted\);/);
+ const styles=fs.readFileSync(path.join(__dirname,'..','styles.css'),'utf8');
+ assert.match(styles,/:root\[data-theme=dark\][^{]*\{[^}]*--muted:\s*#b4c8bd/i);
+});
