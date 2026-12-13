@@ -111,3 +111,8 @@
  .revista-shell .revista-page[data-view="expedition"] .expedition-selects{grid-template-columns:1fr}
  .revista-shell .expedition-scene-preview .field-scene svg{height:124px}
 }
+
+/* Keep footer actions readable on the forest gradient in either theme. */
+.revista-shell .wild-footer button.ghost{color:#f0ffef;background:transparent;border-color:#a7ccbb}
+.revista-shell .wild-footer button.ghost:hover{color:#fff;background:#12382f}
+.revista-shell .wild-footer button.ghost:focus-visible{outline:3px solid #ffd079;outline-offset:3px}
