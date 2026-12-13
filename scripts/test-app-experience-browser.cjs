@@ -72,7 +72,7 @@ const game=from('function JogarTab(','\nfunction HeaderPhoto()');
   await page.evaluate(()=>window.testRoot.render(React.createElement(GameDemo)));
   await page.locator('.wl-game-team').waitFor();
   assert.equal(await page.locator('.wl-game-modes button').count(),3);
-  assert.equal(await page.locator('.wl-game-intro').innerText(),'Desafios de Campo\nEscolha 5 cartas e vença a natureza em 5 rodadas.');
+  assert.equal(await page.locator('.wl-game-intro').innerText(),'Desafios de Campo\n\nEscolha 5 cartas e vença a natureza em 5 rodadas.');
   await page.getByText('Como funciona',{exact:true}).click();
   await page.getByText('Escolha 5 cartas para o seu time.',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Amistoso'}).click();
