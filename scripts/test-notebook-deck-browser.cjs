@@ -64,7 +64,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  await page.getByText('Até 3 em campo',{exact:true}).waitFor();
  await page.getByText('Nenhuma carta encontrada com estes filtros.',{exact:true}).waitFor();
  await page.locator('.field-deck-details summary').press('Enter');
- await page.getByText('3 espécie(s) compatíveis com Grupo familiar.',{exact:true}).waitFor();
+ await page.getByText('Grupo familiar: 3 espécies compatíveis',{exact:true}).waitFor();
  assert.equal(await page.locator('.field-deck-sites li').filter({hasText:'Lagoa'}).getByText('2/3',{exact:true}).count(),1);
  assert.equal(await page.locator('.field-deck-sites li').filter({hasText:'Campo inundável'}).getByText('com apoio',{exact:false}).count(),0);
  for(const width of [320,360,390,768,1366]){
@@ -93,7 +93,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  await choose('Capivara, número 101');await choose('Ariranha, número 103');await choose('Quati, número 104');
  await page.getByText('4/4 possible sites',{exact:true}).waitFor();
  await page.locator('.field-deck-details summary').click();
- await page.getByText('3 species compatible with Family group.',{exact:true}).waitFor();
+ await page.getByText('Family group: 3 compatible species',{exact:true}).waitFor();
  await page.getByRole('textbox',{name:'Código da sala',exact:true}).fill('abcdef012345');
  await page.getByRole('button',{name:'Entrar na sala',exact:true}).click();
  await page.getByText('Convide outro jogador',{exact:true}).waitFor();
