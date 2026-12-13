@@ -33,7 +33,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  `});
  const start=page.getByRole('button',{name:'Iniciar expedição',exact:true});
  await page.locator('.expedition-scene-preview .field-scene').waitFor();
- await page.getByText('Margem do rio',{exact:true}).waitFor();
+ await page.locator('.expedition-scene-title').getByText('Margem do rio',{exact:true}).waitFor();
  await start.waitFor();
  await page.waitForFunction(()=>!document.querySelector('.expedition-primary')?.disabled);
  for(const [width,height] of [[320,568],[390,844],[768,1024],[1366,768]]){
