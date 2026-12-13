@@ -74,3 +74,5 @@
 .field-notebook .field-filters label{min-width:0;max-width:100%;flex-wrap:wrap}
 .field-notebook .field-filters :is(input[type=search],select){min-width:0;max-width:100%;min-height:44px}
 @media(max-width:380px){.field-deck-guide{padding:8px}.field-deck-sites li{font-size:.75rem}.field-notebook .field-filters label:has(select){width:100%}.field-notebook .field-filters select{flex:1}}
+
+.field-deck-serial{color:#e0daca;font-size:.72rem;font-weight:400}
