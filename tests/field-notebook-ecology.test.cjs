@@ -11,6 +11,7 @@ const profiles=vm.runInContext('fieldNotebookEcologyProfiles',ctx),Note=ctx.Fiel
 function flatten(node){if(Array.isArray(node))return node.flatMap(flatten);if(node==null||typeof node!=='object')return [];return [node,...(node.children||[]).flatMap(flatten)]}
 test('all current Caderno profiles map to unique public catalog species',()=>{
  assert.equal(data.profiles.length,11);assert.equal(profiles.size,11);
+ assert.deepEqual(JSON.parse(JSON.stringify([...profiles.values()])),data.profiles);
  const ids=new Set();
  for(const p of data.profiles){
   assert.ok(!ids.has(p.species_id));ids.add(p.species_id);
