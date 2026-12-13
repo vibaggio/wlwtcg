@@ -5,6 +5,7 @@ on:
       - app.min.js
       - app-experience.css
       - pack-envelope.css
+      - pack-shop-overlay.css
       - brand/packs/**
       - scripts/test-app-experience-browser.cjs
       - scripts/test-collection-experience-browser.cjs
