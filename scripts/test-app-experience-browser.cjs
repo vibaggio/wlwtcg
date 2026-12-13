@@ -26,7 +26,7 @@ const welcome=from('function WelcomeDialog(','function Main(');
    function WelcomeDemo(){const [open,setOpen]=useState(false),[route,setRoute]=useState('');return h(React.Fragment,null,h('button',{id:'welcome-launch',onClick:()=>setOpen(true)},'Abrir apresentação'),h('span',{id:'welcome-route'},route),open&&h(WelcomeDialog,{lang:'pt',onClose:()=>setOpen(false),onInstructions:()=>{setRoute('instrucoes');setOpen(false)}}))}
   `;
   await page.addScriptTag({content:harness});
-  await page.evaluate(()=>window.testRoot=ReactDOM.createRoot(document.getElementById('root'));window.testRoot.render(React.createElement(NavDemo)));
+  await page.evaluate(()=>{window.testRoot=ReactDOM.createRoot(document.getElementById('root'));window.testRoot.render(React.createElement(NavDemo))});
   const primary=await page.locator('.atlas-strip button').allTextContents();
   assert.deepEqual(primary,['Hoje','Explorar','Jogar','Coleção','Loja']);
   assert.equal(await page.locator('.atlas-strip button').count(),5);
