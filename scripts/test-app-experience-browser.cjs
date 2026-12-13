@@ -21,6 +21,16 @@ const game=from('function JogarTab(','\nfunction HeaderPhoto()');
    const {useState,useEffect,useRef}=React;const h=React.createElement;
    ${icons}
    ${welcome}
+   ${game}
+   const cards=Array.from({length:5},(_,index)=>({card_id:'card-'+index,common_name:'Espécie '+index,attributes:{}}));
+   const db={from:()=>({select:()=>({order:()=>Promise.resolve({data:cards})})})};
+   const biomeOptions=()=>[],filterCards=items=>items;
+   function SelectedRow({ids}){return h('div',{className:'selected-row'},ids.length+' / 5')}
+   function FilterBar(){return h('div',{className:'test-filter-bar'})}
+   function PickCard({c,onClick,selected}){return h('button',{type:'button',onClick,'aria-pressed':selected},c.common_name)}
+   function FieldGuide(){return h('div',{id:'friendly-mode'},'Amistoso')}
+   function RankedTab(){return h('div',{id:'ranked-mode'},'Ranqueada')}
+   function GameDemo(){return h(JogarTab,{playerId:'qa',lang:'pt',onChanged:()=>{},canRanked:true,showRanked:true})}
    const labels={tab_expedition:'Expedição',tab_especies:'Espécies',tab_quiz:'Quiz',tab_jogar:'Desafios',tab_caderno:'Caderno de Campo',tab_colecao:'Coleção',tab_albuns:'Álbuns',tab_pacotes:'Pacotes',tab_loja:'Cosméticos',tab_mercado:'Mercado',tab_trocas:'Trocas',tab_apoiador:'Apoiador',tab_instrucoes:'Instruções',tab_conquistas:'Conquistas',tab_ranking:'Ranking',tab_conta:'Conta',tab_feedback:'Feedback',tab_sobre:'Sobre',tab_admin:'Admin'};
    const items=[{type:'tab',key:'hoje'},{type:'group',key:'explorar',items:[{key:'expedition'},{key:'especies'}]},{type:'group',key:'jogar',items:[{key:'quiz'},{key:'jogar'},{key:'caderno'}]},{type:'group',key:'colecao',items:[{key:'colecao'},{key:'albuns'}]},{type:'group',key:'loja',items:[{key:'pacotes'},{key:'mercado'},{key:'loja'},{key:'trocas'},{key:'apoiador'}]},{type:'group',key:'mais',items:[{key:'instrucoes'},{key:'conquistas'},{key:'ranking'},{key:'conta'},{key:'feedback'},{key:'sobre'}]}];
    function NavDemo(){const [current,setCurrent]=useState('hoje');return h(AtlasMobile,{items,current,pick:setCurrent,label:key=>labels[key]||key,badges:{},en:false})}
