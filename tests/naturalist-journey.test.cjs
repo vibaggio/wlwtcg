@@ -1,0 +1,12 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'..','field-journal.js'),'utf8');
+const start=source.indexOf('function calculateNaturalistJourney('),end=source.indexOf('function NaturalistJourney(',start);
+assert.ok(start>=0&&end>start);
+const context=vm.createContext({});vm.runInContext(source.slice(start,end),context);
+const calc=(species,deposits)=>JSON.parse(JSON.stringify(context.calculateNaturalistJourney(species,deposits)));
+const species=[{species_id:1,biomes:['Pantanal','Cerrado','Pantanal']},{species_id:'2',primary_biome:'Pantanal'},{species_id:3,biomes:['Cerrado']},{species_id:1,biomes:['Pantanal']}];
+test('multi-biome membership and duplicate species count once per biome',()=>assert.deepEqual(calc(species,[{species_id:'1',biome:'Pantanal'},{species_id:1,biome:'Pantanal'},{species_id:3,biome:'Cerrado'}]),[{biome:'Pantanal',total:2,pasted:1},{biome:'Cerrado',total:2,pasted:1}]));
+test('out-of-catalog and wrong-biome deposits never count',()=>assert.deepEqual(calc(species,[{species_id:2,biome:'Cerrado'},{species_id:999,biome:'Pantanal'}]),[{biome:'Pantanal',total:2,pasted:0},{biome:'Cerrado',total:2,pasted:0}]));
+test('empty catalog and missing membership produce no invented progress',()=>{assert.deepEqual(calc([],[]),[]);assert.deepEqual(calc([{species_id:1,biomes:[null,'']}],[{species_id:1,biome:'Pantanal'}]),[])});
+test('catalog expansion recalculates live coverage and supports over 1000 species',()=>{const catalog=Array.from({length:1200},(_,i)=>({species_id:i+1,biomes:['Pantanal']}));const deposits=catalog.slice(0,1000).map(s=>({species_id:s.species_id,biome:'Pantanal'}));assert.deepEqual(calc(catalog.slice(0,1000),deposits),[{biome:'Pantanal',total:1000,pasted:1000}]);assert.deepEqual(calc(catalog,deposits),[{biome:'Pantanal',total:1200,pasted:1000}])});
+test('personal album wiring stays on existing owned data and explicit goal callback',()=>{assert.match(source,/!owner&&!error&&book\?\.ownAlbumUser===userId&&h\(NaturalistJourney/);assert.match(source,/onGoal:setTarget/);const component=source.slice(end,source.indexOf('function FieldAlbums(',end));assert.doesNotMatch(component,/db\.rpc|localStorage|\.insert\(|\.update\(|\.delete\(/)});

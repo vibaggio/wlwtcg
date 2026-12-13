@@ -1,3 +1,39 @@
+// The journey is a live view of existing album deposits, not a new reward ledger.
+function calculateNaturalistJourney(species,deposits){
+ const byBiome=new Map(),seen=new Map();
+ for(const sp of species||[]){
+  if(sp?.species_id==null||String(sp.species_id)==="")continue;
+  const id=String(sp.species_id);
+  const memberships=Array.isArray(sp.biomes)?sp.biomes.filter(b=>typeof b==="string"&&b.trim()):[];
+  if(!memberships.length&&typeof sp.primary_biome==="string"&&sp.primary_biome.trim())memberships.push(sp.primary_biome);
+  for(const biome of new Set(memberships)){
+   if(!byBiome.has(biome))byBiome.set(biome,new Set());
+   byBiome.get(biome).add(id);
+  }
+ }
+ for(const d of deposits||[]){
+  if(d?.species_id==null||!byBiome.get(d.biome)?.has(String(d.species_id)))continue;
+  if(!seen.has(d.biome))seen.set(d.biome,new Set());
+  seen.get(d.biome).add(String(d.species_id));
+ }
+ return Array.from(byBiome,([biome,ids])=>({biome,total:ids.size,pasted:seen.get(biome)?.size||0}));
+}
+function NaturalistJourney({species,deposits,target,onGoal,lang}){
+ const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
+ const rows=calculateNaturalistJourney(species,deposits).sort((a,b)=>a.biome.localeCompare(b.biome,en?"en":"pt-BR"));
+ if(!rows.length)return null;
+ const started=rows.filter(r=>r.pasted>0).length;
+ return h("details",{className:"panel wl-naturalist-journey"},
+  h("summary",null,h("strong",null,t("Jornada pelos biomas","Journey through biomes")),h("span",null,started+"/"+rows.length+" "+t("iniciados","started"))),
+  h("p",{className:"muted small"},t("Progresso do álbum no catálogo atual.","Album progress in the current catalog.")),
+  h("ul",{className:"wl-naturalist-biomes"},rows.map(row=>{
+   const key="biome:"+row.biome,complete=row.pasted===row.total;
+   return h("li",{key:row.biome,className:"wl-naturalist-biome"},
+    h("div",{className:"wl-naturalist-biome-label"},h("strong",null,row.biome),h("span",null,row.pasted+"/"+row.total+" "+t("coladas","pasted"))),
+    h("progress",{max:row.total,value:row.pasted,"aria-label":row.biome+" · "+t("Espécies coladas","Species pasted")}),
+    complete?h("span",{className:"wl-naturalist-complete"},t("Completo no catálogo atual","Current catalog complete")):onGoal&&h("button",{type:"button",className:"ghost","aria-pressed":target===key,"aria-label":t("Definir meta de ","Set goal for ")+row.biome,onClick:()=>onGoal(key)},target===key?t("Meta ativa","Active goal"):t("Definir meta","Set goal")));
+  })));
+}
 function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [input,write]=React.useState(""),[owner,visit]=React.useState(""),[revision,refresh]=React.useReducer(n=>n+1,0);
@@ -19,7 +55,7 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
     deposits.set(key,entry);
     if(!bySpecies.has(entry.species_id))bySpecies.set(entry.species_id,[]);bySpecies.get(entry.species_id).push(entry);
    }
-   setBook({species:catalog.data,deposits,bySpecies,ready,title:owner?entries.data.username:null});
+   setBook({species:catalog.data,deposits,bySpecies,ready,title:owner?entries.data.username:null,ownAlbumUser:owner?null:userId});
   })().catch(()=>{if(live)fail(t("Não foi possível carregar o álbum.","Could not load the album."))});
   return ()=>{live=false};
  },[owner,revision,lang,userId]);
@@ -60,6 +96,7 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
  h("header",{className:"wl-album-hero"},
   h("div",null,h("span",{className:"wl-eyebrow"},t("CADERNO DE DESCOBERTAS","FIELD STICKER ALBUM")),h("h1",null,owner?t("Álbum de ","Album · ")+(book?.title||owner):t("Meu álbum","My album")),h("p",null,t("Cada espaço guarda uma espécie e uma lembrança da sua jornada.","Each space holds a species and a memory from your journey."))),
   book&&h("div",{className:"wl-album-progress"},h("strong",null,albumCount+" / "+albumTotal),h("span",null,t("espécies coladas","species pasted")),h("div",{className:"wl-album-progress-track",role:"progressbar","aria-valuenow":albumProgress,"aria-valuemin":0,"aria-valuemax":100,"aria-label":t("Progresso do álbum","Album progress")},h("span",{style:{width:albumProgress+"%"}})))),
+ !owner&&!error&&book?.ownAlbumUser===userId&&h(NaturalistJourney,{species:book.species,deposits:Array.from(book.deposits.values()),target,onGoal:setTarget,lang}),
  h("div",{className:"panel wl-album-controls"},
  h("form",{className:"field-row",onSubmit:e=>{e.preventDefault();if(input.trim()){visit(input.trim());refresh()}}},h("label",null,t("Visitar jogador","Visit a player"),h("input",{value:input,onChange:e=>write(e.target.value),maxLength:100})),h("button",{disabled:!input.trim()},t("Visitar","Visit")),owner&&h("button",{type:"button",className:"ghost",onClick:()=>{visit("");write("")}},t("Voltar ao meu álbum","Back to my album"))),
  
