@@ -268,14 +268,27 @@
       "scientific_name": "Jabiru mycteria",
       "common_name": "Tuiuiú",
       "status": "not_in_current_55_species_catalog",
-      "reason": "Present in the private Caderno de Campo seed, but absent from the public 55-species habitat catalog and encounter snapshot checked for this profile. Do not expose a playable profile until a canonical public species record and approved card/photo exist.",
+      "reason": "Documented Pantanal species, but absent from the current public 55-species habitat catalog and encounter snapshot; read-only query in wlwreturn-ensaio found zero owned cards. Keep non-playable until a canonical public species record and approved card/photo exist.",
       "sources": [
         {
           "title": "Animal Diversity Web — Jabiru mycteria",
           "url": "https://animaldiversity.org/accounts/Jabiru_mycteria/",
           "supports": "Flock foraging and tactile prey detection while wading in shallow water."
+        },
+        {
+          "title": "Alho (2008) — Biodiversity of the Pantanal: response to seasonal flooding regime",
+          "url": "https://www.scielo.br/j/bjb/a/cTbDFzkGmpNjD4RKnsxfTwn/?lang=en",
+          "supports": "Records Jabiru in the Pantanal and describes fish detection in drying ponds with its specialized bill and seasonal movement during floods."
         }
-      ]
+      ],
+      "role": {
+        "pt": "Pescador de águas rasas",
+        "en": "Shallow-water fish specialist"
+      },
+      "observation": {
+        "pt": "No Pantanal, é associado a áreas úmidas e pode capturar peixes em lagoas que estão secando, detectando presas no lodo com o bico especializado; também consome caracóis.",
+        "en": "In the Pantanal, it is associated with wetlands and can catch fish in drying ponds by detecting prey in the mud with its specialized bill; it also eats snails."
+      }
     }
   ]
 }
