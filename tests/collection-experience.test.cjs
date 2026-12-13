@@ -30,7 +30,7 @@ test('Super Trunfo and Field Notebook switch the same CardFace and modal context
  assert.match(collection,/localStorage\.setItem\(storageKey,next\)/);
  assert.match(collection,/value:mode==='campo'\?\{rules,failure,lang\}:null/);
  assert.match(cardFace,/React\.useContext\(NotebookView\)/);
- assert.match(cardFace,/notebookStats\(notebookView\.rules\?\.get\(e\.card_id\)\)/);
+ assert.match(cardFace,/notebookStats\(notebookView\.rules\?\.get\(e\.card_id\),i\)/);
  assert.match(cardModal,/React\.useContext\(NotebookView\)/);
  assert.match(cardModal,/notebookDetails\(notebookView,e\)/);
  assert.match(notebook,/function notebookDetails\(view,card\)/);
