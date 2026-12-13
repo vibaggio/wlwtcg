@@ -1,5 +1,12 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const shop=fs.readFileSync(path.join(__dirname,'..','shop-and-album.js'),'utf8');
+const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+const shop=read('shop-and-album.js');
+const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/style>/gi)].flatMap(m=>{
+ if(m[1]!==undefined)return [m[1]];
+ if(!/\brel=["']stylesheet["']/i.test(m[0]))return [];
+ const href=m[0].match(/\bhref=["']([^"']+)["']/i)?.[1];
+ return !href||/^https?:\/\//i.test(href)?[]:[read(href.split('?')[0])];
+}).join('\n');
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -10,7 +17,7 @@ const shop=fs.readFileSync(path.join(__dirname,'..','shop-and-album.js'),'utf8')
  let actor=users[0],balance=100,drop=true,missing=false,discoveryError=true,chargeCount=0;
  page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
- await context.route('http://localhost:4173/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><div id="root"></div>'}));
+ await context.route('http://localhost:4173/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="pt"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div></html>'}));
  await context.exposeFunction('qaSession',async()=>actor);
  await context.exposeFunction('qaRpc',async(name,args,sessionUser)=>{
    if(name==='app_next_free_pack')return {data:'2099-01-01T00:00:00Z'};
@@ -26,13 +33,40 @@ const shop=fs.readFileSync(path.join(__dirname,'..','shop-and-album.js'),'utf8')
    return {data:null};
  });
  await context.exposeFunction('qaRead',async(ids,sessionUser)=>({data:(missing?ids.slice(0,1):[...ids].reverse()).map(card_id=>({card_id,owner_id:sessionUser,species_id:card_id,common_name:card_id}))}));
- async function boot(user,coins,page=firstPage){
+ async function boot(user,coins,page=firstPage,lang='pt'){
    await page.goto('http://localhost:4173/');
+   await page.addStyleTag({content:css});
    for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
    await page.addScriptTag({content:'const h=React.createElement; const WildLensMark=()=>null; const SUPABASE_URL="http://localhost:4173",SUPABASE_ANON="fixture"; const db={rpc:(n,a)=>qaRpc(n,a),auth:{getSession:async()=>{const id=await qaSession();return {data:{session:{user:{id},access_token:id}}}}}}; const supabase={createClient:(url,key,options)=>({rpc:async(n,a)=>qaRpc(n,a,await options.accessToken()),from:()=>({select:()=>({in:async(k,ids)=>qaRead(ids,await options.accessToken())})})})}; function PackReveal({cards,summary,onClose}){return h("div",null,h("p",{id:"receipt"},JSON.stringify({ids:cards.map(c=>c.card_id),summary})),h("button",{onClick:onClose},"Voltar"))}'});
    await page.addScriptTag({content:shop});
-   await page.evaluate(({user,coins})=>ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(PackShop,{lang:'pt',userId:user,coins,allowBuy:true,onNavigate:()=>{},onChanged:()=>{}})),{user,coins});
+   await page.evaluate(({user,coins,lang})=>{document.documentElement.lang=lang;const h=React.createElement;ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'revista-shell'},h('main',{className:'revista-page','data-view':'pacotes'},h(PackShop,{lang,userId:user,coins,allowBuy:true,onNavigate:()=>{},onChanged:()=>{}}))))},{user,coins,lang});
  }
+ // Review the real component and full local CSS with simulated offers only.
+ const screenshotDir=path.join(__dirname,'..','qa-shop-screens');fs.mkdirSync(screenshotDir,{recursive:true});
+ for(const lang of ['pt','en']){
+   await boot(users[0],100,firstPage,lang);
+   const buyButton=page.getByRole('button',{name:lang==='en'?'Buy · 100 coins':'Comprar · 100 moedas'});
+   await buyButton.waitFor();
+   for(const theme of ['light','dark']){
+     await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+     for(const width of [320,360,390,430,768,1440]){
+       await page.setViewportSize({width,height:900});
+       const metrics=await page.locator('.wl-pack-offer').evaluate(el=>{
+         const css=getComputedStyle(el),art=el.querySelector('.wl-pack-art'),button=el.querySelector('.wl-pack-details>button'),quantity=el.querySelector('input'),r=el.getBoundingClientRect();
+         return {columns:css.gridTemplateColumns.split(' ').length,overflow:document.documentElement.scrollWidth>innerWidth+1||el.scrollWidth>el.clientWidth+1,buttonHeight:button.getBoundingClientRect().height,quantityHeight:quantity.getBoundingClientRect().height,artWidth:art.getBoundingClientRect().width,offerWidth:r.width};
+       });
+       assert.equal(metrics.overflow,false,lang+' '+theme+' '+width);
+       assert.equal(metrics.columns,width<=650?1:2);
+       assert.ok(metrics.buttonHeight>=44&&metrics.quantityHeight>=44);
+       assert.ok(metrics.artWidth<=metrics.offerWidth);
+       if(width===320||width===1440)await page.screenshot({path:path.join(screenshotDir,lang+'-'+theme+'-'+width+'.png'),fullPage:true,animations:'disabled'});
+     }
+   }
+   await buyButton.focus();
+   assert.equal(await buyButton.evaluate(el=>document.activeElement===el),true);
+   assert.ok(await buyButton.evaluate(el=>getComputedStyle(el).outlineStyle!=='none'));
+ }
+ await page.setViewportSize({width:390,height:844});
  await boot(users[0],100);
  await page.getByRole('button',{name:'Comprar · 100 moedas'}).click();
  await page.getByRole('alert').getByText('network lost').waitFor();

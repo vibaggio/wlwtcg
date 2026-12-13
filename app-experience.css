@@ -249,3 +249,35 @@
 
 /* Forest heroes keep their own readable foreground in both page themes. */
 .revista-shell .revista-page :is(.wl-collection-hero,.wl-album-hero) .wl-eyebrow{color:#f0ffef}
+
+
+/* Phase 4: the shop uses the authenticated visual system without altering checkout or pack art. */
+.revista-shell .wl-shop-page{min-width:0;display:grid;gap:16px;color:var(--clean-ink)}
+.revista-shell .wl-shop-header{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;min-width:0}
+.revista-shell .wl-shop-header>div{min-width:0}
+.revista-shell .wl-shop-header h2{font:850 clamp(24px,3vw,34px)/1.12 var(--font-body);letter-spacing:-.035em;margin:0 0 6px;color:var(--clean-ink);text-transform:none}
+.revista-shell .wl-shop-header p{margin:0;color:var(--clean-muted);font-size:14px;line-height:1.45}
+.revista-shell .wl-shop-header .wl-shop-route{min-height:44px;padding:10px 14px;border:1px solid var(--clean-line);border-radius:12px;color:var(--clean-ink);background:var(--clean-surface)}
+.revista-shell .wl-pack-offer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--clean-line);border-radius:18px;overflow:hidden;background:var(--clean-paper)}
+.revista-shell .wl-pack-art{display:grid;place-items:center;min-width:0;padding:clamp(18px,4vw,40px);background:radial-gradient(ellipse at 50% 36%,#437b60,#173e32 70%);isolation:isolate}
+.revista-shell .wl-pack-art .shop-booster{width:min(194px,100%);box-shadow:inset -4px 0 3px #0004,inset 3px 0 2px #fff3,0 14px 24px #0006}
+.revista-shell .wl-pack-art .shop-foil{animation-iteration-count:1}
+.revista-shell .wl-pack-details{justify-items:stretch;text-align:start;align-content:center;min-width:0;gap:14px;padding:clamp(16px,3vw,28px)}
+.revista-shell .wl-pack-details h3{margin:0;color:var(--clean-ink);font-size:clamp(19px,2.3vw,25px);font-weight:850;line-height:1.2;letter-spacing:-.025em}
+.revista-shell .wl-shop-balance{display:grid;gap:4px;min-width:0;padding:12px 14px;border:1px solid var(--clean-line);border-radius:12px;background:var(--clean-surface);color:var(--clean-ink)}
+.revista-shell .wl-shop-balance span{font-size:12px;font-weight:700;color:var(--clean-muted)}
+.revista-shell .wl-shop-balance strong{font-size:clamp(17px,2.4vw,21px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.revista-shell .wl-pack-details label{display:grid;grid-template-columns:minmax(0,1fr) minmax(64px,96px);gap:8px;align-items:center;color:var(--clean-ink);font-weight:750}
+.revista-shell .wl-pack-details input{box-sizing:border-box;min-width:0;width:100%;min-height:44px;padding:8px;background:var(--clean-surface);color:var(--clean-ink);border:1px solid var(--clean-line);border-radius:10px}
+.revista-shell .revista-page .wl-pack-details>button:not([class]):not([style]){width:100%;min-height:48px;border-radius:12px;background:var(--clean-primary);color:var(--clean-on-primary);white-space:normal;overflow-wrap:anywhere;font-weight:850}
+.revista-shell .wl-shop-error{margin:0;padding:10px 12px;border:1px solid var(--clean-line);border-inline-start:4px solid #bb8141;border-radius:9px;background:var(--clean-surface);color:var(--clean-ink);line-height:1.45;overflow-wrap:anywhere}
+.revista-shell .wl-shop-page :is(button,input):focus-visible{outline:3px solid var(--clean-focus);outline-offset:2px}
+.revista-shell .wl-cosmetics-shop .shop-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.revista-shell .wl-cosmetics-shop .shop-layout nav{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}
+.revista-shell .wl-cosmetics-shop .shop-layout nav button{min-height:44px;padding:8px 12px;border:1px solid var(--clean-line);border-radius:10px;background:var(--clean-surface);color:var(--clean-ink)}
+.revista-shell .wl-cosmetics-shop .shop-layout nav button[aria-pressed=true]{background:var(--clean-selected);color:var(--clean-ink);border-color:var(--clean-primary)}
+.revista-shell .wl-cosmetics-shop .shop-items{grid-template-columns:repeat(auto-fill,minmax(min(132px,100%),1fr));gap:10px}
+.revista-shell .wl-cosmetics-shop .shop-item{min-width:0;min-height:112px;padding:12px 8px;border:1px solid var(--clean-line);border-radius:14px;background:var(--clean-surface);color:var(--clean-ink)}
+.revista-shell .wl-cosmetics-shop .shop-item small{color:var(--clean-muted);font-size:12px;overflow-wrap:anywhere}
+@media(max-width:650px){.revista-shell .wl-pack-offer{grid-template-columns:minmax(0,1fr)}.revista-shell .wl-pack-art{padding:18px}.revista-shell .wl-pack-art .shop-booster{width:min(156px,100%)}.revista-shell .wl-pack-details{padding:16px}.revista-shell .wl-shop-header .wl-shop-route{width:100%}}
+@media(prefers-reduced-motion:reduce){.revista-shell .wl-pack-art .shop-foil{animation:none}}
