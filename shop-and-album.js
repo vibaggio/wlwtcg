@@ -218,6 +218,21 @@ function PackShopAccount({lang,coins,onChanged,onNavigate:navigate,allowBuy,user
    if(b.error||!Array.isArray(b.data)||!b.data.every(id=>part.includes(id)))discoveriesKnown=false;
    else found.push(...b.data);
  }
+ // A confirmed checkout is final even when cards were subsequently deposited,
+ // returned or transferred. Never delete the server receipt or retry as a new order.
+ const owned=cards.filter(c=>c.owner_id===userId&&ids.includes(c.card_id));
+ const missing=ids.filter(id=>!owned.some(c=>c.card_id===id));
+ if(missing.length){
+   // Only acknowledge a partial reveal after explicit consent. A failed read above
+   // retains the request; an acknowledged receipt can never charge again.
+   const message=t('Este pacote já foi adquirido. '+missing.length+' carta(s) não estão mais disponíveis para a abertura. Encerrar esta abertura sem nova cobrança? Confira sua coleção e seu álbum.','This pack was already acquired. '+missing.length+' card(s) are no longer available for reveal. Close this opening without another charge? Check your collection and album.');
+   if(window.confirm(message)){
+     setPending(await shopPendingOrder(userId,'clear',request.p_request));shopNotifyOrder(userId);setReveal(null);
+     fail(t('Abertura encerrada. Nenhuma nova cobrança foi realizada. Confira sua coleção e seu álbum.','Opening closed. No additional charge was made. Check your collection and album.'));
+     window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);return;
+   }
+   throw Error('shop_receipt_incomplete');
+ }
  const ordered=shopReceiptCards(ids,cards,userId),discoveries=discoveriesKnown?found:[],fresh=ordered.filter(c=>discoveries.includes(c.card_id));
  setReveal({requestId:request.p_request,cards:ordered,summary:{discoveries,discoveriesKnown,newIds:fresh.map(c=>c.species_id),names:fresh.map(c=>c.common_name),alts:[]}});
  window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);
