@@ -26,7 +26,7 @@ const welcome=from('function WelcomeDialog(','function Main(');
    function WelcomeDemo(){const [open,setOpen]=useState(false),[route,setRoute]=useState('');return h(React.Fragment,null,h('button',{id:'welcome-launch',onClick:()=>setOpen(true)},'Abrir apresentação'),h('span',{id:'welcome-route'},route),open&&h(WelcomeDialog,{lang:'pt',onClose:()=>setOpen(false),onInstructions:()=>{setRoute('instrucoes');setOpen(false)}}))}
   `;
   await page.addScriptTag({content:harness});
-  await page.evaluate(()=>ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(NavDemo)));
+  await page.evaluate(()=>window.testRoot=ReactDOM.createRoot(document.getElementById('root'));window.testRoot.render(React.createElement(NavDemo)));
   const primary=await page.locator('.atlas-strip button').allTextContents();
   assert.deepEqual(primary,['Hoje','Explorar','Jogar','Coleção','Loja']);
   assert.equal(await page.locator('.atlas-strip button').count(),5);
@@ -42,7 +42,7 @@ const welcome=from('function WelcomeDialog(','function Main(');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.atlas-flyout').count(),0);
   assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('data-group')),'mais');
-  await page.evaluate(()=>ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(WelcomeDemo)));
+  await page.evaluate(()=>window.testRoot.render(React.createElement(WelcomeDemo)));
   await page.getByRole('button',{name:'Abrir apresentação'}).click();
   const dialog=page.getByRole('dialog',{name:'Bem-vindo à natureza'});
   await dialog.waitFor();
