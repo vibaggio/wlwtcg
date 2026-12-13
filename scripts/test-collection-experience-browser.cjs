@@ -10,7 +10,8 @@ const collection=from(notebook,'function NotebookCollection(','function notebook
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
-  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div>');
+  await page.route('http://wildlens.test/',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div>'}));
+  await page.goto('http://wildlens.test/');
   for(const file of ['styles.css','field-journal.css','field-notebook.css','clean-interface.css','app-experience.css'])await page.addStyleTag({content:read(file)});
   for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
   const harness=`
