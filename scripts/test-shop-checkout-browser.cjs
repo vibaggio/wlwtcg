@@ -23,7 +23,7 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  await context.route('http://localhost:4173/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="pt"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div></html>'}));
  await context.route('http://localhost:4173/brand/packs/**',r=>{
    const name=new URL(r.request().url()).pathname.split('/').pop();
-   return ['arara-fechado-v1.webp','arara-aberto-v1.webp','pampa-preview-v1.svg','felidae-preview-v1.svg'].includes(name)?r.fulfill({contentType:name.endsWith('.svg')?'image/svg+xml':'image/webp',body:fs.readFileSync(path.join(__dirname,'..','brand','packs',name))}):r.abort();
+   return ['arara-fechado-v1.webp','arara-aberto-v1.webp','pampa-fechado-v2.webp','felidae-fechado-v2.webp'].includes(name)?r.fulfill({contentType:'image/webp',body:fs.readFileSync(path.join(__dirname,'..','brand','packs',name))}):r.abort();
  });
  await context.exposeFunction('qaSession',async()=>actor);
  await context.exposeFunction('qaRpc',async(name,args,sessionUser)=>{
@@ -50,15 +50,36 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  }
  // Review the real component and full local CSS with simulated offers only.
  const screenshotDir=path.join(__dirname,'..','qa-shop-screens');fs.mkdirSync(screenshotDir,{recursive:true});
+ const crypto=require('node:crypto');
+ const approved={pampa:'1bb774cd996ebaa53c52adc5510a4d258ecd754ab668bb67d604179096da4be1',felidae:'eea23883053e3294e8533e5111a6c02728423c932fb9dc4963e989a5a0c76788'};
+ for(const [name,hash] of Object.entries(approved)){
+   const bytes=fs.readFileSync(path.join(__dirname,'..','brand','packs',name+'-fechado-v2.webp'));
+   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),hash,'approved original art bytes');
+   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');
+ }
+
  for(const lang of ['pt','en']){
    await boot(users[0],100,firstPage,lang);
    const buyButton=page.getByRole('button',{name:lang==='en'?'Buy · 100 coins':'Comprar · 100 moedas'});
    await buyButton.waitFor();
    await page.waitForFunction(()=>{const img=document.querySelector('.wl-envelope-store img');return img?.complete&&img.naturalWidth===560});
-   await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.wl-pack-locked-art img')];return imgs.length===2&&imgs.every(img=>img.complete&&img.naturalWidth>0)});
+   await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.wl-pack-locked-art img')];return imgs.length===2&&imgs.every(img=>img.complete&&img.naturalWidth===560&&img.naturalHeight===909)});
    assert.deepEqual(await page.locator('[data-pack-preview]').evaluateAll(els=>els.map(e=>e.dataset.packPreview)),['pampa','felidae']);
    assert.equal(await page.locator('.wl-pack-locked :is(button,a,input,[tabindex])').count(),0);
-   assert.equal(await page.locator('.wl-pack-locked-state').filter({hasText:lang==='en'?'Locked':'Bloqueado'}).count(),2);
+   assert.equal(await page.locator('.wl-pack-locked-state').filter({hasText:lang==='en'?'Coming soon':'Em breve'}).count(),2);
+   assert.equal(await page.getByRole('heading',{name:lang==='en'?'Available now':'Disponível agora',exact:true}).count(),1);
+   assert.equal(await page.getByRole('heading',{name:lang==='en'?'Coming soon':'Em breve',exact:true}).count(),1);
+   for(const [name,kind] of Object.entries(lang==='en'?{pampa:'Biome pack',felidae:'Family pack'}:{pampa:'Pacote de bioma',felidae:'Pacote de família'})){
+     const model=page.locator('[data-pack-preview="'+name+'"]');
+     assert.equal(await model.locator('.wl-pack-locked-details p').textContent(),kind);
+     assert.equal(await model.locator('img').getAttribute('src'),'brand/packs/'+name+'-fechado-v2.webp');
+     await model.locator('img').click();
+     await model.locator('.wl-pack-locked-state').click();
+     assert.equal(await page.locator('dialog[open]').count(),0);
+     assert.equal(await page.evaluate(u=>shopPendingOrder(u),users[0]),null);
+   }
+   assert.equal(calls.length,0,'locked previews must never call checkout');
+   assert.equal(receipts.size,0);
    assert.equal(chargeCount,0,'visual previews cannot invoke checkout');
    for(const theme of ['light','dark']){
      await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
@@ -69,12 +90,21 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
          return {columns:css.gridTemplateColumns.split(' ').length,overflow:document.documentElement.scrollWidth>innerWidth+1||el.scrollWidth>el.clientWidth+1,buttonHeight:button.getBoundingClientRect().height,quantityHeight:quantity.getBoundingClientRect().height,artWidth:art.getBoundingClientRect().width,offerWidth:r.width};
        });
        assert.equal(metrics.overflow,false,lang+' '+theme+' '+width);
-       assert.equal(metrics.columns,width<=650?1:2);
+       assert.equal(metrics.columns,2,'editorial offer keeps art and details adjacent');
        assert.ok(metrics.buttonHeight>=44&&metrics.quantityHeight>=44);
        assert.ok(metrics.artWidth<=metrics.offerWidth);
-       if(width===320||width===1440)await page.screenshot({path:path.join(screenshotDir,lang+'-'+theme+'-'+width+'.png'),fullPage:true,animations:'disabled'});
+       const previews=await page.locator('.wl-pack-locked').evaluateAll(els=>els.map(el=>{
+         const img=el.querySelector('img').getBoundingClientRect(),badge=el.querySelector('.wl-pack-locked-state').getBoundingClientRect(),card=el.getBoundingClientRect();
+         return {inside:badge.left>=card.left&&badge.right<=card.right&&badge.top>=img.top&&badge.bottom<=img.bottom+1,overlap:badge.left<img.right&&badge.right>img.left&&badge.top<img.bottom,overflow:el.scrollWidth>el.clientWidth+1,visible:img.width>=58&&img.height>=94,background:getComputedStyle(el.querySelector('.wl-pack-locked-state')).backgroundColor};
+       }));
+       assert.equal(previews.length,2);
+       for(const model of previews){assert.ok(model.inside&&model.overlap&&!model.overflow&&model.visible,lang+' '+theme+' '+width+' '+JSON.stringify(model));assert.equal(model.background,'rgb(32, 56, 46)')}
+       if(width===320||width===390||width===1440)await page.screenshot({path:path.join(screenshotDir,lang+'-'+theme+'-'+width+'.png'),fullPage:true,animations:'disabled'});
      }
    }
+   await page.locator('.wl-pack-locked-art img').first().dispatchEvent('error');
+   assert.equal(await page.locator('.wl-pack-preview-fallback').first().isVisible(),true);
+   assert.equal(await page.locator('.wl-pack-locked-state').first().isVisible(),true);
    await buyButton.focus();
    assert.equal(await buyButton.evaluate(el=>document.activeElement===el),true);
    assert.ok(await buyButton.evaluate(el=>getComputedStyle(el).outlineStyle!=='none'));
@@ -200,6 +230,6 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  assert.ok(await buy(second).isDisabled());
  assert.equal(chargeCount,chargesBefore);
  assert.deepEqual(errors,[]);
- console.log('PASS persistent shelf, inert modal, focus trap, safe pause, locked previews; simulated transport: committed checkout response lost, reload, account isolation, incomplete card read (decline and acknowledge), unknown discoveries, exact receipt, acknowledge, concurrent tabs without Web Locks, stale clear, legacy import, unavailable storage, session change');
+ console.log('PASS approved WebP artwork, editorial shelf, overlaid coming-soon badges, blocked clicks, fallback, PT/EN and six responsive widths in both themes; persistent shelf, inert modal, focus trap, safe pause, locked previews; simulated transport: committed checkout response lost, reload, account isolation, incomplete card read (decline and acknowledge), unknown discoveries, exact receipt, acknowledge, concurrent tabs without Web Locks, stale clear, legacy import, unavailable storage, session change');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
