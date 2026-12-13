@@ -67,7 +67,8 @@ function FieldDeckGuide({selected, profile, lang, onInspect}) {
     selected.length > 0 && h('div', {className:'field-deck-selected'},
       selected.map(card => h('button', {key:card.card_id, type:'button', className:'ghost',
         onClick:() => onInspect(card),
-        'aria-label':t('Consultar selecionada: ','Inspect selected: ') + card.common_name + (card.serial_number != null ? ' #' + card.serial_number : '')}, card.common_name))),
+        'aria-label':t('Consultar selecionada: ','Inspect selected: ') + card.common_name + (card.serial_number != null ? ' #' + card.serial_number : '')},
+        card.common_name, card.serial_number != null && h('small', {className:'field-deck-serial'}, ' #' + card.serial_number)))),
     !profile ? h('p', {className:'small'}, t('Dados de estratégia indisponíveis.','Strategy details unavailable.')) :
     h('details', {className:'field-deck-details'},
       h('summary', null, t('Cobertura e Grupo familiar','Coverage and Family group')),
@@ -75,7 +76,7 @@ function FieldDeckGuide({selected, profile, lang, onInspect}) {
         h('li', {key:site}, h('span', null, fieldDeckSiteLabel(site,lang)),
           h('strong', null, count + '/3'),
           support > 0 && h('small', null, support + ' ' + t('com apoio','support-compatible'))))),
-      h('p', {className:'small'}, profile.support + ' ' + t('espécie(s) compatíveis com Grupo familiar.','species compatible with Family group.')),
+      h('p', {className:'small'}, t('Grupo familiar: ','Family group: ') + profile.support + ' ' + (profile.support === 1 ? t('espécie compatível','compatible species') : t('espécies compatíveis','compatible species'))),
       h('p', {className:'small'}, t('Locais possíveis, não pontos ou garantia de vitória.','Possible sites, not points or a guaranteed win.'))));
 }
 
