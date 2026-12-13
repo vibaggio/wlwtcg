@@ -4,10 +4,11 @@ const fs=require('node:fs');
 const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 const app=read('app.min.js');
-const css=[read('revista.css'),read('clean-interface.css'),read('app-experience.css')].join('\n');
+const css=[read('styles.css'),read('revista.css'),read('clean-interface.css'),read('app-experience.css')].join('\n');
 const from=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return app.slice(i,j)};
 const icons=from('const atlasIcons={','function AtlasNav(');
 const welcome=from('function WelcomeDialog(','function Main(');
+const footer=from('function GameFooter(','const atlasIcons=');
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -20,6 +21,7 @@ const welcome=from('function WelcomeDialog(','function Main(');
    const {useState,useEffect,useRef}=React;const h=React.createElement;
    ${icons}
    ${welcome}
+   ${footer}
    const labels={tab_expedition:'Expedição',tab_especies:'Espécies',tab_quiz:'Quiz',tab_jogar:'Desafios',tab_caderno:'Caderno de Campo',tab_colecao:'Coleção',tab_albuns:'Álbuns',tab_pacotes:'Pacotes',tab_loja:'Cosméticos',tab_mercado:'Mercado',tab_trocas:'Trocas',tab_apoiador:'Apoiador',tab_instrucoes:'Instruções',tab_conquistas:'Conquistas',tab_ranking:'Ranking',tab_conta:'Conta',tab_feedback:'Feedback',tab_sobre:'Sobre',tab_admin:'Admin'};
    const items=[{type:'tab',key:'hoje'},{type:'group',key:'explorar',items:[{key:'expedition'},{key:'especies'}]},{type:'group',key:'jogar',items:[{key:'quiz'},{key:'jogar'},{key:'caderno'}]},{type:'group',key:'colecao',items:[{key:'colecao'},{key:'albuns'}]},{type:'group',key:'loja',items:[{key:'pacotes'},{key:'mercado'},{key:'loja'},{key:'trocas'},{key:'apoiador'}]},{type:'group',key:'mais',items:[{key:'instrucoes'},{key:'conquistas'},{key:'ranking'},{key:'conta'},{key:'feedback'},{key:'sobre'}]}];
    function NavDemo(){const [current,setCurrent]=useState('hoje');return h(AtlasMobile,{items,current,pick:setCurrent,label:key=>labels[key]||key,badges:{},en:false})}
@@ -58,6 +60,28 @@ const welcome=from('function WelcomeDialog(','function Main(');
   await page.getByRole('dialog').getByRole('button',{name:'Ver instruções'}).click();
   assert.equal(await page.locator('#welcome-route').textContent(),'instrucoes');
   assert.equal(await page.getByRole('dialog').count(),0);
+  // Use the real shared footer and theme cascade, not a mock button.
+  for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:844});
+    for(const theme of ['light','dark']){
+      for(const lang of ['pt','en']){
+        await page.evaluate(({theme,lang})=>{
+          document.documentElement.dataset.theme=theme;
+          window.testRoot.render(React.createElement('div',{className:'revista-shell'},React.createElement(GameFooter,{lang,onNavigate:()=>{}})));
+        },{theme,lang});
+        const button=page.getByRole('button',{name:lang==='en'?'About':'Sobre',exact:true});
+        await button.waitFor();
+        const actual=await button.evaluate(el=>({fg:getComputedStyle(el).color,bg:getComputedStyle(el).backgroundColor,visible:el.getBoundingClientRect().width>0}));
+        assert.equal(actual.visible,true);
+        assert.equal(actual.fg,'rgb(240, 255, 239)');
+        assert.equal(actual.bg,'rgba(0, 0, 0, 0)');
+        await button.focus();
+        assert.equal(await button.evaluate(el=>document.activeElement===el),true);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+      }
+    }
+  }
+  console.log('Chromium: real footer contrast and focus in PT/EN, light/dark, 320/390/1280px');
   assert.deepEqual(errors,[]);
   await page.setViewportSize({width:1440,height:900});
   console.log('Chromium: five mobile destinations, More menu, keyboard escape/focus, and welcome modal passed.');
