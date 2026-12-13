@@ -1,0 +1,45 @@
+/* WildLens - Fauna do Brasil, illustrated expedition envelope. No motion is needed to receive a card. */
+.wl-envelope-store,.wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:clamp(150px,22vw,208px)}
+.wl-envelope-store{display:grid;place-items:center;width:min(var(--wl-envelope-width),100%);min-width:0;margin:auto}
+.wl-envelope-store img{display:block;width:100%;height:auto;aspect-ratio:560/909;object-fit:contain;filter:drop-shadow(0 9px 9px #10251d55)}
+.wl-envelope-store img[hidden]{display:none}
+.wl-envelope-store .wl-envelope-fallback{display:none}
+.wl-envelope-store img[hidden]+.wl-envelope-fallback{display:grid}
+.wl-envelope-fallback{align-content:center;justify-items:center;gap:8px;box-sizing:border-box;background:#e6d1a7;color:#193c2d;border:2px solid #a78847;border-radius:7px;padding:12px;aspect-ratio:560/909;width:95%;font-family:Georgia,serif;text-align:center;font-weight:700}
+.wl-envelope-fallback small{font:700 .78rem/1.2 system-ui,sans-serif;color:#315541}
+.wl-pack-shop .wl-envelope-receipt>.pack-opening>div>.panel{padding:0;margin:0;background:transparent;box-shadow:none;border:0}
+.wl-opening-stage{display:grid;justify-items:center;align-items:center;gap:9px;padding:clamp(12px,2.4vw,22px);border-radius:16px;min-width:0;background:radial-gradient(ellipse at 50% 38%,#506c50 0%,#284c3b 48%,#142e26 100%);color:#fff9e9;isolation:isolate;text-align:center}
+.wl-opening-stage>span{max-width:100%;overflow-wrap:anywhere;color:inherit}
+.wl-opening-stage .wl-envelope-trigger{appearance:none;display:block;position:relative;isolation:isolate;box-sizing:border-box;width:min(var(--wl-envelope-width),100%);aspect-ratio:560/996;height:auto;min-height:44px;max-width:100%;background:none;border:0;border-radius:12px;margin:0;padding:0;cursor:pointer;perspective:680px;overflow:visible;box-shadow:none;touch-action:manipulation;color:#fff9e9}
+.wl-opening-stage .wl-envelope-trigger:disabled{opacity:1;cursor:default}
+.wl-opening-stage .wl-envelope-trigger:focus-visible{outline:3px solid #ffdf9a;outline-offset:4px}
+.wl-envelope-layer{position:absolute;display:block;bottom:0;left:50%;height:auto;width:95%;max-width:none;transform:translateX(-50%);pointer-events:none;user-select:none;-webkit-user-drag:none}
+.wl-envelope-closed{z-index:2;filter:drop-shadow(0 9px 10px #10251d55)}
+.wl-envelope-open{z-index:1;width:100%;opacity:0}
+.wl-envelope-flap,.wl-envelope-seal{opacity:0}
+.wl-envelope-flap{z-index:3;clip-path:polygon(0 0,100% 0,100% 8%,52% 19%,48% 19%,0 8%);transform-origin:50% 0%}
+.wl-envelope-seal{z-index:4;clip-path:polygon(44% 0,57% 0,57% 14%,61% 16%,61% 23%,56% 24%,57% 27%,44% 27%,43% 24%,40% 23%,40% 16%,44% 14%);transform-origin:50% 12%}
+.wl-envelope-trigger .wl-envelope-fallback{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:grid;z-index:5;pointer-events:none}
+.wl-opening-stage .wl-single{width:min(230px,85%);max-width:100%;min-width:0}
+.wl-opening-stage .wl-single>.tcard{width:100%}
+.wl-opening-stage .wl-envelope-hint{font-size:.86rem;font-weight:700;line-height:1.4;margin:0;max-width:28ch;color:#fff4d9}
+.wl-opening-stage .wl-reveal-next{box-sizing:border-box;min-height:44px;width:min(100%,260px);padding:10px 14px;border-radius:10px;white-space:normal;overflow-wrap:anywhere;background:#e5d4a7;color:#173729;border:1px solid #ecdcb5;font-weight:800;box-shadow:none}
+.wl-opening-stage .wl-reveal-next:focus-visible{outline:3px solid #fff1b6;outline-offset:3px}
+@media (max-width:650px){.wl-envelope-store,.wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:clamp(138px,42vw,176px)}}
+@media (max-height:700px) and (max-width:650px){.wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:138px}.wl-opening-stage .wl-single{width:min(190px,82%)}}
+@media (prefers-reduced-motion:no-preference){
+ .wl-opening-stage .wl-envelope-trigger:not(:disabled){transition:transform .18s ease-out}
+ .wl-opening-stage .wl-envelope-trigger:not(:disabled):active{transform:scale(.975)}
+ .wl-envelope-trigger.is-opening .wl-envelope-closed{animation:wl-envelope-body 1.12s both}
+ .wl-envelope-trigger.is-opening .wl-envelope-seal{animation:wl-envelope-release .48s cubic-bezier(.22,.75,.26,1) both}
+ .wl-envelope-trigger.is-opening .wl-envelope-flap{animation:wl-envelope-lift .7s .12s cubic-bezier(.2,.75,.24,1) both}
+ .wl-envelope-trigger.is-opening .wl-envelope-open{animation:wl-envelope-open 1.12s both}
+ .wl-opening-stage .wl-single{animation:wl-envelope-card-in .38s cubic-bezier(.18,.75,.26,1) both}
+}
+@keyframes wl-envelope-release{0%{opacity:1;transform:translateX(-50%)}35%{opacity:1;transform:translate(-45%,2%) rotate(7deg)}100%{opacity:0;transform:translate(-31%,9%) rotate(17deg)}}
+@keyframes wl-envelope-lift{0%{opacity:1;transform:translateX(-50%) rotateX(0)}40%{opacity:1;transform:translateX(-50%) translateY(-2%) rotateX(52deg)}75%{opacity:.55;transform:translateX(-50%) translateY(-8%) rotateX(109deg)}100%{opacity:0;transform:translateX(-50%) translateY(-12%) rotateX(145deg)}}
+@keyframes wl-envelope-body{0%,24%{opacity:1;transform:translateX(-50%)}55%{opacity:0;transform:translateX(-50%) translateY(1%)}100%{opacity:0;transform:translateX(-50%) translateY(5%)}}
+@keyframes wl-envelope-open{0%,15%{opacity:0;transform:translateX(-50%) translateY(3%) scale(.97)}48%,77%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(11%) scale(.92)}}
+@keyframes wl-envelope-card-in{from{opacity:0;transform:perspective(800px) translateY(18px) rotateY(-16deg) scale(.94)}to{opacity:1;transform:perspective(800px) translateY(0) rotateY(0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.wl-opening-stage .wl-envelope-trigger,.wl-opening-stage .wl-envelope-layer,.wl-opening-stage .wl-single{animation:none!important;transition:none!important}}
+.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-trigger,.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-layer,.pack-opening.pack-no-motion .wl-opening-stage .wl-single{animation:none!important;transition:none!important}

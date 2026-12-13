@@ -14,9 +14,14 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('http://wildlens.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><div id="root"></div>'}));
+ await page.route('http://wildlens.test/brand/packs/**',r=>{
+   const name=new URL(r.request().url()).pathname.split('/').pop();
+   return ['arara-fechado-v1.webp','arara-aberto-v1.webp'].includes(name)?r.fulfill({contentType:'image/webp',body:fs.readFileSync(path.join(__dirname,'..','brand','packs',name))}):r.abort();
+ });
  await page.goto('http://wildlens.test/');
  assert.ok(inlineStyles.length>0,'production inline CSS included');
  for(const content of inlineStyles)await page.addStyleTag({content});
+ await page.addStyleTag({content:fs.readFileSync(path.join(__dirname,'..','pack-envelope.css'),'utf8')});
  for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
  await page.addScriptTag({content:`
  const {useState,useEffect}=React;
@@ -37,6 +42,46 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  function feedback(lang){root.render(h(FeedbackTab,{key:lang,lang}))}
  function showDiaryHub(){root.render(h(DiscoveryDiaryHub,{userId:'test-user',lang:'pt',focusRequested:true,onHandled:()=>navigation='diary-focused'}))}
  `});
+ // Check the production art and the animated envelope on mobile and desktop.
+ const captures=path.join(__dirname,'..','qa-shop-screens');fs.mkdirSync(captures,{recursive:true});
+ const loaded=()=>page.waitForFunction(()=>[...document.querySelectorAll('.wl-envelope-closed,.wl-envelope-open')].length===2&&[...document.querySelectorAll('.wl-envelope-closed,.wl-envelope-open')].every(el=>el.complete&&el.naturalWidth===560));
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.evaluate(()=>pack('pt',3));await loaded();
+ for(const width of [320,390,1280]){
+   await page.setViewportSize({width,height:844});
+   assert.equal(await page.locator('.wl-opening-stage').evaluate(el=>el.scrollWidth>el.clientWidth+1||document.documentElement.scrollWidth>innerWidth+1),false);
+   await page.screenshot({path:path.join(captures,'envelope-closed-'+width+'.png'),animations:'disabled'});
+ }
+ await page.setViewportSize({width:390,height:844});
+ const seal=page.getByRole('button',{name:'Romper o lacre'});
+ assert.equal(await seal.evaluate(el=>document.activeElement===el),true);
+ await seal.press('Enter');
+ await page.locator('.wl-envelope-trigger.is-opening').waitFor();
+ assert.equal(await seal.isDisabled(),true);
+ assert.notEqual(await page.locator('.wl-envelope-flap').evaluate(el=>getComputedStyle(el).animationName),'none');
+ await page.waitForTimeout(520);
+ await page.screenshot({path:path.join(captures,'envelope-opening-390.png')});
+ await page.getByRole('button',{name:'Próxima carta'}).waitFor();
+ assert.deepEqual(await page.locator('.wl-single>.tcard').allTextContents(),['Animal 0']);
+ await page.getByRole('button',{name:'Revelar todas'}).click();
+ await page.getByRole('heading',{name:'Suas cartas'}).waitFor();
+ assert.equal(await page.locator('.pack-grid .tcard').count(),3);
+ // OS reduced-motion preference may change while the animation is running.
+ await page.evaluate(()=>pack('en',3));await loaded();
+ await page.getByRole('button',{name:'Unseal pack'}).click();
+ await page.locator('.wl-envelope-trigger.is-opening').waitFor();
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.getByRole('button',{name:'Next card'}).waitFor();
+ assert.equal(await page.locator('.wl-single').evaluate(el=>getComputedStyle(el).animationName),'none');
+ assert.deepEqual(await page.locator('.wl-single>.tcard').allTextContents(),['Animal 0']);
+ // A failed decorative image must not block the verified receipt.
+ await page.evaluate(()=>pack('pt',4));await loaded();
+ await page.locator('.wl-envelope-closed').dispatchEvent('error');
+ await page.locator('.wl-envelope-trigger .wl-envelope-fallback').waitFor();
+ await page.getByRole('button',{name:'Romper o lacre'}).click();
+ await page.getByRole('button',{name:'Próxima carta'}).waitFor();
+ assert.deepEqual(await page.locator('.wl-single>.tcard').allTextContents(),['Animal 0']);
+ console.log('PASS envelope artwork, responsive stage, keyboard, motion preference change and image failure');
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.evaluate(()=>pack('pt'));
  await page.getByRole('checkbox',{name:'Pular animações'}).check();

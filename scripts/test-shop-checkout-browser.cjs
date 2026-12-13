@@ -18,6 +18,10 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
  await context.route('http://localhost:4173/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="pt"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div></html>'}));
+ await context.route('http://localhost:4173/brand/packs/**',r=>{
+   const name=new URL(r.request().url()).pathname.split('/').pop();
+   return ['arara-fechado-v1.webp','arara-aberto-v1.webp'].includes(name)?r.fulfill({contentType:'image/webp',body:fs.readFileSync(path.join(__dirname,'..','brand','packs',name))}):r.abort();
+ });
  await context.exposeFunction('qaSession',async()=>actor);
  await context.exposeFunction('qaRpc',async(name,args,sessionUser)=>{
    if(name==='app_next_free_pack')return {data:'2099-01-01T00:00:00Z'};
@@ -47,6 +51,7 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
    await boot(users[0],100,firstPage,lang);
    const buyButton=page.getByRole('button',{name:lang==='en'?'Buy · 100 coins':'Comprar · 100 moedas'});
    await buyButton.waitFor();
+   await page.waitForFunction(()=>{const img=document.querySelector('.wl-envelope-store img');return img?.complete&&img.naturalWidth===560});
    for(const theme of ['light','dark']){
      await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
      for(const width of [320,360,390,430,768,1440]){
@@ -83,6 +88,8 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  missing=false;await boot(actor,0);
  await page.getByRole('button',{name:'Retomar abertura'}).click();
  await page.locator('#receipt').waitFor();
+ assert.equal(await page.getByRole('heading',{name:'Loja de pacotes'}).count(),1,'shop heading remains during reveal');
+ assert.equal(await page.locator('.wl-envelope-receipt #receipt').count(),1,'receipt remains in the shop panel');
  let receipt=JSON.parse(await page.locator('#receipt').textContent());
  assert.deepEqual(receipt.ids,cards);assert.equal(receipt.summary.discoveriesKnown,false);assert.deepEqual(receipt.summary.discoveries,[]);
  assert.equal(chargeCount,1);

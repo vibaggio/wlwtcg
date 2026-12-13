@@ -4,6 +4,8 @@ on:
     paths:
       - app.min.js
       - app-experience.css
+      - pack-envelope.css
+      - brand/packs/**
       - scripts/test-app-experience-browser.cjs
       - scripts/test-collection-experience-browser.cjs
       - tests/collection-experience.test.cjs
