@@ -120,3 +120,39 @@
 .expedition-compact .diary-filters label,.expedition-compact .diary-filters select{min-width:0;max-width:100%}
 @media(max-width:760px){.revista-shell .revista-page[data-view="expedition"]>.revista-feature{display:grid}.revista-shell .revista-page[data-view="expedition"]>.revista-feature figure{min-height:72px}.expedition-compact .expedition-last{font-size:.8rem}}
 @media(max-width:350px){.expedition-compact .expedition-secondary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Album pages become a compact, visual field notebook while preserving deposited-card content. */
+.sticker-book.wl-album-page{display:grid;gap:13px;min-width:0}
+.wl-album-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.48fr);align-items:center;gap:16px;padding:clamp(16px,3vw,26px);border-radius:18px;background:linear-gradient(125deg,#153d31,#2c624a 72%,#397657);color:#f7f1df}
+.wl-album-hero h1{margin:5px 0 7px;font-size:clamp(24px,3vw,34px);line-height:1.08;letter-spacing:-.035em}
+.wl-album-hero p{max-width:42ch;margin:0;color:#e1eade;font-size:13px;line-height:1.45}
+.wl-album-progress{min-width:0;padding:12px;border:1px solid #ffffff30;border-radius:13px;background:#071e1838}
+.wl-album-progress strong{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+.wl-album-progress>span{font-size:11px;color:#e1eade}
+.wl-album-progress-track{margin:9px 0 0}
+.wl-album-controls{display:grid;gap:10px;margin:0}
+.wl-album-controls .field-row{align-items:end}
+.wl-album-controls .field-row label{flex:1 1 180px;min-width:0}
+.wl-album-controls .field-row input{min-height:42px}
+.wl-album-group-switch{display:flex;flex-wrap:wrap;gap:5px;width:max-content;max-width:100%}
+.wl-album-group-switch button{min-height:40px;padding:7px 12px}
+.wl-album-group{min-width:0;margin:0;padding:clamp(12px,2vw,18px)}
+.wl-album-group-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.wl-album-group>.ghost{min-height:38px;margin-bottom:10px}
+.wl-album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,112px),1fr));gap:10px;align-items:start}
+.wl-album-grid .albent{display:grid;align-content:start;gap:4px;width:100%;min-width:0;text-align:left}
+.wl-album-grid .albent .thumb,.wl-album-grid .albent .miss,.wl-album-grid .albent .album-archive-mark{display:grid;place-items:center;width:100%;height:auto;min-height:0;aspect-ratio:63/88;box-sizing:border-box;border-radius:10px;overflow:hidden}
+.wl-album-grid .albent .thumb{object-fit:cover}
+.wl-album-grid .albent .miss{font-size:24px}
+.wl-album-grid .albent .nm{font-size:11px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;min-height:2.5em}
+.wl-album-grid .albent .pastebtn{width:100%;min-height:38px;margin:0;padding:6px 5px;font-size:11px;white-space:normal}
+.wl-album-grid .albent .ghost{width:100%;min-height:36px;padding:5px;font-size:10px;white-space:normal}
+.wl-album-grid .albent .tcard{width:100%;height:auto;max-width:100%}
+.wl-album-page :is(button,summary,input,select):focus-visible{outline:3px solid currentColor;outline-offset:2px}
+@media(max-width:520px){
+ .wl-album-hero{grid-template-columns:minmax(0,1fr)}
+ .wl-album-progress{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 8px}
+ .wl-album-progress-track{grid-column:1/-1}
+ .wl-album-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+}
+@media(max-width:360px){.wl-album-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
