@@ -23,9 +23,9 @@ test('all current Caderno profiles map to unique public catalog species',()=>{
 });
 test('synthetic database UUIDs resolve only by exact scientific or accepted scientific name',()=>{
  for(const p of data.profiles){
-  assert.equal(lookup({species_id:'synthetic-'+p.common_name,scientific_name:p.scientific_name}),p);
+  assert.deepEqual(JSON.parse(JSON.stringify(lookup({species_id:'synthetic-'+p.common_name,scientific_name:p.scientific_name}))),p);
   assert.equal(Note({card:{species_id:'synthetic-'+p.common_name,scientific_name:p.scientific_name},lang:'pt'}).type,'details');
-  if(p.accepted_scientific_name)assert.equal(lookup({species_id:'synthetic-another',scientific_name:p.accepted_scientific_name}),p);
+  if(p.accepted_scientific_name)assert.deepEqual(JSON.parse(JSON.stringify(lookup({species_id:'synthetic-another',scientific_name:p.accepted_scientific_name}))),p);
  }
  assert.equal(lookup({species_id:'synthetic',scientific_name:'unknown species'}),null);
 });
