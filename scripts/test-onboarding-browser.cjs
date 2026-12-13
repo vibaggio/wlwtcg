@@ -1,6 +1,9 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const app=fs.readFileSync(path.join(__dirname,'..','app.min.js'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+// Test real inline styles (including startup/welcome CSS), not just isolated React.
+const inlineStyles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]);
 const journal=fs.readFileSync(path.join(__dirname,'..','field-journal.js'),'utf8');
 const diaries=['expedition-diary.js','species-field-diary.js'].map(p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8')).join('\n');
 const goalSource=journal.slice(journal.indexOf('function calculateAlbumGoal('),journal.indexOf('function AlbumGoalToday('));
@@ -12,13 +15,15 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('http://wildlens.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><div id="root"></div>'}));
  await page.goto('http://wildlens.test/');
+ assert.ok(inlineStyles.length>0,'production inline CSS included');
+ for(const content of inlineStyles)await page.addStyleTag({content});
  for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
  await page.addScriptTag({content:`
  const {useState,useEffect}=React;
  const h=React.createElement;
- let count=1, fail=false, calls=[], navigation=null;
+ let count=1, fail=false, calls=[], navigation=null, openingReads=0, openingReadError=false, openingDelay=0;
  const FIELD_TRAILS={river:['Margem do rio','Riverbank']},habitatRouteBiomes={river:'Pantanal'},expeditionGear={},fieldStrategies={};const habitatGuideCandidates=(r,catalog)=>r.id==='river'&&r.biome==='Pantanal'?catalog:[];
- const db={from:n=>({select:()=>n==='pack_openings'?Promise.resolve({count}):({order:()=>({limit:async()=>({data:[]})})})}),rpc:async(name,args)=>{if(name==='app_timed_expedition')return {data:{routes:[{id:'river',biome:'Pantanal'}],active:null}};if(name==='app_expedition_history')return {data:{total:1,stats:{outings:1,registered:1,biomes:1},items:[{day:'2026-12-01',trail:'river',biome:'Pantanal',registered:true,species:'Capivara',source:'timed'}]}};if(name==='app_species_field_history')return {data:{total:1,unresolved:0,items:[{species_id:'1776dc0c-d52a-40ef-8fae-b006ff501371',common_name:'Capivara',scientific_name:'Hydrochoerus hydrochaeris',photographs:1,first_day:'2026-12-01',last_day:'2026-12-01',biomes:['Pantanal'],in_album:false}]}};calls.push({name,args});return {error:fail?{message:'network'}:null}}};
+ const db={from:n=>({select:()=>n==='pack_openings'?({eq:(field,owner)=>({limit:async n=>{if(field!=='user_id'||owner!=='test-user'||n!==2)throw Error('incorrect opening scope');openingReads++;if(openingDelay)await new Promise(r=>setTimeout(r,openingDelay));return openingReadError?{data:null,error:{message:'network'}}:{data:Array.from({length:Math.min(count,n)},(_,i)=>({id:String(i)}))}}})}):({order:()=>({limit:async()=>({data:[]})})})}),rpc:async(name,args)=>{if(name==='app_timed_expedition')return {data:{routes:[{id:'river',biome:'Pantanal'}],active:null}};if(name==='app_expedition_history')return {data:{total:1,stats:{outings:1,registered:1,biomes:1},items:[{day:'2026-12-01',trail:'river',biome:'Pantanal',registered:true,species:'Capivara',source:'timed'}]}};if(name==='app_species_field_history')return {data:{total:1,unresolved:0,items:[{species_id:'1776dc0c-d52a-40ef-8fae-b006ff501371',common_name:'Capivara',scientific_name:'Hydrochoerus hydrochaeris',photographs:1,first_day:'2026-12-01',last_day:'2026-12-01',biomes:['Pantanal'],in_album:false}]}};calls.push({name,args});return {error:fail?{message:'network'}:null}}};
  let progressFail=false;
  const goalReadAll=async(table,cols,order,userId)=>{if(progressFail)throw Error('network');if(table==='album_entries'){if(userId!=='test-user')throw Error('owner');return {data:[{species_id:'sp0',biome:'Pantanal'}]}}return {data:Array.from({length:5},(_,i)=>({species_id:'sp'+i,common_name:'Animal '+i,biomes:['Pantanal'],family:'Family '+i}))}};
  const conservLabel=(status,lang)=>status;
@@ -28,7 +33,7 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  const CardFace=({c})=>h('div',{className:'tcard'},c.common_name),WildLensMark=()=>null,WildLensWordmark=()=>null;
  `+goalSource+diaries+'\n'+slice('function PackStage(','function CrachaBody(')+slice('function ReturnQuestion(','function AdminFocusPicker(')+`
  const root=ReactDOM.createRoot(document.getElementById('root'));
- function pack(lang,n=5,known=true,exchange=false,fromCollection=false){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,species_id:'sp'+i,common_name:'Animal '+i,serial_number:100+i,scientific_name:'Species '+i,family:'Family '+i,primary_biome:'Pantanal',conservation_status:'LC',rarity_tier:['comum','incomum','rara','lendaria','lendaria_reversa'][i],alt_art:i===0}));root.render(h(PackReveal,{key:lang+count+n,cards,lang,userId:'test-user',target:'biome:Pantanal',showExchange:exchange,fromCollection,goTrail:id=>navigation='trail:'+id,onOpenDiary:()=>navigation='diary',onNavigate:v=>navigation=v,summary:{newIds:['sp0'],names:['Animal 0'],alts:[],discoveries:['id0'],discoveriesKnown:known},coins:0,onClose:()=>navigation='closed'}))}
+ function pack(lang,n=5,known=true,exchange=false,fromCollection=false,discoveryIds=['id0']){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,species_id:'sp'+i,common_name:'Animal '+i,serial_number:100+i,scientific_name:'Species '+i,family:'Family '+i,primary_biome:'Pantanal',conservation_status:'LC',rarity_tier:['comum','incomum','rara','lendaria','lendaria_reversa'][i],alt_art:i===0}));root.render(h(PackReveal,{key:lang+count+n+discoveryIds.join(','),cards,lang,userId:'test-user',target:'biome:Pantanal',showExchange:exchange,fromCollection,goTrail:id=>navigation='trail:'+id,onOpenDiary:()=>navigation='diary',onNavigate:v=>navigation=v,summary:{newIds:['sp0'],names:['Animal 0'],alts:[],discoveries:discoveryIds,discoveriesKnown:known},coins:0,onClose:()=>navigation='closed'}))}
  function feedback(lang){root.render(h(FeedbackTab,{key:lang,lang}))}
  function showDiaryHub(){root.render(h(DiscoveryDiaryHub,{userId:'test-user',lang:'pt',focusRequested:true,onHandled:()=>navigation='diary-focused'}))}
  `});
@@ -57,11 +62,38 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.getByText('Conheça esta espécie',{exact:true}).click();
  await page.getByText('Species 0',{exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Ver na Enciclopédia'}).count(),0);
- for(let i=0;i<4;i++)await page.getByRole('button',{name:'Próxima carta'}).click();
+ // The card, rarity and discovery note are siblings. Duplicate React keys used
+ // to leave the previous specimen in the DOM when revealing the next one.
+ for(let i=0;i<5;i++){
+   const visible=page.locator('.wl-opening-stage .wl-single > .tcard');
+   await page.locator('.wl-opening-stage [role=status]').filter({hasText:(i+1)+' / 5 · Animal '+i}).waitFor();
+   assert.equal(await visible.count(),1,'exactly one card at reveal step '+i);
+   assert.equal(await visible.textContent(),'Animal '+i);
+   if(i<4)await page.getByRole('button',{name:'Próxima carta',exact:true}).click();
+ }
  await page.getByText('Raridade da carta: Lendária reversa',{exact:true}).waitFor();
  assert.equal(await page.locator('.pack-rarity-celebrate').evaluate(el=>getComputedStyle(el).animationName),'none');
  await page.getByRole('button',{name:'Ver resumo'}).click();
- await page.getByRole('button',{name:'Jogar com estas 5 cartas'}).click();
+ await page.getByRole('heading',{name:'Suas cartas'}).waitFor();
+ assert.equal(await page.locator('.wl-single').count(),0,'no orphan reveal card after summary');
+ assert.deepEqual(await page.locator('.pack-grid .tcard').allTextContents(),Array.from({length:5},(_,i)=>'Animal '+i));
+ const shortcut=page.getByRole('button',{name:'Jogar com estas 5 cartas'});
+ await shortcut.waitFor();
+ assert.equal(await shortcut.isVisible(),true);
+ assert.ok(await shortcut.evaluate(el=>getComputedStyle(el.closest('.pack-play-next')).display!=='none'));
+ for(const width of [320,390,768,1280]){
+   await page.setViewportSize({width,height:844});
+   assert.ok(await shortcut.isVisible(),'first pack shortcut visible with actual inline CSS at '+width);
+ }
+ await page.setViewportSize({width:390,height:844});
+ console.log('PASS first pack shortcut visible with production inline CSS at four widths');
+ const readsBefore=await page.evaluate(()=>openingReads);
+ // Re-render the same card IDs with fresh arrays/callbacks: no new read or flicker.
+ await page.evaluate(()=>{openingDelay=500;pack('pt')});
+ await shortcut.waitFor();
+ assert.equal(await page.evaluate(()=>openingReads),readsBefore);
+ await shortcut.click();
+ await page.evaluate(()=>{openingDelay=0});
  assert.equal(await page.evaluate(()=>navigation),'jogar');
  assert.equal(await page.evaluate(()=>localStorage.getItem('wl_lastteam')),'["id0","id1","id2","id3","id4"]');
  await page.evaluate(()=>{count=2;pack('en')});
@@ -112,7 +144,29 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.evaluate(()=>{progressFail=false});
  await page.getByRole('button',{name:'Consultar progresso novamente'}).click();
  await page.getByText('3 espécie(s) deste pacote podem ajudar na sua meta.').waitFor();
- await page.evaluate(()=>showDiaryHub());
+ // Exercise new-to-new, new-to-additional, additional-to-new and end of stage.
+ await page.evaluate(()=>pack('pt',5,true,false,false,['id0','id1','id3']));
+ await page.getByRole('button',{name:'Romper o lacre'}).press('Enter');
+ for(let i=0;i<5;i++){
+   await page.locator('.wl-opening-stage [role=status]').filter({hasText:(i+1)+' / 5 · Animal '+i}).waitFor();
+   const face=page.locator('.wl-opening-stage .wl-single > .tcard');
+   assert.deepEqual(await face.allTextContents(),['Animal '+i]);
+   assert.equal(await page.locator('.wl-opening-stage .pack-rarity-label').count(),1);
+   assert.equal(await page.locator('.wl-opening-stage .discovery-field-note').count(),[0,1,3].includes(i)?1:0);
+   const next=page.getByRole('button',{name:i===4?'Ver resumo':'Próxima carta',exact:true});
+   await next.press('Enter');
+ }
+ await page.getByRole('heading',{name:'Suas cartas'}).waitFor();
+ assert.equal(await page.locator('.wl-single').count(),0);
+ assert.deepEqual(await page.locator('.pack-grid .tcard').allTextContents(),Array.from({length:5},(_,i)=>'Animal '+i));
+ console.log('PASS unique reveal siblings: exact visible specimen at every transition, no orphan cards, mixed discoveries');
+ // A failed opening lookup must not falsely mark a pack as the first one.
+ await page.evaluate(()=>{count=1;openingReadError=true;pack('en',5,true,false,false,['id1'])});
+ await page.getByRole('button',{name:'Reveal all'}).click();
+ await page.getByRole('heading',{name:'Your cards'}).waitFor();
+ await page.waitForFunction(()=>openingReads>0);
+ assert.equal(await page.getByRole('button',{name:'Play with these 5 cards'}).count(),0);
+ await page.evaluate(()=>{openingReadError=false;showDiaryHub()});
  await page.getByRole('heading',{name:'Meu diário de descobertas'}).waitFor();
  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Meu diário de descobertas');
  await page.getByRole('button',{name:'Meu diário de expedições'}).click();
