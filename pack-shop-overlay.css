@@ -1,0 +1,43 @@
+/* Pack catalogue and top-layer reveal. The shelf stays mounted throughout the receipt. */
+.revista-shell .wl-pack-catalog{display:grid;gap:16px;min-width:0}
+.revista-shell .wl-pack-upcoming{display:grid;gap:10px;min-width:0}
+.revista-shell .wl-pack-upcoming>h3{margin:4px 0 0;font-size:clamp(16px,2vw,20px);color:var(--clean-ink)}
+.revista-shell .wl-pack-upcoming-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.revista-shell .wl-pack-locked{display:grid;grid-template-columns:minmax(72px,112px) minmax(0,1fr);gap:12px;align-items:center;min-width:0;border:1px solid var(--clean-line);border-radius:15px;background:var(--clean-paper);padding:12px;overflow:hidden}
+.revista-shell .wl-pack-locked-art{min-width:0;display:grid;place-items:center;align-self:stretch;border-radius:10px;background:#e4e0c6;padding:8px}
+.revista-shell .wl-pack-locked[data-pack-preview=felidae] .wl-pack-locked-art{background:#d7c9ad}
+.revista-shell .wl-pack-locked-art img{width:100%;height:auto;display:block;max-width:100%;filter:drop-shadow(0 3px 4px #142d2540)}
+.revista-shell .wl-pack-locked-details{display:grid;gap:5px;min-width:0}
+.revista-shell .wl-pack-locked-details h4{font-size:clamp(17px,2vw,21px);margin:0;color:var(--clean-ink);line-height:1.15}
+.revista-shell .wl-pack-kind{font-size:11px;font-weight:800;color:var(--clean-muted);letter-spacing:.07em;text-transform:uppercase}
+.revista-shell .wl-pack-locked-details p{margin:0;font-size:12px;line-height:1.4;color:var(--clean-muted);overflow-wrap:anywhere}
+.revista-shell .wl-pack-locked-state{display:flex;align-items:center;gap:5px;width:fit-content;max-width:100%;color:var(--clean-ink);font-size:11px;font-weight:750;border:1px solid var(--clean-line);border-radius:8px;padding:5px 7px;line-height:1.3;overflow-wrap:anywhere}
+.revista-shell .wl-pack-locked-state svg{flex:none}
+@media(max-width:650px){.revista-shell .wl-pack-upcoming-grid{gap:9px}.revista-shell .wl-pack-locked{grid-template-columns:minmax(0,1fr);gap:7px;padding:9px;align-content:start}.revista-shell .wl-pack-locked-art{padding:6px;min-height:108px}.revista-shell .wl-pack-locked-art img{width:min(80px,100%)}.revista-shell .wl-pack-locked-state{font-size:10px;align-items:flex-start}.revista-shell .wl-pack-locked-details p{font-size:11px}}
+/* Native dialog is in the browser top layer, so the complete game remains behind its backdrop. */
+dialog.wl-pack-opening-dialog{box-sizing:border-box;position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:transparent;color:#fff9eb;overflow:auto;overscroll-behavior:contain;--clean-ink:#fff9eb;--clean-muted:#dddccf;--clean-surface:#263b30;--clean-paper:#20352c;--clean-line:#708276;--clean-focus:#ffdfa0;--line:#829185;--muted:#dddccf}
+dialog.wl-pack-opening-dialog[open]{display:flex;flex-direction:column}
+dialog.wl-pack-opening-dialog::backdrop{background:rgba(9,23,17,.88)}
+dialog.wl-pack-opening-dialog .wl-pack-dialog-content{box-sizing:border-box;width:min(100%,900px);min-width:0;margin:auto;display:grid;gap:7px}
+dialog.wl-pack-opening-dialog .wl-pack-dialog-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 0;min-width:0}
+dialog.wl-pack-opening-dialog .wl-pack-dialog-title{font-size:12px;color:#d9dacf;font-weight:800;letter-spacing:.075em;text-transform:uppercase}
+.revista-shell .wl-pack-opening-dialog .wl-pack-pause{background:rgba(18,41,31,.82);color:#fff9eb;border:1px solid #9aab99;border-radius:10px;min-height:44px;padding:8px 12px;white-space:normal;font-size:12px;box-shadow:none}
+.revista-shell .wl-pack-opening-dialog .wl-pack-pause:focus-visible{outline:3px solid #ffdfa0;outline-offset:3px}
+.revista-shell .wl-pack-opening-dialog .wl-envelope-receipt{min-width:0;color:#fff9eb}
+.revista-shell .wl-pack-opening-dialog .wl-envelope-receipt>.pack-opening>div>.panel{background:transparent;border:0;box-shadow:none;margin:0;padding:0;color:#fff9eb}
+.revista-shell .wl-pack-opening-dialog .wl-opening-stage{background:transparent;border:0;box-shadow:none;padding:4px 0 8px;color:#fff9eb;isolation:auto}
+.revista-shell .wl-pack-opening-dialog .wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:clamp(162px,26vw,240px)}
+.revista-shell .wl-pack-opening-dialog .pack-opening .section-title{color:#fff9eb;font-size:clamp(19px,3vw,28px);letter-spacing:-.02em}
+.revista-shell .wl-pack-opening-dialog .pack-opening .muted,.revista-shell .wl-pack-opening-dialog .pack-motion-choice{color:#e5e4d9}
+.revista-shell .wl-pack-opening-dialog .pack-opening .ghost{background:rgba(25,49,37,.84);border:1px solid #9aab99;color:#fff9eb;min-height:44px}
+.revista-shell .wl-pack-opening-dialog .pack-opening .pack-grid{margin:12px 0}
+.revista-shell .wl-pack-opening-dialog .pack-opening .pack-context-progress,.revista-shell .wl-pack-opening-dialog .pack-opening .pack-additional-guide,.revista-shell .wl-pack-opening-dialog .pack-opening .pack-reward-summary,.revista-shell .wl-pack-opening-dialog .pack-opening .pack-discovery-note{color:#fff9eb;background:rgba(20,41,30,.9);border-radius:12px;padding:12px}
+.revista-shell .wl-pack-opening-dialog .pack-opening .pack-context-progress button,.revista-shell .wl-pack-opening-dialog .pack-opening .pack-additional-guide button{max-width:100%;white-space:normal}
+.revista-shell .wl-pack-opening-dialog .pack-opening .overlay{z-index:5}
+.revista-shell .wl-pack-opening-dialog .pack-opening .modal{color:var(--ink,#20352c);--clean-ink:inherit}
+.revista-shell .wl-pack-opening-dialog.wl-pack-dialog-inline{position:static;width:100%;height:auto;padding:12px;border-radius:14px;background:#20352c}
+@media(max-width:650px){.revista-shell .wl-pack-opening-dialog .wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:clamp(155px,43vw,186px)}.revista-shell .wl-pack-opening-dialog .wl-pack-dialog-content{gap:4px}.revista-shell .wl-pack-opening-dialog .pack-motion-choice{margin:0}}
+@media(max-height:700px) and (max-width:650px){.revista-shell .wl-pack-opening-dialog .wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:142px}}
+@media(prefers-reduced-motion:no-preference){dialog.wl-pack-opening-dialog[open]::backdrop{animation:wl-pack-backdrop-in .32s ease-out both}dialog.wl-pack-opening-dialog[open] .wl-pack-dialog-content{animation:wl-pack-scene-in .28s ease-out both}}
+@keyframes wl-pack-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes wl-pack-scene-in{from{opacity:0}to{opacity:1}}
