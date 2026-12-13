@@ -17,6 +17,69 @@ const fieldShortEffects = {
 const fieldSupportText = 'Associe a uma espécie com efeito de Grupo familiar para aumentar a pontuação das fotos no local indicado.';
 const fieldH = React.createElement;
 
+// Advisory deck preparation, using only the official rules returned with owned cards.
+function fieldDeckRule(card) {
+  return !!card && typeof card.card_id === 'string' && !!card.card_id && typeof card.species_id === 'string' && !!card.species_id &&
+    Array.isArray(card.habitats) && card.habitats.length > 0 && new Set(card.habitats).size === card.habitats.length &&
+    card.habitats.every(site => fieldSites.includes(site)) && typeof card.ability === 'string' && Object.prototype.hasOwnProperty.call(fieldAbilities, card.ability);
+}
+function fieldDeckSupportSites(card) {
+  if (!fieldDeckRule(card)) return [];
+  const allowed = {search: fieldSites, lagoon: ['Lagoa'], flood: ['Campo inundável'], forest: ['Mata ciliar'], none: []};
+  return card.habitats.filter(site => allowed[card.ability].includes(site));
+}
+function fieldDeckProfile(selected) {
+  if (!Array.isArray(selected) || selected.length > 3 || !selected.every(fieldDeckRule) ||
+      new Set(selected.map(card => card.species_id)).size !== selected.length ||
+      new Set(selected.map(card => card.card_id)).size !== selected.length) return null;
+  const sites = fieldSites.map(site => ({site, count: selected.filter(card => card.habitats.includes(site)).length,
+    support: selected.filter(card => fieldDeckSupportSites(card).includes(site)).length}));
+  // Maximum number of selected species that can occupy distinct locations simultaneously.
+  function assign(i, used) {
+    if (i === selected.length) return 0;
+    let best = assign(i + 1, used);
+    for (const site of selected[i].habitats) {
+      const bit = 1 << fieldSites.indexOf(site);
+      if (!(used & bit)) best = Math.max(best, 1 + assign(i + 1, used | bit));
+    }
+    return best;
+  }
+  return {sites, covered: sites.filter(s => s.count > 0).length, simultaneous: assign(0, 0),
+    support: selected.filter(card => fieldDeckSupportSites(card).length > 0).length};
+}
+function fieldDeckMatches(card, filter, selected, profile) {
+  if (filter === 'all') return true;
+  if (!fieldDeckRule(card)) return false;
+  if (fieldSites.includes(filter)) return card.habitats.includes(filter);
+  if (filter !== 'missing' || !profile || selected.some(item => item.species_id === card.species_id)) return false;
+  return profile.sites.some(s => !s.count && card.habitats.includes(s.site));
+}
+function fieldDeckSiteLabel(site, lang) {
+  return lang === 'en' ? ({Rio:'River',Lagoa:'Lagoon','Campo inundável':'Flooded field','Mata ciliar':'Riparian forest'}[site] || site) : site;
+}
+function FieldDeckGuide({selected, profile, lang, onInspect}) {
+  const h = fieldH, en = lang === 'en', t = (pt, eg) => en ? eg : pt;
+  return h('section', {className:'field-deck-guide', 'aria-label':t('Seu baralho','Your deck')},
+    h('p', {className:'field-deck-summary', role:'status'},
+      h('strong', null, selected.length + '/3 ' + t('espécies','species')),
+      profile && h('span', null, profile.covered + '/4 ' + t('locais possíveis','possible sites')),
+      profile && h('span', null, t('Até ','Up to ') + profile.simultaneous + t(' em campo',' on board'))),
+    selected.length > 0 && h('div', {className:'field-deck-selected'},
+      selected.map(card => h('button', {key:card.card_id, type:'button', className:'ghost',
+        onClick:() => onInspect(card),
+        'aria-label':t('Consultar selecionada: ','Inspect selected: ') + card.common_name + (card.serial_number != null ? ' #' + card.serial_number : '')},
+        card.common_name, card.serial_number != null && h('small', {className:'field-deck-serial'}, ' #' + card.serial_number)))),
+    !profile ? h('p', {className:'small'}, t('Dados de estratégia indisponíveis.','Strategy details unavailable.')) :
+    h('details', {className:'field-deck-details'},
+      h('summary', null, t('Cobertura e Grupo familiar','Coverage and Family group')),
+      h('ul', {className:'field-deck-sites'}, profile.sites.map(({site,count,support}) =>
+        h('li', {key:site}, h('span', null, fieldDeckSiteLabel(site,lang)),
+          h('strong', null, count + '/3'),
+          support > 0 && h('small', null, support + ' ' + t('com apoio','support-compatible'))))),
+      h('p', {className:'small'}, t('Grupo familiar: ','Family group: ') + profile.support + ' ' + (profile.support === 1 ? t('espécie compatível','compatible species') : t('espécies compatíveis','compatible species'))),
+      h('p', {className:'small'}, t('Locais possíveis, não pontos ou garantia de vitória.','Possible sites, not points or a guaranteed win.'))));
+}
+
 function FieldCard({ card, lang, flipped = false }) {
   const h = fieldH;
   if (flipped) return h('div', { className: 'field-card-back' }, h(CardBack));
@@ -41,6 +104,7 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
   const [selected, select] = useState([]);
   const [filter, setFilter] = useState('');
   const [altOnly, setAltOnly] = useState(false);
+  const [habitatFilter, setHabitatFilter] = useState('all');
   const [detail, setDetail] = useState(null);
   const [flipped, setFlipped] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -144,6 +208,7 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
     setSyncError('');
     setCopied(false);
     setCards(null);
+    setHabitatFilter('all');
     select([]);
   }
 
@@ -153,8 +218,10 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
   const finished = room?.step === 20;
   const disabled = !turn || busy || !!syncError;
   const hand = own ? Object.values(own.hand).sort((a,b) => a.common_name.localeCompare(b.common_name,'pt-BR') || a.card_id.localeCompare(b.card_id)) : [];
+  const deckProfile = fieldDeckProfile(selected);
   const visible = cards?.filter(card => (!altOnly || card.alt_art) &&
-    card.common_name.toLocaleLowerCase('pt-BR').includes(filter.trim().toLocaleLowerCase('pt-BR')));
+    card.common_name.toLocaleLowerCase('pt-BR').includes(filter.trim().toLocaleLowerCase('pt-BR')) &&
+    fieldDeckMatches(card, habitatFilter, selected, deckProfile));
   const ids = selected.map(card => card.card_id);
 
   function cardTile(card, source, marked) {
@@ -220,8 +287,7 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
     !code && h(React.Fragment, null,
       h('h2', null, 'Prepare seu baralho'),
       h('p', null, 'Escolha três espécies do Pantanal da sua coleção. Uma carta Grupo familiar entra na mão e outra fica na reserva.'),
-      h('p', {className: 'field-picked', 'aria-live': 'polite'}, 'Selecionadas ' + selected.length + '/3' +
-        (selected.length ? ' · ' + selected.map(card => card.common_name).join(', ') : '')),
+      h(FieldDeckGuide, {selected, profile:deckProfile, lang, onInspect:card => inspect(card,'collection')}),
       h('div', {className: 'field-lobby-actions'},
         h('button', {disabled: selected.length !== 3 || busy, onClick: () => send('create', {p_cards: ids})}, 'Criar sala'),
         h('form', {onSubmit: event => { event.preventDefault(); send('join', {p_cards: ids, p_code: invite}); }},
@@ -230,6 +296,10 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
           h('button', {disabled: selected.length !== 3 || invite.length !== 12 || busy}, 'Entrar na sala'))),
       cards && h('div', {className: 'field-filters'},
         h('label', null, 'Buscar espécie', h('input', {type: 'search', value: filter, onChange: event => setFilter(event.target.value)})),
+        h('label', null, lang === 'en' ? 'Site' : 'Local', h('select', {value:habitatFilter, onChange:event => setHabitatFilter(event.target.value)},
+          h('option', {value:'all'}, lang === 'en' ? 'All sites' : 'Todos os locais'),
+          h('option', {value:'missing'}, lang === 'en' ? 'Uncovered sites' : 'Locais não cobertos'),
+          fieldSites.map(site => h('option', {key:site,value:site}, fieldDeckSiteLabel(site,lang))))),
         h('label', null, h('input', {type: 'checkbox', checked: altOnly, onChange: event => setAltOnly(event.target.checked)}), 'Fotos alternativas')),
       cards && new Set(cards.map(card => card.species_id)).size < 3 &&
         h('p', null, 'Sua coleção ainda precisa de três espécies elegíveis para este teste.'),

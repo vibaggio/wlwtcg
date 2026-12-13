@@ -7,6 +7,9 @@ on:
       - index.html
       - scripts/test-onboarding-browser.cjs
       - scripts/test-today-browser.cjs
+      - scripts/test-notebook-deck-browser.cjs
+      - field-notebook.js
+      - field-notebook.css
       - field-journal.js
       - clean-interface.css
       - .github/workflows/onboarding-browser.yml
@@ -25,3 +28,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node scripts/test-onboarding-browser.cjs
       - run: node scripts/test-today-browser.cjs
+      - run: node scripts/test-notebook-deck-browser.cjs
