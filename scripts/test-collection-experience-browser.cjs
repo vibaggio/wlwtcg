@@ -19,7 +19,7 @@ const collection=from(notebook,'function NotebookCollection(','function notebook
    const NotebookView=React.createContext(null);
    ${collection}
    ${species}
-   const calls=[];
+   const calls=[];window.rpcCalls=calls;
    const client={rpc:async(name)=>{calls.push(name);await new Promise(resolve=>setTimeout(resolve,35));return {data:[{card_id:'card-1',species_id:'ariranha',habitats:['Rio','Lagoa'],ability:'search'}],error:null}}};
    const photo='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
    const catalog=[
@@ -94,7 +94,8 @@ const collection=from(notebook,'function NotebookCollection(','function notebook
   await page.setViewportSize({width:1440,height:900});
   await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
   assert.deepEqual(errors,[]);
-  assert.ok(calls.filter(name=>name==='app_field_notebook_cards').length>=2);
+  const rpcCalls=await page.evaluate(()=>window.rpcCalls);
+  assert.ok(rpcCalls.filter(name=>name==='app_field_notebook_cards').length>=2);
   console.log('Chromium: same-card view switch, user preference persistence, species photos/credits, ecology, conservation, rarity separation, search, filters and 320-1440px layouts passed.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
