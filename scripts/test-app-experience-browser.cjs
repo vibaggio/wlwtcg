@@ -1,0 +1,65 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+const app=read('app.min.js');
+const css=[read('revista.css'),read('clean-interface.css'),read('app-experience.css')].join('\n');
+const from=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return app.slice(i,j)};
+const icons=from('const atlasIcons={','function AtlasNav(');
+const welcome=from('function WelcomeDialog(','function Main(');
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.setContent('<!doctype html><html><body><main id="root"></main></body></html>');
+  await page.addStyleTag({content:css});
+  for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
+  const harness=`
+   const {useState,useEffect,useRef}=React;const h=React.createElement;
+   ${icons}
+   ${welcome}
+   const labels={tab_expedition:'Expedição',tab_especies:'Espécies',tab_quiz:'Quiz',tab_jogar:'Desafios',tab_caderno:'Caderno de Campo',tab_colecao:'Coleção',tab_albuns:'Álbuns',tab_pacotes:'Pacotes',tab_loja:'Cosméticos',tab_mercado:'Mercado',tab_trocas:'Trocas',tab_apoiador:'Apoiador',tab_instrucoes:'Instruções',tab_conquistas:'Conquistas',tab_ranking:'Ranking',tab_conta:'Conta',tab_feedback:'Feedback',tab_sobre:'Sobre',tab_admin:'Admin'};
+   const items=[{type:'tab',key:'hoje'},{type:'group',key:'explorar',items:[{key:'expedition'},{key:'especies'}]},{type:'group',key:'jogar',items:[{key:'quiz'},{key:'jogar'},{key:'caderno'}]},{type:'group',key:'colecao',items:[{key:'colecao'},{key:'albuns'}]},{type:'group',key:'loja',items:[{key:'pacotes'},{key:'mercado'},{key:'loja'},{key:'trocas'},{key:'apoiador'}]},{type:'group',key:'mais',items:[{key:'instrucoes'},{key:'conquistas'},{key:'ranking'},{key:'conta'},{key:'feedback'},{key:'sobre'}]}];
+   function NavDemo(){const [current,setCurrent]=useState('hoje');return h(AtlasMobile,{items,current,pick:setCurrent,label:key=>labels[key]||key,badges:{},en:false})}
+   function WelcomeDemo(){const [open,setOpen]=useState(false),[route,setRoute]=useState('');return h(React.Fragment,null,h('button',{id:'welcome-launch',onClick:()=>setOpen(true)},'Abrir apresentação'),h('span',{id:'welcome-route'},route),open&&h(WelcomeDialog,{lang:'pt',onClose:()=>setOpen(false),onInstructions:()=>{setRoute('instrucoes');setOpen(false)}}))}
+  `;
+  await page.addScriptTag({content:harness});
+  await page.evaluate(()=>ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(NavDemo)));
+  const primary=await page.locator('.atlas-strip button').allTextContents();
+  assert.deepEqual(primary,['Hoje','Explorar','Jogar','Coleção','Loja']);
+  assert.equal(await page.locator('.atlas-strip button').count(),5);
+  assert.equal(await page.locator('.atlas-mobile-tools button').count(),1);
+  const columns=await page.locator('.atlas-strip').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  assert.equal(columns,5);
+  await page.getByRole('button',{name:'Coleção'}).click();
+  await page.locator('.atlas-flyout').getByRole('button',{name:'Álbuns'}).waitFor();
+  await page.locator('.atlas-flyout').getByRole('button',{name:'Coleção'}).click();
+  await page.getByRole('button',{name:'Mais opções'}).click();
+  await page.locator('.atlas-flyout').getByRole('button',{name:'Instruções'}).click();
+  await page.getByRole('button',{name:'Mais opções'}).click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.atlas-flyout').count(),0);
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('data-group')),'mais');
+  await page.evaluate(()=>ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(WelcomeDemo)));
+  await page.getByRole('button',{name:'Abrir apresentação'}).click();
+  const dialog=page.getByRole('dialog',{name:'Bem-vindo à natureza'});
+  await dialog.waitFor();
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Fechar apresentação');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Ver instruções');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Fechar apresentação');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'welcome-launch');
+  await page.getByRole('button',{name:'Abrir apresentação'}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Ver instruções'}).click();
+  assert.equal(await page.locator('#welcome-route').textContent(),'instrucoes');
+  assert.equal(await page.getByRole('dialog').count(),0);
+  assert.deepEqual(errors,[]);
+  await page.setViewportSize({width:1440,height:900});
+  console.log('Chromium: five mobile destinations, More menu, keyboard escape/focus, and welcome modal passed.');
+ }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});
