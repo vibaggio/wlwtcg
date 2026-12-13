@@ -7,7 +7,7 @@ const snapshot=JSON.parse(read('data/encounter-simulation-snapshot.json'));
 const source=read('field-notebook-ecology.js'),notebook=read('field-notebook.js'),html=read('index.html');
 const ctx={React:{createElement:(type,props,...children)=>({type,props:props||{},children})}};
 vm.createContext(ctx);vm.runInContext(source,ctx);
-const profiles=vm.runInContext('fieldNotebookEcologyProfiles',ctx),Note=ctx.FieldEcologyNote;
+const profiles=vm.runInContext('fieldNotebookEcologyProfiles',ctx),Note=ctx.FieldEcologyNote,lookup=ctx.fieldNotebookEcologyProfileForCard;
 function flatten(node){if(Array.isArray(node))return node.flatMap(flatten);if(node==null||typeof node!=='object')return [];return [node,...(node.children||[]).flatMap(flatten)]}
 test('all current Caderno profiles map to unique public catalog species',()=>{
  assert.equal(data.profiles.length,11);assert.equal(profiles.size,11);
@@ -20,6 +20,14 @@ test('all current Caderno profiles map to unique public catalog species',()=>{
   assert.ok(s.scientific_name===p.scientific_name||s.accepted_scientific_name===p.accepted_scientific_name,p.scientific_name);
   assert.ok(snapshot.species.some(x=>x.species_id===p.species_id),'missing encounter snapshot '+p.scientific_name);
  }
+});
+test('synthetic database UUIDs resolve only by exact scientific or accepted scientific name',()=>{
+ for(const p of data.profiles){
+  assert.equal(lookup({species_id:'synthetic-'+p.common_name,scientific_name:p.scientific_name}),p);
+  assert.equal(Note({card:{species_id:'synthetic-'+p.common_name,scientific_name:p.scientific_name},lang:'pt'}).type,'details');
+  if(p.accepted_scientific_name)assert.equal(lookup({species_id:'synthetic-another',scientific_name:p.accepted_scientific_name}),p);
+ }
+ assert.equal(lookup({species_id:'synthetic',scientific_name:'unknown species'}),null);
 });
 test('the known Tuiuiu seed gap stays explicit and cannot become a playable profile by inference',()=>{
  const pending=data.pending_catalog_species.find(x=>x.scientific_name==='Jabiru mycteria');
@@ -54,6 +62,7 @@ test('profile component is optional, collapsed by default and provides cited acc
 });
 test('natural-history note is integrated in match and collection details without changing RPC contracts',()=>{
  assert.match(notebook,/h\(FieldEcologyNote, \{card:detail\.card, lang\}\)/);
+ assert.match(notebook,/data-ecology-profile': fieldNotebookEcologyProfileForCard\(detail\.card\)/);
  assert.match(notebook,/React\.createElement\(FieldEcologyNote,\{card:rule,lang:view\.lang\}\)/);
  assert.match(notebook,/send\('create', \{p_cards: ids\}\)/);assert.match(notebook,/send\('join', \{p_cards: ids, p_code: invite\}\)/);
  assert.doesNotMatch(source,/\.rpc\(|\.insert\(|\.update\(|\.delete\(|localStorage/);
