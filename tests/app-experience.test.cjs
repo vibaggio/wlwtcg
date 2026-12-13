@@ -23,7 +23,7 @@ test('desktop navigation preserves all secondary routes',()=>{
 });
 test('first-access preference is scoped to the authenticated user and device',()=>{
  assert.match(main,/localStorage\.getItem\("wl_app_welcome_v1_"\+e\.user\.id\)/);
- assert.match(main,/localStorage\.setItem\("wl_app_welcome_v1_"\+e\.user\.id,"seen"\)/);
+ assert.match(main,/localStorage\.setItem\("wl_app_welcome_v1_"\+e\.user\.id,"seen"\)/);assert.ok(main.includes("catch{return true}}),[replayWelcome"));
  assert.match(main,/defer:showWelcome\|\|replayWelcome/);
 });
 test('welcome dialog supports accessible keyboard dismissal and focus restoration',()=>{
@@ -37,7 +37,7 @@ test('welcome dialog supports accessible keyboard dismissal and focus restoratio
 test('instructions are permanent, searchable and link to existing destinations',()=>{
  assert.match(app,/function InstructionsTab\(/);
  assert.match(app,/type:"search"/);
- assert.match(app,/data-topic/);
+ assert.match(app,/data-topic/);assert.match(app,/tab_instrucoes:"Instruções"/);assert.match(app,/tab_instrucoes:"Instructions"/);
  assert.match(main,/a==="instrucoes"&&React\.createElement\(InstructionsTab/);
  assert.match(main,/onReplay:\(\)=>setReplayWelcome\(true\)/);
 });
