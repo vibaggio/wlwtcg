@@ -44,10 +44,11 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
   const keys=group==="family"?[sp.family||"—"]:(sp.biomes?.length?sp.biomes:[sp.primary_biome||"—"]);
   for(const key of keys){if(!pages.has(key))pages.set(key,[]);pages.get(key).push(sp)}
  }
+ const albumCount=book?.bySpecies.size||0,albumTotal=book?.species.length||0,albumProgress=albumTotal?Math.round(albumCount/albumTotal*100):0;
  function entry(sp,key){return group==="family"?book.bySpecies.get(sp.species_id):book.deposits.get(sp.species_id+"|"+key)}
  function slot(sp,key){
   const row=entry(sp,key),bookCards=row?(Array.isArray(row)?row:[row]):[],canPaste=!owner&&!row&&group==="biome"&&book.ready.has(sp.species_id+"|"+key);
-  return h("div",{className:"albent "+(row?"has":canPaste?"ready":"dim"),key:sp.species_id},
+  return h("div",{className:"albent "+(row?"has":canPaste?"ready":"dim"),"data-state":row?"deposited":canPaste?"ready":"empty",key:sp.species_id},
    row?bookCards.map(sticker=>{
     const original=sticker.card||sticker.deposited_card;
     return original?.card_id?h(React.Fragment,{key:original.card_id},h(DepositedCard,{card:original,lang}),!owner&&h("button",{className:"pastebtn",onClick:()=>options(sp,sticker.biome,original.card_id)},t("Trocar carta","Replace card"))):h("div",{key:sticker.biome,className:"album-archive-mark",title:t("Registro antigo · exemplar não preservado","Legacy entry · original unavailable"),style:{position:"relative",boxSizing:"border-box",width:"100%",aspectRatio:"63/88",border:"1px solid #a89968",borderRadius:10,background:"linear-gradient(145deg,#284e40,#173b32 70%)",color:"#e5d6a4",display:"grid",placeItems:"center",alignContent:"center",gap:8}},h("span",{"aria-hidden":true,style:{position:"absolute",inset:5,border:"1px solid #bba97166",borderRadius:6,pointerEvents:"none"}}),h("svg",{viewBox:"0 0 40 40",width:"32%",style:{maxWidth:48},fill:"none",stroke:"currentColor",strokeWidth:1.6,strokeLinejoin:"round","aria-hidden":true},h("path",{d:"M7 25c-2-10 6-17 25-19 0 15-7 24-18 22M6 34 26 13m-11 12-1-7m7 1 6-1"})),h("small",{style:{fontSize:11,letterSpacing:".04em",fontWeight:600}},t("Registro alfa","Alpha record")));
@@ -55,13 +56,17 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
     h("div",{className:"miss","aria-label":t("Espaço vazio","Empty slot")},"?"),
    h("div",{className:"nm"},sp.common_name),!owner&&!row&&setTarget&&h("button",{type:"button",className:"ghost", "aria-pressed":target===sp.species_id,onClick:()=>setTarget(sp.species_id)},t("Definir meta","Set goal")),canPaste&&h("button",{className:"pastebtn",onClick:()=>options(sp,key)},t("Colar","Paste")));
  }
- return h("section",{className:"sticker-book"},h("div",{className:"panel"},h("h2",null,owner?t("Álbum de ","Album · ")+(book?.title||owner):t("Meu álbum","My album")),
+ return h("section",{className:"sticker-book wl-album-page"},
+ h("header",{className:"wl-album-hero"},
+  h("div",null,h("span",{className:"wl-eyebrow"},t("CADERNO DE DESCOBERTAS","FIELD STICKER ALBUM")),h("h1",null,owner?t("Álbum de ","Album · ")+(book?.title||owner):t("Meu álbum","My album")),h("p",null,t("Cada espaço guarda uma espécie e uma lembrança da sua jornada.","Each space holds a species and a memory from your journey."))),
+  book&&h("div",{className:"wl-album-progress"},h("strong",null,albumCount+" / "+albumTotal),h("span",null,t("espécies coladas","species pasted")),h("div",{className:"wl-album-progress-track",role:"progressbar","aria-valuenow":albumProgress,"aria-valuemin":0,"aria-valuemax":100,"aria-label":t("Progresso do álbum","Album progress")},h("span",{style:{width:albumProgress+"%"}})))),
+ h("div",{className:"panel wl-album-controls"},
  h("form",{className:"field-row",onSubmit:e=>{e.preventDefault();if(input.trim()){visit(input.trim());refresh()}}},h("label",null,t("Visitar jogador","Visit a player"),h("input",{value:input,onChange:e=>write(e.target.value),maxLength:100})),h("button",{disabled:!input.trim()},t("Visitar","Visit")),owner&&h("button",{type:"button",className:"ghost",onClick:()=>{visit("");write("")}},t("Voltar ao meu álbum","Back to my album"))),
- book&&h("p",null,book.bySpecies.size+" / "+book.species.length+" "+t("espécies coladas","species pasted")),
- h("div",{className:"seg"},[["biome","Por bioma","By biome"],["family","Por família","By family"]].map(([id,pt,eg])=>h("button",{key:id,className:id===group?"on":"",onClick:()=>groupBy(id)},t(pt,eg)))),
+ 
+ h("div",{className:"seg wl-album-group-switch"},[["biome","Por bioma","By biome"],["family","Por família","By family"]].map(([id,pt,eg])=>h("button",{key:id,className:id===group?"on":"",onClick:()=>groupBy(id)},t(pt,eg)))),
  !owner&&target&&book?.species.some(sp=>sp.species_id===target)&&h("button",{className:"ghost",onClick:()=>{window.__focusSpecies=book.species.find(sp=>sp.species_id===target).common_name;onNavigate("especies")}},t("Ver minha meta","View my goal"))),
  error?h("p",{role:"alert"},error," ",h("button",{onClick:refresh},t("Atualizar","Retry"))):!book&&h("p",null,t("Carregando álbum…","Loading album…")),
- Array.from(pages).sort(([a],[b])=>a.localeCompare(b,lang)).map(([key,items])=>h("section",{key,id:"album-"+key,className:"panel"},h("h3",null,key+" · "+items.filter(sp=>entry(sp,key)).length+"/"+items.length),!owner&&setTarget&&key!=="—"&&h("button",{className:"ghost","aria-pressed":target===group+":"+key,onClick:()=>setTarget(group+":"+key)},t("Definir meta deste grupo","Set group goal")),h("div",{className:"albumgrid"},items.map(sp=>slot(sp,key))))),
+ Array.from(pages).sort(([a],[b])=>a.localeCompare(b,lang)).map(([key,items])=>h("section",{key,id:"album-"+key,className:"panel wl-album-group"},h("h3",{className:"wl-album-group-title"},key+" · "+items.filter(sp=>entry(sp,key)).length+"/"+items.length),!owner&&setTarget&&key!=="—"&&h("button",{className:"ghost","aria-pressed":target===group+":"+key,onClick:()=>setTarget(group+":"+key)},t("Definir meta deste grupo","Set group goal")),h("div",{className:"albumgrid wl-album-grid"},items.map(sp=>slot(sp,key))))),
  picker&&h(SealPopup,{title:picker.sp.common_name,onDismiss:()=>choose(null),locked:saving},
   picker.previous&&h("p",null,t("A troca é definitiva. A carta que já está no álbum não volta para a sua coleção. O novo exemplar sai da coleção e ocupa este espaço.","Replacement is permanent. The card already in your album will not return to your collection. The new copy leaves your collection and takes its place.")),
   picker.selected?h("div",null,h(CardFace,{c:picker.selected,lang}),h("button",{disabled:saving,onClick:()=>paste(picker.selected)},t("Confirmar troca definitiva","Confirm permanent replacement"))):
