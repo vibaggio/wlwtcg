@@ -76,6 +76,12 @@ jobs:
             console.log('Authenticated matching QA account')
             stage='post-login interface'
             await page.locator('input[type=password]').waitFor({state:'hidden'})
+            stage='app welcome'
+            await page.locator('main[data-view="hoje"]').waitFor({state:'visible'})
+            const welcome=page.getByRole('dialog',{name:'Bem-vindo à natureza'})
+            await welcome.waitFor({state:'visible'})
+            await welcome.getByRole('button',{name:'Fechar apresentação'}).click()
+            await welcome.waitFor({state:'hidden'})
             stage='alpha status'
             const status=await alpha
             if(!status?.ok())throw Error()
@@ -86,11 +92,11 @@ jobs:
               console.log('Alpha reward dismissed without claim')
             }else if(claimed!==true)throw Error()
             const routes=[
-              ['colecao','Coleção','acervo'],['albuns','Álbuns','acervo'],['especies','Enciclopédia','acervo'],
-              ['quiz','Quiz','jogar'],['expedition','Expedição','jogar'],['jogar','Desafios','jogar'],
+              ['colecao','Coleção','colecao'],['albuns','Álbuns','colecao'],['especies','Enciclopédia','explorar'],
+              ['quiz','Quiz','jogar'],['expedition','Expedição','explorar'],['jogar','Desafios','jogar'],
               ['caderno','Caderno de Campo','jogar'],['pacotes','Pacotes','loja'],['mercado','Mercado','loja'],
               ['loja','Cosméticos','loja'],['trocas','Trocas','loja'],['apoiador','Apoiador','loja'],
-              ['conquistas','Conquistas','mais'],['ranking','Ranking','mais'],['conta','Conta','mais'],['hoje','Hoje','hoje']]
+              ['conquistas','Conquistas','mais'],['ranking','Ranking','mais'],['conta','Conta','mais'],['instrucoes','Instruções','mais'],['hoje','Hoje','hoje']]
             let failures=0
             page.setDefaultTimeout(4000)
             for(const [width,height] of [[360,800],[390,844],[430,932],[768,1024],[1366,768],[1920,1080]]){
@@ -107,8 +113,8 @@ jobs:
                     console.log('Unavailable '+stage);continue
                   }
                   if(mobile){
-                    await page.locator('[data-group="'+group+'"]').click()
-                    if(group!=='hoje')await find(page.locator('.atlas-flyout')).click()
+                    await page.locator('.atlas-mobile-icons [data-group="'+group+'"]').click()
+                    await find(page.locator('.atlas-flyout')).click()
                   }else await find(nav).click()
                   const main=page.locator('main[data-view="'+key+'"]')
                   await main.waitFor({state:'visible'})
