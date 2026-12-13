@@ -59,7 +59,8 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.locator('.wl-envelope-trigger.is-opening').waitFor();
  assert.equal(await seal.isDisabled(),true);
  assert.notEqual(await page.locator('.wl-envelope-flap').evaluate(el=>getComputedStyle(el).animationName),'none');
- await page.waitForTimeout(520);
+ assert.equal(await page.locator('.wl-envelope-emerging[aria-hidden=true]').count(),1);
+ await page.waitForTimeout(820);
  await page.screenshot({path:path.join(captures,'envelope-opening-390.png')});
  await page.getByRole('button',{name:'Próxima carta'}).waitFor();
  assert.deepEqual(await page.locator('.wl-single>.tcard').allTextContents(),['Animal 0']);
