@@ -426,6 +426,29 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   await feed.getByRole('button',{name:'Próximo destaque'}).click();
   await feed.getByText('Zorrilho').waitFor();
   console.log('Chromium: authenticated shell fixture, editorial highlights, access restrictions, desktop disclosure, PT/EN and both themes');
+  // Support cosmetics are local preview only; exercise the actual component in Chromium.
+  await page.addScriptTag({content:from('function SupportInsignia(','function SobreTab(')});
+  for(const width of [320,390,768,1280]){
+   await page.setViewportSize({width,height:900});
+   await page.evaluate(()=>window.testRoot.render(React.createElement(ApoiadorTab,{lang:'pt',allowed:true})));
+   const support=page.getByRole('region',{name:'Identidades de apoio'});
+   await support.waitFor();
+   for(const name of ['Semente','Broto','Guardião','Patrono']){
+    const button=support.getByRole('button',{name:'Visualizar '+name,exact:true});
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'),'true');
+    assert.equal(await support.locator('button[aria-pressed=true]').count(),1);
+    await support.locator('[aria-live=polite]').getByText(name,{exact:true}).waitFor();
+   }
+   assert.equal(await support.locator('svg').count(),5);
+   assert.equal(await support.locator('a,form,input').count(),0);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  }
+  await page.evaluate(()=>window.testRoot.render(React.createElement(ApoiadorTab,{lang:'en',allowed:true})));
+  await page.getByRole('button',{name:'Preview Patron',exact:true}).waitFor();
+  await page.evaluate(()=>window.testRoot.render(React.createElement(ApoiadorTab,{lang:'en',allowed:false})));
+  await page.getByRole('region',{name:'Support identities'}).waitFor({state:'detached'});
+  console.log('Chromium: support preview, four tiers, four viewport widths, PT/EN and permission revocation.');
   assert.deepEqual(errors,[]);
   console.log('Chromium: five mobile destinations, More menu, welcome accessibility, and Play mode selector passed.');
  }finally{await browser.close()}
