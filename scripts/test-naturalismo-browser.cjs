@@ -141,7 +141,7 @@ const out=process.env.WL_ARTIFACTS;
         assert.ok(b.height>=44&&!b.clipped,b.name);
       }
     };
-    for(const [width,theme,lang] of [[360,'light','pt'],[360,'dark','pt'],[1280,'light','pt'],[320,'light','en'],[851,'dark','en'],[700,'light','pt']]){
+    for(const [width,theme,lang] of [[360,'light','pt'],[360,'dark','pt'],[1280,'light','pt'],[320,'light','en'],[851,'light','pt'],[851,'dark','en'],[700,'light','pt']]){
       await page.setViewportSize({width,height:830});
       await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
       for(const view of ['hoje','jogar','quiz','caderno','albuns','colecao','especies','mercado','trocas','conquistas','ranking','conta','instrucoes']){
@@ -153,6 +153,14 @@ const out=process.env.WL_ARTIFACTS;
         assert.deepEqual(issues,[],view+' overflow '+width+' '+issues);
         if(view==='hoje'){
           await checkActions('.cs-shortcut,.today-activity button,.today-checkin-panel button',5);
+          const intact=await page.locator('.today-checkin-panel button').evaluate(button=>{
+            const label=button.previousElementSibling.firstElementChild.firstChild;
+            const word=document.createRange();
+            word.setStart(label,0);
+            word.setEnd(label,label.textContent.split(' ')[0].length);
+            return word.getClientRects().length===1;
+          });
+          assert.ok(intact,'check-in label broken across lines at '+width);
           const pending=page.locator('.today-mission-total button');
           assert.ok(await pending.isDisabled());
           assert.equal(await pending.evaluate(el=>getComputedStyle(el).backgroundImage),'none');

@@ -63,3 +63,9 @@
   &:is(.today-activity > button,.today-checkin-panel button) {min-width:6.6em}
   &.wl-feature-action {min-height:54px}
 }
+
+/* Narrow side panels must wrap the action before breaking the streak label. */
+.wl-book .today-dashboard :is(.today-checkin-panel,.today-collection-panel) > div:has(> button) {
+  flex-wrap:wrap;
+}
+.wl-book .today-dashboard .today-checkin-panel > div:has(> button) > div {flex:1 1 8rem}
