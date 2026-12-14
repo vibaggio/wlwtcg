@@ -71,8 +71,11 @@ function QuizDuel({ client, en, userId }) {
       } else {
         setError(t("Não foi possível concluir esta ação. Tente novamente.", "Couldn’t complete this action. Try again."));
       }
-      if ((message === "EXPIRED" || message === "ROOM" || message === "LOGIN") && target === code) {
+      if (message === "EXPIRED" && target === code) {
         storeCode(""); setCode(""); setRoom(null);
+      } else if ((message === "ROOM" || message === "LOGIN") && target === code) {
+        // Keep the private resume code, but discard all data no longer authorized.
+        setRoom(null);
       }
     } finally {
       if (polling.current === version) polling.current = null;
