@@ -173,7 +173,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
       {id:3,is_published:false,title:"Rascunho"}
     ];
     const db={
-      rpc:async name=>({data:name==="app_my_access"?{show_purchases:false}:null}),
+      rpc:async name=>({data:name==="app_my_access"?window.fixtureAccess:null}),
       from:table=>{
         if(table==='profiles')return {select:()=>({eq:()=>({single:async()=>({data:{username:"Explorador",nda_accepted_at:"ok",nda_version:"2026-12-02"}})})})};
         const query={select:()=>query,eq:(field,value)=>{
@@ -184,7 +184,11 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
         return query;
       }
     };
-    window.mountShell=lang=>window.testRoot.render(h(Main,{session:{user:{id:"qa"}},lang,setLang:()=>{}}));
+    const adultAccess={account_mode:"verified_adult",is_child:false,show_purchases:true,allow_purchases:true,allow_random_pack:true,can_use_shop:true,can_spend_coins:true,can_use_market:true,can_trade:true,show_ranked:true,allow_ranked:true};
+    window.mountShell=(lang,mode="adult")=>{
+      window.fixtureAccess=mode==="adult"?adultAccess:{account_mode:"protected",is_child:true};
+      window.testRoot.render(h(Main,{key:mode,session:{user:{id:"qa"}},lang,setLang:()=>{}}));
+    };
     window.mountShell("pt");
    })();
   `});
@@ -217,7 +221,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   await nav.locator('[data-group=explorar]').click();
   await nav.locator('[data-group=loja]').click();
   assert.equal(await nav.locator('section>div:visible').count(),1);
-  assert.equal(await nav.getByRole('button',{name:'Mercado'}).count(),0);
+  assert.equal(await nav.getByRole('button',{name:'Mercado'}).count(),1);
   await nav.locator('.wl-fold').click();
   assert.equal(await nav.locator('section>div:visible').count(),0);
   await nav.locator('[data-group=colecao]').click();
@@ -242,6 +246,17 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   await feed.getByRole('button',{name:'Destaque anterior'}).click();
   await feed.getByText(/Alan da Costa/).waitFor();
   assert.equal(await page.evaluate(()=>window.feedReads),1);
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>window.mountShell("pt","protected"));
+  await page.locator('[data-protected-today=true]').waitFor();
+  assert.equal(await page.locator('.atlas-strip button').count(),4);
+  assert.equal(await page.locator('.atlas-strip [data-group=loja]').count(),0);
+  assert.equal(await page.getByText('Moedas',{exact:true}).count(),0);
+  assert.equal(await page.locator('.wl-news-dialog').count(),0);
+  assert.equal(await page.evaluate(()=>window.feedReads),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.setViewportSize({width:1280,height:900});
+  assert.equal(await page.locator('.atlas-list [data-group=loja]').count(),0);
   await page.evaluate(()=>window.mountOffline());
   await page.locator('[data-loaded=true] .wl-highlights').waitFor();
   await feed.getByRole('button',{name:'Próximo destaque'}).click();
