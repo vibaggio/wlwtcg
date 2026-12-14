@@ -15,7 +15,7 @@ const css=[...html.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/style>/gi)
 }).join('\n');
 const from=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return app.slice(i,j)};
 const icons=from('const atlasIcons={','function AtlasNav(');
-const welcome=from('function WelcomeDialog(','function Main(');
+const welcome=from('function WelcomeDialog(','/* WL_ACCOUNT_ACCESS_BEGIN */');
 const footer=from('function GameFooter(','const atlasIcons=');
 const game=from('function JogarTab(','\nfunction usePublishedNews(');
 (async()=>{
@@ -128,7 +128,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   // Mount the authenticated shell with isolated account and editorial fixtures.
   const highlights=from('const headerPhotos =','function WildLensWordmark(');
   const shell=from('function AtlasNav(','function InstructionsTab(');
-  const main=from('function Main(','function AuthCallback(');
+  const main=from('/* WL_ACCOUNT_ACCESS_BEGIN */','function AuthCallback(');
   const news=from('function newsCatColor(','function readWildLensTheme(');
   await page.route('https://wildlens.test/**',route=>{
     const file=new URL(route.request().url()).pathname.slice(1);
@@ -136,6 +136,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     return route.fulfill({path:path.resolve(__dirname,'..',file)});
   });
   await page.route('**/rabo-branco.webp',route=>route.abort());
+  await page.route('https://jpwaszlegloctkrfvpca.supabase.co/storage/v1/object/public/fotos/**',route=>route.fulfill({path:path.resolve(__dirname,'..','brand/naturalismo/pantanal.webp')}));
   await page.evaluate(()=>{
     const base=document.createElement('base');
     base.href='https://wildlens.test/';
@@ -172,8 +173,39 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
       {id:2,is_published:true,title:"Projeto de teste",category:"Projeto parceiro",link_url:"https://example.org/"},
       {id:3,is_published:false,title:"Rascunho"}
     ];
+    window.missionCalls=[];
+    let lessonClaimed=false,lessonVersion="naturalist-v1:"+"a".repeat(32);
+    const missionSlots=[
+      {species_id:"animal-a",common_name:"Cuíca de teste",biome:"Pampa",state:"available"},
+      {species_id:"animal-b",common_name:"Capivara de teste",biome:"Pantanal",state:"study"},
+      {species_id:"animal-c",common_name:"Lobo de teste",biome:"Pampa",state:"unavailable"}
+    ];
+    function missionPreview(state="available"){
+      return {state,kind:"album",version:lessonVersion,card:{
+        species_id:"animal-a",common_name:"Cuíca de teste",biome:"Pampa",scientific_name:"Fixture animalis",family:"Fixtureidae",
+        photo_url:"https://jpwaszlegloctkrfvpca.supabase.co/storage/v1/object/public/fotos/fixture.webp",photographer:"Fotógrafo de teste",
+        attributes:[{key:"mass",value:1,unit:"kg"},{key:"length",value:10,unit:"cm"},{key:"lifespan",value:5,unit:"anos"}],
+        questions:[{key:"scientific_name",options:["Other animalis","Fixture animalis","Third animalis"]},{key:"family",options:["Otheridae","Fixtureidae","Thirdidae"]}]
+      }};
+    }
     const db={
-      rpc:async name=>({data:name==="app_my_access"?window.fixtureAccess:null}),
+      rpc:async(name,args)=>{
+        if(name==="app_my_access")return {data:window.fixtureAccess};
+        if(name==="app_naturalist_starter")return {data:{state:"not_needed"}};
+        if(name==="app_naturalist_progress"){
+          window.missionCalls.push(args);
+          if(args.p_action==="list")return {data:{state:"ready",slots:missionSlots.map(s=>s.species_id==="animal-a"&&lessonClaimed?{...s,state:"owned"}:s)}};
+          if(args.p_action==="detail"&&args.p_species==="animal-a"&&args.p_biome==="Pampa")return {data:missionPreview()};
+          if(args.p_action==="claim"&&args.p_species==="animal-a"&&args.p_biome==="Pampa"){
+            if(args.p_answers?.[0]!=="Fixture animalis"||args.p_answers?.[1]!=="Fixtureidae")return {data:{state:"try_again"}};
+            if(lessonVersion.endsWith("a")){lessonVersion="naturalist-v1:"+"b".repeat(32);return {data:missionPreview("refresh")}};
+            if(args.p_version!==lessonVersion)throw Error("Stale preview");
+            lessonClaimed=true;return {data:{state:"claimed",version:lessonVersion,kind:"album",card_id:"fixture-card"}};
+          }
+          throw Error("Unexpected mission request");
+        }
+        return {data:null};
+      },
       from:table=>{
         if(table==='profiles')return {select:()=>({eq:()=>({single:async()=>({data:{username:"Explorador",nda_accepted_at:"ok",nda_version:"2026-12-02"}})})})};
         const query={select:()=>query,eq:(field,value)=>{
@@ -257,6 +289,40 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.setViewportSize({width:1280,height:900});
   assert.equal(await page.locator('.atlas-list [data-group=loja]').count(),0);
+  // The protected route mounts the real deterministic learning screen, not FieldExpedition.
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('.today-activity').filter({hasText:'Trilhas de conhecimento'}).getByRole('button').click();
+  const trails=page.locator('[data-naturalist-progress=list]');
+  await trails.waitFor();
+  await trails.getByLabel('Bioma',{exact:true}).selectOption('Pampa');
+  await trails.getByText('Lobo de teste',{exact:true}).waitFor();
+  assert.equal(await trails.getByRole('button',{name:'Estudar',exact:true}).count(),1);
+  assert.equal(await trails.getByText('Em revisão',{exact:true}).count(),1);
+  await trails.getByRole('button',{name:'Estudar',exact:true}).click();
+  const lesson=page.locator('[data-naturalist-progress=lesson]');
+  await lesson.waitFor();
+  await lesson.getByText('Fotógrafo de teste',{exact:false}).waitFor();
+  assert.ok(await lesson.getByRole('button',{name:'Concluir missão e receber carta'}).isDisabled());
+  assert.equal(await page.evaluate(()=>window.missionCalls.filter(c=>c.p_action==="claim").length),0);
+  await lesson.getByRole('radio',{name:'Other animalis',exact:true}).check();
+  await lesson.getByRole('radio',{name:'Fixtureidae',exact:true}).check();
+  await lesson.getByRole('button',{name:'Concluir missão e receber carta'}).click();
+  await lesson.getByRole('status').getByText(/Revise a ficha/).waitFor();
+  await lesson.getByRole('radio',{name:'Fixture animalis',exact:true}).check();
+  await lesson.getByRole('button',{name:'Concluir missão e receber carta'}).click();
+  await lesson.getByRole('status').getByText(/A ficha foi atualizada/).waitFor();
+  assert.ok(await lesson.getByRole('button',{name:'Concluir missão e receber carta'}).isDisabled());
+  assert.equal(await page.evaluate(()=>window.missionCalls.filter(c=>c.p_action==="claim").length),2);
+  await lesson.getByRole('radio',{name:'Fixture animalis',exact:true}).check();
+  await lesson.getByRole('radio',{name:'Fixtureidae',exact:true}).check();
+  await lesson.getByRole('button',{name:'Concluir missão e receber carta'}).click();
+  await page.locator('[data-naturalist-progress=complete]').waitFor();
+  assert.equal(await page.evaluate(()=>window.missionCalls.filter(c=>c.p_action==="claim").length),3);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.getByRole('button',{name:'Continuar explorando'}).click();
+  await trails.getByText('No acervo',{exact:true}).waitFor();
+  await page.setViewportSize({width:1280,height:900});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.evaluate(()=>window.mountOffline());
   await page.locator('[data-loaded=true] .wl-highlights').waitFor();
   await feed.getByRole('button',{name:'Próximo destaque'}).click();
