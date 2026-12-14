@@ -18,10 +18,10 @@
   --clean-paper:var(--folio); --panel:var(--sheet); --panel2:var(--tint);
   --text:var(--ink); --muted:var(--secondary); --line:var(--rule);
   --rev-paper:var(--folio); --rev-ink:var(--ink); --rev-rule:var(--rule); --rev-surface:var(--sheet);
-  color:var(--ink); min-height:100dvh; isolation:isolate; position:relative;
+  color:var(--ink); min-height:100dvh; position:relative;
 }
 .wl-book main.revista-page:not([data-view=hoje],[data-view=expedition],[data-view=admin])::before {
-  content:""; position:absolute; pointer-events:none; inset:0; z-index:-1;
+  content:""; position:absolute; pointer-events:none; inset:0; z-index:0;
   background:var(--paper-grain) center top/800px 3200px; opacity:.034; mix-blend-mode:multiply;
 }
 :root .wl-book main.revista-page:not([data-view=hoje],[data-view=expedition]) > .panel,
@@ -43,7 +43,6 @@
 :root .wl-book .revista-page[data-view=jogar] .wl-game-modes {
   border:0; padding:0; border-radius:0; background:none; gap:clamp(8px,1.1vw,16px);
 }
-:root .wl-book .revista-page .wl-game-modes:has(> :only-child),
 :root .wl-book .revista-page .wl-game-modes:not(:has(> :nth-child(3))) {grid-template-columns:repeat(2,minmax(0,1fr))}
 .wl-game-modes [data-mode=solo] {--scene:url(brand/trilhas/forest.webp)}
 .wl-game-modes [data-mode=guide] {--scene:url(brand/trilhas/grassland.webp)}
@@ -65,7 +64,7 @@
 .wl-game-modes svg {width:30px; flex:none; margin-bottom:4px; color:#ffda8d}
 .wl-game-modes button span {display:flex; flex-direction:column-reverse; gap:5px; min-width:0}
 .wl-game-modes strong {font:700 clamp(19px,1.8vw,29px)/1.05 var(--serif);letter-spacing:-.03em}
-.wl-game-modes small,.field-heading .field-caption {
+.wl-game-modes small,.wl-book .field-heading .field-caption {
   font:700 11px/1.15 DM,sans-serif; letter-spacing:.13em; color:#fbd598; text-transform:uppercase
 }
 :root .wl-book .revista-page[data-view=jogar] .wl-game-intro {
@@ -183,4 +182,12 @@
 @media(max-width:375px){
   .wl-book .wl-game-team .wl-spots i {width:8px;height:13px}
   .wl-book .wl-game-team .wl-team-count {font-size:17px}
+}
+:root .wl-book .wl-game-team .section-title,
+:root .wl-book main.revista-page[data-view=jogar] .wl-game-intro .section-title {text-transform:none}
+:root .wl-book .revista-page .wl-game-team .wl-candidate {color:var(--ink)}
+@media(max-width:520px){
+  .wl-book .quiz-daily .quiz-daily-main {
+    background-image:linear-gradient(100deg,#111e10fa,#111e10c4 74%,#111e1066),url(brand/trilhas/canopy.webp)
+  }
 }
