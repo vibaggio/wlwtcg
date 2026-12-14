@@ -130,6 +130,8 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   const shell=from('function AtlasNav(','function InstructionsTab(');
   const main=from('/* WL_ACCOUNT_ACCESS_BEGIN */','function AuthCallback(');
   const news=from('function newsCatColor(','function readWildLensTheme(');
+  const family=from('/* WL_FAMILY_AUTH_BEGIN */','/* WL_FAMILY_AUTH_END */');
+  const consent=from('function ConsentGate(','function AlphaWelcome(');
   await page.route('https://wildlens.test/**',route=>{
     const file=new URL(route.request().url()).pathname.slice(1);
     if(!/^brand\/[a-z0-9/-]+\.(svg|webp)$/.test(file))return route.abort();
@@ -148,6 +150,9 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     ${shell}
     ${news}
     ${main}
+    ${family}
+    ${consent}
+    const LegalContent=()=>h("p",null,"Fixture privacy and terms"),NDA_PT=["Termo de teste fictício"],NDA_EN=["Fixture closed-test terms"];
     const MOTTO="Conhecer para conservar";
     const useFieldWeather=()=>null;
     const AccessPending=()=>null,AlphaWelcome=()=>null,AlbumGoalToday=()=>null,DiscoveryDiaryHub=()=>null;
@@ -188,8 +193,43 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
         questions:[{key:"scientific_name",options:["Other animalis","Fixture animalis","Third animalis"]},{key:"family",options:["Otheridae","Fixtureidae","Thirdidae"]}]
       }};
     }
+    window.familyCalls=[];
+    let familyRole="guardian",declared=false,familyState=null;
+    const requestId="fixture-family-request",inviteCode="A".repeat(32);
     const db={
+      auth:{signOut:async()=>{}},
       rpc:async(name,args)=>{
+        if(name==="app_legal_status_v2")return {data:{accepted:familyRole==="guardian"||familyState==="active",requires_guardian:familyRole==="child"&&declared&&familyState!=="active"}};
+        if(name==="app_accept_terms_v2"){
+          window.familyCalls.push({name,args});
+          if(args.p_parental!==false)throw Error("Unexpected self-authorization");
+          declared=true;return {data:{ok:false,reason:"consentimento_responsavel"}};
+        }
+        if(name==="app_family_status"){
+          const request=familyState&&familyState!=="revoked"?{request_id:requestId,state:familyState}:null;
+          return {data:{can_create:familyRole==="guardian",can_redeem:familyRole==="child"&&!request,
+            my_request:familyRole==="child"?request:null,managed:familyRole==="guardian"&&request?[{...request,username:"Explorador de teste"}]:[]}};
+        }
+        if(name==="app_family_create_invite"){
+          window.familyCalls.push({name,args});
+          if(familyRole!=="guardian")throw Error("Unexpected invite");
+          return {data:{ok:true,code:inviteCode}};
+        }
+        if(name==="app_family_redeem_invite"){
+          window.familyCalls.push({name,args});
+          if(familyRole!=="child"||args.p_code!==inviteCode)throw Error("Unexpected redeem");
+          familyState="awaiting_proof";return {data:{ok:true,state:"pending"}};
+        }
+        if(name==="app_family_confirm_request"){
+          window.familyCalls.push({name,args});
+          if(familyRole!=="guardian"||familyState!=="awaiting_confirmation"||args.p_request!==requestId||args.p_accept!==true)throw Error("Unexpected confirm");
+          familyState="active";return {data:{ok:true,state:"active"}};
+        }
+        if(name==="app_family_cancel_request"){
+          window.familyCalls.push({name,args});
+          if(args.p_request!==requestId)throw Error("Unexpected cancel");
+          familyState="revoked";return {data:{ok:true,state:"revoked"}};
+        }
         if(name==="app_my_access")return {data:window.fixtureAccess};
         if(name==="app_naturalist_starter")return {data:{state:"not_needed"}};
         if(name==="app_naturalist_progress"){
@@ -216,11 +256,16 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
         return query;
       }
     };
-    const adultAccess={account_mode:"verified_adult",is_child:false,show_purchases:true,allow_purchases:true,allow_random_pack:true,can_use_shop:true,can_spend_coins:true,can_use_market:true,can_trade:true,show_ranked:true,allow_ranked:true};
+    const adultAccess={account_mode:"verified_adult",is_child:false,play_allowed:true,show_purchases:true,allow_purchases:true,allow_random_pack:true,can_use_shop:true,can_spend_coins:true,can_use_market:true,can_trade:true,show_ranked:true,allow_ranked:true};
     window.mountShell=(lang,mode="adult")=>{
-      window.fixtureAccess=mode==="adult"?adultAccess:{account_mode:"protected",is_child:true};
+      window.fixtureAccess=mode==="adult"?adultAccess:{account_mode:"protected",is_child:true,play_allowed:true};
       window.testRoot.render(h(Main,{key:mode,session:{user:{id:"qa"}},lang,setLang:()=>{}}));
     };
+    window.mountFamily=role=>{
+      familyRole=role;
+      window.testRoot.render(role==="guardian"?h(FamilyPanel,{key:"guardian",lang:"pt"}):h(ConsentGate,{key:"child",lang:"pt"},h("div",{"data-family-game":true},"Jogo educativo")));
+    };
+    window.setFamilyState=state=>{familyState=state;window.dispatchEvent(new Event("focus"))};
     window.mountShell("pt");
    })();
   `});
@@ -330,6 +375,49 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   await trails.getByText('No acervo',{exact:true}).waitFor();
   await page.setViewportSize({width:1280,height:900});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  // Full family UX: separate guardian/child fixture accounts; no real provider or users.
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>window.mountFamily("guardian"));
+  const familyPanel=page.locator('[data-family-panel=true]');
+  await familyPanel.getByRole('button',{name:'Gerar convite'}).click();
+  await familyPanel.getByText('A'.repeat(32),{exact:true}).waitFor();
+  await page.evaluate(()=>window.mountFamily("child"));
+  await page.getByLabel('Sua data de nascimento').fill('2013-06-01');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button',{name:'Continuar',exact:true}).click();
+  const familyGate=page.locator('[data-family-gate=true]');
+  await familyGate.waitFor();
+  assert.equal(await page.locator('[data-family-game=true]').count(),0);
+  assert.equal(await familyGate.getByRole('button',{name:'Gerar convite'}).count(),0);
+  await familyGate.getByLabel('Código do responsável').fill('A'.repeat(32));
+  await familyGate.getByRole('button',{name:'Solicitar vínculo'}).click();
+  await familyGate.getByText('Aguardando comprovação do vínculo legal',{exact:true}).waitFor();
+  assert.equal(await page.locator('[data-family-game=true]').count(),0);
+  await page.evaluate(()=>window.setFamilyState("awaiting_confirmation"));
+  await familyGate.getByText('Aguardando confirmação do responsável',{exact:true}).waitFor();
+  assert.equal(await familyGate.getByRole('button',{name:'Confirmar autorização'}).count(),0);
+  await page.evaluate(()=>window.mountFamily("guardian"));
+  await familyPanel.getByRole('button',{name:'Revisar autorização'}).click();
+  await familyPanel.getByRole('button',{name:'Ler termos e privacidade'}).click();
+  await familyPanel.getByText('Fixture privacy and terms').waitFor();
+  assert.ok(await familyPanel.getByRole('button',{name:'Confirmar autorização'}).isDisabled());
+  await familyPanel.getByRole('checkbox').check();
+  await familyPanel.getByRole('button',{name:'Confirmar autorização'}).click();
+  await familyPanel.getByText('Autorização ativa',{exact:true}).waitFor();
+  await page.evaluate(()=>window.mountFamily("child"));
+  await page.locator('[data-family-game=true]').waitFor();
+  await page.evaluate(()=>window.setFamilyState("paused"));
+  await familyGate.waitFor();
+  await familyGate.getByText('Autorização suspensa',{exact:true}).waitFor();
+  assert.equal(await page.locator('[data-family-game=true]').count(),0);
+  await familyGate.getByRole('button',{name:'Retirar autorização ou cancelar pedido'}).click();
+  await familyGate.getByRole('button',{name:'Confirmar retirada'}).click();
+  await familyGate.getByText('Autorização retirada. O acervo permanece preservado.',{exact:true}).waitFor();
+  assert.equal(await page.locator('[data-family-game=true]').count(),0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert.equal(await page.evaluate(()=>window.familyCalls.filter(c=>c.name==="app_family_confirm_request").length),1);
+  assert.equal(await page.evaluate(()=>window.familyCalls.find(c=>c.name==="app_accept_terms_v2").args.p_parental),false);
+  console.log("Chromium: separate guardian/child sessions, pending invite, explicit confirmation, revocation and fail-closed consent UI passed (mock backend).");
   await page.evaluate(()=>window.mountOffline());
   await page.locator('[data-loaded=true] .wl-highlights').waitFor();
   await feed.getByRole('button',{name:'Próximo destaque'}).click();
