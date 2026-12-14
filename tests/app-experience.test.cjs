@@ -14,7 +14,7 @@ test('mobile navigation has exactly five primary destinations and a separate Mor
  assert.match(mobile,/menuGroups=\[\.\.\.groups,\["mais"/);
  assert.match(mobile,/className:"atlas-mobile-tools"/);
  assert.match(mobile,/moreKeys=\[\.\.\.destinations/);
- assert.match(mobile,/"aria-expanded":open==="mais"/);
+ assert.match(mobile,/"aria-expanded":open === id/);
  assert.match(mobile,/querySelector\('\[data-group="'\+open\+'"]'\)/);
 });
 test('desktop navigation preserves all secondary routes',()=>{
