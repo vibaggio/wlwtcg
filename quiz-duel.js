@@ -71,7 +71,7 @@ function QuizDuel({ client, en, userId }) {
       } else {
         setError(t("Não foi possível concluir esta ação. Tente novamente.", "Couldn’t complete this action. Try again."));
       }
-      if (message === "EXPIRED" && target === code) {
+      if ((message === "EXPIRED" || message === "ROOM" || message === "LOGIN") && target === code) {
         storeCode(""); setCode(""); setRoom(null);
       }
     } finally {
