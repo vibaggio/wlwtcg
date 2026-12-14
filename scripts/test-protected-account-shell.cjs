@@ -15,7 +15,7 @@ const flags=['play_allowed','show_purchases','allow_purchases','allow_random_pac
 const adult={account_mode:'verified_adult',is_child:false,show_ranked:true,allow_ranked:true,...Object.fromEntries(flags.map(k=>[k,true]))};
 const protectedAccess={account_mode:'protected',is_child:true,...Object.fromEntries(flags.map(k=>[k,false])),play_allowed:true};
 const fakeReact={Fragment:'Fragment',createElement:(type,props,...children)=>({type,props:props||{},children}),useContext:()=>null};
-const components=['HeaderPhoto','WildLensMark','Avatar','LangToggle','NewsModal','AvatarPicker','AtlasNav','RevistaFeature','WeatherNotice','AlbumGoalToday','HojeTab','DiscoveryDiaryHub','NotebookCollection','HomeTab','SpeciesTab','FieldNotebook','JogarTab','MarketTab','TradesTab','FieldExpedition','QuizTab','AchievementsTab','RankingTab','PlayerCollectionPage','FieldAlbums','ApoiadorTab','PackShop','VisualCosmetics','SettingsTab','FeedbackTab','AdminTab','SobreTab','GameFooter','AlphaWelcome','WelcomeDialog','AccessPending','NDAGate','CardFace','CardBack','AttrIcon'];
+const components=['HeaderPhoto','WildLensMark','Avatar','LangToggle','NewsModal','AvatarPicker','AtlasNav','RevistaFeature','WeatherNotice','AlbumGoalToday','HojeTab','DiscoveryDiaryHub','NotebookCollection','FieldNotebookPractice','HomeTab','SpeciesTab','FieldNotebook','JogarTab','MarketTab','TradesTab','FieldExpedition','QuizTab','AchievementsTab','RankingTab','PlayerCollectionPage','FieldAlbums','ApoiadorTab','PackShop','VisualCosmetics','SettingsTab','FeedbackTab','AdminTab','SobreTab','GameFooter','AlphaWelcome','WelcomeDialog','AccessPending','NDAGate','CardFace','CardBack','AttrIcon'];
 const list=(x,predicate)=>{const out=[];function walk(v){if(Array.isArray(v)){v.forEach(walk);return}if(v&&typeof v==='object'&&'type'in v){if(predicate(v))out.push(v);v.children.forEach(walk)}}walk(x);return out};
 const flatText=x=>{if(Array.isArray(x))return x.map(flatText).join(' ');if(x&&typeof x==='object'&&'children'in x)return flatText(x.children);return typeof x==='string'||typeof x==='number'?String(x):''};
 function setup({page='hoje',access=protectedAccess,lang='pt',admin=true}={}){
@@ -172,4 +172,34 @@ test("family status validates the complete server response and rejects fabricate
  assert.equal(api.validFamilyStatus({...valid,can_create:"true"}),false);
  assert.equal(api.validFamilyStatus({...valid,managed:[{request_id:"x",state:"active",username:null}]}),true);
  assert.equal(api.validFamilyStatus({...valid,managed:[{request_id:"x",state:"active",username:{birth_date:"fixture"}}]}),false);
+});
+
+test('protected notebook mounts only individual practice, adult notebook retains online mode',()=>{
+ const p=setup({page:'caderno'}).render(),a=setup({page:'caderno',access:adult}).render();
+ assert.equal(list(p,x=>x.type==='FieldNotebookPractice').length,1);
+ assert.equal(list(p,x=>x.type==='FieldNotebook').length,0);
+ assert.equal(list(a,x=>x.type==='FieldNotebook').length,1);
+ assert.equal(list(a,x=>x.type==='FieldNotebookPractice').length,0);
+});
+test('individual notebook uses exact species, legal habitats, compatible support and bounded local actions',()=>{
+ const text=fs.readFileSync('field-notebook.js','utf8');
+ const ctx=vm.createContext({React:fakeReact});
+ const i=text.indexOf('/* WL_NOTEBOOK_PRACTICE_BEGIN */'),j=text.indexOf('/* WL_NOTEBOOK_PRACTICE_END */');
+ const a=text.indexOf('function fieldDeckRule('),b=text.indexOf('function fieldDeckProfile(',a);
+ assert.ok(i>=0&&j>i&&a>=0&&b>a);
+ const api=vm.runInContext(text.slice(0,b)+'\n'+text.slice(i,j)+'\n({notebookPracticeStart,notebookPracticeMove})',ctx);
+ const cards=[{card_id:'a',species_id:'s1',habitats:['Lagoa'],ability:'lagoon'},{card_id:'b',species_id:'s2',habitats:['Rio'],ability:'search'},{card_id:'c',species_id:'s3',habitats:['Mata ciliar'],ability:'forest'}];
+ const start=api.notebookPracticeStart(cards);assert.ok(start);
+ assert.equal(api.notebookPracticeStart([cards[0],{...cards[0],card_id:'copy'},cards[2]]),null);
+ assert.equal(api.notebookPracticeMove(start,{kind:'play',card:'a',site:'Rio'}),start);
+ let s=api.notebookPracticeMove(start,{kind:'play',card:'a',site:'Lagoa'});assert.equal(s.step,1);
+ assert.equal(api.notebookPracticeMove(s,{kind:'play',card:'a',site:'Lagoa'}),s);
+ s=api.notebookPracticeMove(s,{kind:'support',site:'Lagoa'});assert.equal(s.support,0);
+ s=api.notebookPracticeMove(s,{kind:'photo',site:'Lagoa'});assert.equal(s.points,3);
+ assert.equal(api.notebookPracticeMove(s,{kind:'photo',site:'Lagoa'}),s);
+ s=api.notebookPracticeMove(s,{kind:'play',card:'b',site:'Rio',search:true});assert.equal(s.support,1);assert.equal(s.reserve,false);
+ assert.equal(api.notebookPracticeMove(s,{kind:'draw'}),s);
+ for(let n=s.step;n<10;n++)s=api.notebookPracticeMove(s,{kind:'pass'});
+ assert.equal(s.step,10);assert.equal(api.notebookPracticeMove(s,{kind:'photo',site:'Rio'}),s);
+ assert.equal(start.step,0);assert.equal(Object.keys(start.hand).length,3);
 });
