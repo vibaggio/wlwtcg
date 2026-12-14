@@ -44,6 +44,7 @@ const contrast=(a,b)=>{
  `+read('field-notebook-ecology.js')+read('field-notebook.js')+`
  const root=ReactDOM.createRoot(document.getElementById('root'));
  const mount=(lang,userId)=>root.render(h(FieldNotebook,{key:userId,client,userId,lang}));
+ const mountPractice=(lang,userId)=>root.render(h(FieldNotebookPractice,{key:userId,client,userId,lang,onNavigate:()=>{}}));
  `});
  const choose=async name=>{
   await page.getByRole('button',{name,exact:true}).click();
@@ -138,7 +139,38 @@ const contrast=(a,b)=>{
  await page.getByRole('button',{name:'Entrar na sala',exact:true}).click();
  await page.getByText('Convide outro jogador',{exact:true}).waitFor();
  assert.deepEqual((await mutations()).map(x=>x.args),[{p_action:'create',p_cards:['cap-alt','otter','coati']},{p_action:'join',p_cards:['cap-original','otter','coati'],p_code:'ABCDEF012345'}]);
+ const onlineCalls=await page.evaluate(()=>calls.filter(c=>c.name==='app_field_notebook_room').length);
+ await page.evaluate(()=>mountPractice('pt','synthetic-practice'));
+ const practice=page.locator('[data-notebook-practice]');
+ await practice.getByRole('button',{name:'Capivara #101',exact:true}).click();
+ await practice.getByRole('button',{name:'Capivara #102',exact:true}).click();
+ await practice.getByRole('button',{name:'Ariranha #103',exact:true}).click();
+ assert.ok(await practice.getByRole('button',{name:'Iniciar treino'}).isDisabled());
+ await practice.getByRole('button',{name:'Quati #104',exact:true}).click();
+ assert.equal(await practice.getByRole('button',{name:'Criar sala',exact:true}).count(),0);
+ assert.equal(await practice.getByRole('button',{name:'Entrar na sala',exact:true}).count(),0);
+ await practice.getByRole('button',{name:'Iniciar treino'}).click();
+ await practice.getByText('Dia 1/5',{exact:true}).waitFor();
+ await practice.getByRole('button',{name:'Capivara',exact:true}).click();
+ await practice.getByRole('button',{name:'Jogar em Lagoa',exact:true}).click();
+ const lagoon=practice.locator('.field-site').filter({has:page.getByRole('heading',{name:'Lagoa',exact:true})});
+ await lagoon.getByRole('button',{name:'Associar apoio',exact:true}).click();
+ await practice.getByText('Dia 2/5',{exact:true}).waitFor();
+ await lagoon.getByRole('button',{name:'Fotografar',exact:true}).click();
+ await practice.getByText('3 pontos',{exact:true}).waitFor();
+ assert.ok(await lagoon.getByRole('button',{name:'Fotografar',exact:true}).isDisabled());
+ for(let i=0;i<7;i++)await practice.getByRole('button',{name:'Passar ação',exact:true}).click();
+ await practice.getByText('Treino concluído',{exact:true}).waitFor();
+ await practice.getByText('3 pontos',{exact:true}).waitFor();
+ await practice.getByRole('button',{name:'Treinar novamente',exact:true}).click();
+ await practice.getByRole('button',{name:'Iniciar treino',exact:true}).waitFor();
+ for(const width of [320,390,768,1366]){
+  await page.setViewportSize({width,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'practice overflow at '+width);
+ }
+ assert.equal(await page.evaluate(()=>calls.filter(c=>c.name==='app_field_notebook_room').length),onlineCalls);
  assert.deepEqual(errors,[]);
+ console.log('Notebook solo practice: exact card substitution, valid habitat, support, daily bonus, ten actions and no room RPC passed (mock cards).');
  console.log('Notebook preparation: five viewports, exact-card swap/removal, advisory filters, PT/EN guide and preserved room payloads passed (mock backend/card faces).');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
