@@ -238,3 +238,25 @@ test('support preview is gated, localized, interactive and has four distinct vec
  }
  assert.equal(api.ApoiadorTab({lang:'pt',allowed:false}),null);
 });
+
+test('protected achievements allow pure cosmetics only and retain mixed historical rewards',()=>{
+ const data=[
+  {id:'pure',title:'Pure cosmetic',unlocked:true,claimed:false,reward_currency:0,reward_avatar_key:'avatar'},
+  {id:'mixed',title:'Mixed reward',unlocked:true,claimed:false,reward_currency:5,reward_avatar_key:'mixed'},
+  {id:'pack',title:'Pack reward',unlocked:true,claimed:false,reward_currency:0,reward_pack_id:'pack',reward_avatar_key:'pack'},
+  {id:'coins',title:'Coin reward',unlocked:true,claimed:false,reward_currency:15},
+  {id:'historical',title:'Historical reward',unlocked:true,claimed:true,reward_currency:10,reward_avatar_key:'historic'}
+ ];
+ let index=0;
+ const render=(protectedMode,lang)=>{index=0;const context={React:fakeReact,useState:initial=>[[data,false,''][index++],()=>{}],useEffect:()=>{}};
+ const fn=vm.runInNewContext(section('function AchievementsTab(','function HojeTab(')+'\nAchievementsTab',context);
+ return fn({lang,protectedMode})};
+ for(const lang of ['pt','en']){
+  const safe=render(true,lang),cards=list(safe,n=>n.props.className==='ach');
+  assert.equal(cards.length,5);
+  assert.deepEqual(cards.filter(c=>list(c,n=>n.type==='button').length).map(c=>c.props.key),['pure']);
+  assert.doesNotMatch(flatText(safe),/\b(?:moedas|coins|pacote|pack)\b\s*\d|\d+\s*(?:moedas|coins|pacote|pack)/i);
+  assert.match(flatText(cards.at(-1)),/claimed|resgatada/);
+  assert.equal(list(render(false,lang),n=>n.type==='button').length,5);
+ }
+});
