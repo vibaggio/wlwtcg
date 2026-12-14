@@ -49,6 +49,99 @@
     }
   }
   const Studio = React.createContext(null);
+  // During the alpha, opening a pack always previews the mixed collection.
+  // The immutable, randomly assigned copy ID supplies the draw. Never resample
+  // on render, sort, receipt recovery or zoom. The selection is cosmetic only.
+  const Pack = React.createContext(false);
+  function PackFrames({ children }) {
+    return h(Pack.Provider, { value: true }, children);
+  }
+  function PackLabel({ card, lang }) {
+    if (!React.useContext(Pack)) return null;
+    const frame = styles[resolve("mixed", card)];
+    return h(
+      "span",
+      { className: "cs-pack-label", "data-design": frame.id },
+      h(
+        "svg",
+        {
+          "aria-hidden": true,
+          viewBox: "0 0 20 20",
+          width: 16,
+          height: 16,
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: 1.45,
+          strokeLinejoin: "round",
+        },
+        h("rect", { x: 3.5, y: 1.5, width: 13, height: 17, rx: 2.2, fill: "var(--swatch)" }),
+        h("path", { d: "M6.5 12V5H13.5V12ZM7 15H13" }),
+      ),
+      h("span", { className: "cs-frame-prefix" }, lang === "en" ? "Frame" : "Moldura"),
+      h("strong", null, frame.name),
+    );
+  }
+  function PackTools({ lang, cards }) {
+    const studio = React.useContext(Studio);
+    const active = React.useContext(Pack);
+    const [zoom, setZoom] = React.useState(false);
+    const [previous, setPrevious] = React.useState(null);
+    if (!active || !cards.length) return null;
+    const en = lang === "en",
+      t = (pt, eng) => (en ? eng : pt);
+    const keep = studio?.model === "mixed";
+    function apply() {
+      if (keep && previous) {
+        studio.customize({ model: previous });
+        setPrevious(null);
+      } else if (!keep) {
+        setPrevious(studio.model);
+        studio.customize({ model: "mixed" });
+      }
+    }
+    return h(
+      "div",
+      { className: "cs-pack-tools" + (zoom ? " cs-pack-large" : "") },
+      h(
+        "div",
+        { className: "cs-pack-copy" },
+        h("strong", null, t("Molduras do alfa", "Alpha frames")),
+        h(
+          "span",
+          { role: "status" },
+          keep
+            ? studio.saved
+              ? t(
+                  "Coleção variada ativa. Cada carta mantém sua moldura.",
+                  "Mixed collection on. Each card keeps its frame.",
+                )
+              : t("Coleção variada ativa só nesta sessão.", "Mixed collection is on for this session only.")
+            : t(
+                "Cada carta recebe uma das seis molduras ao acaso.",
+                "Each card gets one of six frames at random.",
+              ),
+        ),
+      ),
+      h(
+        "div",
+        { className: "cs-pack-actions" },
+        button(
+          zoom ? t("Voltar à grade", "Back to grid") : t("Ampliar cartas", "Enlarge cards"),
+          () => setZoom((v) => !v),
+          "cs-zoom-button",
+          { "aria-pressed": zoom },
+        ),
+        studio?.authorized &&
+          (!keep || previous) &&
+          button(
+            keep ? t("Desfazer", "Undo") : t("Usar em toda a coleção", "Use across collection"),
+            apply,
+            "cs-keep-button",
+          ),
+      ),
+    );
+  }
+
   function Provider({ userId, children }) {
     const key = userId ? "wl_card_design_v1_" + userId : null;
     const [pref, setPref] = React.useState(() => preferences(key)),
@@ -335,7 +428,7 @@
     }
   }
   function trace(e) {
-    if (e.pointerType === "touch") return;
+    if (e.pointerType === "touch" || e.currentTarget.closest(".pack-no-motion")) return;
     const el = e.currentTarget.querySelector(".cs-beam"),
       rect = e.currentTarget.getBoundingClientRect();
     if (!el || !rect.width || !rect.height) return;
@@ -343,7 +436,8 @@
     el.style.setProperty("--dy", ((e.clientY - rect.top) / rect.height - 0.5) * 20 + "%");
   }
   function shine(root) {
-    if (!root || document.documentElement.classList.contains("cs-reduced")) return;
+    if (!root || root.closest?.(".pack-no-motion") || document.documentElement.classList.contains("cs-reduced"))
+      return;
     for (const el of root.querySelectorAll(".cs-specular")) {
       const beam = el.querySelector(".cs-beam");
       if (!beam) continue;
@@ -535,7 +629,8 @@
   const Face = React.memo(function Face({ c, lang, reveal, fieldInfo, notebookView, model }) {
     const studio = React.useContext(Studio);
     // The public gallery is mounted in a separate React root. It shares the definitions, never account settings.
-    const index = resolve(model || studio?.model || "auto", c);
+    const inPack = React.useContext(Pack);
+    const index = resolve(inPack ? "mixed" : model || studio?.model || "auto", c);
     if (index === -1) return h(ClassicFace, { c, lang, reveal, fieldInfo });
     const field = notebookView && !notebookView.rules?.has(c.card_id) ? missing(notebookView, lang) : fieldInfo;
     return printFace(
@@ -572,7 +667,15 @@
   function Inspector({ lang, card, scene }) {
     const studio = React.useContext(Studio),
       en = lang === "en";
+    const inPack = React.useContext(Pack);
     if (!studio?.authorized) return null;
+    if (inPack)
+      return h(
+        "div",
+        { className: "cs-inspector" },
+        h(PackLabel, { card, lang }),
+        studio.motion && isFoil(card) && button(en ? "Shine" : "Passar luz", () => shine(scene.current)),
+      );
     return h(
       "div",
       { className: "cs-inspector" },
@@ -618,8 +721,8 @@
           : "Atlas para cartas sem brilho e Reserva para holográficas."
         : studio.model === "mixed"
           ? en
-            ? "All six designs, stable for each copy."
-            : "Cada exemplar mantém uma das seis molduras."
+            ? "Each card keeps the frame from its pack."
+            : "Cada exemplar mantém a moldura do pacote."
           : studio.model === "classic"
             ? en
               ? "Original WildLens design."
@@ -1040,5 +1143,14 @@
     const info = notebookView ? notebookStats(notebookView.rules?.get(card.card_id), lang) : null;
     return h(Face, { c: card, lang, fieldInfo: info, notebookView, model: id });
   }
-  window.WildLensCards = Object.freeze({ Provider, Face, Entry, Inspector, Shortcut });
+  window.WildLensCards = Object.freeze({
+    Provider,
+    Face,
+    Entry,
+    Inspector,
+    Shortcut,
+    PackFrames,
+    PackLabel,
+    PackTools,
+  });
 })();
