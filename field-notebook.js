@@ -90,6 +90,105 @@ function FieldCard({ card, lang, flipped = false }) {
   return h(CardFace, { c: card, lang, fieldInfo: notebookStats(card,lang) });
 }
 
+/* WL_NOTEBOOK_PRACTICE_BEGIN */
+// Individual practice is not a multiplayer engine or a source of rewards.
+// It uses the exact owned cards and the official habitat/ability metadata.
+function notebookPracticeStart(cards) {
+  if (!Array.isArray(cards) || cards.length !== 3 || !cards.every(fieldDeckRule) ||
+    new Set(cards.map(c => c.species_id)).size !== 3 || new Set(cards.map(c => c.card_id)).size !== 3) return null;
+  return {step:0,points:0,hand:Object.fromEntries(cards.map(c=>[c.card_id,c])),
+    sites:{},support:1,reserve:true,visited:{}};
+}
+function notebookPracticeMove(state,action) {
+  if (!state || state.step >= 10 || !action) return state;
+  const day=Math.floor(state.step/2)+1, site=action.site, placed=state.sites[site], card=state.hand[action.card];
+  let next={...state,hand:{...state.hand},sites:{...state.sites},visited:{...state.visited}};
+  if (action.kind==='play') {
+    if (!fieldSites.includes(site) || !fieldDeckRule(card) || !card.habitats.includes(site)) return state;
+    delete next.hand[action.card];
+    next.sites[site]={card,support:false,photo_day:0};
+    if (action.search===true && card.ability==='search' && state.reserve) { next.reserve=false;next.support++; }
+  } else if (action.kind==='support') {
+    if (!fieldSites.includes(site)||!placed||placed.support||state.support<1||!fieldDeckSupportSites(placed.card).includes(site)) return state;
+    next.support--;next.sites[site]={...placed,support:true};
+  } else if (action.kind==='photo') {
+    if (!fieldSites.includes(site)||!placed||placed.photo_day===day) return state;
+    // One photographer: the first photo at a site that day gives +1.
+    // Replacing the subject at that site does not restore the first-photo bonus.
+    const first=state.visited[site]!==day;
+    next.points+=1+(first?1:0)+(placed.support&&fieldDeckSupportSites(placed.card).includes(site)?1:0);
+    next.sites[site]={...placed,photo_day:day};next.visited[site]=day;
+  } else if (action.kind==='draw') {
+    if (!state.reserve) return state;
+    next.reserve=false;next.support++;
+  } else if (action.kind!=='pass') return state;
+  next.step++;
+  return next;
+}
+function FieldNotebookPractice({client,userId,lang,onNavigate}) {
+  const h=fieldH,{useState,useEffect}=React,en=lang==='en',t=(pt,english)=>en?english:pt;
+  const [cards,setCards]=useState(null),[failed,setFailed]=useState(false),[retry,setRetry]=useState(0),[selected,select]=useState([]);
+  const [state,setState]=useState(null),[query,setQuery]=useState(''),[inspect,setInspect]=useState(null);
+  useEffect(()=>{
+    let active=true;setFailed(false);setCards(null);select([]);setState(null);setInspect(null);
+    (async()=>{try{
+      const {data,error}=await client.rpc('app_field_notebook_cards');
+      if(error||!Array.isArray(data))throw Error('cards');
+      if(active)setCards(data.filter(fieldDeckRule));
+    }catch{if(active)setFailed(true)}})();
+    return()=>{active=false};
+  },[client,userId,retry]);
+  function choose(card){
+    select(old=>{
+      if(old.some(c=>c.card_id===card.card_id))return old.filter(c=>c.card_id!==card.card_id);
+      const remaining=old.filter(c=>c.species_id!==card.species_id);
+      return remaining.length<3?[...remaining,card]:old;
+    });
+  }
+  function move(action){setState(old=>notebookPracticeMove(old,action));setInspect(null)}
+  const day=state?Math.min(5,Math.floor(state.step/2)+1):1,done=state?.step===10;
+  return h('section',{className:'field-notebook','data-notebook-practice':state?'active':'setup'},
+    h('header',{className:'field-heading'},h('span',{className:'field-caption'},t('Pantanal · Treino individual','Pantanal · Solo practice')),h('h1',null,t('Caderno de Campo','Field Notebook'))),
+    h('p',{className:'muted small'},t('Fotografe no habitat certo, no seu ritmo. Nenhuma sala online, sorteio ou recompensa comercial.','Photograph wildlife in the right habitat, at your own pace. No online room, random draw or commercial reward.')),
+    h('details',{className:'field-rules'},h('summary',null,t('Como jogar','How to play')),
+      h('p',null,t('Escolha três espécies. São cinco dias, com duas ações por dia. Jogue uma carta no habitat indicado, fotografe, use Grupo familiar ou retire o apoio da reserva. Cada foto vale 1 ponto; a primeira do local no dia vale +1. Apoio compatível vale +1.','Choose three species. Play five days, two actions per day. Place a card in a suitable habitat, photograph it, use Family Group or draw support from reserve. Each photo scores 1; the first at a site each day adds 1. Compatible support adds 1.'))),
+    !state?h(React.Fragment,null,
+      h('h2',null,t('Prepare seu baralho','Prepare your deck')),
+      h(FieldDeckGuide,{selected,profile:fieldDeckProfile(selected),lang,onInspect:setInspect}),
+      inspect&&h('div',{className:'panel'},h('strong',null,inspect.common_name),h('p',{className:'small'},inspect.habitats.map(s=>fieldDeckSiteLabel(s,lang)).join(' · ')),h(FieldEcologyNote,{card:inspect,lang}),h('button',{className:'ghost',onClick:()=>setInspect(null)},t('Fechar','Close'))),
+      failed?h('div',null,h('p',{role:'status'},t('Não foi possível consultar suas cartas.','Could not load your cards.')),h('button',{onClick:()=>setRetry(n=>n+1)},t('Tentar novamente','Try again'))):
+      cards===null?h('p',{role:'status'},t('Carregando sua coleção…','Loading your collection…')):
+      h(React.Fragment,null,
+        new Set(cards.map(c=>c.species_id)).size<3&&h('div',{className:'panel'},h('p',null,t('Você precisa de três espécies elegíveis do Pantanal.','You need three eligible Pantanal species.')),h('button',{onClick:()=>onNavigate?.('expedition')},t('Explorar espécies','Explore species'))),
+        h('label',null,t('Buscar espécie','Find species'),h('input',{type:'search',value:query,onChange:e=>setQuery(e.target.value)})),
+        h('div',{className:'field-card-grid'},cards.filter(c=>c.common_name?.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).map(c=>
+          h('div',{key:c.card_id,className:'field-tile'},h('button',{className:'field-card-button','aria-pressed':selected.some(x=>x.card_id===c.card_id),'aria-label':c.common_name+(c.serial_number?' #'+c.serial_number:''),onClick:()=>choose(c)},h(FieldCard,{card:c,lang})),
+           h('small',null,selected.some(x=>x.card_id===c.card_id)?t('Selecionada','Selected'):t('Escolher','Choose'))))),
+        h('button',{disabled:selected.length!==3,onClick:()=>{setState(notebookPracticeStart(selected));setInspect(null)}},t('Iniciar treino','Start practice')))):
+    h(React.Fragment,null,
+      h('div',{className:'field-score'},h('strong',null,t('Dia ','Day ')+day+'/5'),h('p',{role:'status'},done?t('Treino concluído','Practice complete'):t('Ação ','Action ')+(state.step%2+1)+'/2'),h('strong',null,state.points+' '+t('pontos','points'))),
+      done?h('div',{className:'panel'},h('h2',null,t('Seu diário de campo','Your field journal')),h('p',null,Object.keys(state.visited).length+' / 4 '+t('locais fotografados','sites photographed')),
+        h('p',{className:'small muted'},t('Este placar é apenas do treino e não gera cartas ou moedas.','This practice score does not grant cards or coins.')),
+        h('button',{onClick:()=>{setState(null);setInspect(null)}},t('Treinar novamente','Practice again'))):
+      h(React.Fragment,null,
+       h('div',{className:'field-sites'},fieldSites.map(site=>{
+        const placed=state.sites[site];
+        return h('article',{className:'field-site',key:site},h('h3',null,fieldDeckSiteLabel(site,lang)),h('p',null,placed?placed.card.common_name+(placed.support?' · '+t('Grupo familiar','Family group'):''):t('Vazio','Empty')),
+          h('button',{className:'ghost',disabled:!placed||placed.photo_day===day,onClick:()=>move({kind:'photo',site})},t('Fotografar','Photograph')),
+          placed&&!placed.support&&state.support>0&&fieldDeckSupportSites(placed.card).includes(site)&&h('button',{className:'ghost',onClick:()=>move({kind:'support',site})},t('Associar apoio','Attach support')));
+       })),
+       h('h2',null,t('Sua mão','Your hand')),
+       h('div',{className:'field-card-grid'},Object.values(state.hand).map(c=>h('div',{className:'field-tile',key:c.card_id},h('button',{className:'field-card-button','aria-label':c.common_name,onClick:()=>setInspect(c)},h(FieldCard,{card:c,lang}))))),
+       inspect&&state.hand[inspect.card_id]&&h('div',{className:'panel'},h('strong',null,inspect.common_name),h(FieldEcologyNote,{card:inspect,lang}),
+        inspect.habitats.map(site=>h('div',{key:site},h('button',{onClick:()=>move({kind:'play',card:inspect.card_id,site})},t('Jogar em ','Play at ')+fieldDeckSiteLabel(site,lang)+(state.sites[site]?t(' · substituir',' · replace'):'')),
+          inspect.ability==='search'&&state.reserve&&h('button',{className:'ghost',onClick:()=>move({kind:'play',card:inspect.card_id,site,search:true})},t('Jogar e buscar apoio','Play and draw support')+' · '+fieldDeckSiteLabel(site,lang)))),
+        h('button',{className:'ghost',onClick:()=>setInspect(null)},t('Fechar','Close'))),
+       h('p',{className:'small'},t('Apoios na mão: ','Support in hand: ')+state.support),
+       h('div',{className:'field-controls'},h('button',{className:'ghost',disabled:!state.reserve,onClick:()=>move({kind:'draw'})},t('Retirar apoio da reserva','Draw support from reserve')),h('button',{className:'ghost',onClick:()=>move({kind:'pass'})},t('Passar ação','Pass action'))),
+       h('button',{className:'ghost',onClick:()=>{setState(null);setInspect(null)}},t('Voltar à seleção','Back to selection')))));
+}
+/* WL_NOTEBOOK_PRACTICE_END */
+
 function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) {
   const h = fieldH;
   const {useState, useEffect, useRef} = React;
@@ -133,7 +232,6 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
       const {data, error: failure} = await client.rpc('app_field_notebook_room', {p_action: 'state', p_code: code});
       if (!active) return;
       if (failure?.message === 'Sala indisponível.') {
-        clearNotebookObservations(userId,code);
         setObservations({code:null,seen:[]});
         localStorage.removeItem(storageKey);
         setRoom(null);
@@ -167,6 +265,10 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
       setCode(data.code);
       setDetail(null);
     } catch (failure) {
+      if (failure.message === 'Sala indisponível.') {
+        setRoom(null);setCode('');setDetail(null);setObservations({code:null,seen:[]});
+        try { localStorage.removeItem(storageKey); } catch {}
+      }
       setError(failure.message || 'Não foi possível concluir a ação.');
     } finally {
       actionLock.current = false;
