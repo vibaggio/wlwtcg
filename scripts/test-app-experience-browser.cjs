@@ -153,6 +153,9 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     ${read('field-sprites.js')}
     ${from('function Avatar(props)','function PixelCharacter(props)')}
     ${from('function LangToggle(','function NavGroup(')}
+    const FieldAlbums=()=>h('h1',null,'Meu álbum'),FieldExpedition=()=>h('h1',null,'Expedição');
+    const NotebookCollection=({children})=>children,HomeTab=()=>h('h1',null,'Acervo');
+    const QuizTab=()=>h('h1',null,'Quiz'),PackShop=()=>h('h1',null,'Pacotes');
     const HojeTab=({posts})=>h(NewsTab,{posts,lang:"pt"});
     const tr=(lang,k)=>({tab_hoje:"Hoje",hi:"Olá, ",coins:"Moedas",knowledge:"Conhecimento",signout:"Sair",nav_explorar:"Explorar",nav_jogar:"Jogar",nav_colecao:"Coleção",nav_loja:"Loja",nav_mais:"Mais"})[k]||labels[k]||k;
     // Include the optional studio destination in mobile width checks.
@@ -286,6 +289,36 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   await feed.getByRole('button',{name:'Destaque anterior'}).click();
   await feed.getByText(/Alan da Costa/).waitFor();
   assert.equal(await page.evaluate(()=>window.feedReads),1);
+  // Navigate the mounted app, including the real sibling keys in Main.
+  const homeOnly='.wl-highlights,.wl-entries,.wl-record,.today-goal,.cs-shortcut,.cs-entry,.cs-dialog';
+  for(const width of [360,1280]){
+    const mobile=width<851;
+    await page.setViewportSize({width,height:800});
+    async function go(group,label,view){
+      if(mobile){
+        await page.locator('.atlas-strip [data-group='+group+']').click();
+        await sheet.getByRole('button',{name:label,exact:true}).click();
+      }else if(group==='hoje'){
+        await nav.getByRole('button',{name:label,exact:true}).click();
+      }else{
+        const trigger=nav.locator('[data-group='+group+']');
+        if(await trigger.getAttribute('aria-expanded')!=='true')await trigger.click();
+        await nav.locator('#atlas-'+group).getByRole('button',{name:label,exact:true}).click();
+      }
+      await page.locator('main[data-view='+view+']').waitFor();
+    }
+    for(const [group,label,view] of [
+      ['colecao','Álbuns','albuns'],['colecao','Coleção','colecao'],['explorar','Expedição','expedition'],
+      ['jogar','Quiz','quiz'],['loja','Pacotes','pacotes']
+    ]){
+      await go(group,label,view);
+      assert.deepEqual(await page.locator(homeOnly).evaluateAll(els=>els.map(el=>el.className)),[],view+' at '+width);
+      await go('hoje','Hoje','hoje');
+      for(const sel of ['.wl-highlights','.wl-record','.today-goal','.cs-shortcut'])
+        assert.equal(await page.locator(sel).count(),1,sel+' on return from '+view);
+    }
+  }
+  console.log('Today cover, album goal and studio are exclusive to Today across ten round trips.');
   await page.route('**/rabo-branco.webp',route=>route.abort());
   await page.evaluate(()=>window.mountOffline());
   await page.locator('[data-loaded=true] .wl-highlights').waitFor();
