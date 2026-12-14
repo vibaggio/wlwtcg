@@ -8,6 +8,7 @@ on:
       - scripts/test-card-studio-browser.cjs
       - app-experience.css
       - naturalismo-jogos.css
+      - naturalismo-botoes.css
       - naturalismo-acervo.css
       - entrada-rodape.css
       - scripts/test-entrada-browser.cjs

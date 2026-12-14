@@ -1,0 +1,71 @@
+/* The field-book action. Opt in by purpose, not by the old .btn / .ghost skin.
+   Answer choices, switches, illustrations and navigation keep their own states. */
+:root .revista-shell.wl-book .revista-page[data-view] button:is(
+  .wl-feature-action, .cs-shortcut, .wl-begin, .expedition-primary,
+  .today-first-steps > button, .today-activity > button, .today-mission-total > button,
+  .today-checkin-panel button, .today-collection-panel button,
+  .quiz-daily-main > button, .quiz-mode .btn:not([data-duel-option]), .quiz-field > button,
+  [data-view=quiz] > .panel > button:not([class]),
+  .wl-game-empty > button, .field-lobby-actions button, .field-waiting > button,
+  .field-notebook .field-controls > button, .field-dialog button:not([class]),
+  .wl-album-controls .field-row > button, .wl-album-controls > button, .wl-album-group .pastebtn,
+  .wl-collection-explore, .wl-species-actions > button:not([aria-pressed]),
+  .wl-instructions .ghost, .wl-pack-details > button, .fs-primary,
+  [data-view=conquistas] .panel button:not([class]),
+  [data-view=mercado] .panel button:not([class]),
+  [data-view=trocas] .panel button:not([class]),
+  [data-view=conta] .panel button:not([class]),
+  [data-view=feedback] .panel button:not([class])
+),
+:root .wl-field button.wl-enter,
+:root .auth > button:not([class]),
+:root #startup-retry {
+  box-sizing:border-box;
+  min-height:48px;
+  padding:12px 20px;
+  font:700 16px/1.25 DM,system-ui,sans-serif;
+  letter-spacing:normal;
+  text-align:center;
+  text-transform:none;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  color:#fff2cf;
+  background:var(--wl-cover,#1d2b11 url(brand/naturalismo/capa.webp)) center top/cover;
+  border:0;
+  border-radius:6px;
+  box-shadow:inset 0 0 0 3px #233019,inset 0 0 0 4px #deb66c;
+  text-shadow:none;
+  cursor:pointer;
+
+  &:not(.cs-shortcut) {max-width:100%}
+  &:enabled:hover {filter:brightness(1.14)}
+  &:enabled:active {filter:brightness(.94)}
+  &:focus-visible {outline:3px solid #fff2cf;outline-offset:1px;box-shadow:inset 0 0 0 3px #233019,inset 0 0 0 4px #deb66c,0 0 0 6px #743b19}
+  &:disabled, &[aria-disabled=true] {
+    color:#5e543d;
+    background:#e8dfc7;
+    box-shadow:inset 0 0 0 3px #e8dfc7,inset 0 0 0 4px #a69a7c;
+    opacity:1;
+    filter:none;
+    cursor:not-allowed;
+  }
+  &:is([data-theme=dark] *):is(:disabled,[aria-disabled=true]) {
+    color:#ded8c4;
+    background:#374332;
+    box-shadow:inset 0 0 0 3px #374332,inset 0 0 0 4px #809173;
+  }
+  /* Room for adjacent text in rows, narrow album slots and the pack shelf. */
+  &:is(.today-dashboard button,.wl-album-grid button,.wl-pack-details button,.fs-primary) {
+    min-height:44px;
+    padding:10px 14px;
+    font-size:14px;
+  }
+  &:is(.today-activity > button,.today-checkin-panel button) {min-width:6.6em}
+  &.wl-feature-action {min-height:54px}
+}
+
+/* Narrow side panels must wrap the action before breaking the streak label. */
+.wl-book .today-dashboard :is(.today-checkin-panel,.today-collection-panel) > div:has(> button) {
+  flex-wrap:wrap;
+}
+.wl-book .today-dashboard .today-checkin-panel > div:has(> button) > div {flex:1 1 8rem}
