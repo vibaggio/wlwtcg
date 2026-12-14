@@ -9,6 +9,8 @@ on:
       - app-experience.css
       - naturalismo-jogos.css
       - naturalismo-acervo.css
+      - entrada-rodape.css
+      - scripts/test-entrada-browser.cjs
       - scripts/test-naturalismo-browser.cjs
       - pack-envelope.css
       - pack-shop-overlay.css
@@ -49,6 +51,7 @@ jobs:
       - run: node scripts/test-notebook-deck-browser.cjs
       - run: node scripts/test-app-experience-browser.cjs
       - run: node scripts/test-naturalismo-browser.cjs
+      - run: node scripts/test-entrada-browser.cjs
       - run: node scripts/test-card-studio-browser.cjs
       - run: node scripts/test-collection-experience-browser.cjs
       - name: Upload simulated shop layout captures

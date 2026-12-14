@@ -1,0 +1,94 @@
+/* The same field-book cover is visible before and during the React handoff. */
+#startup {
+  display:grid;place-items:center;text-align:center;box-sizing:border-box;
+  min-height:100vh;min-height:100dvh;padding:24px 18px;
+  background:#19210f url(brand/naturalismo/capa.webp) center top/cover;
+  color:#fff0cb;font:500 16px/1.5 DM,system-ui,sans-serif;position:relative;isolation:isolate
+}
+#startup::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(to bottom,#19210f00 58%,#19210fdd 76%,transparent 98%),
+    url(brand/naturalismo/capa.webp) center bottom/100% auto no-repeat;
+  mask-image:linear-gradient(transparent 60%,#000 91%);opacity:.88
+}
+#startup::after {
+  content:"";position:absolute;inset:clamp(8px,1.7vw,22px);pointer-events:none;
+  border:1px solid #e6b96859;outline:1px solid #e6b96826;outline-offset:4px
+}
+.wl-arrival {width:min(100%,33rem);display:grid;justify-items:center;gap:8px}
+.wl-compass {
+  display:grid;place-items:center;position:relative;width:114px;aspect-ratio:1;
+  border:1px solid #ddae5b77;border-radius:50%;margin-bottom:11px
+}
+.wl-compass::after {
+  content:"";position:absolute;inset:4px;border-radius:50%;
+  background:repeating-conic-gradient(#f6c270ab 0deg 1deg,transparent 1deg 10deg);
+  mask-image:radial-gradient(circle,transparent 61%,black 62%);
+}
+.wl-colophon .wl-footer-brand img,.wl-compass img {border-radius:50%}
+.wl-compass img {filter:drop-shadow(0 4px 7px #12180885);width:68%;height:auto}
+#startup h1 {font:750 clamp(46px,10vw,76px)/1 Frau,Georgia,serif;color:#ffebbb;margin:0;letter-spacing:-.045em}
+#startup .wl-imprint,.wl-colophon .wl-footer-brand small {font:750 11px/1.4 DM,system-ui,sans-serif;letter-spacing:.19em;text-transform:uppercase;color:#f5c577}
+#startup .wl-imprint {display:flex;align-items:center;gap:12px}
+#startup .wl-imprint::before,#startup .wl-imprint::after {content:"";width:32px;height:1px;background:#eaba64a1}
+#startup-loading {margin-top:22px;min-height:96px}
+#startup-label {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#startup-trail {display:block;font-size:clamp(16px,2vw,19px);text-wrap:balance;line-height:1.4;max-width:30ch}
+.wl-beacons {display:flex;align-items:center;justify-content:center;gap:10px;height:18px;margin-bottom:12px}
+.wl-beacons i {display:block;width:7px;aspect-ratio:1;border-radius:50%;background:#edbb64}
+@media(prefers-reduced-motion:no-preference) {
+  .wl-beacons i {animation:wl-beacon 1.5s ease-in-out infinite}
+  .wl-beacons i:nth-child(2) {animation-delay:.18s}
+  .wl-beacons i:nth-child(3) {animation-delay:.36s}
+  @keyframes wl-beacon {0%,60%,100%{opacity:.45}30%{opacity:1;transform:translateY(-4px)}}
+}
+#startup-error {max-width:35ch;text-wrap:balance}
+#startup-error p {color:#fff0cb}
+#startup a {color:#ffd384;text-underline-offset:.25em}
+#startup-retry {min-height:46px;background:#f6ce83;color:#1d2b11;border:1px solid #ffe0a5;padding:10px 21px;border-radius:6px;font:700 16px DM,system-ui,sans-serif}
+#startup :is(a,button):focus-visible,:root .wl-colophon :is(a,summary,button):focus-visible {outline:3px solid #ffda8b;outline-offset:3px}
+@media(max-aspect-ratio:3/4){
+  #startup {background-position:center bottom;background-size:100% 100%}
+  #startup::before {display:none}
+}
+@media(max-height:530px){
+  .wl-compass {width:68px;margin:0}
+  #startup h1 {font-size:42px}
+  #startup-loading {margin-top:6px;min-height:64px}
+  #startup::before {opacity:.3}
+}
+/* Colophon shared by the public landing page and signed-in field book. */
+:root :is(.wl-field,.wl-book .revista-page) .wild-footer.wl-colophon {
+  display:grid;grid-template-columns:auto 1fr auto auto;gap:14px clamp(12px,2vw,26px);
+  padding:20px clamp(16px,2.6vw,32px);align-items:center;border-radius:7px;
+  border:1px solid #ae8243;border-top:3px double #d9a757;box-shadow:0 3px 8px #171f0b18;
+  color:#fff0cb;background:#19230e url(brand/naturalismo/capa.webp) center 26%/cover;
+  font:500 15px/1.4 DM,system-ui,sans-serif;
+}
+.wl-colophon .wl-footer-brand {display:flex;align-items:center;gap:11px}
+:root .wl-colophon .wl-footer-brand strong {display:block;font:700 25px/1.05 Frau,Georgia,serif;color:#ffebbb;letter-spacing:-.035em}
+.wl-colophon .wl-footer-brand small {font-size:10px;letter-spacing:.13em}
+.wl-colophon .wl-footer-actions {display:flex;align-items:start;gap:9px}
+:root .wl-colophon .wl-contact {color:#fff0cb;text-decoration-color:#e6bc7988;text-underline-offset:.3em;overflow-wrap:anywhere;justify-self:center;display:inline-flex;align-items:center;min-height:44px}
+:root .wl-colophon .wl-footer-actions :is(a,summary),:root .wl-colophon button.wl-to-top {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;
+  font:700 15px/1.2 DM,system-ui,sans-serif;color:#ffedbf;background:transparent;text-decoration:none;
+  border:1px solid #dbb876;border-radius:8px;padding:9px 14px;box-sizing:border-box
+}
+.wl-colophon summary::-webkit-details-marker {display:none}
+.wl-colophon details[open] {max-width:30ch}
+.wl-colophon details p {text-align:left;margin-bottom:0}
+:root .wl-colophon button.wl-to-top {border-radius:50%;width:44px;padding:0;color:#ffcf7b;box-shadow:none}
+:root .wl-colophon :is(button.wl-to-top,.wl-footer-actions a,.wl-footer-actions summary):hover {color:#213011;background:#ffdb90}
+@media(max-width:1060px){
+  :root :is(.wl-field,.wl-book .revista-page) .wild-footer.wl-colophon {grid-template-columns:1fr auto;gap:5px 12px}
+  .wl-colophon .wl-to-top {grid-row:1;grid-column:2;justify-self:end}
+  :root .wl-colophon .wl-contact {justify-self:start;grid-column:1/-1}
+  .wl-colophon .wl-footer-actions {grid-column:1/-1}
+}
+@media(max-width:500px){
+  .wl-colophon .wl-footer-actions > * {flex:1;min-width:0}
+  .wl-colophon summary {width:100%}
+  .wl-colophon .wl-footer-actions:has(details[open]) {display:grid;grid-template-columns:1fr 1fr}
+  .wl-colophon details[open] {grid-column:1/-1;max-width:none}
+}
