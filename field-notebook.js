@@ -381,9 +381,8 @@ function NotebookCollection({client,userId,lang='pt',children}) {
   }
   return h('section',{className:'wl-collection-view','data-mode':mode},
     h('div',{className:'wl-collection-view-head'},
-      h('div',null,h('span',{className:'wl-eyebrow'},en?'CARD VIEW':'MODO DE VISUALIZAÇÃO'),
-        h('strong',null,en?'The same card, two ways to play':'A mesma carta, duas formas de jogar'),
-        h('p',null,en?'Switch the information shown without changing your specimen.':'Alterne as informações exibidas sem trocar seu exemplar.')),
+      h('div',null,h('span',{className:'wl-eyebrow'},en?'WILDLENS • COLLECTION':'WILDLENS • ACERVO'),
+        h('h1',null,en?'Field collection':'Coleção de campo')),
       h('div',{className:'notebook-view-switch',role:'group','aria-label':en?'Card view':'Visualização das cartas'},
         [['super',en?'Super Trump':'Super Trunfo'],['campo',en?'Field Notebook':'Caderno de Campo']].map(([key,title])=>
           h('button',{key,type:'button',className:mode===key?'':'ghost','aria-pressed':mode===key,onClick:()=>changeMode(key)},title)))),
