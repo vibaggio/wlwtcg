@@ -1,0 +1,98 @@
+// Runs the actual access policy and shell functions in a minimal React test harness.
+// No network, production credentials, DOM/browser or real accounts.
+const fs=require('node:fs');
+const vm=require('node:vm');
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const source=fs.readFileSync('app.min.js','utf8');
+const section=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a+start.length);assert.ok(a>=0&&b>a,start);return source.slice(a,b)};
+const shell=section('/* WL_ACCOUNT_ACCESS_BEGIN */','function AuthCallback(');
+const instructions=section('function InstructionsTab(','function WelcomeDialog(');
+const modal=section('function CardModal(','function Card(');
+const flags=['show_purchases','allow_purchases','allow_random_pack','can_use_shop','can_spend_coins','can_use_market','can_trade'];
+const adult={account_mode:'verified_adult',is_child:false,show_ranked:true,allow_ranked:true,...Object.fromEntries(flags.map(k=>[k,true]))};
+const protectedAccess={account_mode:'protected',is_child:true,...Object.fromEntries(flags.map(k=>[k,false]))};
+const fakeReact={Fragment:'Fragment',createElement:(type,props,...children)=>({type,props:props||{},children}),useContext:()=>null};
+const components=['HeaderPhoto','WildLensMark','Avatar','LangToggle','NewsModal','AvatarPicker','AtlasNav','RevistaFeature','WeatherNotice','AlbumGoalToday','HojeTab','DiscoveryDiaryHub','NotebookCollection','HomeTab','SpeciesTab','FieldNotebook','JogarTab','MarketTab','TradesTab','FieldExpedition','QuizTab','AchievementsTab','RankingTab','PlayerCollectionPage','FieldAlbums','ApoiadorTab','PackShop','VisualCosmetics','SettingsTab','FeedbackTab','AdminTab','SobreTab','GameFooter','AlphaWelcome','WelcomeDialog','AccessPending','NDAGate','CardFace','CardBack','AttrIcon'];
+const list=(x,predicate)=>{const out=[];function walk(v){if(Array.isArray(v)){v.forEach(walk);return}if(v&&typeof v==='object'&&'type'in v){if(predicate(v))out.push(v);v.children.forEach(walk)}}walk(x);return out};
+const flatText=x=>{if(Array.isArray(x))return x.map(flatText).join(' ');if(x&&typeof x==='object'&&'children'in x)return flatText(x.children);return typeof x==='string'||typeof x==='number'?String(x):''};
+function setup({page='hoje',access=protectedAccess,lang='pt',admin=true}={}){
+ let n=0;const writes=[],effects=[];
+ const state=[false,false,page,'',{username:'fixture',character:null,nda_accepted_at:'2026-12-02',nda_version:'2026-12-02',soft_currency:777,education_points:42},admin,access,4,{level:1,xp_need:0},false,null,'ranking',null,false,null];
+ const env={React:fakeReact,useState:init=>{const k=n++;return [k<state.length?state[k]:(typeof init==='function'?init():init),value=>writes.push([k,value])]},useEffect:f=>effects.push(f),useRef:x=>({current:x}),
+  URLSearchParams,window:{location:{search:''}},document:{hidden:false},localStorage:{getItem:()=>null,setItem:()=>{}},MOTTO:'test',tr:(_lang,k)=>k,useFieldWeather:()=>null,usePublishedNews:()=>[],db:{auth:{signOut(){}}},NotebookView:{},rarityOf:()=>({color:'#fff'}),rarityLabel:()=>'',ATTR_ORDER:[],notebookDetails:()=>null,attrUnitLabel:()=>'',scrapOf:()=>3};
+ for(const component of components)env[component]=component;
+ const ctx=vm.createContext(env);
+ const api=vm.runInContext(shell+'\n'+instructions+'\n'+modal+'\n({WLAccountAccess,Main,ProtectedTodayTab,ProtectedAboutTab,InstructionsTab,CardModal})',ctx);
+ return {api,ctx,writes,effects,render:()=>api.Main({session:{user:{id:'fictional-id'}},lang,setLang(){}})};
+}
+test('all required server flags must be boolean true, account must be explicitly verified adult',()=>{
+ const {api}=setup(),p=api.WLAccountAccess;
+ assert.equal(p.normalize(adult).commercial,true);
+ for(const k of flags){const x={...adult};delete x[k];assert.equal(p.normalize(x).commercial,false,k);assert.equal(p.normalize({...adult,[k]:'true'}).commercial,false,k)}
+ for(const x of [undefined,null,{},protectedAccess,{show_purchases:true,allow_purchases:true},{...adult,is_child:true},{...adult,account_mode:'protected'}])assert.equal(p.normalize(x).commercial,false);
+ assert.equal(p.normalize({...adult,allow_ranked:false}).allowRanked,false);
+});
+test('protected shell hides all commercial navigation, balance and alpha offer',()=>{
+ const {render}=setup();const tree=render();const nav=list(tree,x=>x.type==='AtlasNav')[0];
+ const keys=nav.props.items.flatMap(group=>group.items?Array.from(group.items,x=>x.key):[group.key]);
+ for(const key of ['pacotes','loja','mercado','trocas','apoiador','ranking','admin'])assert.ok(!keys.includes(key),key);
+ for(const key of ['expedition','especies','quiz','jogar','caderno','colecao','albuns','conta'])assert.ok(keys.includes(key),key);
+ assert.ok(!flatText(tree).includes('777'));assert.ok(flatText(tree).includes('42'));
+ assert.equal(list(tree,x=>x.type==='HojeTab').length,0);
+ assert.equal(list(tree,x=>x.type.name==='ProtectedTodayTab').length,1);
+ assert.equal(list(tree,x=>x.type==='AlphaWelcome').length,0);
+});
+test('verified adult retains ordinary navigation, balance and existing homepage',()=>{
+ const tree=setup({access:adult}).render();
+ const nav=list(tree,x=>x.type==='AtlasNav')[0];
+ assert.ok(nav.props.items.some(x=>x.key==='loja'));
+ assert.ok(flatText(tree).includes('777'));
+ assert.equal(list(tree,x=>x.type==='HojeTab').length,1);
+ assert.equal(list(tree,x=>x.type==='AlphaWelcome').length,1);
+});
+test('every restricted direct page and navigation callback fail closed, including legacy access payload',()=>{
+ for(const page of ['pacotes','mercado','loja','trocas','apoiador','ranking','jogador','admin','unknown']){
+  const {render,writes}=setup({page,access:{show_purchases:true,allow_purchases:true,allow_ranked:true}});
+  const tree=render(),main=list(tree,x=>x.type==='main')[0],nav=list(tree,x=>x.type==='AtlasNav')[0];
+  assert.equal(main.props['data-view'],'hoje',page);
+  nav.props.pick(page);assert.deepEqual(writes.at(-1),[2,'hoje']);
+  nav.props.pick('quiz');assert.deepEqual(writes.at(-1),[2,'quiz']);
+ }
+});
+test('collection retains album and individual card actions without commercial controls',()=>{
+ const tree=setup({page:'colecao'}).render();
+ const home=list(tree,x=>x.type==='HomeTab')[0];
+ assert.equal(home.props.protectedMode,true);assert.equal(home.props.canBuy,false);assert.equal(home.props.showBuy,false);
+ assert.equal(home.props.showExchange,false);assert.equal(home.props.coins,0);
+ const verified=setup({page:'colecao',access:adult}).render();
+ assert.equal(list(verified,x=>x.type==='HomeTab')[0].props.canBuy,true);
+});
+test('protected instructions exclude pack topic but preserve learning topics',()=>{
+ const {api,ctx}=setup();
+ ctx.useState=init=>[typeof init==='function'?init():init,()=>{}];
+ const tree=api.InstructionsTab({lang:'pt',protectedMode:true,onNavigate(){},onReplay(){}});
+ assert.equal(list(tree,x=>x.props['data-topic']==='packs').length,0);
+ assert.equal(list(tree,x=>x.props['data-topic']==='explore').length,1);
+ const full=api.InstructionsTab({lang:'pt',protectedMode:false,onNavigate(){},onReplay(){}});
+ assert.equal(list(full,x=>x.props['data-topic']==='packs').length,1);
+});
+test('protected card modal keeps paste action and removes return action',()=>{
+ const {api,ctx}=setup();
+ ctx.useState=init=>[typeof init==='function'?init():init,()=>{}];
+ const c={common_name:'Fixture animal',scientific_name:'Fixture species',rarity_tier:'comum',attributes:{}};
+ const modal=api.CardModal({c,onClose(){},manage:true,onPaste(){},onRelease:null,lang:'en'});
+ assert.ok(flatText(modal).includes('Paste into album'));
+ assert.ok(!flatText(modal).includes('Return card'));
+ const adultModal=api.CardModal({c,onClose(){},manage:true,onPaste(){},onRelease(){},lang:'en'});
+ assert.ok(flatText(adultModal).includes('Return card'));
+});
+test('protected Today only offers learning and collection destinations in both languages',()=>{
+ const {api}=setup();
+ for(const lang of ['pt','en']){
+  const routes=[];
+  const tree=api.ProtectedTodayTab({lang,onNavigate:r=>routes.push(r)});
+  for(const b of list(tree,x=>x.type==='button'))b.props.onClick();
+  assert.deepEqual(routes,['expedition','quiz','jogar','colecao']);
+ }
+});
