@@ -24,6 +24,17 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.setContent('<!doctype html><html><body><main id="root"></main></body></html>');
+  await page.route('https://wildlens.test/**',route=>{
+    const file=new URL(route.request().url()).pathname.slice(1);
+    if(!/^brand\/[a-z0-9/-]+\.(svg|webp|woff)$/.test(file))return route.abort();
+    return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},path:path.resolve(__dirname,'..',file)});
+  });
+
+  await page.evaluate(()=>{
+    const base=document.createElement('base');
+    base.href='https://wildlens.test/';
+    document.head.appendChild(base);
+  });
   await page.addStyleTag({content:css});
   for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
   const harness=`
@@ -130,17 +141,6 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   const shell=from('function AtlasNav(','function InstructionsTab(');
   const main=from('function Main(','function AuthCallback(');
   const news=from('function newsCatColor(','function readWildLensTheme(');
-  await page.route('https://wildlens.test/**',route=>{
-    const file=new URL(route.request().url()).pathname.slice(1);
-    if(!/^brand\/[a-z0-9/-]+\.(svg|webp)$/.test(file))return route.abort();
-    return route.fulfill({path:path.resolve(__dirname,'..',file)});
-  });
-  await page.route('**/rabo-branco.webp',route=>route.abort());
-  await page.evaluate(()=>{
-    const base=document.createElement('base');
-    base.href='https://wildlens.test/';
-    document.head.appendChild(base);
-  });
   await page.addScriptTag({content:`
    (()=>{
     ${highlights}
@@ -149,15 +149,19 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     ${main}
     const MOTTO="Conhecer para conservar";
     const useFieldWeather=()=>null;
-    const AccessPending=()=>null,AlphaWelcome=()=>null,AlbumGoalToday=()=>null,DiscoveryDiaryHub=()=>null;
-    const Avatar=()=>h("span",null,"QA"),LangToggle=()=>h('button',null,'PT');
+    const AccessPending=()=>null,AlphaWelcome=()=>null,AlbumGoalToday=()=>h('section',{className:'panel today-goal'},h('h3',null,'Meu objetivo'),h('strong',null,'Fauna do Pantanal'),h('progress',{max:10,value:6}),h('button',{className:'ghost'},'Ver álbum / alterar meta')),DiscoveryDiaryHub=()=>null;
+    ${read('field-sprites.js')}
+    ${from('function Avatar(props)','function PixelCharacter(props)')}
+    ${from('function LangToggle(','function NavGroup(')}
     const HojeTab=({posts})=>h(NewsTab,{posts,lang:"pt"});
     const tr=(lang,k)=>({tab_hoje:"Hoje",hi:"Olá, ",coins:"Moedas",knowledge:"Conhecimento",signout:"Sair",nav_explorar:"Explorar",nav_jogar:"Jogar",nav_colecao:"Coleção",nav_loja:"Loja",nav_mais:"Mais"})[k]||labels[k]||k;
+    // Include the optional studio destination in mobile width checks.
+    window.WildLensCards={Shortcut:()=>h('button',{className:'cs-shortcut'},'Estúdio de cartas')};
     window.feedReads=0;
     window.mountOffline=()=>{
       function Offline(){
         const posts=usePublishedNews("qa",true,true);
-        return h("div",{"data-loaded":posts!==null},h(HeaderPhoto,{posts,lang:"pt"}));
+        return h("div",{"data-loaded":posts!==null},h(JournalCover,{posts,lang:"pt"}));
       }
       db.from=()=>{throw Error("offline")};
       window.testRoot.render(h(Offline));
@@ -175,6 +179,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     const db={
       rpc:async name=>({data:name==="app_my_access"?{show_purchases:false}:null}),
       from:table=>{
+        if(table==='v_card_full')return {select:()=>({order:()=>({limit:async()=>({data:[{common_name:'Jaguarundi',scientific_name:'Herpailurus yagouaroundi',photographer:'Felipe Peters',image_url:'brand/naturalismo/jaguarundi.webp'}]})})})};
         if(table==='profiles')return {select:()=>({eq:()=>({single:async()=>({data:{username:"Explorador",nda_accepted_at:"ok",nda_version:"2026-12-02"}})})})};
         const query={select:()=>query,eq:(field,value)=>{
           if(table!=="news_posts"||field!=="is_published"||value!==true)throw Error("Unexpected query");
@@ -188,9 +193,12 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     window.mountShell("pt");
    })();
   `});
-  await page.locator('.wl-highlights').waitFor();
+  await page.locator('.wl-highlights').waitFor({timeout:5000});
+  assert.equal(await page.locator('.revista-shell>.topbar,.wl-highlights picture,.atlas-nav .wl-highlights').count(),0);
+  assert.equal(await page.locator('main[data-view=hoje]>.wl-highlights').count(),1);
   await page.locator('.wl-welcome-dialog button').first().click();
   await page.locator('.wl-welcome-dialog').waitFor({state:'hidden'});
+  page.setDefaultTimeout(5000);
   const feed=page.locator('.wl-highlights');
   await feed.getByText('Jaguarundi',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>window.feedReads),1);
@@ -208,12 +216,48 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
       for(const lang of ['pt','en']){
         await page.evaluate(lang=>window.mountShell(lang),lang);
         await feed.getByRole('button',{name:lang==='pt'?'Próximo destaque':'Next highlight'}).waitFor();
+        const shortcut=await page.locator('.cs-shortcut').boundingBox();
+        assert.ok(shortcut.x+shortcut.width<=width+1,'studio shortcut width '+width);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'width '+width);
+        await feed.locator('img').evaluate(el=>el.decode());
+        if(process.env.WL_ARTIFACTS&&lang==='pt'&&theme==='light'){
+          await page.evaluate(()=>document.fonts.ready);
+          await page.screenshot({path:path.join(process.env.WL_ARTIFACTS,'cover-'+width+'.png')});
+        }
       }
     }
   }
   await page.evaluate(()=>window.mountShell("pt"));
   const nav=page.locator('.atlas-list');
+  if(process.env.WL_ARTIFACTS){
+    for(const width of [1440,320,390]){
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(()=>document.documentElement.dataset.theme='light');
+      for(let slide=1;slide<=5;slide++){
+        await feed.getByRole('button',{name:'Próximo destaque'}).click();
+        await feed.locator('img').evaluate(el=>el.decode());
+        await page.screenshot({path:path.join(process.env.WL_ARTIFACTS,'slide-'+width+'-'+slide+'.png'),animations:'disabled'});
+      }
+    }
+    await page.setViewportSize({width:1440,height:844});
+  }
+  await nav.locator('[data-group=mais]').click();
+  async function checkPlayer(menu){
+    const player=menu.locator('.wl-player');
+    await player.waitFor();
+    const portrait=await player.locator('canvas').boundingBox();
+    assert.ok(portrait.width>=36 && portrait.width===portrait.height,'undistorted avatar');
+    assert.ok(await player.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    assert.equal(await player.locator('.wl-prefs button:visible').count(),3);
+  }
+  await checkPlayer(nav);
+  await page.setViewportSize({width:320,height:680});
+  await page.locator('.atlas-mobile-tools [data-group=mais]').click();
+  const sheet=page.locator('dialog.atlas-flyout[open]');
+  await checkPlayer(sheet);
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({state:'hidden'});
+  await page.setViewportSize({width:1440,height:844});
   await nav.locator('[data-group=explorar]').click();
   await nav.locator('[data-group=loja]').click();
   assert.equal(await nav.locator('section>div:visible').count(),1);
@@ -242,13 +286,16 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   await feed.getByRole('button',{name:'Destaque anterior'}).click();
   await feed.getByText(/Alan da Costa/).waitFor();
   assert.equal(await page.evaluate(()=>window.feedReads),1);
+  await page.route('**/rabo-branco.webp',route=>route.abort());
   await page.evaluate(()=>window.mountOffline());
   await page.locator('[data-loaded=true] .wl-highlights').waitFor();
   await feed.getByRole('button',{name:'Próximo destaque'}).click();
-  await feed.getByText(/Alan da Costa/).waitFor();
-  await feed.locator('img').waitFor({state:'detached'});
+  await feed.getByText('Jaguarundi',{exact:true}).waitFor();
+  await feed.locator('img').evaluate(el=>el.decode());
+  assert.match(await feed.locator('figcaption').innerText(),/Felipe Peters/);
   await feed.getByRole('button',{name:'Próximo destaque'}).click();
   await feed.getByText('Zorrilho').waitFor();
+  assert.equal(await feed.locator('img').count(),1);
   console.log('Chromium: authenticated shell fixture, editorial highlights, access restrictions, desktop disclosure, PT/EN and both themes');
   assert.deepEqual(errors,[]);
   console.log('Chromium: five mobile destinations, More menu, welcome accessibility, and Play mode selector passed.');

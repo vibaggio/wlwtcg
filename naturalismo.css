@@ -6,55 +6,6 @@
   --wl-ink: #202c17;
 }
 :root:not([data-theme=dark]) body:has(.revista-shell) { background: #f6efdf }
-.revista-shell .topbar:has(.field-brand) {
-  padding: 0;
-  background: var(--clean-surface);
-  border-radius: 12px;
-  border: 1px solid var(--clean-line);
-  align-items: stretch;
-}
-.revista-shell .topbar .field-brand {
-  flex: 1 1 215px;
-  min-height: 94px;
-  background: var(--wl-cover) center top / cover;
-  border-radius: 0;
-  padding: 12px;
-}
-.revista-shell .field-brand > div { max-width: none }
-.revista-shell .field-brand .muted { font-size: 12px; color: #f9ebc7 }
-.revista-shell .field-brand .field-name { max-width: 100%; object-fit: contain; object-position: left }
-.revista-shell .topbar:has(.field-brand) .stats { gap: 10px; padding: 10px 12px }
-.wl-highlights {
-  flex: 2 1 360px;
-  min-width: 0;
-  min-height: 124px;
-  position: relative;
-  isolation: isolate;
-  background: var(--wl-cover) bottom / cover;
-  color: white;
-}
-.wl-highlights .field-photo { width: 100%; inset: 0 }
-.wl-highlights .field-photo[data-photo=true] img {
-  transform: translateX(12%);
-  mask-image: linear-gradient(90deg, transparent, black 18%);
-}
-.wl-highlights .field-photo::after {
-  background: linear-gradient(90deg,#17210fe8,transparent 40%),linear-gradient(0deg,#0a1509cf,transparent 60%);
-  pointer-events: none;
-}
-.wl-highlights .field-photo figcaption {
-  max-width: calc(100% - 24px);
-  bottom: 8px;
-  right: 12px;
-  font: 600 13px/1.3 var(--font-body);
-  overflow-wrap: anywhere;
-  color: white;
-  text-shadow: 0 1px 3px black;
-  background: #101b0ec9;
-  padding: 3px 6px;
-  border-radius: 4px;
-}
-.wl-highlights .field-photo figcaption a { color: inherit; text-decoration: underline }
 .wl-slide-controls {
   position: absolute;
   top: 5px;
@@ -64,64 +15,14 @@
   background: #10200cce;
   border-radius: 8px;
 }
-.wl-slide-controls button, .wl-highlights .wl-read {
-  display: block;
-  color: white;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-  min-height: 44px;
-}
 .wl-slide-controls button { width: 44px; font: 24px/1 system-ui }
 .wl-slide-controls button:nth-child(2) { font-size: 15px }
-.wl-highlights .wl-read { text-align: right; font: 700 14px/1.3 var(--font-body); max-width: 100%; overflow-wrap: anywhere }
-.wl-highlights .wl-read small { display: block; color: var(--wl-gold); font-size: 12px }
-.wl-highlights .wl-read strong {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-.wl-highlights button:hover { color: var(--wl-gold); filter: none }
-.revista-shell .revista-page > .wl-naturalist {
-  isolation: isolate;
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  min-height: clamp(275px,31vw,398px);
-  background: var(--wl-paper);
-  color: var(--wl-ink);
-  border-radius: 12px;
-  border: 0;
-}
-.wl-naturalist picture { position: absolute; inset: 0; z-index: -1 }
-.wl-naturalist picture img { object-position: 66% center }
-.wl-naturalist picture::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg,#f5d09ad9 0%,#f8d8a2cf 34%,transparent 61%);
-}
-.revista-shell .revista-page > .wl-naturalist .wl-feature-copy { width: 53%; padding: 4%; gap: 12px }
-.revista-shell .revista-page > .wl-naturalist h1,
 .revista-shell .wl-instructions h1,
 .revista-shell .atlas-flyout h2 {
   font: bold clamp(30px,3.7vw,56px)/1.02 Georgia,serif;
   color: inherit;
   letter-spacing: -.04em;
 }
-.revista-shell .wl-naturalist .wl-eyebrow { color: #653213 }
-.revista-shell .wl-naturalist .wl-feature-action {
-  background: var(--wl-cover) top / cover;
-  color: #fff0cd;
-  border-radius: 6px;
-  padding: 13px 19px;
-  outline: 1px solid #d9ae60;
-  outline-offset: -5px;
-}
-.revista-shell .wl-naturalist .wl-feature-action:focus-visible { outline: 3px solid #51290e; outline-offset: 3px }
 .revista-shell .wl-instruction-card { border-radius: 9px; border-inline-start: 4px solid #ab7e3d }
 .revista-shell .wl-instruction-card strong { font-family: Georgia,serif; font-size: 21px }
 .revista-shell .atlas-nav button:focus-visible,.wl-highlights :focus-visible { outline: 3px solid var(--wl-gold); outline-offset: -3px }
@@ -208,24 +109,10 @@
   .revista-shell dialog.atlas-flyout header button { width: 44px; min-height: 44px; border: 1px solid #8a552945; border-radius: 50%; font-size: 24px; justify-content: center }
   .revista-shell dialog.atlas-flyout button:is(:not(:disabled):hover,[aria-current]) { background: #d8b77f55; color: #1d2b11 }
   .revista-shell dialog.atlas-flyout button:focus-visible { outline-color: #733910 }
-  .revista-shell .topbar .field-brand { flex-basis: 100%; padding: 9px 64px 9px 12px; min-height: 64px }
-  .revista-shell .topbar .wl-highlights { flex-basis: 100% }
-  .revista-shell .topbar:has(.field-brand) .stats { width: 100%; gap: 8px; padding: 7px 10px }
   html:has(.atlas-strip) { scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom)) }
 }
-@media(max-width:760px) {
-  .revista-shell .revista-page > .wl-naturalist { flex-direction: column-reverse; min-height: 0 }
-  .wl-naturalist picture { position: relative; display: block; width: 100%; height: clamp(122px,38vw,220px) }
-  .wl-naturalist picture img { object-position: center 32% }
-  .wl-naturalist picture::after { background: linear-gradient(0deg,var(--wl-paper),transparent 12%) }
-  .revista-shell .revista-page > .wl-naturalist .wl-feature-copy { width: 100%; padding: 12px 16px 16px; gap: 6px }
-  .revista-shell .wl-naturalist .wl-feature-action { width: 100% }
-}
-@media(max-width:520px) {
-  .revista-shell .atlas-mobile-tools { top: 18px; right: 21px }
-}
 @media(prefers-reduced-motion:no-preference) {
-  .wl-highlights .field-photo { animation: wl-sighting .4s ease-out }
+  .wl-highlights .wl-plate img { animation: wl-sighting .4s ease-out }
   .atlas-flyout[open] { animation: wl-options .18s ease-out }
   @keyframes wl-sighting { from { opacity: .4 } }
   @keyframes wl-options { from { transform: translateY(100%) } }
@@ -248,3 +135,201 @@
 .wl-news-dialog h2 { margin-top: 12px; font: bold 25px/1.15 Georgia,serif }
 .wl-news-dialog footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
 .wl-news-dialog a { color: var(--clean-primary) }
+
+/* Caderno do Pantanal. Keep the plate and the field notes on one continuous page. */
+:root .revista-shell.wrap.wl-book {
+  --binding: clamp(213px,18vw,268px);
+  --parchment: linear-gradient(#f8e7c6ee,#f8e7c6ee), url(brand/naturalismo/capa.webp) center top / 720px auto;
+  --edge: #88512355;
+  --title: #212f1c;
+  --rust: #793512;
+  max-width: none; padding: 0; margin: 0;
+}
+[data-theme=dark] .wl-book.wrap.revista-shell {
+  --parchment: linear-gradient(#1b2419da,#1b2419da), url(brand/naturalismo/capa.webp) center top / 720px auto;
+  --title: #fff0ce; --rust: #f1c17a; --edge: #cca36b75;
+}
+.wl-book .revista-layout { grid-template-columns: var(--binding) minmax(0,1fr); gap: 0 }
+.wl-book .revista-page { box-sizing: border-box; width: 100%; max-width: 1450px; margin-inline: auto; padding: clamp(12px,2vw,32px) }
+.wl-book main.revista-page[data-view=hoje] { background: var(--parchment); max-width: none; padding: 0 0 36px; min-height: 100dvh }
+.wl-book [data-view=hoje] > :not(.wl-highlights,.wl-entries) { margin: 16px 5% }
+.wl-book [data-view=hoje] > .cs-shortcut { box-sizing: border-box; max-width: 90% }
+.wl-book .wl-signature {
+  display: grid; justify-items: center; align-items: center; gap: 9px; color: #f4d38d;
+  font: 700 clamp(28px,2.55vw,41px)/1.04 Frau,Georgia,serif; letter-spacing: -.045em;
+}
+.wl-signature img { display: block; border-radius: 50%; box-shadow: 0 2px 5px #0d140b91 }
+@media(min-width:851px) {
+  :root .wl-book .atlas-nav {
+    top: 0; height: 100dvh; max-height: 100dvh; box-sizing: border-box; padding: 0 7% 88px;
+    background: var(--wl-cover) bottom center / 100% 100%;
+    border: 0; border-radius: 0; box-shadow: 3px 0 12px #27190344; z-index: 4;
+  }
+  :root .wl-book .atlas-nav[data-compact=true] { padding-inline: 7px; background-size: auto 100% }
+  .wl-book .atlas-list { gap: 4px }
+  .wl-book .atlas-list .wl-signature { padding: 24px 0; margin: 0 4% 20px; border-bottom: 1px solid #e8b86163; position: relative }
+  .wl-book .atlas-list .wl-signature::after {
+    content:""; position:absolute; height:7px; width:7px; bottom:-4px; transform:rotate(45deg); background:#d6aa57;
+  }
+  .wl-book [data-compact=true] .wl-signature span { display: none }
+  .wl-book [data-compact=true] .wl-signature img { width: 42px; height: 42px }
+  :root .wl-book .atlas-nav .atlas-list button {
+    min-height: 51px; border-radius: 4px; border: 0; padding: 8px 12px; gap: 12px; box-shadow: none;
+    color: #f7e9c3; font: 700 16px/1.2 DM,sans-serif; background: transparent;
+  }
+  :root .wl-book .atlas-nav .atlas-list button:is(:not(:disabled):hover,[aria-current=page],[aria-expanded=true],[data-active=true]) {
+    color:#ffdc8d; background:#edc46e24; box-shadow:inset 3px 0 0 var(--wl-gold);
+  }
+  :root .wl-book .atlas-list :is(.wl-nav-icon,.wl-caret) { color: var(--wl-gold) }
+  :root .wl-book .atlas-nav .atlas-list .wl-fold { border-top: 1px solid var(--edge); font-size: 14px; font-weight: 400; margin-top: 18px }
+  :root .wl-book .atlas-nav .atlas-list section > div { border-color: #c9a76988 }
+  :root .wl-book .atlas-nav button:focus-visible { outline-color: var(--wl-gold) }
+  .wl-book .atlas-list section > div[hidden] { display: none }
+}
+.wl-book .wl-player { font: 400 14px/1.6 DM,sans-serif; color: #fff1cc; margin-block: 8px; overflow-wrap: anywhere }
+.wl-player-id { display: flex; align-items: center; gap: 8px }
+.wl-player-id > div { display: grid; flex: 1; min-width: 0 }
+.wl-player-id progress { width: 100%; height: 6px; accent-color: #daa747 }
+.wl-player .wl-prefs { display: flex; flex-wrap: wrap; margin: 9px 0 }
+:root .wl-book .atlas-nav .wl-player .wl-prefs button { width: auto; padding: 4px 8px; color: inherit; min-height: 44px; min-width: 40px }
+:root .wl-book .atlas-nav .wl-player .wl-prefs button[aria-pressed=true] { color: #24301b; background: #f4d38d }
+:root .wl-book .atlas-nav .wl-player .fs-avatar {
+  min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; justify-content: center;
+}
+:root .wl-book .revista-page > .wl-naturalist.wl-highlights {
+  position: relative; isolation: isolate; display: grid; align-items: center;
+  min-height: clamp(410px,43vw,755px); overflow: hidden; margin:0; border:0; border-radius:0;
+  background: radial-gradient(ellipse at 23% 44%,#ffe2ac 3%,transparent 70%),
+    linear-gradient(#f3c88bd9,#f4c987da),url(brand/naturalismo/capa.webp) left top / 760px auto;
+}
+.wl-book .wl-plate.field-photo { position: absolute; margin: 0; inset: 0 0 0 auto; width: 73%; height: 100%; overflow: hidden }
+:root .wl-book .wl-highlights .field-photo.wl-plate::after { content: none }
+.wl-book .wl-plate.field-photo img {
+  width: 100%; height: 100%; display: block; object-fit: cover; object-position: var(--position);
+  mask-image: linear-gradient(95deg,transparent 6%, #0003 18%, #000d 39%,black 49%);
+}
+.wl-book .wl-plate.field-photo[data-editorial=true] img { object-fit: contain; width: 79%; margin-left: auto; mask-image: none }
+.wl-book .wl-plate img[hidden] { display: none }
+:root .wl-book .wl-highlights .wl-plate figcaption {
+  position:absolute; z-index:1; right:3%; bottom:6%; max-width:min(72%,350px); padding:10px 19px;
+  color:#30240c; background:#f9eac4; transform:rotate(-3deg); text-shadow:none;
+  text-align:left; font: 400 14px/1.2 DM,sans-serif; overflow-wrap:anywhere;
+  clip-path:polygon(0 2%,99% 0,98% 19%,100% 39%,99% 74%,100% 99%,1% 100%,2% 74%,0 49%,1% 23%);
+}
+.wl-book .wl-plate figcaption strong { display:block; font:700 clamp(21px,1.9vw,30px)/1 Caveat,cursive; margin-bottom: 4px }
+.wl-book .wl-plate figcaption a { color: inherit }
+.wl-book .wl-slide-controls { top: 18px; right: 21px; left: auto; padding: 0; background: #12200dd1 }
+.wl-book .wl-slide-controls button.wl-rotate {
+  border: 0; color: #ffefcf; background: transparent; box-shadow: none; min-height: 44px; padding: 0;
+}
+.wl-book .wl-slide-controls button.wl-rotate:hover { background: #fbce7429 }
+.wl-book .wl-feature-copy { position: relative; width: 51%; padding: 26px 0 12px 8%; color:#192c16; pointer-events: none }
+.wl-book .wl-feature-copy button { pointer-events: auto }
+.wl-book .wl-eyebrow { font: 700 13px/1.25 DM,sans-serif; text-transform: uppercase; letter-spacing: .13em; color:var(--rust) }
+.wl-book .wl-feature-copy .wl-eyebrow { display:flex; align-items:center; gap:9px; color:#623416 }
+.wl-book .wl-feature-copy .wl-nav-icon { width: 19px; height: 19px }
+:root .wl-book .revista-page > .wl-naturalist .wl-feature-copy h1 {
+  color: inherit; font: 700 clamp(46px,5.55vw,98px)/1.04 Frau,Georgia,serif; letter-spacing:-.045em;
+  margin: 15px 0 22px; overflow-wrap:anywhere; text-wrap:balance;
+}
+:root .wl-book .wl-feature-copy button.wl-title {
+  font: 700 clamp(28px,3.5vw,62px)/1.06 Frau,Georgia,serif; color:inherit; background:none;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden;
+  border:0; padding:0; box-shadow:none; text-align:left; overflow-wrap:anywhere;
+}
+:root .wl-book .revista-page > .wl-naturalist button.wl-feature-action {
+  display:inline-flex; align-items:center; justify-content:center; gap:17px; padding:14px 21px; min-height: 54px;
+  background:var(--wl-cover) center top / cover; border:0; border-radius:6px; color:#fff0cd;
+  font:700 16px/1.25 DM,sans-serif; box-shadow: 0 3px 7px #4c2b1633,inset 0 0 0 4px #1d2b11,inset 0 0 0 5px #d9ae60;
+}
+.wl-book .wl-feature-copy button:focus-visible { outline:3px solid #843f12;outline-offset:3px }
+.wl-book .wl-entries {
+  display:grid; grid-template-columns:1.07fr 1fr; position:relative; padding:clamp(24px,3.3vw,56px) 5% 40px;
+  color:var(--title); background:var(--parchment); align-items:center;
+}
+.wl-book .wl-entries::before {
+  content:"";position:absolute;bottom:calc(100% - 1px);width:100%;height:18px;background:inherit;
+  clip-path:polygon(0 50%,3% 30%,6% 58%,11% 38%,13% 54%,17% 40%,21% 63%,26% 23%,28% 40%,31% 28%,36% 44%,39% 15%,43% 33%,46% 25%,50% 56%,53% 35%,57% 52%,61% 25%,66% 42%,70% 27%,74% 52%,76% 25%,84% 51%,90% 25%,96% 57%,100% 38%,100% 100%,0 100%);
+}
+.wl-entries > * { min-width:0; overflow-wrap:anywhere }
+.wl-record { display:flex; gap:clamp(16px,2.2vw,38px); align-items:center; padding-right:5% }
+.wl-record figure {
+  flex:0 0 44%; background:#fffae8; position:relative; padding:8px; transform:rotate(-5deg);
+  box-shadow:1px 4px 12px #35260d50; margin:0;
+}
+.wl-record figure::before {content:"";position:absolute;left:22%;width:50%;height:19px;top:-8px;background:#c59a4b82;transform:rotate(-6deg)}
+.wl-record img { display:block; width:100%; aspect-ratio:1.45;object-fit:cover }
+.wl-record figcaption.photocred { color:#30291b; background:none; text-align:center; font:400 12px DM,sans-serif; padding:5px 0 0; margin:0 }
+.wl-book .wl-record h2,.wl-book .wl-entries .today-goal>strong {
+  font:700 clamp(24px,2.3vw,42px)/1.07 Frau,Georgia,serif; letter-spacing:-.035em; color:var(--title); margin:9px 0 5px; display:block;
+}
+.wl-record em { font: italic 17px Georgia,serif }
+:root .wl-book .wl-entries .today-goal.panel {
+  margin:0; padding:12px 0 12px 10%; border:0; border-left:1px solid var(--edge); border-radius:0;
+  background:none; box-shadow:none; color:inherit;
+}
+.wl-book .wl-entries .today-goal h3 { font:700 13px/1.3 DM,sans-serif; text-transform:uppercase; color:var(--rust); margin:0; letter-spacing:.13em }
+.wl-book .wl-entries .today-goal progress { accent-color:#576932; height:10px }
+:root .wl-book .wl-entries button.wl-entry-link,
+:root .wl-book .revista-page .wl-entries .today-goal>button.ghost:not([style]) {
+  display:block; background:none; box-shadow:none; border:0; padding:8px 0; min-height:44px; margin:4px 0 0;
+  color:var(--rust); font:700 15px DM,sans-serif; text-align:left;
+}
+@media(max-width:1050px) {
+  .wl-book .wl-feature-copy { padding-left:5% }
+  .wl-book .wl-eyebrow { font-size:11px }
+  .wl-book .wl-entries { padding-inline:4% }
+  .wl-book .wl-entries .wl-record { gap:14px }
+}
+@media(max-width:850px) {
+  :root .revista-shell.wrap.wl-book { padding-bottom:calc(70px + env(safe-area-inset-bottom)) }
+  :root .wl-book .atlas-nav { padding:0; margin:0; max-height:none; border:0 }
+  :root .wl-book .atlas-nav .atlas-mobile-tools {
+    display:flex; align-items:center; justify-content:space-between; position:static; padding:7px 5%;
+    margin:0; background:var(--wl-cover) center top / cover; border-bottom:1px solid #d7b162;
+  }
+  .wl-book .atlas-mobile-tools .wl-signature { display:flex; font-size:26px }
+  .wl-book .atlas-mobile-tools .wl-signature img { width:34px; height:34px }
+  :root .wl-book .atlas-mobile-tools button { color:#f8e1a6;background:transparent;border:0;box-shadow:none }
+  :root .wl-book .atlas-strip { background:var(--wl-cover) center top / cover; border-top:2px solid #c99e55 }
+  :root .wl-book .atlas-strip button { color:#fff0cb }
+  :root .wl-book .atlas-strip button:is([aria-current=page],[aria-expanded=true],[data-active=true]) { color:#ffd272; background:#f8ca6a19 }
+  .wl-book .atlas-flyout .wl-player { color:var(--wl-ink) }
+  .wl-book .atlas-flyout .wl-player .wl-prefs button { justify-content: center }
+  .wl-book .revista-page { padding:12px }
+  :root .wl-book .revista-page > .wl-naturalist.wl-highlights { min-height:380px }
+}
+@media(max-width:700px) {
+  :root .wl-book .revista-page > .wl-naturalist.wl-highlights { display:block; min-height:0; background:var(--parchment) }
+  .wl-book .wl-plate.field-photo { position:relative; inset:auto; width:100%; height:clamp(208px,66vw,380px) }
+  .wl-book .wl-plate.field-photo img { mask-image:none }
+  .wl-book .wl-plate.field-photo[data-editorial=true] img { width:100% }
+  :root .wl-book .wl-highlights .wl-plate figcaption { right:4%; bottom:8%; padding:6px 13px; max-width:78%; font-size:12px }
+  .wl-book .wl-plate figcaption strong { font-size:20px; margin-bottom:2px }
+  .wl-book .wl-slide-controls {
+    top:calc(clamp(208px,66vw,380px) + 5px); left:auto; right:4%; background:transparent;
+  }
+  .wl-book .wl-slide-controls button.wl-rotate { color:var(--rust) }
+  .wl-book .wl-slide-controls button.wl-rotate:hover { background:#ad78251c }
+  .wl-book .wl-feature-copy { padding:5px 6% 8px; width:100%; box-sizing:border-box; color:var(--title) }
+  .wl-book .wl-feature-copy .wl-eyebrow { color:var(--rust); min-height:44px; padding-right:132px; overflow-wrap:anywhere }
+  .wl-book .wl-feature-copy .wl-nav-icon { flex-shrink:0 }
+  :root .wl-book .revista-page > .wl-naturalist .wl-feature-copy h1 { margin:7px 0 15px; font-size:clamp(40px,12vw,66px) }
+  .wl-book .wl-feature-copy button.wl-feature-action { width:100% }
+  .wl-book .wl-entries { display:block; padding:0 6% 10px; margin-top:12px }
+  .wl-book .wl-entries::before { display:none }
+  .wl-book .wl-feature-copy::before {
+    content:"";position:absolute;top:-11px;left:0;width:100%;height:12px;background:var(--parchment);
+    clip-path:polygon(0 50%,8% 30%,14% 50%,19% 20%,33% 52%,41% 30%,57% 61%,67% 22%,76% 52%,88% 23%,97% 47%,100% 28%,100% 100%,0 100%);
+  }
+  :root .wl-book .wl-entries .today-goal.panel,.wl-book .wl-entries .wl-record {
+    padding:24px 0 14px; border:0; border-top:1px solid var(--edge); gap:18px;
+  }
+  .wl-book .wl-record figure { flex-basis:38%; padding:6px }
+  .wl-record figcaption.photocred { font-size:10px }
+  .wl-record em { font-size:15px }
+}
+@media(max-height:720px) and (min-width:851px) {
+  .wl-book .atlas-list .wl-signature { padding:13px 0; margin-bottom:10px }
+  :root .wl-book .atlas-nav .atlas-list button { min-height:44px }
+}
