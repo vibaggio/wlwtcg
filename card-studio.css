@@ -2305,11 +2305,6 @@
   background: #1d493d;
   box-shadow: none;
 }
-.pack-opening .cs-pack-actions button.cs-keep-button {
-  background: #f8e3b9;
-  color: #19392f;
-  border-color: #f8e3b9;
-}
 .pack-opening .cs-pack-actions button:focus-visible {
   outline: 3px solid #ffdb7f;
   outline-offset: 3px;
@@ -2382,7 +2377,7 @@
   }
 }
 @media (min-height: 810px) {
-  .wl-opening-stage .wl-single:has(.cs-specimen) {
+  .wl-opening-stage .wl-single:has(.tcard) {
     width: min(290px, 92%, 34dvh);
   }
 }
@@ -2394,13 +2389,13 @@
 dialog.wl-pack-opening-dialog::backdrop {
   background: radial-gradient(ellipse at 50% 30%, rgba(32, 66, 50, 0.985), rgba(9, 25, 20, 0.993) 74%);
 }
-.pack-opening .wl-opening-stage .wl-single:has(.cs-specimen) {
+.pack-opening .wl-opening-stage .wl-single:has(.tcard) {
   border-radius: 4.1% / 3%;
 }
-.pack-opening .wl-opening-stage .wl-single.pack-discovery:has(.cs-specimen) {
+.pack-opening .wl-opening-stage .wl-single.pack-discovery:has(.tcard) {
   outline-offset: 2px;
 }
-.pack-opening .wl-opening-stage .wl-single.pack-discovery:has(.cs-specimen)::before {
+.pack-opening .wl-opening-stage .wl-single.pack-discovery:has(.tcard)::before {
   border-width: 1px;
 }
 .pack-opening .pack-slot :is(.pack-extra, .pack-new) {
@@ -2430,3 +2425,81 @@ dialog.wl-pack-opening-dialog::backdrop {
     padding: 4px 6px;
   }
 }
+
+/* Keep the original faces and reserve space for long names and credits. */
+.tcard[data-frame="legacy"] :is(.pname, .sci, .fa-name, .pfoot .pcred, .fa-foot .fcred) {
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.tcard[data-frame="legacy"][data-name-length="long"] :is(.pname, .fa-name) {
+  font-size: 5.65cqw;
+}
+.tcard[data-frame="legacy"][data-name-length="xl"] :is(.pname, .fa-name) {
+  font-size: 4.95cqw;
+}
+.tcard[data-frame="legacy"] .cs-legacy-note {
+  font-size: 4cqw;
+  line-height: 1.15;
+  padding: 2cqw 0;
+}
+.cs-pack-label[data-design="legacy"] {
+  --swatch: #bec9a0;
+}
+.cs-current.cs-row {
+  align-items: center;
+}
+.cs-current.cs-row small {
+  margin: 0;
+  flex: 1 1 240px;
+}
+.cs-current .cs-pack-label {
+  justify-content: start;
+}
+
+
+.tcard[data-frame="legacy"] .notebook-statrow .stat {
+  min-width: 0;
+  padding-inline: 1cqw;
+}
+.tcard[data-frame="legacy"] .notebook-statrow .stat:first-child {
+  flex: 1.35;
+}
+.tcard[data-frame="legacy"] .notebook-statrow .stat .v {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  line-height: 1.16;
+  font-size: 4.65cqw;
+}
+.tcard[data-frame="legacy"] .notebook-statrow .stat .l {
+  font-size: 3.25cqw;
+  line-height: 1.2;
+  margin-top: 1cqw;
+}
+.pack-opening.pack-no-motion .tcard .holo {
+  animation: none;
+  background-position: 50%;
+}
+.pack-opening .wl-opening-stage .wl-single.pack-discovery {
+  overflow: hidden;
+  isolation: isolate;
+}
+.pack-opening .wl-opening-stage .wl-single:has([data-frame="legacy"]) {
+  border-radius: 14px;
+}
+
+.pack-opening .pack-slot .cs-pack-label:not([data-design="legacy"]) .cs-frame-prefix {
+  position: static;
+  clip-path: none;
+  width: auto;
+  height: auto;
+  font-weight: 700;
+}
+.pack-opening .pack-slot .pack-turn:has([data-frame="legacy"]) {
+  border-radius: 14px;
+}
+
