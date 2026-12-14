@@ -23,7 +23,7 @@ function setup({page='hoje',access=protectedAccess,lang='pt',admin=true}={}){
   URLSearchParams,window:{location:{search:''}},document:{hidden:false},localStorage:{getItem:()=>null,setItem:()=>{}},MOTTO:'test',tr:(_lang,k)=>k,useFieldWeather:()=>null,usePublishedNews:()=>[],db:{auth:{signOut(){}}},NotebookView:{},rarityOf:()=>({color:'#fff'}),rarityLabel:()=>'',ATTR_ORDER:[],notebookDetails:()=>null,attrUnitLabel:()=>'',scrapOf:()=>3};
  for(const component of components)env[component]=component;
  const ctx=vm.createContext(env);
- const api=vm.runInContext(shell+'\n'+instructions+'\n'+modal+'\n({WLAccountAccess,Main,ProtectedTodayTab,ProtectedAboutTab,InstructionsTab,CardModal})',ctx);
+ const api=vm.runInContext(shell+'\n'+instructions+'\n'+modal+'\n({WLAccountAccess,Main,ProtectedTodayTab,ProtectedAboutTab,InstructionsTab,CardModal,NaturalistStarter,validStarterPreview,validStarterReceipt})',ctx);
  return {api,ctx,writes,effects,render:()=>api.Main({session:{user:{id:'fictional-id'}},lang,setLang(){}})};
 }
 test('all required server flags must be boolean true, account must be explicitly verified adult',()=>{
@@ -95,4 +95,36 @@ test('protected Today only offers learning and collection destinations in both l
   for(const b of list(tree,x=>x.type==='button'))b.props.onClick();
   assert.deepEqual(routes,['expedition','quiz','jogar','colecao']);
  }
+});
+
+const starterFixture=(suffix="a")=>({state:"available",version:"starter-v1:"+suffix.repeat(32),cards:Array.from({length:5},(_,i)=>({species_id:"species-"+i,common_name:"Animal "+i,biome:"Biome "+i,attributes:[{key:"mass",value:5,unit:"kg"},{key:"length",value:12,unit:"cm"},{key:"lifespan",value:4,unit:"years"}]}))});
+test("starter manifest must name five distinct species and three distinct fixed attributes",()=>{
+ const {api}=setup(),valid=starterFixture();
+ assert.equal(api.validStarterPreview(valid),true);
+ const bad=starterFixture();bad.cards[1].species_id=bad.cards[0].species_id;
+ assert.equal(api.validStarterPreview(bad),false);
+ const invalidAttributes=starterFixture();invalidAttributes.cards[0].attributes[1].key="mass";
+ assert.equal(api.validStarterPreview(invalidAttributes),false);
+ assert.equal(api.validStarterPreview({...valid,version:"wrong"}),false);
+ assert.equal(api.validStarterReceipt({state:"claimed",card_ids:["a","b","c","d","d"]}),false);
+});
+test("starter claim has explicit confirmation, double-click guard and refresh without auto-claim",async()=>{
+ const {api,ctx}=setup();const states=[],refs=[],effects=[],calls=[],routes=[];let i=0,j=0,changes=0;
+ const initial=starterFixture(),updated={...starterFixture("b"),state:"refresh"};
+ ctx.useState=init=>{const k=i++;if(!(k in states))states[k]=typeof init==="function"?init():init;return [states[k],v=>{states[k]=typeof v==="function"?v(states[k]):v}]};
+ ctx.useRef=init=>{const k=j++;return refs[k]??(refs[k]={current:init})};
+ ctx.useEffect=f=>effects.push(f);
+ ctx.db={rpc:async(name,args)=>{calls.push([name,args]);if(args.p_action==="status")return {data:initial};if(args.p_version===initial.version)return {data:updated};return {data:{state:"claimed",card_ids:["a","b","c","d","e"]}}}};
+ function render(){i=0;j=0;effects.length=0;return api.NaturalistStarter({lang:"en",userId:"qa",onChanged:()=>{changes++},onNavigate:page=>routes.push(page)})}
+ assert.equal(render(),null);const dispose=effects[0]();await new Promise(r=>setImmediate(r));
+ let tree=render();assert.equal(list(tree,x=>x.type==="summary").length,5);
+ assert.equal(calls.length,1);let btn=list(tree,x=>x.type==="button")[0];
+ const pending=btn.props.onClick();btn.props.onClick();await pending;
+ assert.equal(calls.length,2);assert.equal(calls[1][1].p_version,initial.version);
+ tree=render();assert.match(flatText(tree),/Review it before confirming again/);assert.equal(changes,0);
+ await list(tree,x=>x.type==="button")[0].props.onClick();
+ assert.equal(calls.length,3);assert.equal(calls[2][1].p_version,updated.version);
+ tree=render();assert.equal(tree.props["data-naturalist-starter"],"complete");assert.equal(changes,1);
+ list(tree,x=>x.type==="button").forEach(x=>x.props.onClick());
+ assert.deepEqual(routes,["colecao","jogar"]);dispose();
 });
