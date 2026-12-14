@@ -9,9 +9,11 @@ const section=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a
 const shell=section('/* WL_ACCOUNT_ACCESS_BEGIN */','function AuthCallback(');
 const instructions=section('function InstructionsTab(','function WelcomeDialog(');
 const modal=section('function CardModal(','function Card(');
-const flags=['show_purchases','allow_purchases','allow_random_pack','can_use_shop','can_spend_coins','can_use_market','can_trade'];
+const family=section('/* WL_FAMILY_AUTH_BEGIN */','/* WL_FAMILY_AUTH_END */');
+const consent=section('function ConsentGate(','function AlphaWelcome(');
+const flags=['play_allowed','show_purchases','allow_purchases','allow_random_pack','can_use_shop','can_spend_coins','can_use_market','can_trade'];
 const adult={account_mode:'verified_adult',is_child:false,show_ranked:true,allow_ranked:true,...Object.fromEntries(flags.map(k=>[k,true]))};
-const protectedAccess={account_mode:'protected',is_child:true,...Object.fromEntries(flags.map(k=>[k,false]))};
+const protectedAccess={account_mode:'protected',is_child:true,...Object.fromEntries(flags.map(k=>[k,false])),play_allowed:true};
 const fakeReact={Fragment:'Fragment',createElement:(type,props,...children)=>({type,props:props||{},children}),useContext:()=>null};
 const components=['HeaderPhoto','WildLensMark','Avatar','LangToggle','NewsModal','AvatarPicker','AtlasNav','RevistaFeature','WeatherNotice','AlbumGoalToday','HojeTab','DiscoveryDiaryHub','NotebookCollection','HomeTab','SpeciesTab','FieldNotebook','JogarTab','MarketTab','TradesTab','FieldExpedition','QuizTab','AchievementsTab','RankingTab','PlayerCollectionPage','FieldAlbums','ApoiadorTab','PackShop','VisualCosmetics','SettingsTab','FeedbackTab','AdminTab','SobreTab','GameFooter','AlphaWelcome','WelcomeDialog','AccessPending','NDAGate','CardFace','CardBack','AttrIcon'];
 const list=(x,predicate)=>{const out=[];function walk(v){if(Array.isArray(v)){v.forEach(walk);return}if(v&&typeof v==='object'&&'type'in v){if(predicate(v))out.push(v);v.children.forEach(walk)}}walk(x);return out};
@@ -23,7 +25,7 @@ function setup({page='hoje',access=protectedAccess,lang='pt',admin=true}={}){
   URLSearchParams,window:{location:{search:''}},document:{hidden:false},localStorage:{getItem:()=>null,setItem:()=>{}},MOTTO:'test',tr:(_lang,k)=>k,useFieldWeather:()=>null,usePublishedNews:()=>[],db:{auth:{signOut(){}}},NotebookView:{},rarityOf:()=>({color:'#fff'}),rarityLabel:()=>'',ATTR_ORDER:[],notebookDetails:()=>null,attrUnitLabel:()=>'',scrapOf:()=>3};
  for(const component of components)env[component]=component;
  const ctx=vm.createContext(env);
- const api=vm.runInContext(shell+'\n'+instructions+'\n'+modal+'\n({WLAccountAccess,Main,ProtectedTodayTab,ProtectedAboutTab,InstructionsTab,CardModal,NaturalistStarter,validStarterPreview,validStarterReceipt,NaturalistProgress,validNaturalistList,validNaturalistDetail})',ctx);
+ const api=vm.runInContext(shell+'\n'+instructions+'\n'+modal+'\n'+family+'\n'+consent+'\n({validFamilyStatus,FamilyPanel,FamilyGateScreen,ConsentGate,WLAccountAccess,Main,ProtectedTodayTab,ProtectedAboutTab,InstructionsTab,CardModal,NaturalistStarter,validStarterPreview,validStarterReceipt,NaturalistProgress,validNaturalistList,validNaturalistDetail})',ctx);
  return {api,ctx,writes,effects,render:()=>api.Main({session:{user:{id:'fictional-id'}},lang,setLang(){}})};
 }
 test('all required server flags must be boolean true, account must be explicitly verified adult',()=>{
@@ -53,7 +55,7 @@ test('verified adult retains ordinary navigation, balance and existing homepage'
 });
 test('every restricted direct page and navigation callback fail closed, including legacy access payload',()=>{
  for(const page of ['pacotes','mercado','loja','trocas','apoiador','ranking','jogador','admin','unknown']){
-  const {render,writes}=setup({page,access:{show_purchases:true,allow_purchases:true,allow_ranked:true}});
+  const {render,writes}=setup({page,access:{play_allowed:true,show_purchases:true,allow_purchases:true,allow_ranked:true}});
   const tree=render(),main=list(tree,x=>x.type==='main')[0],nav=list(tree,x=>x.type==='AtlasNav')[0];
   assert.equal(main.props['data-view'],'hoje',page);
   nav.props.pick(page);assert.deepEqual(writes.at(-1),[2,'hoje']);
@@ -150,4 +152,24 @@ test("progress validates unique slots, exact species/biome, approved photo origi
  assert.equal(api.validNaturalistDetail(valid,slot),true);
  for(const bad of [{...card,biome:"Pantanal"},{...card,species_id:"other"},{...card,photographer:""},{...card,photo_url:"https://third-party.invalid/photo.webp"},{...card,questions:[card.questions[0],{key:"family",options:["Otheridae","Anotheridae","Thirdidae"]}]}])assert.equal(api.validNaturalistDetail({...valid,card:bad},slot),false);
  assert.equal(api.validNaturalistDetail({...valid,version:"wrong"},slot),false);
+});
+
+test("a pending or revoked family authorization stops the shell, and missing capability fails closed",()=>{
+ const pending=setup({access:{...protectedAccess,play_allowed:false}}).render();
+ assert.equal(pending.type.name,"FamilyGateScreen");
+ assert.equal(list(pending,x=>x.type==="AtlasNav").length,0);
+ const unknown=setup({access:{show_purchases:true,allow_purchases:true}}).render();
+ assert.equal(unknown.type,"AccessPending");
+ assert.equal(unknown.props.failed,true);
+ const {api}=setup();
+ assert.equal(api.WLAccountAccess.normalize({...adult,play_allowed:false}).commercial,false);
+});
+test("family status validates the complete server response and rejects fabricated states",()=>{
+ const {api}=setup();
+ const valid={can_create:false,can_redeem:false,my_request:{request_id:"request",state:"awaiting_proof"},managed:[]};
+ assert.equal(api.validFamilyStatus(valid),true);
+ assert.equal(api.validFamilyStatus({...valid,my_request:{request_id:"request",state:"verified_adult"}}),false);
+ assert.equal(api.validFamilyStatus({...valid,can_create:"true"}),false);
+ assert.equal(api.validFamilyStatus({...valid,managed:[{request_id:"x",state:"active",username:null}]}),true);
+ assert.equal(api.validFamilyStatus({...valid,managed:[{request_id:"x",state:"active",username:{birth_date:"fixture"}}]}),false);
 });
