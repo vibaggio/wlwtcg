@@ -380,14 +380,15 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
     outcome = gap === 0 ? 'Empate' : (gap > 0 ? own.name : rival.name) + ' venceu';
   }
   return h('section', {className: 'field-notebook'},
-    h('header', {className: 'field-heading'}, h('span', {className: 'field-caption'}, 'Pantanal · Partida amistosa'),
+    h('header', {className: 'field-heading'}, h('span', {className: 'field-caption'}, code ? 'Pantanal · Partida amistosa' : 'Pantanal · Escolha como jogar'),
       h('h1', null, 'Caderno de Campo')),
-    h('details', {className: 'field-rules'}, h('summary', null, 'Como jogar'),
+    !code && window.WildLensTraining && h(window.WildLensTraining, {client, cards, busy, lang, failed: !!error}),
+    h('details', {className: 'field-rules'}, h('summary', null, code ? 'Como jogar' : 'Como jogar a partida por código'),
       h('p', null, 'São cinco dias, com duas ações alternadas por pessoa a cada dia. Jogue uma espécie, fotografe uma carta sua em campo, use Grupo familiar ou compre o apoio da reserva. Uma foto vale 1 ponto e a primeira do local no dia vale +1. Cada carta em campo pode ser fotografada uma vez por dia. Em empate de pontos, vence quem fotografou em mais locais diferentes.')),
     error && h('p', {role: 'alert', className: 'field-alert'}, error),
     syncError && h('p', {role: 'status'}, syncError),
     !code && h(React.Fragment, null,
-      h('h2', null, 'Prepare seu baralho'),
+      h('h2', null, 'Partida por código · Prepare seu baralho'),
       h('p', null, 'Escolha três espécies do Pantanal da sua coleção. Uma carta Grupo familiar entra na mão e outra fica na reserva.'),
       h(FieldDeckGuide, {selected, profile:deckProfile, lang, onInspect:card => inspect(card,'collection')}),
       h('div', {className: 'field-lobby-actions'},
@@ -404,7 +405,7 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
           fieldSites.map(site => h('option', {key:site,value:site}, fieldDeckSiteLabel(site,lang))))),
         h('label', null, h('input', {type: 'checkbox', checked: altOnly, onChange: event => setAltOnly(event.target.checked)}), 'Fotos alternativas')),
       cards && new Set(cards.map(card => card.species_id)).size < 3 &&
-        h('p', null, 'Sua coleção ainda precisa de três espécies elegíveis para este teste.'),
+        h('p', null, 'A sala por código exige três espécies elegíveis da sua coleção. Você já pode jogar o treino com empréstimos.'),
       cards === null && !error && h('p', {role: 'status'}, 'Carregando sua coleção…'),
       visible && h('div', {className: 'field-card-grid'}, visible.map(card => cardTile(card, 'collection', ids.includes(card.card_id)))),
       visible?.length === 0 && cards.length > 0 && h('p', null, 'Nenhuma carta encontrada com estes filtros.')),

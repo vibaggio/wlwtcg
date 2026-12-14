@@ -1,0 +1,122 @@
+// O componente só é montado no lobby autenticado, fora das salas por código.
+(() => {
+  'use strict';
+  const h = React.createElement;
+  const href = 'pantanal.html?v=021';
+  function Training({client, cards, failed, busy, lang}) {
+    const en = lang === 'en';
+    const t = (pt, eng) => en ? eng : pt;
+    const [open, setOpen] = React.useState(false);
+    const [slow, setSlow] = React.useState(false);
+    const [broken, setBroken] = React.useState(false);
+    const [mounted, setMounted] = React.useState(null);
+    const dialog = React.useRef(null);
+    const ctrl = React.useRef(null);
+    const didAutoOpen = React.useRef(false);
+    const supported = !!(window.HTMLDialogElement?.prototype.showModal && window.structuredClone && window.CSS?.supports('width','1cqw'));
+    const loading = cards == null && !failed && !slow;
+    React.useEffect(() => {
+      if (!loading) return;
+      const timer = setTimeout(() => setSlow(true), 6500);
+      return () => clearTimeout(timer);
+    }, [loading]);
+    React.useEffect(() => {
+      if (didAutoOpen.current || busy || !supported || loading) return;
+      didAutoOpen.current = true;
+      if (new URLSearchParams(location.search).get('treino') === 'pantanal') setOpen(true);
+    }, [loading, busy, supported]);
+    React.useEffect(() => {
+      if (!open) return;
+      const modal = dialog.current;
+      const overflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      modal.showModal();
+      const timer = setTimeout(() => { if (!ctrl.current) setBroken(true); }, 15000);
+      return () => {
+        clearTimeout(timer);
+        document.body.style.overflow = overflow;
+        ctrl.current = null;
+        modal.close();
+      };
+    }, [open]);
+    function shutdown() {
+      ctrl.current = null;
+      setMounted(null);
+      setOpen(false);
+      setBroken(false);
+      const link = new URL(location.href);
+      if (link.searchParams.get('treino') === 'pantanal') {
+        link.searchParams.delete('treino');
+        history.replaceState(history.state,'',link);
+      }
+    }
+    function exit() {
+      if (ctrl.current && !broken) ctrl.current.leave();
+      else shutdown();
+    }
+    function ready(event) {
+      const frame = event.currentTarget.contentWindow;
+      try {
+        if (frame.location.href !== new URL(href,document.baseURI).href || !frame.openPantanal) throw Error();
+        const doc = frame.document;
+        ctrl.current = frame.openPantanal({
+          // Não passar o cliente, credenciais, perfil ou permissões para a mesa.
+          cards: Array.isArray(cards) ? cards : [],
+          unavailable: cards == null,
+          close: shutdown,
+          paint: slots => setMounted({doc,slots}),
+          review: async ({score, topic, note, summary}) => {
+            const {data,error} = await client.rpc('app_send_feedback', {
+              p_category: topic === 'Erro' ? 'problema' : 'sugestao',
+              p_area: 'Caderno de Campo',
+              p_message: ['[Pantanal 0.2]', score + '/5', topic, note].filter(Boolean).join(' · '),
+              p_context: {source:'caderno_pantanal_02',score,topic,...(summary ? {partida:summary} : {})}
+            });
+            return !!data && !error;
+          }
+        });
+        setBroken(false);
+      } catch {
+        setBroken(true);
+      }
+    }
+    function portals() {
+      if (!mounted || broken) return null;
+      const {doc,slots} = mounted;
+      const symbols = window.WildLensCards?.Symbols;
+      return h(React.Fragment, null,
+        symbols && ReactDOM.createPortal(h(symbols),doc.getElementById('marks'),'marks'),
+        slots.map(({node, card, back, habitat, ability},i) => {
+          const cell = (value,label) => h('div',{className:'stat'},h('div',{className:'v'},value),h('div',{className:'l'},label));
+          const info = h('div',{className:'statrow notebook-statrow'},cell(habitat,'Habitat'),cell(ability,'Habilidade'));
+          return ReactDOM.createPortal(back ? h(CardBack) : h(CardFace,{c:card,lang:'pt',fieldInfo:info}),node,'face'+i);
+        }));
+    }
+    return h(React.Fragment,null,
+      h('section',{className:'ptl-invite','aria-label':t('Treino do Pantanal','Pantanal practice')},
+        h('div',null,
+          h('span',{className:'ptl-label'},t('Novo no alfa · Treino local','New in alpha · Local practice')),
+          h('h2',null,t('Cinco dias no Pantanal','Five days in the Pantanal')),
+          h('p',null,t('Escolha onde fotografar, poupe bateria e antecipe o rival. Jogue contra o computador ou reveze o aparelho com outra pessoa.',
+            'Pick your shots, save battery and anticipate your rival. Play against the computer or share one device. The practice game is in Portuguese.')),
+          h('small',null,t('Use suas cartas ou empréstimos. Sem custo, recompensas ou ranking.',
+            'Use your own cards or loan cards. No fees, rewards or ranking.'))),
+        h('div',null,h('button',{type:'button',disabled:loading||!supported||busy,onClick:()=>setOpen(true)},
+          loading?t('Carregando cartas…','Loading cards…'):t('Jogar treino','Play practice')),
+          !supported && h('small',null,t('Atualize o navegador para jogar o treino.','Update your browser to play.')))),
+      open && ReactDOM.createPortal(
+        h('dialog',{className:'ptl-player',ref:dialog,'aria-label':'Treino do Pantanal',
+          onCancel:e=>{e.preventDefault();exit();}},
+          h('div',{className:'ptl-bar'},
+            h('strong',null,'WildLens · Treino'),
+            h('button',{type:'button',disabled:!mounted||broken,onClick:()=>ctrl.current?.evaluate()},'Avaliar'),
+            h('button',{type:'button',onClick:exit},'Sair')),
+          broken ? h('div',{className:'ptl-failure',role:'alert'},
+            h('h2',null,'O treino não carregou.'),
+            h('p',null,'Volte ao Caderno e tente novamente. Seu baralho da sala continua disponível.'),
+            h('button',{type:'button',onClick:shutdown},'Voltar ao Caderno')) :
+            h('iframe',{src:href,onLoad:ready,title:'Mesa do Pantanal',referrerPolicy:'no-referrer'}),
+          portals()),document.body));
+  }
+  window.WildLensTraining = Training;
+})();
