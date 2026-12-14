@@ -297,7 +297,10 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     async function go(group,label,view){
       if(mobile){
         await page.locator('.atlas-strip [data-group='+group+']').click();
-        await sheet.getByRole('button',{name:label,exact:true}).click();
+        if(group==='hoje'){
+          assert.equal(await sheet.count(),0,'Home must not open a menu');
+          assert.equal(await page.locator('.atlas-strip [data-group=hoje]').getAttribute('aria-haspopup'),null);
+        }else await sheet.getByRole('button',{name:label,exact:true}).click();
       }else if(group==='hoje'){
         await nav.getByRole('button',{name:label,exact:true}).click();
       }else{
