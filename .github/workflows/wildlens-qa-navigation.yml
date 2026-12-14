@@ -114,7 +114,9 @@ jobs:
                   }
                   if(mobile){
                     await page.locator('.atlas-mobile-icons [data-group="'+group+'"]').click()
-                    await find(page.locator('.atlas-flyout')).click()
+                    if(key==='hoje'){
+                      if(await page.locator('.atlas-flyout').isVisible())throw Error('Home opened a menu')
+                    }else await find(page.locator('.atlas-flyout')).click()
                   }else{
                     const toggle=nav.locator('[data-group="'+group+'"]')
                     if(await toggle.count() && await toggle.getAttribute('aria-expanded')==='false')await toggle.click()
