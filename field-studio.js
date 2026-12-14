@@ -1,0 +1,1134 @@
+/* WildLens • fitting room, avatar gallery and expedition equipment.
+   Keep previews local. Purchases and changes of appearance are separate actions. */
+const FieldStudio = (() => {
+  const { createElement: h, useState, useRef, useEffect } = React;
+  const { Portrait, Character, Item, Pixel } = FieldSprites;
+  const empty = { body: 'masc', outfit: 'comum', cabeca: 'none', olhos: 'none', mao: 'none' };
+  const slots = ['outfit', 'cabeca', 'olhos', 'mao'];
+  const labels = {
+    outfit: ['Roupas', 'Clothes'],
+    cabeca: ['Cabeça', 'Headwear'],
+    olhos: ['Óculos', 'Eyewear'],
+    mao: ['Mãos', 'Hands'],
+    gear: ['Expedição', 'Expedition'],
+    looks: ['Visuais', 'Outfits'],
+    all: ['Tudo', 'All'],
+  };
+  const itemsEn = {
+    comum: 'Trail shirt',
+    jaleco: 'Research coat',
+    colete: 'Field vest',
+    chapeu: 'Field hat',
+    camera: 'Camera',
+    moletom: 'Hoodie',
+    regata: 'Tank top',
+    poncho: 'Rain poncho',
+    xadrez: 'Plaid shirt',
+    bone: 'Cap',
+    gorro: 'Beanie',
+    bandana: 'Bandana',
+    palha: 'Straw hat',
+    capacete: 'Field helmet',
+    binoculo: 'Binoculars',
+    prancheta: 'Clipboard',
+    lanterna: 'Flashlight',
+    lupa: 'Magnifier',
+    oculos: 'Glasses',
+    sol: 'Sunglasses',
+    protecao: 'Safety goggles',
+  };
+  const namesEn = {
+    av1: 'Forest',
+    av2: 'Cerrado',
+    av3: 'River',
+    av4: 'Sky',
+    av5: 'Earth',
+    av6: 'Sun',
+    av7: 'Night',
+    av8: 'Sand',
+    ins_saber: 'Sage',
+    ins_especie: 'Specialist',
+    ins_arena: 'Champion',
+    ins_familia: 'Family guardian',
+    ins_bioma: 'Biome guardian',
+    ins_colecao: 'Collector',
+    ins_completo: 'Completionist',
+  };
+  const scenes = [
+    ['Pantanal', 'Pantanal'],
+    ['Mata', 'Forest'],
+    ['Anoitecer', 'Nightfall'],
+  ];
+  const looks = [
+    ['Safari fotográfico', 'Photo safari', 0, 'colete', 'chapeu', 'none', 'camera'],
+    ['Na mata', 'Into the forest', 1, 'poncho', 'bandana', 'none', 'binoculo'],
+    ['Ronda noturna', 'Night watch', 2, 'moletom', 'gorro', 'oculos', 'lanterna'],
+    ['Pesquisa de campo', 'Field research', 1, 'jaleco', 'none', 'oculos', 'prancheta'],
+    ['À beira do rio', 'Riverside', 0, 'regata', 'palha', 'sol', 'lupa'],
+    ['Entre rochas', 'Rocky trails', 2, 'xadrez', 'capacete', 'protecao', 'lanterna'],
+  ].map(([pt, en, scene, outfit, cabeca, olhos, mao]) => ({
+    pt,
+    en,
+    scene,
+    parts: { outfit, cabeca, olhos, mao },
+  }));
+  const same = (a, b) => Object.keys(b).every((k) => a[k] === b[k]);
+  const normalize = (c) => Object.fromEntries(Object.keys(empty).map((k) => [k, c?.[k] || empty[k]]));
+  const owns = (items, slot, key) =>
+    key === empty[slot] || items.some((i) => i.slot === slot && i.key === key && i.owned === true);
+  const missing = (items, c) => slots.filter((s) => !owns(items, s, c[s]));
+  const costOk = (i) => Number.isSafeInteger(i?.price) && i.price > 0;
+  const keyOf = (i) => i.slot + '-' + i.key;
+  const fmt = (n, en) =>
+    n.toLocaleString(en ? 'en-US' : 'pt-BR') +
+    (en ? (n === 1 ? ' coin' : ' coins') : n === 1 ? ' moeda' : ' moedas');
+  const textOf = (i, en) =>
+    i.key === 'none' ? (en ? 'None' : 'Sem acessório') : en ? itemsEn[i.key] || i.name : i.name;
+  const tr = (en) => (pt, english) => (en ? english : pt);
+  const btn = (name, fn, opts = {}, cls = 'plain') =>
+    h('button', { type: 'button', className: 'fs-' + cls, onClick: fn, ...opts }, name);
+  function Icon({ id }) {
+    const d = {
+      close: 'M6 6l12 12M6 18 18 6',
+      left: 'M15 5l-7 7 7 7',
+      right: 'M9 5l7 7-7 7',
+      reset: 'M3 4v6h6 M3 10a9 9 0 1 1 2 8',
+      check: 'm4 12 5 5L20 6',
+      lock: 'M6 10h12v10H6zM8 10V7a4 4 0 0 1 8 0v3M12 14v2',
+      mix: 'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-3.5m4-5C15 8 16 6 18 6h3m-3-3 3 3-3 3',
+      clear: 'M4 4l16 16M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+      coin: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7l4 5-4 5-4-5z',
+    }[id];
+    return h(
+      'svg',
+      {
+        width: 18,
+        height: 18,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 2,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+      },
+      h('path', { d }),
+    );
+  }
+  function Dialog({ title, en, close, locked = false, children, small = false }) {
+    const ref = useRef(null);
+    React.useLayoutEffect(() => {
+      const dialog = ref.current,
+        trigger = document.activeElement;
+      dialog.showModal();
+      return () => {
+        dialog.close();
+        if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      };
+    }, []);
+    return ReactDOM.createPortal(
+      h(
+        'dialog',
+        {
+          ref,
+          className: 'fs-modal fs-root' + (small ? ' fs-small' : ''),
+          'aria-label': title,
+          onCancel: (e) => {
+            e.preventDefault();
+            if (!locked) close();
+          },
+          onClick: (e) => {
+            e.stopPropagation();
+            if (e.target === ref.current && !locked) close();
+          },
+        },
+        h(
+          'div',
+          { className: 'fs-inner' },
+          h(
+            'header',
+            { className: 'fs-header' },
+            h('h2', null, title),
+            btn(
+              h(Icon, { id: 'close' }),
+              close,
+              { 'aria-label': en ? 'Close' : 'Fechar', disabled: locked },
+              'icon',
+            ),
+          ),
+          children,
+        ),
+      ),
+      document.body,
+    );
+  }
+  function Postcard({ scene, cfg, change, en, mini = false }) {
+    const t = tr(en);
+    return h(
+      'div',
+      { className: 'fs-postcard' + (mini ? ' fs-mini' : '') },
+      h(Pixel, { className: 'fs-land', token: scene, draw: () => fieldPostcard(scene) }),
+      h('span', { className: 'fs-shadow' }),
+      h(Character, { cfg, scale: mini ? 2.4 : 5 }),
+      change &&
+        h(
+          React.Fragment,
+          null,
+          [-1, 1].map((step) =>
+            btn(
+              h(Icon, { id: step < 0 ? 'left' : 'right' }),
+              () => change((scene + step + scenes.length) % scenes.length),
+              {
+                key: step,
+                'aria-label':
+                  step < 0 ? t('Cenário anterior', 'Previous scene') : t('Próximo cenário', 'Next scene'),
+              },
+              'scene',
+            ),
+          ),
+          h(
+            'span',
+            {
+              className: 'fs-scene-name',
+              'aria-live': 'polite',
+              title: t('Cenário apenas para a prévia', 'Preview background only'),
+            },
+            scenes[scene][+en],
+          ),
+        ),
+    );
+  }
+  function Failure({ retry, en }) {
+    return h(
+      'div',
+      { role: 'alert', className: 'fs-warning' },
+      en ? 'Could not load this section.' : 'Não foi possível carregar esta seção.',
+      ' ',
+      btn(en ? 'Retry' : 'Tentar novamente', retry),
+    );
+  }
+  function Tabs({ options, value, set, label }) {
+    return h(
+      'div',
+      { className: 'fs-tabs', role: 'group', 'aria-label': label },
+      options.map(([key, title]) => btn(title, () => set(key), { key, 'aria-pressed': key === value }, 'tab')),
+    );
+  }
+  async function rpc(name, args) {
+    const { data, error } = await db.rpc(name, args || {});
+    if (error || data == null) throw error || Error(name);
+    return data;
+  }
+  // Only an explicit pick of an owned portrait may be committed.
+  function Gallery({ lang, onChanged, busy, run }) {
+    const en = lang === 'en',
+      t = tr(en),
+      [selected, select] = useState(''),
+      [group, groupBy] = useState('all');
+    const [list, set] = useState(null),
+      [rewards, describe] = useState({}),
+      [epoch, retry] = useState(0),
+      [msg, tell] = useState('');
+    useEffect(() => {
+      let live = true;
+      rpc('app_my_avatars')
+        .then((rows) => {
+          if (!Array.isArray(rows) || !rows.length) throw Error();
+          if (live) {
+            set(rows);
+            select((rows.find((a) => a.selected) || rows.find((a) => a.owned) || rows[0]).key);
+          }
+        })
+        .catch(() => {
+          if (live) set(false);
+        });
+      // The title comes from the game's active achievements. Missing metadata must never block selection.
+      (async () => {
+        try {
+          const { data } = await db
+            .from('achievements')
+            .select('title,reward_avatar_key')
+            .not('reward_avatar_key', 'is', null);
+          if (live && data) describe(Object.fromEntries(data.map((row) => [row.reward_avatar_key, row.title])));
+        } catch {}
+      })();
+      return () => {
+        live = false;
+      };
+    }, [epoch]);
+    if (list === false)
+      return h(Failure, {
+        en,
+        retry: () => {
+          set(null);
+          retry(epoch + 1);
+        },
+      });
+    if (!list) return h('p', { role: 'status' }, t('Carregando avatares…', 'Loading avatars…'));
+    const count = list.filter((a) => a.owned).length;
+    const label = (a) =>
+      a.category === 'level'
+        ? t('Nível ', 'Level ') + a.sort_order
+        : en
+          ? namesEn[a.key] || a.name
+          : a.key === 'av4'
+            ? 'Céu'
+            : a.name;
+    const current = list.find((a) => a.key === selected) || list[0];
+    const visible = group === 'all' ? list : list.filter((a) => a.category === group);
+    function changeGroup(g) {
+      groupBy(g);
+      tell('');
+      if (g !== 'all' && current.category !== g) select(list.find((a) => a.category === g)?.key || selected);
+    }
+    async function apply() {
+      if (!current.owned || current.selected) return;
+      await run(async () => {
+        tell('');
+        try {
+          const key = await rpc('app_set_avatar', { p_key: current.key });
+          if (key !== current.key) throw Error();
+          set(list.map((a) => ({ ...a, selected: a.key === key })));
+          tell(t('Avatar atualizado.', 'Avatar updated.'));
+          await onChanged?.();
+        } catch {
+          tell(t('Confira seu perfil antes de tentar novamente.', 'Check your profile before trying again.'));
+        }
+      });
+    }
+    const how = current.owned
+      ? current.selected
+        ? t('Seu avatar atual', 'Your current avatar')
+        : t('Disponível', 'Unlocked')
+      : current.category === 'level'
+        ? t('Alcance o nível ', 'Reach level ') + current.sort_order + '.'
+        : rewards[current.key]
+          ? t('Conquista necessária · ', 'Required achievement · ') + rewards[current.key]
+          : t('Desbloqueie em Conquistas.', 'Unlock in Achievements.');
+    return h(
+      'div',
+      { className: 'fs-gallery' },
+      h(
+        'div',
+        { className: 'fs-portrait-detail' },
+        h(Portrait, { akey: current.key, size: 96 }),
+        h(
+          'div',
+          { 'aria-live': 'polite' },
+          h('strong', null, label(current)),
+          h('p', null, how),
+          msg && h('small', null, msg),
+        ),
+        btn(
+          current.selected
+            ? t('Em uso', 'In use')
+            : !current.owned
+              ? t('Bloqueado', 'Locked')
+              : t('Usar avatar', 'Use avatar'),
+          apply,
+          { disabled: busy || !current.owned || current.selected },
+          'primary',
+        ),
+      ),
+      h(
+        'div',
+        { className: 'fs-between' },
+        h(Tabs, {
+          value: group,
+          set: changeGroup,
+          label: t('Tipos de avatar', 'Avatar types'),
+          options: [
+            ['all', t('Todos', 'All')],
+            ['base', t('Iniciais', 'Starters')],
+            ['level', t('Níveis', 'Levels')],
+            ['insignia', t('Conquistas', 'Achievements')],
+          ],
+        }),
+        h('small', null, count + ' / ' + list.length + t(' disponíveis', ' unlocked')),
+      ),
+      h(
+        'div',
+        { className: 'fs-faces' },
+        visible.map((a) =>
+          btn(
+            h(
+              React.Fragment,
+              null,
+              h(Portrait, { akey: a.key, size: 66 }),
+              h('span', null, label(a)),
+              (!a.owned || a.selected) &&
+                h('span', { className: 'fs-state' }, h(Icon, { id: a.selected ? 'check' : 'lock' })),
+            ),
+            () => {
+              select(a.key);
+              tell('');
+            },
+            {
+              key: a.key,
+              'aria-pressed': current.key === a.key,
+              'aria-label':
+                label(a) +
+                (a.selected ? t(', em uso', ', in use') : !a.owned ? t(', bloqueado', ', locked') : ''),
+              disabled: busy,
+            },
+            'face',
+          ),
+        ),
+      ),
+    );
+  }
+  function Equipment({ en, onPick, items, selected }) {
+    const t = tr(en);
+    return h(
+      'div',
+      { className: 'fs-gear-list' },
+      items.map((i) =>
+        btn(
+          h(
+            React.Fragment,
+            null,
+            h('span', { className: 'fs-art' }, h(Item, { item: i })),
+            h(
+              'span',
+              null,
+              h('b', null, i.name),
+              h('span', { className: 'fs-note' }, expeditionGearNotes[i.key][+en]),
+            ),
+            h(
+              'strong',
+              null,
+              i.key === 'basic'
+                ? t('Inicial', 'Starter')
+                : i.owned
+                  ? t('Adquirido', 'Owned')
+                  : fmt(i.price, en),
+            ),
+          ),
+          () => onPick(i),
+          { key: i.key, 'aria-pressed': i.key === selected },
+          'gear',
+        ),
+      ),
+    );
+  }
+  const equipmentRows = (data, en) =>
+    Object.entries(expeditionGear)
+      .filter(([key]) => expeditionGearNotes[key])
+      .map(([key, pair]) => ({
+        key,
+        slot: 'gear',
+        name: pair[+en],
+        price: data.price,
+        owned: key === 'basic' || data.owned.includes(key),
+      }));
+  // The price and ownership checked here come from the current server snapshot.
+  function Confirm({ item, en, busy, cancel, confirm, coins, allowed, error }) {
+    const t = tr(en),
+      gear = item.slot === 'gear';
+    return h(
+      Dialog,
+      { en, small: true, title: t('Confirmar compra', 'Confirm purchase'), close: cancel, locked: busy },
+      h(
+        'div',
+        { className: 'fs-purchase' },
+        h('span', { className: 'fs-art' }, h(Item, { item })),
+        h('strong', null, textOf(item, en)),
+        h(
+          'p',
+          null,
+          gear
+            ? expeditionGearNotes[item.key][+en]
+            : t(
+                'Peça visual. Não altera as chances da expedição.',
+                'Cosmetic only. Does not affect expedition odds.',
+              ),
+        ),
+        h('b', null, fmt(item.price, en)),
+        Number.isFinite(coins) &&
+          coins >= item.price &&
+          h('small', null, t('Saldo após a compra · ', 'Remaining balance · ') + fmt(coins - item.price, en)),
+        error && h('p', { role: 'alert' }, error),
+        h(
+          'div',
+          { className: 'fs-actions' },
+          btn(t('Cancelar', 'Cancel'), cancel, { disabled: busy }),
+          btn(t('Confirmar compra', 'Confirm purchase'), confirm, { disabled: busy || !allowed }, 'primary'),
+        ),
+      ),
+    );
+  }
+  function useLock() {
+    const guard = useRef(false),
+      [busy, lock] = useState(false);
+    async function run(action) {
+      if (guard.current) return;
+      guard.current = true;
+      lock(true);
+      try {
+        await action();
+      } finally {
+        guard.current = false;
+        lock(false);
+      }
+    }
+    return { busy, run };
+  }
+  function Studio({ lang, coins, onChanged, onClose, shop = false, initial = 'character' }) {
+    const en = lang === 'en',
+      t = tr(en),
+      { busy, run } = useLock();
+    const [view, show] = useState(initial),
+      [data, set] = useState(null),
+      [kit, setKit] = useState(null),
+      [access, allow] = useState(null);
+    const [epoch, refresh] = useState(0),
+      [draft, wear] = useState(empty),
+      [scene, backdrop] = useState(0);
+    const [filter, choose] = useState(shop ? 'looks' : 'outfit'),
+      [focus, inspect] = useState(null),
+      [confirm, ask] = useState(null);
+    const [notice, tell] = useState(''),
+      [error, fail] = useState(''),
+      [unverified, block] = useState(false);
+    const [needsCharacter, activate] = useState(initial === 'character');
+    useEffect(() => {
+      if (!needsCharacter) return;
+      let live = true;
+      rpc('app_my_character')
+        .then((d) => {
+          if (!Array.isArray(d.items)) throw Error();
+          if (live) {
+            set(d);
+            wear(normalize(d.character));
+          }
+        })
+        .catch(() => {
+          if (live) set(false);
+        });
+      if (shop) {
+        rpc('app_my_access')
+          .then((x) => {
+            if (live) allow(x);
+          })
+          .catch(() => {
+            if (live) allow(false);
+          });
+        rpc('app_timed_expedition', {})
+          .then((x) => {
+            if (!Array.isArray(x.owned) || !costOk(x)) throw Error();
+            if (live) setKit(x);
+          })
+          .catch(() => {
+            if (live) setKit(false);
+          });
+      }
+      return () => {
+        live = false;
+      };
+    }, [needsCharacter, epoch, shop]);
+    const list = data?.items || [],
+      base = normalize(data?.character),
+      changed = !same(base, draft);
+    const gear = kit ? equipmentRows(kit, en) : [];
+    const all = [...list, ...gear],
+      bySlot = (slot, key) => all.find((i) => i.slot === slot && i.key === key);
+    const absent = missing(list, draft);
+    const picked = focus && bySlot(focus.slot, focus.key);
+    const canSee = shop && access?.show_purchases === true,
+      isGear = canSee && filter === 'gear';
+    const canBuy = canSee && access?.allow_purchases === true && Number.isFinite(coins) && !unverified;
+    const available = (i) => !!i && !i.owned && costOk(i) && canBuy && coins >= i.price;
+    function retry() {
+      set(null);
+      setKit(null);
+      allow(null);
+      block(false);
+      tell('');
+      fail('');
+      inspect(null);
+      refresh(epoch + 1);
+    }
+    function preview(i) {
+      inspect(i);
+      tell('');
+      fail('');
+      if (i.slot !== 'gear') wear({ ...draft, [i.slot]: i.key });
+    }
+    function filterBy(id) {
+      choose(id);
+      inspect(null);
+      tell('');
+      fail('');
+    }
+    function reset() {
+      wear(base);
+      inspect(null);
+      tell('');
+      fail('');
+    }
+    function shuffle() {
+      const next = { ...draft };
+      for (const slot of slots) {
+        const keys = [
+          empty[slot],
+          ...list.filter((i) => i.slot === slot && i.owned && i.key !== empty[slot]).map((i) => i.key),
+        ];
+        next[slot] = keys[Math.floor(Math.random() * keys.length)];
+      }
+      if (same(next, draft)) {
+        const other = list.find((i) => i.owned && i.key !== draft[i.slot] && slots.includes(i.slot));
+        if (other) next[other.slot] = other.key;
+        else for (const slot of slots) next[slot] = empty[slot];
+      }
+      wear(next);
+      inspect(null);
+      tell(t('Combinação com as suas peças.', 'A mix of your own pieces.'));
+      fail('');
+    }
+    async function save() {
+      if (!changed || absent.length || busy) return;
+      await run(async () => {
+        tell('');
+        fail('');
+        try {
+          const result = await rpc('app_set_character', { p_character: draft });
+          if (!same(result.character || {}, draft)) throw Error();
+          set({ ...data, character: result.character });
+          tell(t('Visual salvo.', 'Outfit saved.'));
+        } catch {
+          fail(
+            t(
+              'Não foi possível confirmar o visual. Tente novamente.',
+              'Could not confirm your outfit. Try again.',
+            ),
+          );
+          return;
+        }
+        try {
+          await onChanged?.();
+        } catch {
+          tell(t('Visual salvo. Atualize o perfil.', 'Outfit saved. Refresh your profile.'));
+        }
+      });
+    }
+    async function buy() {
+      if (!confirm) return;
+      const i = bySlot(confirm.slot, confirm.key);
+      if (!available(i) || confirm.price !== i.price) return;
+      await run(async () => {
+        fail('');
+        tell('');
+        try {
+          if (i.slot === 'gear') {
+            const result = await rpc('app_timed_expedition', { p_action: 'buy', p_tactic: i.key });
+            if (!result.owned?.includes(i.key)) throw Error();
+            setKit(result);
+          } else {
+            const result = await rpc('app_buy_cosmetic', { p_key: i.key });
+            if (!result.ok || result.key !== i.key) throw Error();
+            set({
+              ...data,
+              items: list.map((row) => (keyOf(row) === keyOf(i) ? { ...row, owned: true } : row)),
+            });
+          }
+        } catch {
+          ask(null);
+          block(true);
+          fail(
+            t(
+              'Compra não confirmada. Atualize a coleção antes de tentar de novo.',
+              'Purchase unconfirmed. Refresh your collection before trying again.',
+            ),
+          );
+          return;
+        }
+        ask(null);
+        tell(t('Compra concluída.', 'Purchase complete.'));
+        try {
+          await onChanged?.();
+        } catch {
+          block(true);
+          fail(t('Atualize seu saldo.', 'Refresh your balance.'));
+        }
+      });
+    }
+    const looksInStock = looks.filter((l) =>
+      slots.every((s) => l.parts[s] === empty[s] || bySlot(s, l.parts[s])),
+    );
+    function filters() {
+      const options = shop && canSee ? ['looks', 'all', ...slots, 'gear'] : slots;
+      return h(Tabs, {
+        value: filter,
+        options: options.map((id) => [id, labels[id][+en]]),
+        set: filterBy,
+        label: t('Categorias', 'Categories'),
+      });
+    }
+    function catalogue() {
+      if (isGear && canSee)
+        return kit
+          ? h(Equipment, { items: gear, en, onPick: preview, selected: picked?.key })
+          : kit === false
+            ? h(Failure, { en, retry })
+            : h('p', null, t('Carregando…', 'Loading…'));
+      if (filter === 'looks' && canSee && looksInStock.length)
+        return h(
+          'div',
+          { className: 'fs-looks' },
+          looksInStock.map((l) => {
+            const n = missing(list, l.parts).length,
+              total = slots.filter((s) => l.parts[s] !== empty[s]).length;
+            return btn(
+              h(
+                React.Fragment,
+                null,
+                h(Postcard, { scene: l.scene, cfg: { ...draft, ...l.parts }, mini: true, en }),
+                h('b', null, en ? l.en : l.pt),
+                h(
+                  'small',
+                  null,
+                  n === 0
+                    ? t('Pronto para usar', 'Ready to wear')
+                    : t('Você tem ', 'You own ') + (total - n) + '/' + total,
+                ),
+              ),
+              () => {
+                wear({ ...draft, ...l.parts });
+                inspect(null);
+                backdrop(l.scene);
+                tell('');
+                fail('');
+              },
+              { key: l.pt, 'aria-pressed': same(draft, l.parts) },
+              'look',
+            );
+          }),
+        );
+      const slot = slots.includes(filter) ? filter : null;
+      const stock = list.filter(
+        (i) => slots.includes(i.slot) && (!slot || i.slot === slot) && (i.owned || canSee),
+      );
+      if (slot && slot !== 'outfit') stock.unshift({ slot, key: 'none', owned: true });
+      return h(
+        React.Fragment,
+        null,
+        h(
+          'div',
+          { className: 'fs-catalog' },
+          stock.map((i) => {
+            const active = draft[i.slot] === i.key;
+            const status =
+              active && i.owned
+                ? base[i.slot] === i.key
+                  ? t('Em uso', 'In use')
+                  : t('Na prévia', 'Preview')
+                : i.key === 'none'
+                  ? t('Remover', 'Remove')
+                  : i.owned
+                    ? t('Adquirido', 'Owned')
+                    : costOk(i)
+                      ? fmt(i.price, en)
+                      : t('Indisponível', 'Unavailable');
+            return btn(
+              h(
+                React.Fragment,
+                null,
+                h(
+                  'span',
+                  { className: 'fs-art' },
+                  i.key === 'none' ? h(Icon, { id: 'clear' }) : h(Item, { item: i }),
+                ),
+                h(
+                  'b',
+                  null,
+                  i.key === 'binoculo' ? t('Binóculos visuais', 'Cosmetic binoculars') : textOf(i, en),
+                ),
+                h('small', null, status),
+              ),
+              () => preview(i),
+              { key: keyOf(i), 'aria-pressed': active, 'data-piece': i.key },
+              'item',
+            );
+          }),
+        ),
+        stock.length <= 1 &&
+          !canSee &&
+          h(
+            'p',
+            { className: 'fs-note' },
+            t('Nenhuma outra peça nesta categoria.', 'No other items in this category.'),
+          ),
+      );
+    }
+    function controls() {
+      const buyItem =
+        picked && !picked.owned
+          ? picked
+          : !isGear && absent.length === 1 && (!picked || filter === 'looks')
+            ? bySlot(absent[0], draft[absent[0]])
+            : null;
+      const warning =
+        buyItem &&
+        (!costOk(buyItem)
+          ? t('Indisponível', 'Unavailable')
+          : !canBuy
+            ? t('Compra indisponível.', 'Purchases unavailable.')
+            : coins < buyItem.price
+              ? t(buyItem.price - coins === 1 ? 'Falta ' : 'Faltam ', 'You need ') +
+                fmt(buyItem.price - coins, en) +
+                (en ? ' more.' : '.')
+              : '');
+      return h(
+        'div',
+        { className: 'fs-controls' },
+        !isGear &&
+          h(
+            'div',
+            { className: 'fs-slots' },
+            slots.map((s) => {
+              const i = bySlot(s, draft[s]),
+                locked = absent.includes(s);
+              const name = labels[s][+en] + ' · ' + (i ? textOf(i, en) : t('Sem acessório', 'None'));
+              return btn(
+                h(
+                  React.Fragment,
+                  null,
+                  i ? h(Item, { item: i }) : h(Icon, { id: 'clear' }),
+                  locked && h('span', { className: 'fs-state' }, h(Icon, { id: 'lock' })),
+                ),
+                () => {
+                  filterBy(s);
+                  inspect(i || null);
+                },
+                {
+                  key: s,
+                  title: name,
+                  'aria-label': name + (locked ? t(', prévia', ', preview') : ''),
+                  'aria-pressed': s === filter,
+                },
+                'slot',
+              );
+            }),
+          ),
+        isGear &&
+          picked &&
+          h(
+            'div',
+            { className: 'fs-gear-focus' },
+            h('b', null, picked.name),
+            h('small', null, expeditionGearNotes[picked.key][+en]),
+          ),
+        isGear &&
+          h(
+            'small',
+            null,
+            picked?.owned
+              ? t('Disponível ao planejar a saída.', 'Available when planning an outing.')
+              : t(
+                  'Escolha um equipamento por saída ao planejar a expedição.',
+                  'Choose one item per outing when planning your expedition.',
+                ),
+          ),
+        !isGear &&
+          absent.length > 0 &&
+          !buyItem &&
+          h(
+            'p',
+            null,
+            t(
+              'Prévia · Selecione uma peça com cadeado para ver o preço.',
+              'Preview · Select a locked item to see its price.',
+            ),
+          ),
+        buyItem &&
+          canSee &&
+          h(
+            React.Fragment,
+            null,
+            !isGear &&
+              h('p', null, h('b', null, textOf(buyItem, en)), t(' · Apenas visual', ' · Cosmetic only')),
+            costOk(buyItem) &&
+              btn(
+                t('Comprar por ', 'Buy for ') + fmt(buyItem.price, en),
+                () => {
+                  fail('');
+                  ask(buyItem);
+                },
+                { disabled: !available(buyItem) },
+                'primary',
+              ),
+            warning && h('small', null, warning),
+          ),
+        !isGear &&
+          h(
+            'div',
+            { className: 'fs-actions' },
+            btn(
+              h(Icon, { id: 'mix' }),
+              shuffle,
+              {
+                'aria-label': t('Sortear entre minhas peças', 'Shuffle owned items'),
+                disabled: !changed && !list.some((i) => i.owned && i.key !== 'comum'),
+                title: t('Sortear entre minhas peças', 'Shuffle owned items'),
+              },
+              'icon',
+            ),
+            btn(
+              h(Icon, { id: 'reset' }),
+              reset,
+              {
+                disabled: !changed,
+                'aria-label': t('Restaurar visual salvo', 'Restore saved outfit'),
+                title: t('Restaurar visual salvo', 'Restore saved outfit'),
+              },
+              'icon',
+            ),
+            !absent.length &&
+              btn(t('Salvar visual', 'Save outfit'), save, { disabled: !changed || busy }, 'primary'),
+            !!absent.length &&
+              btn(
+                t('Retirar prévias', 'Remove previews'),
+                () => {
+                  wear({ ...draft, ...Object.fromEntries(absent.map((s) => [s, base[s]])) });
+                  inspect(null);
+                  tell('');
+                },
+                {},
+                'plain',
+              ),
+          ),
+        notice && h('small', { role: 'status' }, notice),
+        error && h('small', { role: 'alert' }, error),
+        unverified &&
+          btn(t('Atualizar', 'Refresh'), async () => {
+            try {
+              await onChanged?.();
+              retry();
+            } catch {
+              fail(t('Recarregue a página.', 'Reload the page.'));
+            }
+          }),
+      );
+    }
+    function wardrobe() {
+      if (data === false) return h(Failure, { en, retry });
+      if (!data || (shop && access === null))
+        return h('p', { role: 'status' }, t('Carregando peças…', 'Loading items…'));
+      return h(
+        'fieldset',
+        { className: 'fs-layout', disabled: busy },
+        h(
+          'div',
+          { className: 'fs-preview' },
+          isGear && kit
+            ? h(
+                'div',
+                { className: 'fs-postcard fs-kit' },
+                h(Pixel, { className: 'fs-land', token: scene, draw: () => fieldPostcard(scene) }),
+                h('span', { className: 'fs-shadow' }),
+                h(Item, { item: picked || gear[0] }),
+              )
+            : h(Postcard, { scene, cfg: draft, change: backdrop, en }),
+          !isGear &&
+            h(Tabs, {
+              value: draft.body,
+              set: (body) => {
+                wear({ ...draft, body });
+                tell('');
+              },
+              label: t('Personagem', 'Character'),
+              options: [
+                ['masc', t('Masculino', 'Male')],
+                ['fem', t('Feminino', 'Female')],
+              ],
+            }),
+          controls(),
+        ),
+        h(
+          'div',
+          { className: 'fs-rack' },
+          filters(),
+          access === false && h(Failure, { en, retry }),
+          canSee &&
+            !access.allow_purchases &&
+            h(
+              'small',
+              null,
+              t('As compras precisam de autorização do responsável.', 'Purchases require guardian approval.'),
+            ),
+          h(
+            'div',
+            { className: 'fs-between fs-caption' },
+            h(
+              'span',
+              null,
+              isGear
+                ? t('Equipamentos permanentes', 'Permanent equipment')
+                : filter === 'looks' && canSee
+                  ? t('Experimente uma combinação', 'Try a combination')
+                  : t('Peças de personagem', 'Character items'),
+            ),
+            !isGear &&
+              h(
+                'small',
+                null,
+                list.filter((i) => i.owned).length + ' / ' + list.length + t(' peças', ' items'),
+              ),
+          ),
+          catalogue(),
+        ),
+      );
+    }
+    const header = shop
+      ? h(
+          'header',
+          { className: 'fs-header' },
+          h(
+            'div',
+            null,
+            h('h2', null, t('Cosméticos e equipamentos', 'Cosmetics and equipment')),
+            h(
+              'p',
+              null,
+              t(
+                'Experimente à vontade. Cada compra é confirmada separadamente.',
+                'Try items on freely. Confirm each purchase separately.',
+              ),
+            ),
+          ),
+          h('div', { className: 'fs-balance' }, h(Icon, { id: 'coin' }), fmt(coins, en)),
+        )
+      : h(Tabs, {
+          value: view,
+          set: (id) => {
+            if (!busy) {
+              if (id === 'character') activate(true);
+              show(id);
+            }
+          },
+          label: t('Personalizar', 'Customize'),
+          options: [
+            ['character', t('Personagem', 'Character')],
+            ['avatar', t('Avatares', 'Avatars')],
+          ],
+        });
+    const body = h(
+      React.Fragment,
+      null,
+      header,
+      view === 'avatar' ? h(Gallery, { lang, onChanged, busy, run }) : wardrobe(),
+      confirm &&
+        h(Confirm, {
+          item: confirm,
+          en,
+          busy,
+          coins,
+          allowed: available(confirm),
+          cancel: () => ask(null),
+          confirm: buy,
+        }),
+    );
+    return shop
+      ? h('section', { className: 'panel wl-shop-page wl-cosmetics-shop fs-root' }, body)
+      : h(
+          Dialog,
+          { en, title: t('Meu perfil de campo', 'My field profile'), close: onClose, locked: busy },
+          body,
+        );
+  }
+  // Expedition entry point. The caller equips a newly purchased item as before.
+  function FieldEquipment({ lang, onPurchase }) {
+    const en = lang === 'en',
+      t = tr(en),
+      { run, busy } = useLock();
+    const [status, set] = useState(null),
+      [pending, ask] = useState(null),
+      [access, allow] = useState(null);
+    const [retry, bump] = useState(0),
+      [message, tell] = useState('');
+    useEffect(() => {
+      let live = true;
+      Promise.all([rpc('app_timed_expedition', {}), rpc('app_my_access')])
+        .then(([kit, rights]) => {
+          if (!Array.isArray(kit.owned) || !costOk(kit)) throw Error();
+          if (live) {
+            allow(rights);
+            set(kit);
+          }
+        })
+        .catch(() => {
+          if (live) set(false);
+        });
+      return () => {
+        live = false;
+      };
+    }, [retry]);
+    if (status === false)
+      return h(Failure, {
+        en,
+        retry: () => {
+          set(null);
+          bump(retry + 1);
+        },
+      });
+    if (!status) return h('p', { role: 'status' }, t('Carregando…', 'Loading…'));
+    const rows = equipmentRows(status, en).filter((i) => i.owned || access?.show_purchases === true);
+    const allowed = access?.show_purchases === true && access.allow_purchases === true;
+    function pick(i) {
+      if (busy) return;
+      if (i.owned)
+        return tell(
+          t(
+            'Use o seletor de equipamento ao planejar a saída.',
+            'Use the equipment menu when planning your outing.',
+          ),
+        );
+      if (!allowed)
+        return tell(t('A compra requer autorização do responsável.', 'Guardian approval is required.'));
+      tell('');
+      ask(i);
+    }
+    async function buy() {
+      if (!allowed || !pending || pending.owned || !costOk(pending)) return;
+      await run(async () => {
+        let result;
+        try {
+          result = await rpc('app_timed_expedition', { p_action: 'buy', p_tactic: pending.key });
+          if (!result.owned?.includes(pending.key)) throw Error();
+        } catch {
+          ask(null);
+          set(false);
+          return;
+        }
+        set(result);
+        ask(null);
+        onPurchase?.(result, pending.key);
+      });
+    }
+    return h(
+      'section',
+      { className: 'field-picker fs-root' },
+      h('h3', null, t('Equipamentos de campo', 'Field equipment')),
+      h(
+        'p',
+        null,
+        t('Equipamentos permanentes. Leve um por saída.', 'Permanent equipment. Bring one per outing.'),
+      ),
+      h(Equipment, { items: rows, en, onPick: pick, selected: pending?.key }),
+      message && h('p', { role: 'status' }, message),
+      pending && h(Confirm, { item: pending, en, busy, allowed, cancel: () => ask(null), confirm: buy }),
+    );
+  }
+  return {
+    Studio,
+    FieldEquipment,
+    Equipment,
+    Confirm,
+    equipmentRows,
+    useLock,
+    owns,
+    missing,
+    looks,
+    normalize,
+  };
+})();
