@@ -14,7 +14,7 @@ const consent=section('function ConsentGate(','function AlphaWelcome(');
 const flags=['play_allowed','show_purchases','allow_purchases','allow_random_pack','can_use_shop','can_spend_coins','can_use_market','can_trade'];
 const adult={account_mode:'verified_adult',is_child:false,show_ranked:true,allow_ranked:true,...Object.fromEntries(flags.map(k=>[k,true]))};
 const protectedAccess={account_mode:'protected',is_child:true,...Object.fromEntries(flags.map(k=>[k,false])),play_allowed:true};
-const fakeReact={Fragment:'Fragment',createElement:(type,props,...children)=>({type,props:props||{},children}),useContext:()=>null};
+const fakeReact={Fragment:'Fragment',createElement:(type,props,...children)=>({type,props:props||{},children}),useContext:()=>null,useLayoutEffect:()=>{}};
 const components=['HeaderPhoto','WildLensMark','Avatar','LangToggle','NewsModal','AvatarPicker','AtlasNav','RevistaFeature','WeatherNotice','AlbumGoalToday','HojeTab','DiscoveryDiaryHub','NotebookCollection','FieldNotebookPractice','HomeTab','SpeciesTab','FieldNotebook','JogarTab','MarketTab','TradesTab','FieldExpedition','QuizTab','AchievementsTab','RankingTab','PlayerCollectionPage','FieldAlbums','ApoiadorTab','PackShop','VisualCosmetics','SettingsTab','FeedbackTab','AdminTab','SobreTab','GameFooter','AlphaWelcome','WelcomeDialog','AccessPending','NDAGate','CardFace','CardBack','AttrIcon'];
 const list=(x,predicate)=>{const out=[];function walk(v){if(Array.isArray(v)){v.forEach(walk);return}if(v&&typeof v==='object'&&'type'in v){if(predicate(v))out.push(v);v.children.forEach(walk)}}walk(x);return out};
 const flatText=x=>{if(Array.isArray(x))return x.map(flatText).join(' ');if(x&&typeof x==='object'&&'children'in x)return flatText(x.children);return typeof x==='string'||typeof x==='number'?String(x):''};
@@ -40,7 +40,7 @@ test('protected shell hides all commercial navigation, balance and alpha offer',
  const keys=nav.props.items.flatMap(group=>group.items?Array.from(group.items,x=>x.key):[group.key]);
  for(const key of ['pacotes','loja','mercado','trocas','apoiador','ranking','admin'])assert.ok(!keys.includes(key),key);
  for(const key of ['expedition','especies','quiz','jogar','caderno','colecao','albuns','conta'])assert.ok(keys.includes(key),key);
- assert.ok(!flatText(tree).includes('777'));assert.ok(flatText(tree).includes('42'));
+ assert.ok(!flatText(tree).includes('777'));const player=nav.props.account(()=>{});assert.ok(!flatText(player).includes('777'));assert.ok(flatText(player).includes('42'));
  assert.equal(list(tree,x=>x.type==='HojeTab').length,0);
  assert.equal(list(tree,x=>x.type.name==='ProtectedTodayTab').length,1);
  assert.equal(list(tree,x=>x.type==='AlphaWelcome').length,0);
@@ -49,7 +49,7 @@ test('verified adult retains ordinary navigation, balance and existing homepage'
  const tree=setup({access:adult}).render();
  const nav=list(tree,x=>x.type==='AtlasNav')[0];
  assert.ok(nav.props.items.some(x=>x.key==='loja'));
- assert.ok(flatText(tree).includes('777'));
+ assert.ok(flatText(nav.props.account(()=>{})).includes('777'));
  assert.equal(list(tree,x=>x.type==='HojeTab').length,1);
  assert.equal(list(tree,x=>x.type==='AlphaWelcome').length,1);
 });

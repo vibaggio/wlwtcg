@@ -63,6 +63,7 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
         ),
       );
       window.calls = [];
+      window.reads = 0;
       const client = {
         rpc: async (method, payload) => {
           window.calls.push({ method, payload });
@@ -86,7 +87,11 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
           h(
             WildLensCards.Provider,
             { userId, key: userId },
-            h(WildLensCards.Entry, { cards: empty ? [] : cards, loading: false, client, lang }),
+            h(WildLensCards.Shortcut, { client, lang, loadCards: async () => {
+              window.reads++;
+              if (window.failRead) return { error: true };
+              return { data: empty ? [] : cards };
+            } }),
             h("div", { id: "book" }, h(FieldCard, { card: cards[0], lang })),
             h("div", { id: "album", className: "albent" }, h(DepositedCard, { card: cards[1], lang })),
             h(Pack, { lang }),
@@ -97,7 +102,23 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
     const el = (s) => p.locator(s);
     await el("#book .cs-jade .cs-field").waitFor();
     assert.equal(await el("#album .cs-atlas .cs-foil").count(), 0);
-    await el(".cs-entry .cs-cta").click();
+    assert.equal(await p.evaluate(() => reads), 0);
+    assert.equal(await el(".cs-entry, .cs-dialog").count(), 0);
+    const launcher = el(".cs-shortcut");
+    async function selectedFrame() {
+      await launcher.click();
+      const value = await el(".cs-current select").inputValue();
+      await p.keyboard.press("Escape");
+      await el(".cs-dialog").waitFor({ state: "detached" });
+      return value;
+    }
+    await p.evaluate(() => { window.failRead = true; });
+    await launcher.click();
+    await el(".cs-dialog [role=alert]").waitFor();
+    await p.evaluate(() => { window.failRead = false; });
+    await p.getByRole("button", { name: "Tentar novamente" }).click();
+    await el(".cs-grid").waitFor();
+    assert.equal(await p.evaluate(() => reads), 2);
     const frames = ["atlas", "kraft", "jade", "film", "water", "sun"];
     assert.deepEqual(
       await el(".cs-grid [data-frame]").evaluateAll((a) => a.map((c) => c.dataset.frame)),
@@ -197,27 +218,29 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
     await el(".cs-zoom-button").click();
     assert.ok((await cardWidth()) > small);
     assert.deepEqual(await summary(), drawn);
-    assert.equal(await el(".cs-entry select").inputValue(), "sun");
+    assert.equal(await selectedFrame(), "sun");
     await el(".cs-keep-button").click();
     await el("#album .cs-" + drawn[1]).waitFor();
     assert.equal(await el("#book .cs-specimen").getAttribute("data-frame"), drawn[0]);
-    assert.equal(await el(".cs-entry select").inputValue(), "mixed");
+    assert.equal(await selectedFrame(), "mixed");
     await el(".cs-keep-button").click();
-    assert.equal(await el(".cs-entry select").inputValue(), "sun");
+    assert.equal(await selectedFrame(), "sun");
     assert.deepEqual(await summary(), drawn);
     await el("#album button").first().click();
     await el(".modal .cs-inspector").waitFor();
     assert.ok((await el(".modal .cs-imprint").first().textContent()).includes("0,012345"));
     await p.evaluate(() => mount("other", "en"));
-    await el(".cs-entry").getByText("Card studio", { exact: true }).waitFor();
-    assert.equal(await el(".cs-entry select").inputValue(), "auto");
+    await p.getByRole("button", { name: "Card studio", exact: true }).waitFor();
+    assert.equal(await selectedFrame(), "auto");
     await p.getByRole("button", { name: "Reveal all", exact: true }).click();
     assert.deepEqual(await summary(), drawn);
     assert.equal(await el(".cs-pack-label").first().locator(".cs-frame-prefix").textContent(), "Frame");
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.evaluate(() => mount());
     await el("#album .cs-sun.cs-static").waitFor();
-    await el(".cs-entry select").selectOption("classic");
+    await launcher.click();
+    await el(".cs-current select").selectOption("classic");
+    await p.keyboard.press("Escape");
     await el("#album .tcard:not(.cs-specimen)").waitFor();
     assert.deepEqual(errors, []);
     console.log(

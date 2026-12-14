@@ -146,10 +146,9 @@
     const key = userId ? "wl_card_design_v1_" + userId : null;
     const [pref, setPref] = React.useState(() => preferences(key)),
       [saved, setSaved] = React.useState(true);
-    const [open, show] = React.useState(false),
-      [reduce, setReduce] = React.useState(
-        () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || false,
-      );
+    const [reduce, setReduce] = React.useState(
+      () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || false,
+    );
     React.useEffect(() => {
       const q = window.matchMedia?.("(prefers-reduced-motion: reduce)"),
         reader = (e) => setReduce(e.matches);
@@ -186,8 +185,8 @@
       [key, pref],
     );
     const value = React.useMemo(
-      () => ({ model: pref.model, motion, reduce, saved, customize, open, show, authorized: !!key }),
-      [pref, motion, reduce, saved, open, key, customize],
+      () => ({ model: pref.model, motion, reduce, saved, customize, authorized: !!key }),
+      [pref, motion, reduce, saved, key, customize],
     );
     return h(Studio.Provider, { value }, h(Symbols), children);
   }
@@ -697,62 +696,19 @@
       ),
     );
   }
-  function Shortcut({ lang, onNavigate }) {
+  // The launcher and dialog share the lifetime of the Today cover.
+  function Shortcut({ lang, client, loadCards }) {
     const studio = React.useContext(Studio);
+    const [open, show] = React.useState(false);
     if (!studio?.authorized) return null;
-    return button(
-      lang === "en" ? "Card studio" : "Estúdio de cartas",
-      () => {
-        studio.show(true);
-        onNavigate("colecao");
-      },
-      "cs-shortcut",
-      { "aria-haspopup": "dialog" },
-    );
-  }
-  function Entry({ cards, loading, client, lang }) {
-    const studio = React.useContext(Studio),
-      en = lang === "en";
-    if (!studio?.authorized) return null;
-    const hint =
-      studio.model === "auto"
-        ? en
-          ? "Atlas for regular cards, Reserva for foils."
-          : "Atlas para cartas sem brilho e Reserva para holográficas."
-        : studio.model === "mixed"
-          ? en
-            ? "Each card keeps the frame from its pack."
-            : "Cada exemplar mantém a moldura do pacote."
-          : studio.model === "classic"
-            ? en
-              ? "Original WildLens design."
-              : "Visual original do WildLens."
-            : en
-              ? "Same frame for every card."
-              : "A mesma moldura para todas as cartas.";
     return h(
-      "section",
-      { className: "cs-entry" },
-      h(
-        "div",
-        null,
-        h("strong", null, en ? "Card studio" : "Estúdio de cartas"),
-        h("span", { className: "cs-alpha" }, en ? "Alpha" : "Alfa"),
-        h(
-          "small",
-          { role: "status" },
-          studio.saved
-            ? hint
-            : en
-              ? "Changes last for this session only."
-              : "O navegador só permitiu salvar nesta sessão.",
-        ),
-      ),
-      modelChoice(studio, en),
-      button(en ? "Try & rate" : "Testar e avaliar", () => studio.show(true), "cs-cta", {
+      React.Fragment,
+      null,
+      button(lang === "en" ? "Card studio" : "Estúdio de cartas", () => show(true), "cs-shortcut", {
         "aria-haspopup": "dialog",
+        "aria-expanded": open,
       }),
-      studio.open && h(Gallery, { cards, client, lang, loading, studio }),
+      open && h(Gallery, { loadCards, client, lang, studio, close: () => show(false) }),
     );
   }
   function Feedback({ client, lang, initial }) {
@@ -874,14 +830,34 @@
 
   // The four finish simulations are confined to this dialog. Only the frame and motion
   // preference survive closing it. The actual edition always comes from the inventory.
-  function Gallery({ cards, lang, loading, studio, client }) {
+  function Gallery({ loadCards, lang, studio, client, close }) {
+    const [cards, setCards] = React.useState([]);
+    const [status, setStatus] = React.useState("loading");
+    const loading = status === "loading";
+    React.useEffect(() => {
+      if (!loading) return;
+      let current = true;
+      async function read() {
+        try {
+          const { data, error } = await loadCards();
+          if (!current) return;
+          if (error || !Array.isArray(data)) throw new Error();
+          setCards(data);
+          setStatus("ready");
+        } catch {
+          if (current) setStatus("error");
+        }
+      }
+      read();
+      return () => { current = false };
+    }, [loadCards, loading]);
     const en = lang === "en",
       t = (pt, eng) => (en ? eng : pt),
       dialog = React.useRef(null),
       grid = React.useRef(null);
     const examples = typeof landingGalleryCards === "undefined" ? [] : landingGalleryCards;
     const owned = cards.length > 0,
-      list = owned ? cards : loading ? [] : examples;
+      list = owned || status !== "ready" ? cards : examples;
     const [pick, setPick] = React.useState(""),
       [finish, setFinish] = React.useState("actual"),
       [page, change] = React.useState("gallery");
@@ -891,7 +867,6 @@
     const key = (c, i) => String(c.card_id || "demo-" + i);
     const original = list.find((c, i) => key(c, i) === pick) || list.find(isFoil) || list[0];
     const preview = original && (finish === "actual" ? original : { ...original, art_style_key: finish });
-    const close = () => studio.show(false);
     const view = React.useContext(NotebookView);
     const [field, setField] = React.useState(!!view && owned);
     const [lookup, update] = React.useState(null),
@@ -1044,7 +1019,12 @@
             { hidden: page !== "rate" },
             h(Feedback, { client, lang, initial: feedbackFor, key: feedbackFor }),
           ),
-          page !== "rate" &&
+          page !== "rate" && status === "error" &&
+            h("p", { role: "alert" },
+              t("Não foi possível carregar as cartas. ", "Could not load cards. "),
+              button(t("Tentar novamente", "Retry"), () => setStatus("loading")),
+            ),
+          page !== "rate" && status !== "error" &&
             (preview
               ? h(
                   React.Fragment,
@@ -1146,7 +1126,6 @@
   window.WildLensCards = Object.freeze({
     Provider,
     Face,
-    Entry,
     Inspector,
     Shortcut,
     PackFrames,

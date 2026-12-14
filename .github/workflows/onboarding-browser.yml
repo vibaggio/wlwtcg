@@ -3,7 +3,13 @@ on:
   pull_request:
     paths:
       - app.min.js
+      - card-studio.js
+      - card-studio.css
+      - scripts/test-card-studio-browser.cjs
       - app-experience.css
+      - naturalismo-jogos.css
+      - naturalismo-acervo.css
+      - scripts/test-naturalismo-browser.cjs
       - pack-envelope.css
       - pack-shop-overlay.css
       - brand/packs/**
@@ -42,6 +48,8 @@ jobs:
       - run: node scripts/test-today-browser.cjs
       - run: node scripts/test-notebook-deck-browser.cjs
       - run: node scripts/test-app-experience-browser.cjs
+      - run: node scripts/test-naturalismo-browser.cjs
+      - run: node scripts/test-card-studio-browser.cjs
       - run: node scripts/test-collection-experience-browser.cjs
       - name: Upload simulated shop layout captures
         if: always()

@@ -1,0 +1,204 @@
+/* WildLens • Naturalismo Digital — caderno de expedições */
+.trail-page {
+  --paper: #fcf4df;
+  --pencil: #26331b;
+  --note: #695133;
+  --rule: #d9c69e;
+  --wash: #f3e5c5;
+  --accent-ink: #914017;
+  --inset: clamp(12px, 2vw, 24px);
+  --panorama: clamp(128px, 18vw, 212px);
+  scroll-margin-top: 8px;
+  container-type: inline-size;
+}
+[data-theme=dark] .trail-page {
+  --paper: #20271c;
+  --pencil: #fff3d4;
+  --note: #dac7a5;
+  --rule: #5c6044;
+  --wash: #323925;
+  --accent-ink: #f4bb75;
+}
+.revista-shell .revista-page[data-view=expedition] .trail-page.field-page {
+  padding: 0 var(--inset) var(--inset);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  color: var(--pencil);
+  border-radius: 14px;
+}
+.trail-page .trail-icon { flex: none; vertical-align: middle }
+.revista-shell .revista-page .trail-page .expedition-head {
+  margin: 0; padding: 12px 0; color: var(--pencil);
+}
+.revista-shell .revista-page .trail-page .expedition-head h2 {
+  display: flex; align-items: center; gap: 9px;
+  color: inherit; font: bold clamp(18px, 2.5vw, 27px)/1.1 Georgia,serif;
+}
+.trail-page .expedition-head svg { color: var(--accent-ink); width: 26px; height: 26px }
+.trail-page .expedition-quota { color: var(--note); font-weight: 700; font-size: 13px }
+.revista-shell .trail-page .expedition-scene-preview {
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: visible;
+}
+.revista-shell .trail-page .field-scene,
+.revista-shell .trail-page .expedition-scene-preview .field-scene {
+  display: flex; align-items: end; justify-content: space-between; gap: 6px;
+  height: var(--panorama); min-height: 0; padding: var(--inset);
+  margin: 0 calc(-1 * var(--inset)) 14px; border-radius: 0;
+  background: linear-gradient(0deg,#101a0feb,transparent 65%),linear-gradient(60deg,#131c0bd4,transparent 57%),
+              var(--landscape,none) center / cover, var(--wl-cover) center / cover;
+}
+.trail-page .field-scene.rainy::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(106deg,#d8e9fb22 0 1px,transparent 1px 9px), #17354b50;
+}
+.trail-page .field-scene.foggy::after { background: linear-gradient(175deg,#f4f2dcbb,transparent 78%) }
+.revista-shell .trail-page .field-scene .expedition-scene-title {
+  position: static; background: none; padding: 0; display: grid; gap: 5px; text-shadow: 0 1px 4px #081403;
+}
+.trail-page .field-scene .expedition-scene-title strong {
+  text-transform: uppercase; letter-spacing: .17em; font: 800 12px/1.2 var(--font-body,system-ui); color: #ffdc90;
+}
+.trail-page .field-scene .expedition-scene-title span {
+  color: #fff8e6; font: bold clamp(22px, 4.4cqw, 42px)/1.04 Georgia,serif; letter-spacing: -.03em; text-align: left;
+}
+.trail-page .field-walker { left: 70%; bottom: 12%; display: flex; align-items: center; color: #fff3c8 }
+.revista-shell .trail-page .field-scene svg.trail-icon { width: 21px; height: 21px }
+.trail-page button.trail-open, .trail-page button.trail-close {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: #182615e8; color: #ffedc3; border: 1px solid #f4d596b8; min-height: 44px;
+  padding: 6px 12px; font-size: 14px; border-radius: 8px;
+}
+.trail-page .trail-atlas {
+  padding: 0 var(--inset) var(--inset); width: min(480px, 94vw); max-height: 85dvh; margin: auto;
+  color: var(--pencil); background: var(--paper); border-radius: 14px; border: 1px solid var(--rule); overscroll-behavior: contain;
+}
+.trail-atlas::backdrop { background: #081607b8 }
+.trail-atlas header {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 9px 0;
+  background: var(--paper); position: sticky; top: 0; z-index: 1;
+}
+.trail-atlas header h3 { font: bold 23px Georgia,serif; margin: 0; color: var(--pencil) }
+.trail-page button.trail-close { width: 44px; font-size: 24px }
+.trail-sites { display: grid; gap: 6px }
+.trail-sites .trail-site {
+  display: grid; grid-template-columns: 30% 1fr 24px; text-align: start; align-items: center;
+  padding: 5px 9px 5px 5px; gap: 12px; border: 1px solid var(--rule); border-radius: 8px;
+  color: var(--pencil); background: transparent; box-shadow: none; scroll-margin-top: 68px;
+}
+.trail-site[aria-pressed=true], .trail-site:hover { background: var(--wash); border-color: var(--accent-ink) }
+.trail-site small { display: block; font-size: 12px; color: var(--note); margin-bottom: 2px }
+.trail-site strong { font: bold 17px/1.1 Georgia,serif }
+.trail-site .trail-thumb { height: 56px; border-radius: 4px; background: var(--landscape,none) center / cover, var(--wl-cover) center / cover }
+.revista-shell .revista-page .trail-page .expedition-plan legend {
+  font: bold 20px Georgia,serif; color: var(--pencil); padding: 0; margin: 0 0 10px;
+}
+.revista-shell .revista-page .trail-page .expedition-selects {
+  grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 14px;
+}
+.revista-shell .revista-page .trail-page .expedition-selects label {
+  display: grid; padding: 0; gap: 2px; color: var(--note); background: none; border: 0;
+}
+.trail-page .expedition-selects label span { display: flex; gap: 5px; align-items: center; font-size: 13px }
+.trail-page .expedition-selects svg { width: 18px; height: 18px; color: var(--accent-ink) }
+.revista-shell .revista-page .trail-page .expedition-selects label select {
+  height: calc(100% - 20px); margin: 0; padding: 4px 5px; font-size: 16px;
+}
+.revista-shell .revista-page .trail-page .expedition-plan .expedition-forecast, .trail-page .expedition-preview-status {
+  border: 0; border-block: 1px dashed var(--rule); color: var(--pencil); margin: 14px 0;
+  background: none; border-radius: 0; padding: 8px 0; min-height: 88px;
+}
+.trail-page .expedition-preview-status { display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
+.trail-page .expedition-forecast .expedition-metrics { text-align: center }
+.trail-page .expedition-metrics > div + div { border-left: 1px solid var(--rule) }
+.revista-shell .trail-page .expedition-metrics small { color: var(--note); font-size: 13px }
+.revista-shell .trail-page .expedition-metrics strong { font: bold 25px/1.12 Georgia,serif; margin-top: 0; color: var(--pencil) }
+.trail-page .expedition-forecast summary { text-align: center; color: var(--accent-ink); padding: 5px; font-weight: 700 }
+.trail-page .expedition-forecast .muted { color: var(--note) }
+.revista-shell .revista-page .trail-page button.expedition-primary {
+  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px;
+  background: var(--wl-cover) center 12% / cover; color: #fff0cb; border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #283319,inset 0 0 0 4px #cea85b;
+}
+.trail-page .expedition-primary svg { color: var(--wl-gold) }
+.revista-shell .revista-page .trail-page .expedition-secondary {
+  margin: 14px 0 0; gap: 6px; grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.revista-shell .revista-page .trail-page .expedition-secondary button.trail-tool {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  color: var(--pencil); border-radius: 7px; background: transparent; border: 1px solid var(--rule); box-shadow: none;
+}
+.trail-tool svg { width: 18px; height: 18px; color: var(--accent-ink) }
+.revista-shell .revista-page .trail-page .expedition-secondary button.trail-tool:is([aria-expanded=true],:hover) {
+  background: var(--wash); border-color: var(--accent-ink);
+}
+.trail-page :is(.expedition-active,.expedition-last,.expedition-extra) {
+  border-color: var(--rule); margin: 10px 0; color: var(--pencil); background: var(--wash);
+}
+.trail-page .expedition-active h3 { font: bold 23px Georgia,serif; margin: 6px 0; color: inherit }
+.trail-page .expedition-active h3 svg,.expedition-last summary svg { margin-right: 8px; color: var(--accent-ink) }
+.trail-page .expedition-active details { margin-top: 14px }
+.trail-page .expedition-timer { background: var(--wl-cover) center / cover; padding: 12px; color: #fff3d4; border-radius: 8px }
+.trail-page .expedition-timer strong { color: var(--wl-gold) }
+.trail-page .expedition-last summary { cursor: pointer; padding: 4px; font-weight: 750 }
+.trail-page :is(summary,button,select):focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px }
+.trail-page .field-scene .trail-open:focus-visible { outline-color: #fff }
+@container (min-width: 720px) {
+  .revista-shell .revista-page .trail-page .expedition-plan .expedition-selects,
+  .revista-shell .revista-page .trail-page .expedition-secondary:has(:nth-child(4)) { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  .revista-shell .revista-page .trail-page .expedition-plan .expedition-forecast { min-height: 70px; display: grid; grid-template-columns: 2fr 1fr; align-items: center }
+  .revista-shell .revista-page .trail-page .expedition-plan .expedition-forecast:has(details[open]) { grid-template-columns: 1fr }
+}
+@container (max-width: 340px) {
+  .trail-page .expedition-head svg { display: none }
+  .trail-page .expedition-quota { font-size: 12px }
+  .trail-page .expedition-scene-preview button.trail-open { padding: 5px 9px; font-size: 0; gap: 0; min-width: 44px }
+  .trail-page .expedition-selects label .trail-value { font-size: 13px }
+  .trail-page .expedition-metrics small { font-size: 12px }
+}
+@media (max-height: 650px) {
+  .trail-page { --panorama: 96px }
+  .revista-shell .revista-page .trail-page .expedition-plan legend { margin-bottom: 0 }
+  .revista-shell .revista-page .trail-page .expedition-head { padding: 9px 0 }
+  .revista-shell .revista-page .trail-page .expedition-plan .expedition-forecast { margin: 8px 0; padding: 4px 0 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trail-page .expedition-last[open] { animation: field-record .3s ease-out }
+  .trail-page .trail-atlas[open] { animation: field-record .2s ease-out }
+  @keyframes field-record { from { opacity: .5; transform: translateY(6px) } }
+}
+
+/* The native options stay interactive, with a wrapping value below them. */
+.trail-page .expedition-plan .expedition-selects label { position: relative }
+.trail-page .expedition-selects label .trail-value {
+  justify-content: space-between; box-sizing: border-box; min-height: 44px;
+  border: 1px solid var(--rule); border-radius: 7px; background: var(--wash);
+  padding: 3px 9px; font-size: 14px; color: var(--pencil); font-weight: 700;
+}
+.trail-value::after {
+  content: ""; flex: none; width: 6px; height: 6px; transform: translateY(-2px) rotate(45deg);
+  border: solid currentColor; border-width: 0 2px 2px 0;
+}
+.trail-page .expedition-selects label select {
+  position: absolute; inset: auto 0 0; cursor: pointer; opacity: 0;
+}
+.trail-page .expedition-selects label:focus-within .trail-value { outline: 2px solid var(--accent-ink); outline-offset: 2px }
+.trail-locator {
+  background: var(--wl-cover) center / cover; color: #ffedc3; display: flex;
+  gap: 12px; align-items: center; justify-content: center; padding: 8px 10px; border-radius: 9px; margin-bottom: 10px;
+}
+.trail-locator strong { display: block; font: bold 20px Georgia,serif; margin-bottom: 4px }
+.trail-locator small { display: block; font-size: 12px }
+.revista-shell .trail-page .field-scene .trail-locator svg { width: 108px; height: 102px; flex: none }
+.trail-atlas .trail-sites .trail-site { box-shadow: none }
+@media (min-width: 760px) {
+  .trail-page .trail-atlas[open] {
+    display: grid; grid-template-columns: 38% 1fr; gap: 0 18px; width: min(750px,91vw);
+  }
+  .trail-atlas header { grid-column: 1/-1 }
+  .trail-atlas .trail-locator { flex-direction: column; text-align: center; margin: 0 }
+  .revista-shell .trail-page .field-scene .trail-locator svg { width: 96%; height: auto }
+}
+@media (forced-colors: active) {
+  .trail-page .expedition-selects label .trail-value { visibility: hidden }
+  .trail-page .expedition-selects label select { opacity: 1 }
+}

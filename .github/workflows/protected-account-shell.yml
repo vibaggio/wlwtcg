@@ -1,7 +1,7 @@
 name: Protected account shell
 on:
   push:
-    branches: ['feat/protected-account-shell']
+    branches: ['feat/protected-account-shell','integration/protected-naturalismo']
     paths:
       - 'app.min.js'
       - 'scripts/test-protected-account-shell.cjs'
@@ -41,3 +41,11 @@ jobs:
       - run: npm install --no-save --ignore-scripts --package-lock=false react@18.3.1 react-dom@18.3.1 playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node scripts/test-app-experience-browser.cjs
+      - name: Upload supporter screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supporter-preview
+          path: qa-support-screens/*.png
+          if-no-files-found: ignore
+          retention-days: 7
