@@ -1,0 +1,186 @@
+/* Cadernos · common paper and ink. The cards, pack opening and studio use their own palettes. */
+:root .revista-shell.wl-book {
+  --leaf:#344a23; --folio:#f5e8c9; --sheet:#fff8e6; --rule:#cbb892; --ink:#23341c;
+  --secondary:#62553e; --stamp:#863d20; --tint:#ebdfbf; --ochre:#f4c875;
+  --serif:Frau,Georgia,serif; --binding-shadow:0 2px 0 #49371814,0 6px 15px #3e33100a;
+  --paper-grain:url(brand/naturalismo/capa.webp);
+}
+:root[data-theme=dark] .revista-shell.wl-book {
+  --folio:#152217; --sheet:#202f20; --rule:#4d5c3a; --ink:#fff0cb; --secondary:#d9ceb1;
+  --stamp:#f5c17f; --tint:#30422b; --leaf:#c3d89d;
+}
+:root body:has(.wl-book) {background:#f2e5c7}
+:root[data-theme=dark] body:has(.wl-book) {background:#152217}
+:root .wl-book main.revista-page:not([data-view=hoje],[data-view=expedition],[data-view=admin]) {
+  --clean-ink:var(--ink); --clean-muted:var(--secondary); --clean-surface:var(--sheet);
+  --clean-line:var(--rule); --clean-hover:var(--tint); --clean-selected:var(--tint);
+  --clean-primary:var(--leaf); --clean-on-primary:var(--sheet); --clean-focus:var(--stamp);
+  --clean-paper:var(--folio); --panel:var(--sheet); --panel2:var(--tint);
+  --text:var(--ink); --muted:var(--secondary); --line:var(--rule);
+  --rev-paper:var(--folio); --rev-ink:var(--ink); --rev-rule:var(--rule); --rev-surface:var(--sheet);
+  color:var(--ink); min-height:100dvh; isolation:isolate; position:relative;
+}
+.wl-book main.revista-page:not([data-view=hoje],[data-view=expedition],[data-view=admin])::before {
+  content:""; position:absolute; pointer-events:none; inset:0; z-index:-1;
+  background:var(--paper-grain) center top/800px 3200px; opacity:.034; mix-blend-mode:multiply;
+}
+:root .wl-book main.revista-page:not([data-view=hoje],[data-view=expedition]) > .panel,
+:root .wl-book .revista-page > .sticker-book > .panel {
+  background:var(--sheet); border:1px solid var(--rule); border-radius:10px; box-shadow:var(--binding-shadow)
+}
+:root .wl-book main.revista-page:not([data-view=hoje],[data-view=expedition]) > .panel > :is(.section-title,h2),
+:root .wl-book main .sticker-book > .panel > h3,
+:root .wl-book .revista-page .wl-game-team .section-title {
+  font:700 clamp(21px,2vw,30px)/1.16 var(--serif); color:var(--ink); letter-spacing:-.03em
+}
+.wl-book .revista-page :is(input,select,button) { accent-color:var(--leaf) }
+.wl-book main[data-view] :is(.seg,.notebook-view-switch) button {min-height:44px; overflow-wrap:anywhere}
+.wl-book main[data-view] :is(.seg,.notebook-view-switch) button.on {color:var(--ink);box-shadow:inset 0 -3px var(--stamp);background:var(--sheet)}
+.wl-book main[data-view] .pbar {background:var(--tint)}
+.wl-book main[data-view] .pbar > span {background:var(--leaf)}
+
+/* Illustrated mode switch, with the same choices and ordering as the player's permissions. */
+:root .wl-book .revista-page[data-view=jogar] .wl-game-modes {
+  border:0; padding:0; border-radius:0; background:none; gap:clamp(8px,1.1vw,16px);
+}
+:root .wl-book .revista-page .wl-game-modes:has(> :only-child),
+:root .wl-book .revista-page .wl-game-modes:not(:has(> :nth-child(3))) {grid-template-columns:repeat(2,minmax(0,1fr))}
+.wl-game-modes [data-mode=solo] {--scene:url(brand/trilhas/forest.webp)}
+.wl-game-modes [data-mode=guide] {--scene:url(brand/trilhas/grassland.webp)}
+.wl-game-modes [data-mode=ranked] {--scene:url(brand/trilhas/atlantic.webp)}
+:root .wl-book .revista-page[data-view=jogar] .wl-game-modes button[data-mode] {
+  display:flex; position:relative; align-items:flex-end; justify-content:flex-start; text-align:start;
+  min-height:clamp(124px,12vw,172px); gap:12px; padding:clamp(12px,1.25vw,21px);
+  background:linear-gradient(0deg,#101c0ef7 0%,#101d0de3 26%,#101d0d55 67%,#0001),var(--scene) center/cover;
+  color:#fff7dd; border:0; border-radius:8px; box-shadow:var(--binding-shadow); overflow:visible;
+}
+:root .wl-book .revista-page[data-view=jogar] .wl-game-modes button.on {
+  box-shadow:inset 0 0 0 2px #302f10,inset 0 0 0 4px #f4c875,0 3px 7px #3c2a1736
+}
+.wl-book .wl-game-modes button.on::after {
+  content:"✓"; position:absolute; right:10px; top:10px; display:grid; place-items:center;
+  font:700 17px/1 system-ui; width:26px; height:26px; background:#f9d48a; color:#263417; border-radius:50%;
+  box-shadow:0 0 0 2px #1c270e;
+}
+.wl-game-modes svg {width:30px; flex:none; margin-bottom:4px; color:#ffda8d}
+.wl-game-modes button span {display:flex; flex-direction:column-reverse; gap:5px; min-width:0}
+.wl-game-modes strong {font:700 clamp(19px,1.8vw,29px)/1.05 var(--serif);letter-spacing:-.03em}
+.wl-game-modes small,.field-heading .field-caption {
+  font:700 11px/1.15 DM,sans-serif; letter-spacing:.13em; color:#fbd598; text-transform:uppercase
+}
+:root .wl-book .revista-page[data-view=jogar] .wl-game-intro {
+  background:none; margin:0; padding:clamp(12px,2vw,24px) 0 10px; color:var(--ink);box-shadow:none
+}
+:root .wl-book .revista-page[data-view=jogar] .wl-game-intro:after {content:none}
+:root .wl-book .revista-page[data-view=jogar] .wl-game-intro .section-title {
+  font:700 clamp(30px,3.3vw,48px)/1.07 var(--serif); letter-spacing:-.04em; color:inherit; margin:0 0 6px
+}
+:root .wl-book .revista-page[data-view=jogar] .wl-game-intro p {color:var(--secondary);max-width:none;font-size:15px}
+:root .wl-book .revista-page[data-view=jogar] .wl-game-guide {
+  margin:0 0 12px; padding:0; background:none; border:0;box-shadow:none
+}
+.wl-book .revista-page .wl-rules-toggle {
+  display:inline-flex; align-items:center; gap:10px; background:none; padding:0; border:0; box-shadow:none;
+  color:var(--stamp); min-height:44px; font:700 15px/1.2 DM,sans-serif
+}
+.wl-rules-toggle span:last-child {border:1px solid currentColor;border-radius:50%;width:21px;line-height:19px}
+.wl-book .wl-game-guide .wl-rules-toggle+div {padding:16px; border-inline-start:3px solid var(--stamp);background:var(--sheet)}
+:root .wl-book .revista-page[data-view=jogar] .wl-game-team {
+  border:1px solid var(--rule); border-top:3px solid var(--leaf); border-radius:7px;
+  padding:clamp(12px,2vw,24px); box-shadow:var(--binding-shadow); background:var(--sheet)
+}
+.wl-team-count {color:var(--stamp);font:700 20px/1.1 var(--serif);font-variant-numeric:tabular-nums}
+:root .wl-book main .wl-begin,:root .wl-book .revista-page .quiz-daily .quiz-daily-main > button {
+  font:700 16px/1.25 DM,sans-serif; color:#fff2cf; background:var(--wl-cover) top/cover;
+  padding:14px 20px; border:0; min-height:48px; border-radius:6px; box-shadow:inset 0 0 0 3px #233019,inset 0 0 0 4px #deb66c
+}
+:root .wl-book main .wl-begin:disabled {background:var(--tint);color:var(--secondary);box-shadow:none;opacity:1}
+:root .wl-book .wl-game-modes button:focus-visible {outline:3px solid var(--stamp);outline-offset:3px}
+@media(max-width:1050px) {
+  .wl-game-modes svg {width:23px}
+  :root .wl-book .revista-page[data-view=jogar] .wl-game-modes button[data-mode] {gap:7px}
+}
+@media(max-width:700px) {
+  :root .wl-book .revista-page[data-view=jogar] .wl-game-modes:is(.seg,:not(:has(> :nth-child(3)))) {
+    grid-template-columns:1fr; gap:6px
+  }
+  :root .wl-book .revista-page[data-view=jogar] .wl-game-modes button[data-mode] {
+    align-items:center;min-height:68px; padding:10px 44px 10px 15px; gap:13px;
+    background:linear-gradient(90deg,#14200dfc,#162412de 44%,#16241222 95%),var(--scene) center/cover
+  }
+  .wl-game-modes strong {font-size:20px}
+  .wl-game-modes svg {width:26px;margin:0}
+  .wl-game-modes small {font-size:10px}
+  .wl-book .wl-game-modes button.on::after {top:calc(50% - 13px);right:13px}
+  :root .wl-book .revista-page[data-view=jogar] .wl-game-intro {padding:8px 0 0}
+}
+
+/* Quiz and notebook share compact landscape titles. All play controls remain in the flow. */
+.wl-book main .quiz-daily {
+  padding:0;gap:0; overflow:hidden; border:1px solid var(--rule); border-radius:10px;
+  background:var(--sheet); box-shadow:var(--binding-shadow)
+}
+.wl-book .quiz-daily .quiz-daily-main,.wl-book .field-notebook .field-heading {
+  background:linear-gradient(90deg,#142112fa 1%,#1f311ee6 50%,#17231642),url(brand/trilhas/canopy.webp) center/cover;
+  color:#fff3d4; padding:clamp(20px,3vw,38px)
+}
+.wl-book .quiz-daily-main p {color:#fff7e5;max-width:46ch;text-shadow:0 1px 4px #101d0c}
+.wl-book .quiz-daily .quiz-daily-main h2,.wl-book .field-notebook .field-heading h1 {
+  font:700 clamp(32px,3vw,50px)/1.05 var(--serif); letter-spacing:-.04em; color:inherit
+}
+.wl-book .quiz-home .quiz-quota {padding:clamp(16px,2vw,30px);border:0;align-self:center}
+.wl-book .quiz-home :is(.quiz-mode,.quiz-progress) {border-radius:9px;border-color:var(--rule)}
+.wl-book .quiz-home h3 {font:700 22px/1.2 var(--serif);color:var(--ink)}
+.wl-book .quiz-mode:first-child {border-top:3px solid var(--stamp)}
+.wl-book .quiz-mode:last-child {border-top:3px solid var(--leaf)}
+.wl-book .field-notebook {
+  --field-line:#6c794f;--field-panel:#22331f; border-radius:10px;
+  background:linear-gradient(#11200edd,#132310ee), var(--wl-cover) center/cover; color:#fff2d4
+}
+.wl-book .field-notebook .field-heading {
+  background-image:linear-gradient(90deg,#141e10f7,#192711b3 53%,#13260b1a),url(brand/trilhas/river.webp);
+  padding:clamp(16px,2.2vw,30px);border-radius:6px
+}
+.wl-book .field-notebook h2,.wl-book .field-site h3 {font-family:var(--serif);color:#fff1ce}
+.wl-book .field-notebook :is(.field-rules,.field-score,.field-site,.field-deck-guide) {border-radius:7px}
+.wl-book .field-notebook :is(.field-lobby-actions,.field-site,.field-filters,.field-score) button {
+  min-height:44px; max-width:100%; overflow-wrap:anywhere
+}
+.wl-book .field-notebook :is(.field-lobby-actions,.field-site,.field-filters,.field-score) button.ghost {color:#fff0c5; border-color:#aeac74}
+.wl-book .field-notebook .field-site h3 {font-size:21px;border-bottom:1px solid var(--field-line);padding-bottom:8px}
+.wl-book .field-notebook .field-card-button[aria-pressed=true] {outline:3px solid #ffe294;outline-offset:2px}
+.wl-book .field-notebook .field-deck-summary strong {color:#ffdc96}
+.wl-book .field-notebook .field-rules summary {min-height:44px;line-height:1.6;padding-block:9px}
+@media(prefers-reduced-motion:no-preference){
+  .wl-book .wl-game-modes button {transition:transform .16s ease,box-shadow .16s ease}
+  .wl-book .wl-game-modes button:hover {transform:translateY(-2px)}
+  .wl-book .wl-game-modes button:active {transform:scale(.985)}
+  .wl-book :is(.field-deck-selected,.wl-team-count,.wl-game-team,.quiz-progress) {animation:wl-jot .22s ease-out}
+  @keyframes wl-jot {from{opacity:.6;transform:translateY(3px)}to{opacity:1;transform:none}}
+}
+.wl-book .wl-game-team :is(.wl-roster,.wl-team-filters)>summary {
+  display:flex; gap:10px; cursor:pointer; list-style:none; align-items:center; min-height:46px; font-weight:700
+}
+.wl-book .wl-game-team summary::-webkit-details-marker {display:none}
+.wl-book .wl-game-team summary::after {content:"+";color:var(--stamp);font:700 20px/1 DM,sans-serif}
+.wl-book .wl-game-team details[open]>summary::after {content:"−"}
+.wl-book .wl-game-team .wl-team-filters summary {justify-content:space-between;color:var(--stamp)}
+.wl-book .wl-game-team .wl-roster {margin-bottom:7px}
+.wl-book .wl-game-team .wl-roster .section-title {margin:0 auto 0 0}
+.wl-book .wl-game-team .wl-spots {display:flex;gap:4px}
+.wl-book .wl-game-team .wl-spots i {width:12px;height:17px;transform:rotate(7deg);border-radius:2px;border:1px solid var(--rule);background:var(--tint)}
+.wl-book .wl-game-team .wl-spots i[data-filled=true] {background:var(--leaf);border-color:var(--leaf)}
+.wl-book .wl-game-team .wl-candidates {display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr))}
+.wl-book .wl-game-team .wl-candidate {min-width:0; overflow-wrap:anywhere;position:relative;box-shadow:0 2px 0 #422d1210}
+.wl-book .wl-game-team .wl-candidate > div:first-child {flex-wrap:wrap}
+.wl-book .wl-game-team .wl-candidate[aria-pressed=true] {outline:2px solid var(--leaf)}
+.wl-book .wl-game-team .wl-candidate[aria-pressed=true] b::before {content:"✓ ";color:var(--leaf)}
+.wl-book .wl-game-team .wl-candidate[aria-disabled=true] {cursor:default!important;opacity:.7}
+.wl-book .wl-game-team :is(.wl-candidate,summary):focus-visible {outline:3px solid var(--stamp);outline-offset:3px}
+.wl-book .wl-game-team .wl-team-filters :is(select,input) {max-width:100%;min-width:0;min-height:44px;flex:1 1 145px}
+.wl-book .wl-game-team .wl-roster button {min-width:44px; min-height:44px}
+.wl-book .wl-game-team .wl-roster b {overflow-wrap:anywhere}
+@media(max-width:375px){
+  .wl-book .wl-game-team .wl-spots i {width:8px;height:13px}
+  .wl-book .wl-game-team .wl-team-count {font-size:17px}
+}
