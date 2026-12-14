@@ -153,7 +153,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     ${read('field-sprites.js')}
     ${from('function Avatar(props)','function PixelCharacter(props)')}
     ${from('function LangToggle(','function NavGroup(')}
-    const FieldAlbums=()=>h('h1',null,'Meu álbum'),FieldExpedition=()=>h('h1',null,'Expedição');
+    const FieldAlbums=()=>h('h1',{style:{minHeight:'200vh'}},'Meu álbum'),FieldExpedition=()=>h('h1',null,'Expedição');
     const NotebookCollection=({children})=>children,HomeTab=()=>h('h1',null,'Acervo');
     const QuizTab=()=>h('h1',null,'Quiz'),PackShop=()=>h('h1',null,'Pacotes');
     const HojeTab=({posts})=>h(NewsTab,{posts,lang:"pt"});
@@ -311,7 +311,13 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
       ['colecao','Álbuns','albuns'],['colecao','Coleção','colecao'],['explorar','Expedição','expedition'],
       ['jogar','Quiz','quiz'],['loja','Pacotes','pacotes']
     ]){
+      if(mobile&&view==='albuns'){
+        await page.locator('.cs-shortcut').scrollIntoViewIfNeeded();
+        await page.evaluate(()=>window.scrollTo(0,220));
+        assert.ok(await page.evaluate(()=>window.scrollY>0));
+      }
       await go(group,label,view);
+      if(view==='albuns')assert.equal(await page.evaluate(()=>window.scrollY),0);
       assert.deepEqual(await page.locator(homeOnly).evaluateAll(els=>els.map(el=>el.className)),[],view+' at '+width);
       await go('hoje','Hoje','hoje');
       for(const sel of ['.wl-highlights','.wl-record','.today-goal','.cs-shortcut'])
