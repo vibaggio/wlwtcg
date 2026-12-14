@@ -203,3 +203,38 @@ test('individual notebook uses exact species, legal habitats, compatible support
  assert.equal(s.step,10);assert.equal(api.notebookPracticeMove(s,{kind:'photo',site:'Rio'}),s);
  assert.equal(start.step,0);assert.equal(Object.keys(start.hand).length,3);
 });
+
+test('support preview is gated, localized, interactive and has four distinct vector insignia',()=>{
+ const sectionSource=section('function SupportInsignia(','function SobreTab(');
+ let selection=0,seq=0;
+ const React={...fakeReact,useState:()=>[selection,v=>{selection=v}],useId:()=>':r'+(++seq)+':',cloneElement:(n,p)=>({...n,props:{...n.props,...p}})};
+ const api=vm.runInNewContext(sectionSource+'\n({SupportInsignia,ApoiadorTab})',{React});
+ for(const allowed of [undefined,false,null,'true',1])assert.equal(api.ApoiadorTab({lang:'pt',allowed}),null);
+ const protectedTree=setup({page:'apoiador',access:protectedAccess}).render();
+ assert.equal(list(protectedTree,x=>x.type==='ApoiadorTab').length,0);
+ const adultTree=setup({page:'apoiador',access:adult}).render();
+ assert.equal(list(adultTree,x=>x.type==='ApoiadorTab')[0].props.allowed,true);
+ for(const lang of ['pt','en']){
+  selection=0;
+  let tree=api.ApoiadorTab({lang,allowed:true});
+  const buttons=list(tree,x=>x.type==='button');
+  assert.equal(buttons.length,4);
+  const icons=list(tree,x=>x.type===api.SupportInsignia);
+  assert.equal(icons.length,5);
+  const svgs=icons.map(x=>api.SupportInsignia(x.props));
+  const paths=svgs.slice(0,4).map(x=>list(x,n=>n.type==='path')[0].props.d);
+  assert.equal(new Set(paths).size,4);
+  const ids=svgs.flatMap(x=>list(x,n=>n.props.id).map(n=>n.props.id));
+  assert.equal(new Set(ids).size,10);
+  for(let i=0;i<4;i++){
+   buttons[i].props.onClick();
+   tree=api.ApoiadorTab({lang,allowed:true});
+   assert.equal(list(tree,x=>x.type==='button'&&x.props['aria-pressed']).length,1);
+   assert.equal(list(tree,x=>x.type==='button')[i].props['aria-pressed'],true);
+   assert.equal(list(tree,x=>x.type===api.SupportInsignia).at(-1).props.tier.index,i);
+  }
+  assert.doesNotMatch(flatText(tree),/extra free pack|monthly extra pack|pacote extra|valor: em breve|early access/i);
+  assert.equal(list(tree,x=>['a','form','input'].includes(x.type)).length,0);
+ }
+ assert.equal(api.ApoiadorTab({lang:'pt',allowed:false}),null);
+});
