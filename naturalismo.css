@@ -192,7 +192,9 @@
 .wl-player .wl-prefs { display: flex; flex-wrap: wrap; margin: 9px 0 }
 :root .wl-book .atlas-nav .wl-player .wl-prefs button { width: auto; padding: 4px 8px; color: inherit; min-height: 44px; min-width: 40px }
 :root .wl-book .atlas-nav .wl-player .wl-prefs button[aria-pressed=true] { color: #24301b; background: #f4d38d }
-:root .wl-book .atlas-nav .wl-player .fs-avatar { width: 40px; padding: 0; justify-content: center }
+:root .wl-book .atlas-nav .wl-player .fs-avatar {
+  min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; justify-content: center;
+}
 :root .wl-book .revista-page > .wl-naturalist.wl-highlights {
   position: relative; isolation: isolate; display: grid; align-items: center;
   min-height: clamp(410px,43vw,755px); overflow: hidden; margin:0; border:0; border-radius:0;

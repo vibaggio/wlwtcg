@@ -150,7 +150,9 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     const MOTTO="Conhecer para conservar";
     const useFieldWeather=()=>null;
     const AccessPending=()=>null,AlphaWelcome=()=>null,AlbumGoalToday=()=>h('section',{className:'panel today-goal'},h('h3',null,'Meu objetivo'),h('strong',null,'Fauna do Pantanal'),h('progress',{max:10,value:6}),h('button',{className:'ghost'},'Ver álbum / alterar meta')),DiscoveryDiaryHub=()=>null;
-    const Avatar=({onClick})=>h('button',{onClick},'Avatar'),LangToggle=()=>h('button',null,'PT');
+    ${read('field-sprites.js')}
+    ${from('function Avatar(props)','function PixelCharacter(props)')}
+    ${from('function LangToggle(','function NavGroup(')}
     const HojeTab=({posts})=>h(NewsTab,{posts,lang:"pt"});
     const tr=(lang,k)=>({tab_hoje:"Hoje",hi:"Olá, ",coins:"Moedas",knowledge:"Conhecimento",signout:"Sair",nav_explorar:"Explorar",nav_jogar:"Jogar",nav_colecao:"Coleção",nav_loja:"Loja",nav_mais:"Mais"})[k]||labels[k]||k;
     window.feedReads=0;
@@ -236,7 +238,22 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     await page.setViewportSize({width:1440,height:844});
   }
   await nav.locator('[data-group=mais]').click();
-  await nav.locator('.wl-player').waitFor();
+  async function checkPlayer(menu){
+    const player=menu.locator('.wl-player');
+    await player.waitFor();
+    const portrait=await player.locator('canvas').boundingBox();
+    assert.ok(portrait.width>=36 && portrait.width===portrait.height,'undistorted avatar');
+    assert.ok(await player.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    assert.equal(await player.locator('.wl-prefs button:visible').count(),3);
+  }
+  await checkPlayer(nav);
+  await page.setViewportSize({width:320,height:680});
+  await page.locator('.atlas-mobile-tools [data-group=mais]').click();
+  const sheet=page.locator('dialog.atlas-flyout[open]');
+  await checkPlayer(sheet);
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({state:'hidden'});
+  await page.setViewportSize({width:1440,height:844});
   await nav.locator('[data-group=explorar]').click();
   await nav.locator('[data-group=loja]').click();
   assert.equal(await nav.locator('section>div:visible').count(),1);
