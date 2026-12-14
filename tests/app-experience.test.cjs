@@ -8,10 +8,12 @@ const app=read('app.min.js'),css=read('app-experience.css'),html=read('index.htm
 const mobile=app.slice(app.indexOf('function AtlasMobile('),app.indexOf('function AtlasNav('));
 const main=app.slice(app.indexOf('function Main('),app.indexOf('function AuthCallback('));
 test('app bundle parses',()=>new vm.Script(app));
-test('mobile navigation has exactly five primary destinations and a separate More menu',()=>{
+test('mobile navigation has five primary groups, filtered by actual access, and a separate More menu',()=>{
  const expected=['hoje','explorar','jogar','colecao','loja'];let previous=-1;
  for(const key of expected){const next=mobile.indexOf('["'+key+'"');assert.ok(next>previous,key);previous=next}
- assert.match(mobile,/menuGroups=\[\.\.\.groups,\["mais"/);
+ assert.match(mobile,/menuGroups=\[\.\.\.visibleGroups,\["mais"/);
+ assert.match(mobile,/visibleGroups=groups\.filter\(group=>group\[2\]\.some\(key=>destinations\.has\(key\)\)\)/);
+ assert.match(mobile,/visibleGroups\.map\(toggle\)/);
  assert.match(mobile,/className:"atlas-mobile-tools"/);
  assert.match(mobile,/moreKeys=\[\.\.\.destinations/);
  assert.match(mobile,/"aria-expanded":open === id/);
