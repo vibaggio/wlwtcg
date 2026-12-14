@@ -36,6 +36,7 @@ const out=process.env.WL_ARTIFACTS;
         {id:'example',category:'album',title:'Colecionador',description:'Registre espécies.',target_value:10,reward_currency:0}
       ]};
       const methods={
+        app_field_guide:{state:'idle'},
         app_free_pack_today:false,app_next_free_pack:new Date(Date.now()-1000).toISOString(),
         app_match_status:[{rewarded_today:0,max_rewarded:8}],app_quiz_coins_today:0,
         app_checkin_status:[{can_checkin:true,streak:2,next_reward:15}],
@@ -43,17 +44,22 @@ const out=process.env.WL_ARTIFACTS;
           {mission_key:'all',progress:0,target:3,reward:30,claimed:false}],
         app_field_notebook_cards:cards,app_my_summary:[{total_cards:6,distinct_species:3,total_species:11}],app_quiz_status:[{plays:0,max_plays:3}],app_timed_expedition:{routes:[]}};
       const client={
+        auth:{getUser:async()=>({data:{user:{id:'test'}}})},
         from(table){
-          const q={data:tables[table]||[],error:null,then(resolve,reject){return Promise.resolve({data:q.data,error:null}).then(resolve,reject)}};
+          const data=table==='album_entries'&&window.withDeposit
+            ? [{species_id:cards[0].species_id,biome:'Pantanal',deposited_card:cards[0]}] : tables[table]||[];
+          const q={data,error:null,then(resolve,reject){return Promise.resolve({data:q.data,error:null}).then(resolve,reject)}};
           for(const name of ['select','order','eq','neq','in','limit','range','is','maybeSingle','single','not','gt'])q[name]=()=>q;
           return q;
         },
-        rpc:async name=>{window.requests.push(name);return {data:methods[name]??null,error:null}}
+        rpc:async name=>{window.requests.push(name);
+          if(name==='app_field_guide'&&window.offline)return {error:{message:'Offline'}};
+          return {data:methods[name]??null,error:null}}
       };
       window.supabase={createClient:()=>client};
     });
     for(const [,file] of html.matchAll(/<script\b[^>]*src="([\w.-]+\.js)(?:\?[^"]*)?"/g)){
-      if(['profile-seals.js','admin-card-counts.js','landing-gallery.js'].includes(file))continue;
+      if(['admin-card-counts.js','landing-gallery.js'].includes(file))continue;
       await page.addScriptTag({content:file==='app.min.js'?app.slice(0,app.lastIndexOf('ReactDOM.createRoot')):read(file)});
     }
     assert.deepEqual(errors,[]);
@@ -68,7 +74,7 @@ const out=process.env.WL_ARTIFACTS;
         const props={lang,posts:[],session:{user:{id:userId}},userId,playerId:userId,client:db,profile:{username:'WildLens'},
           canRanked,showRanked,onChanged:noop,onNavigate:noop,onClaimed:noop,onReplay:noop,target:'',setTarget:noop};
         let content=h(pages[view],props);
-        if(view==='hoje')content=h(React.Fragment,null,h(WildLensCards.Shortcut,props),content);
+        if(view==='hoje')content=h(React.Fragment,null,h(WildLensCards.Shortcut,{...props,loadCards:()=>db.from('v_card_full').select('*')}),content);
         if(view==='colecao')content=h(NotebookCollection,props,content);
         const groups=[{key:'hoje'},{key:'explorar',items:[{key:'especies'}]},
           {key:'jogar',items:[{key:'quiz'},{key:'jogar'},{key:'caderno'}]},
@@ -141,6 +147,85 @@ const out=process.env.WL_ARTIFACTS;
         assert.ok(b.height>=44&&!b.clipped,b.name);
       }
     };
+    // The Studio and collection confirmations mount directly under body.
+    const popup=page.locator('dialog.wl-seal-popup[open]');
+    const studio=page.locator('dialog.cs-dialog[open]');
+    const snap=async (name,width,lang)=>{
+      await page.evaluate(()=>document.fonts.ready);
+      const spills=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open]')]
+        .filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>[n.className,n.scrollWidth,n.clientWidth]));
+      assert.deepEqual(spills,[],name+' '+width);
+      if(out)await page.screenshot({path:path.join(out,name+'-'+width+'-'+lang+'.png'),animations:'disabled'});
+    };
+    for(const [width,theme,lang] of [[320,'light','pt'],[390,'dark','en'],[1280,'dark','pt']]){
+      await page.setViewportSize({width,height:820});
+      await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+      await show('hoje',lang);
+      await page.locator('.cs-shortcut').click();
+      await studio.locator('.cs-tile').first().waitFor();
+      await checkActions('.cs-dialog .cs-actions button',14);
+      await studio.locator('.cs-actions button').first().scrollIntoViewIfNeeded();
+      await snap('studio',width,lang);
+      await studio.locator('.cs-actions button').first().click();
+      await checkActions('.cs-dialog .cs-pair .cs-actions button',2);
+      await studio.locator('.cs-pair .cs-actions button').first().click();
+      assert.ok(await studio.locator('.cs-cta').isDisabled());
+      await studio.locator('.cs-review select').nth(1).selectOption('4');
+      await studio.locator('.cs-review select').nth(2).selectOption('fácil');
+      await checkActions('.cs-dialog .cs-cta',1);
+      await snap('review',width,lang);
+      await page.keyboard.press('Escape');
+      await studio.waitFor({state:'hidden'});
+      await show('colecao',lang);
+      await page.locator('.cs-profile summary').click();
+      await checkActions('.crh-actions button',4);
+      await snap('profile',width,lang);
+      await page.locator('.cs-profile summary').click();
+      await checkActions('.wl-collection-toolbar button',1);
+      await page.locator('.wl-collection-toolbar button').click();
+      await page.locator('.wl-collection-bulk button').first().click();
+      await checkActions('.wl-collection-bulk button',5);
+      await snap('bulk',width,lang);
+      await page.locator('.wl-collection-bulk button').filter({hasText:/Devolver|Return/}).click();
+      await popup.waitFor();
+      await snap('return',width,lang);
+      assert.match(await popup.locator('button').first().evaluate(b=>getComputedStyle(b).backgroundImage),/linear-gradient/);
+      assert.equal(await popup.locator('button.ghost').evaluate(b=>getComputedStyle(b).backgroundImage),'none');
+      await popup.locator('button.ghost').click();
+      await popup.waitFor({state:'hidden'});
+      assert.ok(await page.locator('.wl-collection-bulk button').filter({hasText:/Devolver|Return/}).evaluate(b=>document.activeElement===b));
+      await show('albuns',lang);
+      await page.locator('.pastebtn').first().click();
+      await checkActions('.wl-seal-popup .choosegrid button',6);
+      await snap('paste',width,lang);
+      const cancelVisible=()=>popup.locator('button.ghost').evaluate(b=>
+        b.getBoundingClientRect().bottom<=b.closest('dialog').getBoundingClientRect().bottom);
+      assert.ok(await cancelVisible());
+      await popup.locator('.choosegrid button').last().focus();
+      assert.ok(await cancelVisible());
+      await page.keyboard.press('Escape');
+      await popup.waitFor({state:'hidden'});
+      await page.evaluate(()=>window.withDeposit=true);
+      await show('albuns',lang);
+      await page.locator('.albent.has .pastebtn').first().click();
+      await popup.locator('.choosegrid button').nth(1).click();
+      await popup.locator('.wl-replacement button').waitFor();
+      assert.match(await popup.locator('.wl-replacement button').evaluate(b=>getComputedStyle(b).backgroundImage),/linear-gradient/);
+      await snap('replace',width,lang);
+      await popup.locator('button.ghost').click();
+      await page.evaluate(()=>window.withDeposit=false);
+      await show('jogar',lang);
+      await page.locator('[data-mode=guide]').click();
+      await checkActions('.wl-game-modes + section.panel > button',1);
+      await snap('friendly',width,lang);
+      await page.evaluate(()=>window.offline=true);
+      await page.locator('.wl-game-modes + section.panel > button').click();
+      await checkActions('.wl-game-modes + section.panel [role=alert] button',1);
+      await page.evaluate(()=>window.offline=false);
+      await page.locator('.wl-game-modes + section.panel [role=alert] button').click();
+      await page.locator('.wl-game-modes + section.panel [role=alert]').waitFor({state:'hidden'});
+    }
+    assert.deepEqual(await page.evaluate(()=>requests.filter(n=>/burn|return|release|paste_card|replace_album|send_feedback/.test(n))),[]);
     for(const [width,theme,lang] of [[360,'light','pt'],[360,'dark','pt'],[1280,'light','pt'],[320,'light','en'],[851,'light','pt'],[851,'dark','en'],[700,'light','pt']]){
       await page.setViewportSize({width,height:830});
       await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
