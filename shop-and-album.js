@@ -1,55 +1,6 @@
 const shopH=React.createElement;
-function GearDrawing({item}){
- const h=shopH;
- return h('svg',{viewBox:'0 0 40 40',width:38,height:38,'aria-hidden':true,fill:'none',stroke:'currentColor',strokeWidth:2.8,strokeLinejoin:'round'},
- item==='binoculars'?h(React.Fragment,null,h('path',{d:'m4 24 5-15h6l1 14h8l1-14h6l5 15 M15 15h10'}),[10,30].map(x=>h('circle',{key:x,cx:x,cy:26,r:7,fill:'#91c9c0'}))):
- h(React.Fragment,null,h('rect',{x:10,y:6,width:21,height:14,rx:3}),h('circle',{cx:21,cy:13,r:4}),h('path',{d:item==='tripod'?'M20 21 8 36 M20 21v15 M20 21l12 15':'M20 21v15'})));
-}
-function ItemDrawing({item,base}){
- const h=shopH;
- if(item.slot==='gear')return h(GearDrawing,{item:item.key});
- const canvas=React.useRef(null);
- React.useEffect(()=>{
-  const neutral={body:base.body||'masc',outfit:'comum',mao:'none',cabeca:'none',olhos:'none'};
-  const pixels=pixBuild({...neutral,[item.slot]:item.key}),plain=pixBuild(neutral),points=[];
-  for(let y=0;y<PIX_H;y++)for(let x=0;x<PIX_W;x++){
-   if(pixels[y][x]&&(pixels[y][x]!==plain[y][x]||(item.key==='comum'&&y>=19&&y<=25)))points.push([x,y,pixels[y][x]]);
-  }
-  const ctx=canvas.current.getContext('2d');ctx.clearRect(0,0,64,64);
-  if(!points.length)return;
-  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),left=Math.min(...xs),top=Math.min(...ys);
-  const w=Math.max(...xs)-left+1,height=Math.max(...ys)-top+1,k=Math.max(1,Math.floor(56/Math.max(w,height)));
-  for(const [x,y,color] of points){ctx.fillStyle=PIXPAL[color];ctx.fillRect(Math.floor((64-w*k)/2)+(x-left)*k,Math.floor((64-height*k)/2)+(y-top)*k,k,k)}
- },[item.key,item.slot,base.body]);
- return h('canvas',{ref:canvas,width:64,height:64,'aria-hidden':true,style:{imageRendering:'pixelated'}});
-}
-function VisualCosmetics({lang,coins,onChanged}){
- const h=shopH,en=lang==='en',t=(pt,eng)=>en?eng:pt;
- const [data,set]=React.useState(null),[gear,setGear]=React.useState(null),[filter,choose]=React.useState('all'),[pick,preview]=React.useState(null),[err,fail]=React.useState(''),[busy,lock]=React.useState(false);
- const guard=React.useRef(false),cfg=data?.character||{};
- async function load(){
-  const [items,equipment,access]=await Promise.all([db.rpc('app_my_character'),db.rpc('app_timed_expedition'),db.rpc('app_my_access')]);
-  if(items.error||equipment.error||access.error)throw items.error||equipment.error||access.error;
-  set({...items.data,allowed:access.data?.allow_purchases===true});setGear(equipment.data);
- }
- React.useEffect(()=>{load().catch(e=>fail(e.message))},[]);
- const roster=[...(data?.items||[]),...Object.keys(expeditionGear).filter(k=>k!=='basic').map(key=>({key,name:expeditionGear[key][en?1:0],slot:'gear',price:gear?.price,owned:gear?.owned?.includes(key)}))];
- const categories=[['all','Todos','All'],['cabeca','Cabeça','Head'],['outfit','Roupas','Clothes'],['olhos','Óculos','Eyewear'],['mao','Mãos','Hands'],['gear','Expedição','Equipment']];
- function drawing(item,large){
-  const look={...cfg,...(item.slot==='gear'?{}:{[item.slot]:item.key})};
-  return h('span',{className:'shop-character'},h(PixelCharacter,{cfg:look,scale:large?4:2}),item.slot==='gear'&&h('span',{className:'shop-prop'},h(GearDrawing,{item:item.key})));
- }
- async function buy(){
-  if(guard.current||!pick||pick.owned||!data.allowed)return;
-  guard.current=true;lock(true);fail('');
-  try{const r=pick.slot==='gear'?await db.rpc('app_timed_expedition',{p_action:'buy',p_tactic:pick.key}):await db.rpc('app_buy_cosmetic',{p_key:pick.key});
-    if(r.error)throw r.error;preview(null);await load();await onChanged?.();
-  }catch(e){fail(e.message)}finally{guard.current=false;lock(false)}
- }
- return h('section',{className:'panel wl-shop-page wl-cosmetics-shop'},h('header',{className:'wl-shop-header'},h('div',null,h('h2',null,t('Cosméticos e equipamentos','Cosmetics and equipment')),h('p',null,t('Personalize seu explorador e confira os equipamentos.','Customize your explorer and browse equipment.'))),h('div',{className:'wl-shop-balance'},h('span',null,t('Seu saldo','Balance')),h('strong',null,coins+' '+t('moedas','coins')))),err&&h('p',{role:'alert',className:'wl-shop-error'},err),
- h('div',{className:'shop-layout'},h('nav',{'aria-label':t('Filtros','Filters')},categories.map(([id,pt,eng])=>h('button',{type:'button',key:id,'aria-pressed':filter===id,onClick:()=>choose(id)},t(pt,eng)))),
- h('div',{className:'shop-items'},roster.filter(x=>filter==='all'||filter===x.slot).map(x=>h('button',{key:x.slot+x.key,type:'button',className:'shop-item',onClick:()=>{fail('');preview(x)}},h(ItemDrawing,{item:x,base:cfg}),h('b',null,x.name),h('small',null,x.owned?t('Adquirido','Owned'):x.price+' '+t('moedas','coins')))))),
- pick&&h(SealPopup,{title:pick.name,onDismiss:()=>preview(null),locked:busy},drawing(pick,true),h('p',null,pick.owned?t('Já está na sua coleção.','Already in your collection.'):pick.price+' '+t('moedas','coins')),err&&h('p',{role:'alert'},err),!pick.owned&&h('button',{disabled:busy||!data.allowed||coins<pick.price,onClick:buy},t('Confirmar compra','Confirm purchase')),h('button',{className:'ghost',disabled:busy,onClick:()=>preview(null)},t('Fechar','Close'))));
+function VisualCosmetics(props){
+ return shopH(FieldStudio.Studio,{...props,shop:true});
 }
 // Persist only the immutable checkout request, never a token, card or player balance.
 function shopOrderKey(userId){
