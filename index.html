@@ -39,30 +39,96 @@
 <link rel="stylesheet" href="expedition-naturalismo.css?v=1">
 <link rel="stylesheet" href="naturalismo-jogos.css?v=2">
 <link rel="stylesheet" href="naturalismo-acervo.css?v=1">
+<link rel="stylesheet" href="entrada-rodape.css?v=1">
 <style>
-#root:not(:empty) + #startup { display:none; }
-#startup { max-width:36rem; margin:3rem auto; padding:0 1rem; }
-#startup [hidden] { display:none !important; }
-#startup-loading { visibility:hidden; animation:wl-startup-show 0s 400ms forwards; }
-@keyframes wl-startup-show { to { visibility:visible; } }
-@media(prefers-reduced-motion:reduce){#startup-loading{visibility:visible;animation:none}}
+#root:not(:empty) + #startup:not([data-access]), #startup [hidden] { display:none !important }
+@media(prefers-reduced-motion:reduce){#startup * {animation:none !important}}
 </style>
 <noscript><style>#startup-loading{display:none}</style></noscript>
 </head>
 <body>
 <div id="root"></div>
-<main id="startup">
-  <p id="startup-loading" role="status">Carregando o WildLens… / Loading WildLens…</p>
-  <noscript>
-    <p>Ative o JavaScript e recarregue a página. / Enable JavaScript and reload the page.</p>
-    <a href="mailto:contato@wildlens.com.br">contato@wildlens.com.br</a>
-  </noscript>
-  <div id="startup-error" hidden>
-    <p role="alert">Não foi possível carregar o WildLens. / WildLens could not load.</p>
-    <button type="button" id="startup-retry">Tentar novamente / Try again</button>
-    <p><a href="mailto:contato@wildlens.com.br">contato@wildlens.com.br</a></p>
+<main id="startup" aria-label="WildLens">
+  <div class="wl-arrival">
+    <div class="wl-compass" aria-hidden="true"><img src="brand/naturalismo/selo.webp" width="76" height="76" alt=""></div>
+    <h1>WildLens</h1>
+    <div class="wl-imprint">Fauna do Brasil</div>
+    <div id="startup-loading" role="status" aria-atomic="true">
+      <span id="startup-label">Carregando…</span>
+      <span class="wl-beacons" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="startup-trail" aria-hidden="true">Buscando rastros…</span>
+    </div>
+    <noscript>
+      <p>Ative o JavaScript e recarregue a página. / Enable JavaScript and reload the page.</p>
+      <a href="mailto:contato@wildlens.com.br">contato@wildlens.com.br</a>
+    </noscript>
+    <div id="startup-error" hidden>
+      <p role="alert">Não foi possível carregar o WildLens. / WildLens could not load.</p>
+      <button type="button" id="startup-retry">Tentar novamente / Try again</button>
+      <p><a href="mailto:contato@wildlens.com.br">contato@wildlens.com.br</a></p>
+    </div>
   </div>
 </main>
+<script id="wl-arrival">
+/* One screen spans script loading, the session, consent and the player profile. */
+window.WildLensArrival = (() => {
+  const stage = document.getElementById("startup");
+  const loading = document.getElementById("startup-loading");
+  const trail = document.getElementById("startup-trail");
+  const error = document.getElementById("startup-error");
+  const retry = document.getElementById("startup-retry");
+  const lines = [
+    ["Buscando rastros…", "Looking for tracks…"],
+    ["Encontrando o melhor ângulo para a foto…", "Finding the best angle for the shot…"],
+    ["Ajustando o foco da câmera…", "Focusing the camera…"],
+    ["Ouvindo o canto das aves…", "Listening for birdsong…"],
+    ["Abrindo o caderno de campo…", "Opening the field notebook…"],
+    ["Seguindo pegadas na areia…", "Following footprints in the sand…"],
+    ["Procurando movimento entre as folhas…", "Watching the leaves for movement…"],
+    ["Preparando os binóculos…", "Getting the binoculars ready…"]
+  ];
+  const random = n => Math.floor(Math.random() * n);
+  const cadence = 3000, limit = 12000;
+  let index = random(lines.length), start = performance.now(), timer;
+  const stop = () => clearTimeout(timer);
+  function draw(en, failed) {
+    stop();
+    const elapsed = performance.now() - start;
+    const slow = elapsed >= limit;
+    loading.hidden = failed || slow;
+    error.hidden = !loading.hidden;
+    retry.textContent = en ? "Try again" : "Tentar novamente";
+    if (loading.hidden) {
+      error.querySelector("p").textContent = failed
+        ? (en ? "Could not verify access." : "Não foi possível verificar o acesso.")
+        : (en ? "This is taking longer than usual. You can wait or try again." : "Está demorando mais que o esperado. Você pode aguardar ou tentar novamente.");
+      return;
+    }
+    trail.textContent = lines[index][en ? 1 : 0];
+    timer = setTimeout(() => {
+      index = (index + 1 + random(lines.length - 1)) % lines.length;
+      draw(en, false);
+    }, Math.ceil(Math.min(cadence - elapsed % cadence, limit - elapsed)));
+  }
+  draw(false, false);
+  function wait(lang, failed) {
+    const en = lang === "en";
+    if (start === null) { start = performance.now(); index = random(lines.length); }
+    stage.dataset.access = "";
+    stage.lang = en ? "en" : "pt-BR";
+    stage.querySelector(".wl-imprint").textContent = en ? "Wildlife of Brazil" : "Fauna do Brasil";
+    document.getElementById("startup-label").textContent = en ? "Loading…" : "Carregando…";
+    draw(en, failed);
+    return () => {
+      stop();
+      delete stage.dataset.access;
+      // Adjacent gates mount in the same commit. Only reset after an actual departure.
+      queueMicrotask(() => { if (!stage.hasAttribute("data-access")) start = null; });
+    };
+  }
+  return {stop, wait};
+})();
+</script>
 <script id="wl-startup-guard">
 (() => {
   const root = document.getElementById("root");
@@ -70,6 +136,7 @@
   const error = document.getElementById("startup-error");
   function showError() {
     if (root.hasChildNodes()) return;
+    window.WildLensArrival?.stop();
     loading.hidden = true;
     error.hidden = false;
   }
@@ -98,7 +165,7 @@
 <script src="field-notebook.js?v=collection-experience-1-atlas-1"></script>
 <script src="match-discoveries.js?v=1"></script>
 <script src="card-studio.js?v=atlas-1-pack-1-hoje"></script>
-<script src="app.min.js?v=collection-experience-1-pack-reveal-2-arara-hinge-2-naturalismo-1-studio-1-atlas-1-pack-1-capa-2-hoje-2-jogos" data-startup></script>
+<script src="app.min.js?v=collection-experience-1-pack-reveal-2-arara-hinge-2-naturalismo-1-studio-1-atlas-1-pack-1-capa-2-hoje-2-jogos-entrada" data-startup></script>
 <script src="profile-seals.js"></script>
 <script src="shop-and-album.js?v=shop-experience-1-editorial-2-studio-1"></script>
 <script src="admin-card-counts.js"></script>
