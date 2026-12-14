@@ -1,0 +1,250 @@
+/* Naturalismo Digital · navigational surfaces only */
+.revista-shell {
+  --wl-cover: #1d2b11 url("brand/naturalismo/capa.webp");
+  --wl-gold: #efc372;
+  --wl-paper: #f5e6c6;
+  --wl-ink: #202c17;
+}
+:root:not([data-theme=dark]) body:has(.revista-shell) { background: #f6efdf }
+.revista-shell .topbar:has(.field-brand) {
+  padding: 0;
+  background: var(--clean-surface);
+  border-radius: 12px;
+  border: 1px solid var(--clean-line);
+  align-items: stretch;
+}
+.revista-shell .topbar .field-brand {
+  flex: 1 1 215px;
+  min-height: 94px;
+  background: var(--wl-cover) center top / cover;
+  border-radius: 0;
+  padding: 12px;
+}
+.revista-shell .field-brand > div { max-width: none }
+.revista-shell .field-brand .muted { font-size: 12px; color: #f9ebc7 }
+.revista-shell .field-brand .field-name { max-width: 100%; object-fit: contain; object-position: left }
+.revista-shell .topbar:has(.field-brand) .stats { gap: 10px; padding: 10px 12px }
+.wl-highlights {
+  flex: 2 1 360px;
+  min-width: 0;
+  min-height: 124px;
+  position: relative;
+  isolation: isolate;
+  background: var(--wl-cover) bottom / cover;
+  color: white;
+}
+.wl-highlights .field-photo { width: 100%; inset: 0 }
+.wl-highlights .field-photo[data-photo=true] img {
+  transform: translateX(12%);
+  mask-image: linear-gradient(90deg, transparent, black 18%);
+}
+.wl-highlights .field-photo::after {
+  background: linear-gradient(90deg,#17210fe8,transparent 40%),linear-gradient(0deg,#0a1509cf,transparent 60%);
+  pointer-events: none;
+}
+.wl-highlights .field-photo figcaption {
+  max-width: calc(100% - 24px);
+  bottom: 8px;
+  right: 12px;
+  font: 600 13px/1.3 var(--font-body);
+  overflow-wrap: anywhere;
+  color: white;
+  text-shadow: 0 1px 3px black;
+  background: #101b0ec9;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+.wl-highlights .field-photo figcaption a { color: inherit; text-decoration: underline }
+.wl-slide-controls {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  z-index: 2;
+  display: flex;
+  background: #10200cce;
+  border-radius: 8px;
+}
+.wl-slide-controls button, .wl-highlights .wl-read {
+  display: block;
+  color: white;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  min-height: 44px;
+}
+.wl-slide-controls button { width: 44px; font: 24px/1 system-ui }
+.wl-slide-controls button:nth-child(2) { font-size: 15px }
+.wl-highlights .wl-read { text-align: right; font: 700 14px/1.3 var(--font-body); max-width: 100%; overflow-wrap: anywhere }
+.wl-highlights .wl-read small { display: block; color: var(--wl-gold); font-size: 12px }
+.wl-highlights .wl-read strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.wl-highlights button:hover { color: var(--wl-gold); filter: none }
+.revista-shell .revista-page > .wl-naturalist {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: clamp(275px,31vw,398px);
+  background: var(--wl-paper);
+  color: var(--wl-ink);
+  border-radius: 12px;
+  border: 0;
+}
+.wl-naturalist picture { position: absolute; inset: 0; z-index: -1 }
+.wl-naturalist picture img { object-position: 66% center }
+.wl-naturalist picture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,#f5d09ad9 0%,#f8d8a2cf 34%,transparent 61%);
+}
+.revista-shell .revista-page > .wl-naturalist .wl-feature-copy { width: 53%; padding: 4%; gap: 12px }
+.revista-shell .revista-page > .wl-naturalist h1,
+.revista-shell .wl-instructions h1,
+.revista-shell .atlas-flyout h2 {
+  font: bold clamp(30px,3.7vw,56px)/1.02 Georgia,serif;
+  color: inherit;
+  letter-spacing: -.04em;
+}
+.revista-shell .wl-naturalist .wl-eyebrow { color: #653213 }
+.revista-shell .wl-naturalist .wl-feature-action {
+  background: var(--wl-cover) top / cover;
+  color: #fff0cd;
+  border-radius: 6px;
+  padding: 13px 19px;
+  outline: 1px solid #d9ae60;
+  outline-offset: -5px;
+}
+.revista-shell .wl-naturalist .wl-feature-action:focus-visible { outline: 3px solid #51290e; outline-offset: 3px }
+.revista-shell .wl-instruction-card { border-radius: 9px; border-inline-start: 4px solid #ab7e3d }
+.revista-shell .wl-instruction-card strong { font-family: Georgia,serif; font-size: 21px }
+.revista-shell .atlas-nav button:focus-visible,.wl-highlights :focus-visible { outline: 3px solid var(--wl-gold); outline-offset: -3px }
+@media(min-width:851px) {
+  .revista-shell .revista-layout:has(.atlas-nav[data-compact=true]) { grid-template-columns: 68px minmax(0,1fr) }
+  .revista-shell .atlas-nav {
+    border: 0;
+    padding: 12px 8px 96px;
+    border-radius: 12px;
+    background: var(--wl-cover) bottom center / 100% 100%;
+    scrollbar-width: thin;
+  }
+  .revista-shell .atlas-list section { margin: 0; padding: 0; border: 0 }
+  .revista-shell .atlas-list section > div { border-left: 1px dashed #c9a76988; margin-left: 16px; padding-left: 4px }
+  .revista-shell .atlas-nav .atlas-list button {
+    color: #ffefcb;
+    font-size: 15px;
+    min-height: 46px;
+    width: 100%;
+    border-radius: 5px;
+    position: relative;
+    justify-content: flex-start;
+  }
+  .revista-shell .atlas-nav .atlas-list section > div button { font-size: 14px; padding: 6px; gap: 6px }
+  .revista-shell .atlas-nav .atlas-list button:is(:not(:disabled):hover,[aria-current=page],[aria-expanded=true],[data-active=true]) {
+    color: #ffdf9a;
+    background: #f9ce7924;
+    box-shadow: inset 3px 0 #e9c474;
+  }
+  .atlas-list .wl-caret { margin-left: auto }
+  .atlas-list .wl-nav-icon,.atlas-list .wl-caret { color: var(--wl-gold) }
+  .atlas-list .wl-fold { margin-top: 8px; border-top: 1px solid #cea04b55 }
+  .atlas-list i,.atlas-mobile-tools i { width: 7px; height: 7px; border-radius: 50%; background: var(--wl-gold); position: absolute; right: 6px; top: 5px }
+  .atlas-nav[data-compact=true] :is(.wl-nav-label,.wl-caret) { display: none }
+  .revista-shell .atlas-nav[data-compact=true] .atlas-list button { justify-content: center }
+  .atlas-nav[data-compact=true] .wl-fold svg { transform: rotate(180deg) }
+}
+@media(max-width:850px) {
+  .revista-shell.wrap { padding-bottom: calc(84px + env(safe-area-inset-bottom)) }
+  .revista-shell .atlas-nav { position: static; padding: 0; background: transparent }
+  .revista-shell .atlas-mobile-icons { position: static; z-index: auto }
+  .revista-shell .atlas-mobile-tools { margin: 0; min-height: 0; position: absolute; top: 23px; right: calc(4vw + 8px) }
+  .revista-shell .atlas-mobile-tools button { min-height: 44px; min-width: 44px; color: var(--wl-gold); background: #19280f; border-color: #cfb57680; justify-content: center; position: relative }
+  .revista-shell .atlas-mobile-tools .wl-nav-icon { width: 21px; height: 21px }
+  .revista-shell .atlas-mobile-tools button span, .revista-shell .atlas-strip button span { display: none }
+  .revista-shell .atlas-mobile-tools i { position: absolute; right: 5px; top: 5px; width: 6px; height: 6px; background: var(--wl-gold); border-radius: 50% }
+  .revista-shell .atlas-strip {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    background: var(--wl-cover) center top / cover;
+    padding: 3px 5px calc(3px + env(safe-area-inset-bottom));
+    border-top: 2px solid #c99e55;
+    box-shadow: 0 -4px 15px #1a230e26;
+  }
+  .revista-shell .atlas-strip button { display: flex; align-items: center; justify-content: center; color: #fff0cb; min-height: 54px }
+  .revista-shell .atlas-strip button:is([aria-current=page],[aria-expanded=true],[data-active=true]) { background: #f8ca6a19; color: #ffd272 }
+  .revista-shell .atlas-strip button[aria-current]::after { content: ""; position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: currentColor }
+  .revista-shell .atlas-strip .wl-nav-icon { width: 25px; height: 25px; flex-basis: 25px }
+  .revista-shell .atlas-strip i { background: #ffca73 }
+  .revista-shell dialog.atlas-flyout {
+    position: fixed;
+    inset: auto 0 0;
+    width: min(100%,540px);
+    max-width: 100%;
+    max-height: 80dvh;
+    overflow: auto;
+    margin: 0 auto;
+    padding: 10px 20px calc(16px + env(safe-area-inset-bottom));
+    background: var(--wl-paper);
+    color: var(--wl-ink);
+    border: 0;
+    border-radius: 18px 18px 0 0;
+    display: block;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+  }
+  .atlas-flyout::backdrop { background: #0a160bb0 }
+  body:has(dialog.atlas-flyout[open]) { overflow: hidden }
+  .revista-shell dialog.atlas-flyout header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; touch-action: pan-x; position: relative }
+  .atlas-flyout header::before { content: ""; position: absolute; left: calc(50% - 20px); top: 2px; width: 40px; height: 4px; background: #87673680; border-radius: 4px }
+  .revista-shell dialog.atlas-flyout h2 { font-size: 28px; margin: 0 }
+  .revista-shell dialog.atlas-flyout button { width: 100%; min-height: 50px; border-top: 1px solid #8a552945; border-radius: 0; color: var(--wl-ink); font-size: 16px; justify-content: flex-start }
+  .revista-shell dialog.atlas-flyout header button { width: 44px; min-height: 44px; border: 1px solid #8a552945; border-radius: 50%; font-size: 24px; justify-content: center }
+  .revista-shell dialog.atlas-flyout button:is(:not(:disabled):hover,[aria-current]) { background: #d8b77f55; color: #1d2b11 }
+  .revista-shell dialog.atlas-flyout button:focus-visible { outline-color: #733910 }
+  .revista-shell .topbar .field-brand { flex-basis: 100%; padding: 9px 64px 9px 12px; min-height: 64px }
+  .revista-shell .topbar .wl-highlights { flex-basis: 100% }
+  .revista-shell .topbar:has(.field-brand) .stats { width: 100%; gap: 8px; padding: 7px 10px }
+  html:has(.atlas-strip) { scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom)) }
+}
+@media(max-width:760px) {
+  .revista-shell .revista-page > .wl-naturalist { flex-direction: column-reverse; min-height: 0 }
+  .wl-naturalist picture { position: relative; display: block; width: 100%; height: clamp(122px,38vw,220px) }
+  .wl-naturalist picture img { object-position: center 32% }
+  .wl-naturalist picture::after { background: linear-gradient(0deg,var(--wl-paper),transparent 12%) }
+  .revista-shell .revista-page > .wl-naturalist .wl-feature-copy { width: 100%; padding: 12px 16px 16px; gap: 6px }
+  .revista-shell .wl-naturalist .wl-feature-action { width: 100% }
+}
+@media(max-width:520px) {
+  .revista-shell .atlas-mobile-tools { top: 18px; right: 21px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .wl-highlights .field-photo { animation: wl-sighting .4s ease-out }
+  .atlas-flyout[open] { animation: wl-options .18s ease-out }
+  @keyframes wl-sighting { from { opacity: .4 } }
+  @keyframes wl-options { from { transform: translateY(100%) } }
+}
+.wl-news-dialog {
+  box-sizing: border-box;
+  width: min(92vw,560px);
+  max-height: 86dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--clean-ink);
+  background: var(--clean-surface);
+  border: 1px solid var(--clean-line);
+  border-radius: 14px;
+  padding: 20px;
+}
+.wl-news-dialog::backdrop { background: #0a160bb0 }
+.wl-news-dialog .ovbtn { display: block; margin: 0 0 12px auto; min-height: 44px }
+.wl-news-dialog img:not([hidden]) { display: block; width: 100%; max-height: 38dvh; object-fit: contain; margin-bottom: 12px }
+.wl-news-dialog h2 { margin-top: 12px; font: bold 25px/1.15 Georgia,serif }
+.wl-news-dialog footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.wl-news-dialog a { color: var(--clean-primary) }

@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const read=n=>fs.readFileSync(path.resolve(__dirname,'..',n),'utf8');
 const app=read('app.min.js'),field=read('field-journal.js'),css=read('app-experience.css'),html=read('index.html');
-const game=app.slice(app.indexOf('function JogarTab('),app.indexOf('function HeaderPhoto()'));
+const game=app.slice(app.indexOf('function JogarTab('),app.indexOf('function usePublishedNews('));
 const expedition=field.slice(field.indexOf('function FieldExpedition('));
 test('game and expedition scripts parse',()=>{new vm.Script(app);new vm.Script(field)});
 test('Play modes and compact game intro preserve detailed rules on demand',()=>{

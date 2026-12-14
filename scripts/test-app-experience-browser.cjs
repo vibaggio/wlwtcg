@@ -17,7 +17,7 @@ const from=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i+a.length);assert.ok(
 const icons=from('const atlasIcons={','function AtlasNav(');
 const welcome=from('function WelcomeDialog(','function Main(');
 const footer=from('function GameFooter(','const atlasIcons=');
-const game=from('function JogarTab(','\nfunction HeaderPhoto()');
+const game=from('function JogarTab(','\nfunction usePublishedNews(');
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -125,6 +125,131 @@ const game=from('function JogarTab(','\nfunction HeaderPhoto()');
     }
   }
   console.log('Chromium: real footer contrast and focus in PT/EN, light/dark, 320/390/1280px');
+  // Mount the authenticated shell with isolated account and editorial fixtures.
+  const highlights=from('const headerPhotos =','function WildLensWordmark(');
+  const shell=from('function AtlasNav(','function InstructionsTab(');
+  const main=from('function Main(','function AuthCallback(');
+  const news=from('function newsCatColor(','function readWildLensTheme(');
+  await page.route('https://wildlens.test/**',route=>{
+    const file=new URL(route.request().url()).pathname.slice(1);
+    if(!/^brand\/[a-z0-9/-]+\.(svg|webp)$/.test(file))return route.abort();
+    return route.fulfill({path:path.resolve(__dirname,'..',file)});
+  });
+  await page.route('**/rabo-branco.webp',route=>route.abort());
+  await page.evaluate(()=>{
+    const base=document.createElement('base');
+    base.href='https://wildlens.test/';
+    document.head.appendChild(base);
+  });
+  await page.addScriptTag({content:`
+   (()=>{
+    ${highlights}
+    ${shell}
+    ${news}
+    ${main}
+    const MOTTO="Conhecer para conservar";
+    const useFieldWeather=()=>null;
+    const AccessPending=()=>null,AlphaWelcome=()=>null,AlbumGoalToday=()=>null,DiscoveryDiaryHub=()=>null;
+    const Avatar=()=>h("span",null,"QA"),LangToggle=()=>h('button',null,'PT');
+    const HojeTab=({posts})=>h(NewsTab,{posts,lang:"pt"});
+    const tr=(lang,k)=>({tab_hoje:"Hoje",hi:"Olá, ",coins:"Moedas",knowledge:"Conhecimento",signout:"Sair",nav_explorar:"Explorar",nav_jogar:"Jogar",nav_colecao:"Coleção",nav_loja:"Loja",nav_mais:"Mais"})[k]||labels[k]||k;
+    window.feedReads=0;
+    window.mountOffline=()=>{
+      function Offline(){
+        const posts=usePublishedNews("qa",true,true);
+        return h("div",{"data-loaded":posts!==null},h(HeaderPhoto,{posts,lang:"pt"}));
+      }
+      db.from=()=>{throw Error("offline")};
+      window.testRoot.render(h(Offline));
+    };
+    assertSlides();
+    function assertSlides(){
+      const unpublished={id:4,title:"Rascunho",is_published:false};
+      if(fieldHighlights([unpublished]).some(item=>item.post))throw Error("draft in carousel");
+    }
+    const posts=[
+      {id:1,is_published:true,title:"Boletim de campo",category:"Novidades",body:"Relato do dia",cta_tab:"admin"},
+      {id:2,is_published:true,title:"Projeto de teste",category:"Projeto parceiro",link_url:"https://example.org/"},
+      {id:3,is_published:false,title:"Rascunho"}
+    ];
+    const db={
+      rpc:async name=>({data:name==="app_my_access"?{show_purchases:false}:null}),
+      from:table=>{
+        if(table==='profiles')return {select:()=>({eq:()=>({single:async()=>({data:{username:"Explorador",nda_accepted_at:"ok",nda_version:"2026-12-02"}})})})};
+        const query={select:()=>query,eq:(field,value)=>{
+          if(table!=="news_posts"||field!=="is_published"||value!==true)throw Error("Unexpected query");
+          window.feedReads++;
+          return query;
+        },order:key=>key==="published_at"?Promise.resolve({data:posts.filter(post=>post.is_published)}):query};
+        return query;
+      }
+    };
+    window.mountShell=lang=>window.testRoot.render(h(Main,{session:{user:{id:"qa"}},lang,setLang:()=>{}}));
+    window.mountShell("pt");
+   })();
+  `});
+  await page.locator('.wl-highlights').waitFor();
+  await page.locator('.wl-welcome-dialog button').first().click();
+  await page.locator('.wl-welcome-dialog').waitFor({state:'hidden'});
+  const feed=page.locator('.wl-highlights');
+  await feed.getByText('Jaguarundi',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.feedReads),1);
+  await page.mouse.move(0,0);
+  await feed.getByText('Boletim de campo').waitFor({timeout:12000});
+  await feed.getByRole('button',{name:'Pausar'}).click();
+  await feed.getByRole('button',{name:'Destaque anterior'}).click();
+  await feed.getByRole('button',{name:'Reproduzir'}).click();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await feed.getByRole('button',{name:'Reproduzir'}).waitFor();
+  for(const width of [320,360,390,430,768,851,1024,1440]){
+    await page.setViewportSize({width,height:844});
+    for(const theme of ['light','dark']){
+      await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+      for(const lang of ['pt','en']){
+        await page.evaluate(lang=>window.mountShell(lang),lang);
+        await feed.getByRole('button',{name:lang==='pt'?'Próximo destaque':'Next highlight'}).waitFor();
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'width '+width);
+      }
+    }
+  }
+  await page.evaluate(()=>window.mountShell("pt"));
+  const nav=page.locator('.atlas-list');
+  await nav.locator('[data-group=explorar]').click();
+  await nav.locator('[data-group=loja]').click();
+  assert.equal(await nav.locator('section>div:visible').count(),1);
+  assert.equal(await nav.getByRole('button',{name:'Mercado'}).count(),0);
+  await nav.locator('.wl-fold').click();
+  assert.equal(await nav.locator('section>div:visible').count(),0);
+  await nav.locator('[data-group=colecao]').click();
+  await nav.getByRole('button',{name:'Álbuns'}).waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await nav.locator('section>div:visible').count(),0);
+  await feed.getByRole('button',{name:'Próximo destaque'}).click();
+  await feed.getByText('Boletim de campo').click();
+  const article=page.locator('.wl-news-dialog');
+  await article.getByText('Relato do dia').waitFor();
+  assert.equal(await article.getByRole('button',{name:'Abrir'}).count(),0);
+  await page.keyboard.press('Escape');
+  await article.waitFor({state:'detached'});
+  assert.equal(await feed.locator('.wl-read').evaluate(el=>document.activeElement===el),true);
+  await feed.getByRole('button',{name:'Próximo destaque'}).click();
+  await feed.getByText(/Alan da Costa/).waitFor();
+  await feed.getByRole('button',{name:'Próximo destaque'}).click();
+  await feed.getByText('Projeto parceiro').waitFor();
+  await feed.getByText('Projeto de teste').click();
+  assert.equal(await article.locator('a').getAttribute('href'),'https://example.org/');
+  await article.getByRole('button',{name:'Fechar'}).click();
+  await feed.getByRole('button',{name:'Destaque anterior'}).click();
+  await feed.getByText(/Alan da Costa/).waitFor();
+  assert.equal(await page.evaluate(()=>window.feedReads),1);
+  await page.evaluate(()=>window.mountOffline());
+  await page.locator('[data-loaded=true] .wl-highlights').waitFor();
+  await feed.getByRole('button',{name:'Próximo destaque'}).click();
+  await feed.getByText(/Alan da Costa/).waitFor();
+  await feed.locator('img').waitFor({state:'detached'});
+  await feed.getByRole('button',{name:'Próximo destaque'}).click();
+  await feed.getByText('Zorrilho').waitFor();
+  console.log('Chromium: authenticated shell fixture, editorial highlights, access restrictions, desktop disclosure, PT/EN and both themes');
   assert.deepEqual(errors,[]);
   console.log('Chromium: five mobile destinations, More menu, welcome accessibility, and Play mode selector passed.');
  }finally{await browser.close()}

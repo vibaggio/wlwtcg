@@ -115,7 +115,12 @@ jobs:
                   if(mobile){
                     await page.locator('.atlas-mobile-icons [data-group="'+group+'"]').click()
                     await find(page.locator('.atlas-flyout')).click()
-                  }else await find(nav).click()
+                  }else{
+                    const toggle=nav.locator('[data-group="'+group+'"]')
+                    if(await toggle.count() && await toggle.getAttribute('aria-expanded')==='false')await toggle.click()
+                    const destination=key==='hoje'?nav:nav.locator('#atlas-'+group)
+                    await find(destination).click()
+                  }
                   const main=page.locator('main[data-view="'+key+'"]')
                   await main.waitFor({state:'visible'})
                   await page.waitForTimeout(300)

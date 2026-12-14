@@ -16,6 +16,8 @@ test('protected production QA uses the current mobile destinations and welcome',
   assert.ok(routeList.some(([key])=>key==='instrucoes'));
   assert.match(script,/Fechar apresentação/);
   assert.ok(script.includes("await find(page.locator('.atlas-flyout')).click()"));
+  assert.ok(script.includes("await toggle.getAttribute('aria-expanded')==='false'"));
+  assert.ok(script.includes("nav.locator('#atlas-'+group)"));
   assert.ok(!script.includes("if(group!=='hoje')"));
   assert.match(workflow,/^on: workflow_dispatch$/m);
   assert.match(workflow,/^permissions: \{\}$/m);
