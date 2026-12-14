@@ -39,40 +39,26 @@ test("a missing stylesheet leaves the original renderer available", () => {
   assert.ok(order[0] > 0 && order.every((n, i) => i === 0 || n > order[i - 1]));
   assert.match(app, /React\.createElement\(ClassicFace,/);
 });
-test("all six frames are available for every finish and do not change the copy", () => {
-  assert.deepEqual(
-    Array.from(styles, (s) => s.id),
-    ["atlas", "kraft", "jade", "film", "water", "sun"],
-  );
-  for (const [art_style_key, automatic] of Object.entries({
-    common_frame: 0,
-    holographic: 2,
-    full_art: 0,
-    holo_full_art: 2,
-  })) {
-    const c = Object.freeze({ card_id: "fixed", rarity_tier: "lendaria", art_style_key });
-    assert.equal(resolve("auto", c), automatic);
-    assert.equal(resolve("classic", c), -1);
-    styles.forEach((s, i) => assert.equal(resolve(s.id, c), i));
+test("the server frame follows the copy, independently of finish and order", () => {
+  assert.deepEqual(Array.from(styles, (s) => s.id), ["atlas", "kraft", "jade", "film", "water", "sun"]);
+  for (const art_style_key of ["common_frame", "holographic", "full_art", "holo_full_art"]) {
+    for (const frame_key of [undefined, null, "legacy", "unknown", "mixed", ...styles.map((s) => s.id)]) {
+      const card = Object.freeze({ card_id: "fixed", art_style_key, frame_key });
+      const index = styles.findIndex((s) => s.id === frame_key);
+      assert.equal(resolve(undefined, card), index);
+      assert.equal(resolve("legacy", card), -1);
+      styles.forEach((s, i) => assert.equal(resolve(s.id, card), i));
+      assert.equal(resolve(undefined, JSON.parse(JSON.stringify(card))), index);
+    }
   }
 });
-test("mixed frames follow a copy when order or context changes", () => {
-  const cards = Array.from({ length: 64 }, (_, n) => ({ card_id: "card-" + n }));
-  const chosen = new Map(cards.map((c) => [c.card_id, resolve("mixed", c)]));
-  assert.equal(new Set(chosen.values()).size, 6);
-  for (const c of cards.reverse())
-    assert.equal(resolve("mixed", { ...c, art_style_key: "full_art" }), chosen.get(c.card_id));
-});
-test("preferences ignore damaged values, unknown frames and other accounts", () => {
+test("old frame settings cannot repaint an issued card, even on a shared device", () => {
   prefs.set("one", JSON.stringify({ model: "film", motion: false }));
   prefs.set("two", "{");
-  prefs.set("three", JSON.stringify({ model: "unknown" }));
-  assert.equal(preferences("one").model, "film");
+  prefs.set("three", JSON.stringify({ model: "mixed" }));
   assert.equal(preferences("one").motion, false);
-  for (const k of ["two", "three", null]) {
-    assert.equal(preferences(k).model, "auto");
-    assert.equal(preferences(k).motion, true);
-  }
+  for (const k of ["two", "three", null]) assert.equal(preferences(k).motion, true);
+  for (const k of ["one", "two", "three", null]) assert.equal(preferences(k).model, undefined);
 });
 test("missing field data is distinct from a species without a rule", () => {
   assert.match(missing({}, "pt"), /Carregando/);

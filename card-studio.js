@@ -19,49 +19,41 @@
   ];
   const isFoil = (card) => ["holographic", "holo_full_art"].includes(card.art_style_key);
   const labels = (en) => [
+    { id: "legacy", name: en ? "Legacy" : "Legado", pt: "Modelo original", en: "Original frame" },
     ...styles,
-    { id: "auto", name: en ? "Automatic" : "Automático" },
-    { id: "mixed", name: en ? "Mixed collection" : "Coleção variada" },
-    { id: "classic", name: en ? "Classic" : "Clássico" },
   ];
-  const modelName = (id, en) => labels(en).find((x) => x.id === id)?.name || "Atlas";
-  function resolve(id, card) {
-    if (id === "classic") return -1;
-    if (id === "mixed") {
-      // Deterministic through filtering, reordering and opening an album.
-      const key = String(card.card_id || [card.scientific_name, card.serial_number, card.float_score].join("/"));
-      let hash = 0;
-      for (let i = 0; i < key.length; i++) hash = (Math.imul(hash, 31) + key.charCodeAt(i)) >>> 0;
-      return hash % styles.length;
-    }
-    const fixed = styles.findIndex((s) => s.id === id);
-    return fixed < 0 ? (isFoil(card) ? 2 : 0) : fixed;
+  // A saved copy, including a binder snapshot, owns its frame. Only the
+  // studio simulator passes a preview ID. No client-side draw or ID hash.
+  const issued = (card) => styles.find((s) => s.id === card?.frame_key)?.id || "legacy";
+  const modelName = (id, en) => labels(en).find((s) => s.id === id)?.name || labels(en)[0].name;
+  function resolve(preview, card) {
+    return styles.findIndex((s) => s.id === (preview ?? issued(card)));
+  }
+  function odds(en) {
+    return en
+      ? "Each pack card has an 80% chance of Legacy and a 20% chance of a bonus frame."
+      : "Cada carta do pacote tem 80% de chance de ser Legado e 20% de vir com uma moldura bônus.";
   }
   function preferences(key) {
     try {
       const saved = key && JSON.parse(localStorage.getItem(key));
-      return {
-        model: labels(false).some((s) => s.id === saved?.model) ? saved.model : "auto",
-        motion: saved?.motion !== false,
-      };
+      return { motion: saved?.motion !== false };
     } catch {
-      return { model: "auto", motion: true };
+      return { motion: true };
     }
   }
   const Studio = React.createContext(null);
-  // During the alpha, opening a pack always previews the mixed collection.
-  // The immutable, randomly assigned copy ID supplies the draw. Never resample
-  // on render, sort, receipt recovery or zoom. The selection is cosmetic only.
   const Pack = React.createContext(false);
   function PackFrames({ children }) {
     return h(Pack.Provider, { value: true }, children);
   }
   function PackLabel({ card, lang }) {
-    if (!React.useContext(Pack)) return null;
-    const frame = styles[resolve("mixed", card)];
+    const id = issued(card);
+    const en = lang === "en";
+    const prefix = id === "legacy" ? (en ? "Frame" : "Moldura") : (en ? "Bonus" : "Bônus");
     return h(
       "span",
-      { className: "cs-pack-label", "data-design": frame.id },
+      { className: "cs-pack-label", "data-design": id },
       h(
         "svg",
         {
@@ -77,67 +69,34 @@
         h("rect", { x: 3.5, y: 1.5, width: 13, height: 17, rx: 2.2, fill: "var(--swatch)" }),
         h("path", { d: "M6.5 12V5H13.5V12ZM7 15H13" }),
       ),
-      h("span", { className: "cs-frame-prefix" }, lang === "en" ? "Frame" : "Moldura"),
-      h("strong", null, frame.name),
+      h("span", { className: "cs-frame-prefix" }, prefix),
+      h("strong", null, modelName(id, en)),
     );
   }
   function PackTools({ lang, cards }) {
-    const studio = React.useContext(Studio);
     const active = React.useContext(Pack);
     const [zoom, setZoom] = React.useState(false);
-    const [previous, setPrevious] = React.useState(null);
     if (!active || !cards.length) return null;
-    const en = lang === "en",
-      t = (pt, eng) => (en ? eng : pt);
-    const keep = studio?.model === "mixed";
-    function apply() {
-      if (keep && previous) {
-        studio.customize({ model: previous });
-        setPrevious(null);
-      } else if (!keep) {
-        setPrevious(studio.model);
-        studio.customize({ model: "mixed" });
-      }
-    }
+    const en = lang === "en";
+    const count = cards.filter((card) => issued(card) !== "legacy").length;
+    const result = !count
+      ? (en ? "All Legacy frames" : "Todas as molduras são Legado")
+      : en
+        ? count + (count === 1 ? " bonus frame" : " bonus frames")
+        : count + (count === 1 ? " moldura bônus" : " molduras bônus");
     return h(
       "div",
       { className: "cs-pack-tools" + (zoom ? " cs-pack-large" : "") },
-      h(
-        "div",
-        { className: "cs-pack-copy" },
-        h("strong", null, t("Molduras do alfa", "Alpha frames")),
-        h(
-          "span",
-          { role: "status" },
-          keep
-            ? studio.saved
-              ? t(
-                  "Coleção variada ativa. Cada carta mantém sua moldura.",
-                  "Mixed collection on. Each card keeps its frame.",
-                )
-              : t("Coleção variada ativa só nesta sessão.", "Mixed collection is on for this session only.")
-            : t(
-                "Cada carta recebe uma das seis molduras ao acaso.",
-                "Each card gets one of six frames at random.",
-              ),
-        ),
-      ),
+      h("div", { className: "cs-pack-copy" }, h("strong", null, result), h("span", null, odds(en))),
       h(
         "div",
         { className: "cs-pack-actions" },
         button(
-          zoom ? t("Voltar à grade", "Back to grid") : t("Ampliar cartas", "Enlarge cards"),
+          zoom ? (en ? "Back to grid" : "Voltar à grade") : (en ? "Enlarge cards" : "Ampliar cartas"),
           () => setZoom((v) => !v),
           "cs-zoom-button",
           { "aria-pressed": zoom },
         ),
-        studio?.authorized &&
-          (!keep || previous) &&
-          button(
-            keep ? t("Desfazer", "Undo") : t("Usar em toda a coleção", "Use across collection"),
-            apply,
-            "cs-keep-button",
-          ),
       ),
     );
   }
@@ -185,7 +144,7 @@
       [key, pref],
     );
     const value = React.useMemo(
-      () => ({ model: pref.model, motion, reduce, saved, customize, authorized: !!key }),
+      () => ({ motion, reduce, saved, customize, authorized: !!key }),
       [pref, motion, reduce, saved, key, customize],
     );
     return h(Studio.Provider, { value }, h(Symbols), children);
@@ -627,11 +586,12 @@
   }
   const Face = React.memo(function Face({ c, lang, reveal, fieldInfo, notebookView, model }) {
     const studio = React.useContext(Studio);
-    // The public gallery is mounted in a separate React root. It shares the definitions, never account settings.
-    const inPack = React.useContext(Pack);
-    const index = resolve(inPack ? "mixed" : model || studio?.model || "auto", c);
-    if (index === -1) return h(ClassicFace, { c, lang, reveal, fieldInfo });
+    const index = resolve(model, c);
     const field = notebookView && !notebookView.rules?.has(c.card_id) ? missing(notebookView, lang) : fieldInfo;
+    if (index === -1) {
+      const info = typeof field === "string" ? h("div", { className: "cs-legacy-note" }, field) : field;
+      return h(ClassicFace, { c, lang, reveal, fieldInfo: info });
+    }
     return printFace(
       c,
       index,
@@ -657,43 +617,15 @@
     );
   }
   const choices = (en) => labels(en).map((x) => [x.id, x.name]);
-  function modelChoice(studio, en, onChoice) {
-    return select(en ? "Card frame" : "Moldura das cartas", studio.model, choices(en), (model) => {
-      studio.customize({ model });
-      onChoice?.(model);
-    });
-  }
   function Inspector({ lang, card, scene }) {
-    const studio = React.useContext(Studio),
-      en = lang === "en";
-    const inPack = React.useContext(Pack);
+    const studio = React.useContext(Studio);
     if (!studio?.authorized) return null;
-    if (inPack)
-      return h(
-        "div",
-        { className: "cs-inspector" },
-        h(PackLabel, { card, lang }),
-        studio.motion && isFoil(card) && button(en ? "Shine" : "Passar luz", () => shine(scene.current)),
-      );
     return h(
       "div",
       { className: "cs-inspector" },
-      modelChoice(studio, en),
-      studio.motion &&
-        isFoil(card) &&
-        studio.model !== "classic" &&
-        button(en ? "Shine" : "Passar luz", () => shine(scene.current)),
-      h(
-        "small",
-        { role: "status" },
-        studio.saved
-          ? en
-            ? "Applies to your view on this device."
-            : "Vale para sua visualização neste dispositivo."
-          : en
-            ? "For this session only."
-            : "Disponível apenas nesta sessão.",
-      ),
+      h(PackLabel, { card, lang }),
+      studio.motion && isFoil(card) && issued(card) !== "legacy" &&
+        button(lang === "en" ? "Shine" : "Passar luz", () => shine(scene.current)),
     );
   }
   // The launcher and dialog share the lifetime of the Today cover.
@@ -861,9 +793,9 @@
     const [pick, setPick] = React.useState(""),
       [finish, setFinish] = React.useState("actual"),
       [page, change] = React.useState("gallery");
-    const [left, setLeft] = React.useState("classic"),
-      [right, setRight] = React.useState(styles.some((x) => x.id === studio.model) ? studio.model : "jade");
-    const [feedbackFor, setFeedbackFor] = React.useState(studio.model);
+    const [left, setLeft] = React.useState("legacy"),
+      [right, setRight] = React.useState("jade");
+    const [feedbackFor, setFeedbackFor] = React.useState("legacy");
     const key = (c, i) => String(c.card_id || "demo-" + i);
     const original = list.find((c, i) => key(c, i) === pick) || list.find(isFoil) || list[0];
     const preview = original && (finish === "actual" ? original : { ...original, art_style_key: finish });
@@ -904,7 +836,7 @@
     React.useEffect(() => {
       if (grid.current && studio.motion) shine(grid.current);
     }, [pick, finish, page, left, right]);
-    const models = choices(en).filter(([id]) => !["auto", "mixed"].includes(id));
+    const models = choices(en);
     const forms = [
       ["actual", t("Acabamento original", "Original finish")],
       ["common_frame", t("Com moldura", "Framed")],
@@ -921,7 +853,7 @@
       tab("rate");
     }
     function tile(id, i) {
-      const selected = studio.model === id;
+      const selected = owned && issued(original) === id;
       return h(
         "article",
         { key: i, className: "cs-tile" },
@@ -932,23 +864,14 @@
           "div",
           { className: "cs-title" },
           h("h3", null, modelName(id, en)),
-          page === "gallery" && h("small", null, styles[i][en ? "en" : "pt"]),
+          page === "gallery" && h("small", null, selected ? t("Deste exemplar", "Issued frame") : labels(en)[i][en ? "en" : "pt"]),
         ),
         h(
           "div",
           { className: "cs-actions" },
-          button(
-            selected ? t("Em uso", "In use") : t("Usar", "Use"),
-            () => {
-              studio.customize({ model: id });
-              setFeedbackFor(id);
-            },
-            selected ? "cs-on" : "cs-cta",
-            { "aria-pressed": selected },
-          ),
           page === "gallery" &&
             button(t("Comparar", "Compare"), () => {
-              setLeft("classic");
+              setLeft(id === "legacy" ? (issued(original) === "legacy" ? "jade" : issued(original)) : "legacy");
               setRight(id);
               tab("compare");
             }),
@@ -1058,8 +981,8 @@
                     { className: "cs-help" },
                     owned
                       ? t(
-                          "As seis molduras são grátis no alfa. Só o visual muda para você.",
-                          "All six frames are free in alpha. Only your view changes.",
+                          "Compare as sete molduras. A prévia preserva a moldura original de cada exemplar.",
+                          "Compare all seven frames. Previewing keeps the original frame of each card intact.",
                         )
                       : t(
                           "Exemplos da galeria pública. Abra um pacote para ver seus exemplares.",
@@ -1084,14 +1007,9 @@
                   h(
                     "div",
                     { className: "cs-row cs-current" },
-                    modelChoice(studio, en, setFeedbackFor),
-                    h(
-                      "small",
-                      { role: "status" },
-                      studio.saved
-                        ? t("Escolha salva neste dispositivo.", "Selection saved on this device.")
-                        : t("Escolha válida só nesta sessão.", "Selection valid for this session only."),
-                    ),
+                    owned && h(PackLabel, { card: original, lang }),
+                    h("small", { role: "status" }, studio.saved ? odds(en) :
+                      t("Preferência de movimento válida só nesta sessão.", "Motion setting for this session only.")),
                     isFoil(preview) &&
                       studio.motion &&
                       button(t("Passar luz", "Shine"), () => shine(grid.current), "cs-alt"),
@@ -1102,7 +1020,7 @@
                     h(
                       "div",
                       { ref: grid, className: "cs-grid" + (page === "compare" ? " cs-pair" : "") },
-                      page === "compare" ? [tile(left, 0), tile(right, 1)] : styles.map((s, i) => tile(s.id, i)),
+                      page === "compare" ? [tile(left, 0), tile(right, 1)] : labels(en).map((s, i) => tile(s.id, i)),
                     ),
                   ),
                 )
