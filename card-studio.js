@@ -1043,6 +1043,7 @@
   }
   window.WildLensCards = Object.freeze({
     Provider,
+    Symbols,
     Face,
     Inspector,
     Shortcut,
