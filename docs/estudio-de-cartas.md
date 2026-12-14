@@ -2,7 +2,7 @@
 
 ## Como experimentar
 
-Em **Hoje → Estúdio de cartas** ou **Coleção → Testar e avaliar**, escolha um exemplar e compare as seis molduras. É possível ver a mesma foto nos dois modos de jogo. Se a coleção estiver vazia, o estúdio usa exemplos da galeria pública. O modo Caderno de Campo indica as espécies sem ficha.
+Abra **Hoje → Estúdio de cartas**. O estúdio carrega as cartas ao abrir e fecha na própria página inicial. Escolha um exemplar e compare as seis molduras. É possível ver a mesma foto nos dois modos de jogo. Se a coleção estiver vazia, o estúdio usa exemplos da galeria pública. O modo Caderno de Campo indica as espécies sem ficha.
 
 | Moldura | Proposta |
 | --- | --- |
