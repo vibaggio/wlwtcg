@@ -281,6 +281,13 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   await page.setViewportSize({width:390,height:844});
   await page.evaluate(()=>window.mountShell("pt","protected"));
   await page.locator('[data-protected-today=true]').waitFor();
+  const protectedWelcome=page.locator('.wl-welcome-dialog');
+  // about:blank test harness may lack persistent storage. Dismiss the normal
+  // onboarding if it reappears when the fixture account mode is remounted.
+  if(await protectedWelcome.isVisible()){
+    await protectedWelcome.getByRole('button',{name:'Fechar apresentação'}).click();
+    await protectedWelcome.waitFor({state:'hidden'});
+  }
   assert.equal(await page.locator('.atlas-strip button').count(),4);
   assert.equal(await page.locator('.atlas-strip [data-group=loja]').count(),0);
   assert.equal(await page.getByText('Moedas',{exact:true}).count(),0);
@@ -294,7 +301,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   await page.locator('.today-activity').filter({hasText:'Trilhas de conhecimento'}).getByRole('button').click();
   const trails=page.locator('[data-naturalist-progress=list]');
   await trails.waitFor();
-  await trails.getByLabel('Bioma',{exact:true}).selectOption('Pampa');
+  await trails.locator('select').selectOption('Pampa');
   await trails.getByText('Lobo de teste',{exact:true}).waitFor();
   assert.equal(await trails.getByRole('button',{name:'Estudar',exact:true}).count(),1);
   assert.equal(await trails.getByText('Em revisão',{exact:true}).count(),1);
@@ -307,10 +314,10 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   await lesson.getByRole('radio',{name:'Other animalis',exact:true}).check();
   await lesson.getByRole('radio',{name:'Fixtureidae',exact:true}).check();
   await lesson.getByRole('button',{name:'Concluir missão e receber carta'}).click();
-  await lesson.getByRole('status').getByText(/Revise a ficha/).waitFor();
+  await lesson.getByRole('status').filter({hasText:'Revise a ficha'}).waitFor();
   await lesson.getByRole('radio',{name:'Fixture animalis',exact:true}).check();
   await lesson.getByRole('button',{name:'Concluir missão e receber carta'}).click();
-  await lesson.getByRole('status').getByText(/A ficha foi atualizada/).waitFor();
+  await lesson.getByRole('status').filter({hasText:'A ficha foi atualizada'}).waitFor();
   assert.ok(await lesson.getByRole('button',{name:'Concluir missão e receber carta'}).isDisabled());
   assert.equal(await page.evaluate(()=>window.missionCalls.filter(c=>c.p_action==="claim").length),2);
   await lesson.getByRole('radio',{name:'Fixture animalis',exact:true}).check();
