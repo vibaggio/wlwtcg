@@ -23,7 +23,7 @@ function setup({page='hoje',access=protectedAccess,lang='pt',admin=true}={}){
   URLSearchParams,window:{location:{search:''}},document:{hidden:false},localStorage:{getItem:()=>null,setItem:()=>{}},MOTTO:'test',tr:(_lang,k)=>k,useFieldWeather:()=>null,usePublishedNews:()=>[],db:{auth:{signOut(){}}},NotebookView:{},rarityOf:()=>({color:'#fff'}),rarityLabel:()=>'',ATTR_ORDER:[],notebookDetails:()=>null,attrUnitLabel:()=>'',scrapOf:()=>3};
  for(const component of components)env[component]=component;
  const ctx=vm.createContext(env);
- const api=vm.runInContext(shell+'\n'+instructions+'\n'+modal+'\n({WLAccountAccess,Main,ProtectedTodayTab,ProtectedAboutTab,InstructionsTab,CardModal,NaturalistStarter,validStarterPreview,validStarterReceipt})',ctx);
+ const api=vm.runInContext(shell+'\n'+instructions+'\n'+modal+'\n({WLAccountAccess,Main,ProtectedTodayTab,ProtectedAboutTab,InstructionsTab,CardModal,NaturalistStarter,validStarterPreview,validStarterReceipt,NaturalistProgress,validNaturalistList,validNaturalistDetail})',ctx);
  return {api,ctx,writes,effects,render:()=>api.Main({session:{user:{id:'fictional-id'}},lang,setLang(){}})};
 }
 test('all required server flags must be boolean true, account must be explicitly verified adult',()=>{
@@ -127,4 +127,27 @@ test("starter claim has explicit confirmation, double-click guard and refresh wi
  tree=render();assert.equal(tree.props["data-naturalist-starter"],"complete");assert.equal(changes,1);
  list(tree,x=>x.type==="button").forEach(x=>x.props.onClick());
  assert.deepEqual(routes,["colecao","jogar"]);dispose();
+});
+
+test("protected expedition mounts deterministic trails while adult expedition remains unchanged",()=>{
+ const protectedTree=setup({page:"expedition"}).render();
+ assert.equal(list(protectedTree,x=>x.type==="FieldExpedition").length,0);
+ assert.equal(list(protectedTree,x=>x.type.name==="NaturalistProgress").length,1);
+ const verifiedTree=setup({page:"expedition",access:adult}).render();
+ assert.equal(list(verifiedTree,x=>x.type==="FieldExpedition").length,1);
+ assert.equal(list(verifiedTree,x=>x.type.name==="NaturalistProgress").length,0);
+});
+test("progress validates unique slots, exact species/biome, approved photo origin and known options",()=>{
+ const {api}=setup(),slot={species_id:"s1",common_name:"Animal",biome:"Pampa",state:"available"};
+ assert.equal(api.validNaturalistList({state:"ready",slots:[slot]}),true);
+ assert.equal(api.validNaturalistList({state:"ready",slots:[slot,slot]}),false);
+ assert.equal(api.validNaturalistList({state:"ready",slots:[{...slot,state:"purchase"}]}),false);
+ const card={...slot,scientific_name:"Fixture animalis",family:"Fixtureidae",
+  photo_url:"https://jpwaszlegloctkrfvpca.supabase.co/storage/v1/object/public/fotos/fixture.webp",photographer:"Fixture",
+  attributes:[{key:"mass",value:1,unit:"kg"},{key:"length",value:10,unit:"cm"},{key:"lifespan",value:2,unit:"years"}],
+  questions:[{key:"scientific_name",options:["Fixture animalis","Other animalis","Third animalis"]},{key:"family",options:["Fixtureidae","Otheridae","Thirdidae"]}]};
+ const valid={state:"available",kind:"album",version:"naturalist-v1:"+"a".repeat(32),card};
+ assert.equal(api.validNaturalistDetail(valid,slot),true);
+ for(const bad of [{...card,biome:"Pantanal"},{...card,species_id:"other"},{...card,photographer:""},{...card,photo_url:"https://third-party.invalid/photo.webp"},{...card,questions:[card.questions[0],{key:"family",options:["Otheridae","Anotheridae","Thirdidae"]}]}])assert.equal(api.validNaturalistDetail({...valid,card:bad},slot),false);
+ assert.equal(api.validNaturalistDetail({...valid,version:"wrong"},slot),false);
 });
