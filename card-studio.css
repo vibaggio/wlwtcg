@@ -2202,6 +2202,7 @@
 
 /* Alpha pack reveal. These labels sit outside the card, including on narrow screens. */
 .cs-pack-label {
+  order: -1;
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
