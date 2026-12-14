@@ -46,7 +46,7 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
         Array.from({ length: 5 }, (_, i) =>
           Object.freeze({
             card_id: "copy-" + i,
-            common_name: i === 0 ? "Rabo-branco-de-garganta-rajada" : "Teste " + i,
+            common_name: [0, 2, 3].includes(i) ? "Rabo-branco-de-garganta-rajada" : "Teste " + i,
             scientific_name: i === 0 ? "Phaethornis eurynome" : "Genus species",
             family: i === 0 ? "Trochilidae" : "Test",
             primary_biome: "Cerrado",
@@ -58,6 +58,7 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
             ability: "search",
             habitats: ["Rio", "Lagoa"],
             float_score: "0.012345",
+            frame_key: ["jade", "atlas", undefined, "legacy", "film"][i],
             art_style_key: ["holo_full_art", "common_frame", "full_art", "holographic", "common_frame"][i],
           }),
         ),
@@ -97,6 +98,7 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
             h(Pack, { lang }),
           ),
         );
+      localStorage.setItem("wl_card_design_v1_test", JSON.stringify({ model: "sun" }));
       window.mount();
     });
     const el = (s) => p.locator(s);
@@ -105,13 +107,6 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
     assert.equal(await p.evaluate(() => reads), 0);
     assert.equal(await el(".cs-entry, .cs-dialog").count(), 0);
     const launcher = el(".cs-shortcut");
-    async function selectedFrame() {
-      await launcher.click();
-      const value = await el(".cs-current select").inputValue();
-      await p.keyboard.press("Escape");
-      await el(".cs-dialog").waitFor({ state: "detached" });
-      return value;
-    }
     await p.evaluate(() => { window.failRead = true; });
     await launcher.click();
     await el(".cs-dialog [role=alert]").waitFor();
@@ -119,7 +114,7 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
     await p.getByRole("button", { name: "Tentar novamente" }).click();
     await el(".cs-grid").waitFor();
     assert.equal(await p.evaluate(() => reads), 2);
-    const frames = ["atlas", "kraft", "jade", "film", "water", "sun"];
+    const frames = ["legacy", "atlas", "kraft", "jade", "film", "water", "sun"];
     assert.deepEqual(
       await el(".cs-grid [data-frame]").evaluateAll((a) => a.map((c) => c.dataset.frame)),
       frames,
@@ -131,12 +126,11 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
     await el(".cs-grid .cs-field .stat").first().waitFor();
     assert.equal(await el(".cs-grid .cs-specular").count(), 6);
     assert.equal(await el(".cs-grid .cs-field .stat").count(), 12);
-    for (const id of frames) {
-      await el(".cs-current select").selectOption(id);
-      assert.equal(await el("#album .cs-" + id).count(), 1);
-      assert.equal(await el("#album .cs-specular").count(), 0);
-      assert.equal(await el("#book .cs-specular").count(), 1);
-    }
+    assert.equal(await el(".cs-current .cs-pack-label").getAttribute("data-design"), "atlas");
+    assert.equal(await el(".cs-current select, .cs-keep-button").count(), 0);
+    assert.equal(await el("#album .cs-atlas").count(), 1);
+    assert.equal(await el("#album .cs-specular").count(), 0);
+    assert.equal(await el("#book .cs-jade.cs-specular").count(), 1);
     await el(".cs-tile").last().getByText("Comparar", { exact: true }).click();
     assert.equal(await el(".cs-pair .tcard").count(), 2);
     assert.ok(await el(".cs-dialog").evaluate((n) => n.scrollWidth <= n.clientWidth + 1));
@@ -154,39 +148,49 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
     await el(".cs-sent").waitFor();
     assert.equal(await p.evaluate(() => calls.at(-1).payload.p_context.model), "sun");
     await p.keyboard.press("Escape");
-    // A fixed skin in the album must not hide the alpha draws in a pack.
+    // Server-assigned copies, including a historical record with no frame key.
     const drawn = [];
     const summary = () =>
-      el(".pack-grid .cs-specimen").evaluateAll((cards) => cards.map((card) => card.dataset.frame));
+      el(".pack-grid .tcard").evaluateAll((cards) => cards.map((card) => card.dataset.frame));
     await el(".pack-motion-choice input").check();
     await el(".wl-envelope-trigger").click();
     for (let i = 0; i < 5; i++) {
-      const front = el(".wl-single .cs-specimen");
+      const front = el(".wl-single .tcard");
       await front.waitFor();
       const design = await front.getAttribute("data-frame");
       drawn.push(design);
       assert.ok(frames.includes(design));
       assert.equal(await el(".wl-opening-stage .cs-pack-label").getAttribute("data-design"), design);
       assert.equal(
-        await el(".wl-single .cs-name").textContent(),
-        i === 0 ? "Rabo-branco-de-garganta-rajada" : "Teste " + i,
+        await el(".wl-single :is(.cs-name, .fa-name, .pname)").textContent(),
+        [0, 2, 3].includes(i) ? "Rabo-branco-de-garganta-rajada" : "Teste " + i,
       );
-      assert.equal(await el(".wl-single .cs-specular").count(), i === 0 || i === 3 ? 1 : 0);
+      assert.equal(await el(".wl-single :is(.cs-specular,.holo)").count(), i === 0 || i === 3 ? 1 : 0);
       assert.equal(await front.evaluate((e) => e.getAnimations({ subtree: true }).length), 0);
       await el(".wl-reveal-next").click();
     }
     await el(".cs-pack-tools").waitFor();
     assert.deepEqual(await summary(), drawn);
-    assert.ok(new Set(drawn).size > 1);
+    assert.deepEqual(drawn, ["jade", "atlas", "legacy", "legacy", "film"]);
+    assert.equal(await el(".cs-pack-copy strong").textContent(), "3 molduras bônus");
     for (const width of [320, 390, 768, 1280]) {
       await p.setViewportSize({ width, height: 840 });
       await p.evaluate(() => document.fonts.ready);
       const issues = await el(".pack-grid").evaluate((root) => {
         const problems = [];
         for (const node of root.querySelectorAll(
-          ".cs-name,.cs-taxon,.cs-metric,.cs-tier,.cs-imprint,.cs-pack-label,.pack-card-identity,.cs-ribbon",
+          ".pname,.fa-name,.sci,.pcred,.fcred,.cs-name,.cs-taxon,.cs-metric,.cs-tier,.cs-imprint,.cs-pack-label,.pack-card-identity,.cs-ribbon",
         ))
           if (node.scrollWidth > node.clientWidth + 1) problems.push(node.className);
+        for (const c of root.querySelectorAll('[data-frame="legacy"]')) {
+          const rect = (s) => c.querySelector(s).getBoundingClientRect();
+          if (
+            rect(".pname,.fa-name").bottom > rect(".sci").top + 0.5 ||
+            rect(".statrow").bottom > rect(".floatbar").top + 0.5 ||
+            rect(".floatbar").bottom > rect(".pfoot,.fa-foot").top + 0.5 ||
+            rect(".pfoot,.fa-foot").bottom > c.getBoundingClientRect().bottom
+          ) problems.push("legacy overlap");
+        }
         for (const c of root.querySelectorAll(".cs-specimen")) {
           const rect = (s) => c.querySelector(s).getBoundingClientRect();
           if (
@@ -213,38 +217,33 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
       assert.deepEqual(issues, [], "Layout at " + width + "px");
     }
     await p.setViewportSize({ width: 375, height: 820 });
-    const cardWidth = async () => (await el(".pack-grid .cs-specimen").first().boundingBox()).width;
+    const cardWidth = async () => (await el(".pack-grid .tcard").first().boundingBox()).width;
     const small = await cardWidth();
     await el(".cs-zoom-button").click();
     assert.ok((await cardWidth()) > small);
     assert.deepEqual(await summary(), drawn);
-    assert.equal(await selectedFrame(), "sun");
-    await el(".cs-keep-button").click();
-    await el("#album .cs-" + drawn[1]).waitFor();
-    assert.equal(await el("#book .cs-specimen").getAttribute("data-frame"), drawn[0]);
-    assert.equal(await selectedFrame(), "mixed");
-    await el(".cs-keep-button").click();
-    assert.equal(await selectedFrame(), "sun");
-    assert.deepEqual(await summary(), drawn);
+    assert.equal(await el("#album .tcard").getAttribute("data-frame"), drawn[1]);
+    assert.equal(await el("#book .tcard").getAttribute("data-frame"), drawn[0]);
+    assert.equal(await el(".cs-keep-button").count(), 0);
     await el("#album button").first().click();
     await el(".modal .cs-inspector").waitFor();
     assert.ok((await el(".modal .cs-imprint").first().textContent()).includes("0,012345"));
     await p.evaluate(() => mount("other", "en"));
     await p.getByRole("button", { name: "Card studio", exact: true }).waitFor();
-    assert.equal(await selectedFrame(), "auto");
+    assert.equal(await el("#album .tcard").getAttribute("data-frame"), "atlas");
     await p.getByRole("button", { name: "Reveal all", exact: true }).click();
     assert.deepEqual(await summary(), drawn);
-    assert.equal(await el(".cs-pack-label").first().locator(".cs-frame-prefix").textContent(), "Frame");
+    assert.equal(await el(".cs-pack-label").first().locator(".cs-frame-prefix").textContent(), "Bonus");
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.evaluate(() => mount());
-    await el("#album .cs-sun.cs-static").waitFor();
+    await el("#album .cs-atlas.cs-static").waitFor();
     await launcher.click();
-    await el(".cs-current select").selectOption("classic");
+    await el(".cs-grid .tcard[data-frame=legacy]").waitFor();
     await p.keyboard.press("Escape");
-    await el("#album .tcard:not(.cs-specimen)").waitFor();
+    assert.equal(await el("#album .tcard").getAttribute("data-frame"), "atlas");
     assert.deepEqual(errors, []);
     console.log(
-      "Card studio passed: six frames, two players, preview, voting, book, album, alpha draws, zoom, pack replay, classic and reduced motion.",
+      "Card studio passed: seven frames, two players, preview, voting, book, album, alpha draws, zoom, pack replay, classic and reduced motion.",
     );
   } finally {
     await browser.close();

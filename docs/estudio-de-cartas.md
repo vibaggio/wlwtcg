@@ -2,10 +2,11 @@
 
 ## Como experimentar
 
-Abra **Hoje → Estúdio de cartas**. O estúdio carrega as cartas ao abrir e fecha na própria página inicial. Escolha um exemplar e compare as seis molduras. É possível ver a mesma foto nos dois modos de jogo. Se a coleção estiver vazia, o estúdio usa exemplos da galeria pública. O modo Caderno de Campo indica as espécies sem ficha.
+Abra **Hoje → Estúdio de cartas**. O estúdio carrega as cartas ao abrir e fecha na própria página inicial. Escolha um exemplar e compare as sete molduras. É possível ver a mesma foto nos dois modos de jogo. Se a coleção estiver vazia, o estúdio usa exemplos da galeria pública. O modo Caderno de Campo indica as espécies sem ficha.
 
 | Moldura | Proposta |
 | --- | --- |
+| Legado | Desenho original do WildLens, padrão da coleção |
 | Atlas | Fundo claro e leitura rápida para coleções grandes |
 | Caderneta | Papel de campo, fita e selo botânico |
 | Reserva | Verde profundo e detalhes em dourado |
@@ -13,19 +14,15 @@ Abra **Hoje → Estúdio de cartas**. O estúdio carrega as cartas ao abrir e fe
 | Várzea | Linhas de água e selo de áreas úmidas |
 | Jubileu | Acabamento comemorativo de aniversário |
 
-As seis opções são gratuitas durante o teste. **Usar** muda a visualização de toda a coleção para aquele jogador naquele navegador. **Automático** usa Atlas para exemplares sem holografia e Reserva para os holográficos. **Coleção variada** determina a moldura pelo identificador da cópia e a mantém ao reordenar. **Clássico** restaura o desenho anterior.
-
-A simulação de acabamento termina ao fechar o estúdio. O jogador não ganha uma nova edição nem modifica fotos, créditos, atributos, tiragens, raridades, verso ou regras. A preferência de movimento respeita a redução de animações do sistema.
+O Estúdio permite visualizar os modelos e simular acabamentos. As opções de comparação são temporárias. Apenas a preferência de movimento é salva no dispositivo. A redução de movimento do sistema é respeitada.
 
 ## Molduras nos pacotes
 
-Durante o alfa, tanto o pacote grátis quanto os pagos exibem as seis molduras ao acaso. Há uma escolha por exemplar e pode haver repetições. O nome da moldura aparece separado da raridade. O acabamento holográfico e a arte completa continuam dependendo da carta original.
+Cada carta nova de pacote recebe uma moldura permanente na emissão. **Legado** tem 80% de chance. Os outros 20% são divididos igualmente entre as seis molduras bônus (1 em 30 para cada uma). Os sorteios são independentes. Um pacote de cinco pode vir sem bônus, com mais de um ou com modelos repetidos. A moldura não altera a quantidade de cartas, o preço, os atributos, a foto, o crédito, o acabamento, a raridade, o verso ou a tiragem.
 
-O sorteio visual usa o mesmo cálculo de **Coleção variada**, a partir do identificador único da cópia. A moldura se mantém ao avançar uma carta por vez, revelar todas, reabrir o mesmo pedido ou consultar o exemplar adicional. A ordem das cartas, o aparelho e a preferência local de moldura não entram no cálculo. Preserve a ordem dos seis estilos e o cálculo em `resolve` enquanto durar o teste.
+Exemplares anteriores à mudança, registros antigos do álbum e recompensas direcionadas de expedição usam Legado. As preferências visuais antigas não substituem a moldura de uma cópia. A abertura, o resumo, a coleção e o álbum leem a mesma moldura. **Ampliar cartas** facilita a leitura no resumo.
 
-No resumo, **Ampliar cartas** aumenta a grade para facilitar a leitura. **Usar em toda a coleção** ativa a preferência local **Coleção variada** para todo o acervo, inclusive cartas antigas. O jogador pode desfazer a escolha no mesmo resumo ou mudar o visual no Estúdio. Abrir um pacote por si só mantém as preferências já escolhidas.
-
-A integração em `PackReveal` atua somente na apresentação dos exemplares recebidos. Não acrescenta sorteio de prêmios, cobrança, salvamento de cartas ou alteração na emissão. O jogo continua usando a apresentação anterior se o Estúdio estiver indisponível.
+O cliente lê `frame_key` diretamente do exemplar. Quando o campo está ausente ou é desconhecido, a carta aparece como Legado. Abrir o resumo de novo, mudar de aparelho ou alternar o modo de jogo mantém o modelo original.
 
 ## Como interpretar as avaliações
 
