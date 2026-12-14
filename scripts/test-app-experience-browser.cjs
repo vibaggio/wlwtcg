@@ -155,6 +155,8 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     ${from('function LangToggle(','function NavGroup(')}
     const HojeTab=({posts})=>h(NewsTab,{posts,lang:"pt"});
     const tr=(lang,k)=>({tab_hoje:"Hoje",hi:"Olá, ",coins:"Moedas",knowledge:"Conhecimento",signout:"Sair",nav_explorar:"Explorar",nav_jogar:"Jogar",nav_colecao:"Coleção",nav_loja:"Loja",nav_mais:"Mais"})[k]||labels[k]||k;
+    // Include the optional studio destination in mobile width checks.
+    window.WildLensCards={Shortcut:()=>h('button',{className:'cs-shortcut'},'Estúdio de cartas')};
     window.feedReads=0;
     window.mountOffline=()=>{
       function Offline(){
@@ -214,6 +216,8 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
       for(const lang of ['pt','en']){
         await page.evaluate(lang=>window.mountShell(lang),lang);
         await feed.getByRole('button',{name:lang==='pt'?'Próximo destaque':'Next highlight'}).waitFor();
+        const shortcut=await page.locator('.cs-shortcut').boundingBox();
+        assert.ok(shortcut.x+shortcut.width<=width+1,'studio shortcut width '+width);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'width '+width);
         await feed.locator('img').evaluate(el=>el.decode());
         if(process.env.WL_ARTIFACTS&&lang==='pt'&&theme==='light'){

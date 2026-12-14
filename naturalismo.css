@@ -153,6 +153,7 @@
 .wl-book .revista-page { box-sizing: border-box; width: 100%; max-width: 1450px; margin-inline: auto; padding: clamp(12px,2vw,32px) }
 .wl-book main.revista-page[data-view=hoje] { background: var(--parchment); max-width: none; padding: 0 0 36px; min-height: 100dvh }
 .wl-book [data-view=hoje] > :not(.wl-highlights,.wl-entries) { margin: 16px 5% }
+.wl-book [data-view=hoje] > .cs-shortcut { box-sizing: border-box; max-width: 90% }
 .wl-book .wl-signature {
   display: grid; justify-items: center; align-items: center; gap: 9px; color: #f4d38d;
   font: 700 clamp(28px,2.55vw,41px)/1.04 Frau,Georgia,serif; letter-spacing: -.045em;
