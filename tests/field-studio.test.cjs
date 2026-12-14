@@ -1,0 +1,79 @@
+const test = require('node:test'),
+  assert = require('node:assert/strict'),
+  fs = require('node:fs'),
+  vm = require('node:vm');
+const { createHash } = require('node:crypto'),
+  path = require('node:path');
+const read = (name) => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+const { art, studio } = vm.runInNewContext(
+  read('field-sprites.js') + '\n' + read('field-studio.js') + '\n;({art:FieldSprites,studio:FieldStudio})',
+  { React: {} },
+);
+const slots = {
+  outfit: 'comum colete jaleco poncho xadrez moletom regata',
+  cabeca: 'chapeu bone palha gorro capacete bandana',
+  olhos: 'oculos sol protecao',
+  mao: 'camera binoculo lupa prancheta lanterna',
+};
+const all = Object.entries(slots).flatMap(([slot, s]) =>
+  s.split(' ').map((key) => ({ slot, key, owned: true })),
+);
+const fingerprint = (grid) => createHash('sha256').update(JSON.stringify(grid)).digest('hex');
+test('every possible character has a distinct 48 × 54 sprite', () => {
+  const hashes = new Set();
+  for (const body of ['fem', 'masc'])
+    for (const outfit of slots.outfit.split(' '))
+      for (const cabeca of ['none', ...slots.cabeca.split(' ')])
+        for (const olhos of ['none', ...slots.olhos.split(' ')])
+          for (const mao of ['none', ...slots.mao.split(' ')]) {
+            const sprite = art.person({ body, outfit, cabeca, olhos, mao });
+            assert.equal(sprite.length, 54);
+            assert.ok(sprite.every((row) => row.length === 48));
+            hashes.add(fingerprint(sprite));
+          }
+  assert.equal(hashes.size, 2352);
+});
+test('20 different portraits including five levels and seven achievements', () => {
+  const keys =
+    'av1 av2 av3 av4 av5 av6 av7 av8 lvl10 lvl20 lvl30 lvl40 lvl50 ins_saber ins_especie ins_arena ins_familia ins_bioma ins_colecao ins_completo'.split(
+      ' ',
+    );
+  assert.equal(new Set(keys.map((k) => fingerprint(art.portrait(k)))).size, 20);
+  assert.equal(fingerprint(art.portrait('unknown')), fingerprint(art.portrait('av1')));
+});
+test('piece art is complete, separate from the body and from the equipment', () => {
+  const items = all.concat(['basic', 'monopod', 'tripod', 'binoculars'].map((key) => ({ key, slot: 'gear' })));
+  const icons = items.map(({ slot, key }) => art.piece(slot, key));
+  assert.ok(icons.every((grid) => grid.flat().filter(Boolean).length > 15));
+  assert.equal(new Set(icons.map(fingerprint)).size, 25);
+});
+test('six outfits use the existing catalogue and preview does not confer ownership', () => {
+  assert.equal(studio.looks.length, 6);
+  for (const look of studio.looks) {
+    assert.equal(studio.missing(all, look.parts).length, 0);
+    assert.ok(studio.missing([], look.parts).length >= 3);
+  }
+  assert.equal(studio.owns(all, 'mao', 'binoculars'), false);
+  assert.equal(studio.owns([{ slot: 'mao', key: 'camera', owned: false }], 'mao', 'camera'), false);
+  assert.equal(studio.owns([], 'olhos', 'none'), true);
+  assert.deepEqual(Object.keys(studio.normalize({ gear: 'monopod', scene: 1 })).sort(), [
+    'body',
+    'cabeca',
+    'mao',
+    'olhos',
+    'outfit',
+  ]);
+});
+test('script order, shop entry and profile entry are wired in the application', () => {
+  const doc = read('index.html'),
+    app = read('app.min.js');
+  const order = ['field-sprites.js', 'field-studio.js', 'app.min.js', 'shop-and-album.js'].map((k) =>
+    doc.indexOf(k),
+  );
+  assert.ok(order.every((n, i) => n > 0 && (!i || n > order[i - 1])));
+  assert.match(doc, /field-studio\.css/);
+  assert.match(app, /FieldSprites\.Character/);
+  assert.match(app, /AvatarPicker,\{onClose:\(\)=>v\(!1\),onChanged:I,lang:t\}/);
+  assert.match(read('shop-and-album.js'), /shopH\(FieldStudio\.Studio/);
+  assert.match(read('field-journal.js'), /FieldStudio\.FieldEquipment/);
+});

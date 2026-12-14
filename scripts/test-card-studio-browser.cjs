@@ -1,0 +1,232 @@
+// Run from the repository root with React 18 UMD, Playwright and Chromium.
+// No credentials, game API or player data. Use only local files.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict"),
+  fs = require("node:fs"),
+  path = require("node:path");
+const base = path.join(__dirname, ".."),
+  read = (f) => fs.readFileSync(path.join(base, f), "utf8");
+const index = read("index.html"),
+  app = read("app.min.js");
+const boot = app.lastIndexOf("ReactDOM.createRoot");
+assert.ok(boot > 0);
+const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
+  .map((m) => {
+    if (m[1]) return m[1];
+    const f = m[0].match(/href="([\w.-]+\.css)/)?.[1];
+    return f ? read(f) : "";
+  })
+  .join("\n");
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const p = await browser.newPage({ viewport: { width: 375, height: 820 }, serviceWorkers: "block" });
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    await p.route("**/*", (r) => {
+      const u = new URL(r.request().url());
+      if (u.origin !== "https://studio.invalid") return r.abort();
+      if (u.pathname === "/")
+        return r.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main>' });
+      if (/^\/brand\/(type\/[a-z0-9-]+\.woff|mark\.svg)$/.test(u.pathname))
+        return r.fulfill({ path: path.join(base, u.pathname) });
+      return r.abort();
+    });
+    await p.goto("https://studio.invalid/");
+    await p.addStyleTag({ content: styles });
+    for (const pkg of ["react", "react-dom"])
+      await p.addScriptTag({ path: path.join(base, "node_modules", pkg, "umd", pkg + ".production.min.js") });
+    await p.addScriptTag({ content: "const supabase={createClient(){return {}}}" });
+    for (const f of ["field-notebook.js", "card-studio.js", "app.min.js", "shop-and-album.js"])
+      await p.addScriptTag({ content: f === "app.min.js" ? app.slice(0, boot) : read(f) });
+    assert.deepEqual(errors, []);
+    await p.evaluate(() => {
+      const h = React.createElement;
+      const cards = Object.freeze(
+        Array.from({ length: 5 }, (_, i) =>
+          Object.freeze({
+            card_id: "copy-" + i,
+            common_name: i === 0 ? "Rabo-branco-de-garganta-rajada" : "Teste " + i,
+            scientific_name: i === 0 ? "Phaethornis eurynome" : "Genus species",
+            family: i === 0 ? "Trochilidae" : "Test",
+            primary_biome: "Cerrado",
+            rarity_tier: i === 0 ? "lendaria_reversa" : "comum",
+            photographer: "Foto de teste",
+            serial_number: i + 1,
+            max_supply: 10,
+            attributes: { mass: { value: 32, unit: "kg" } },
+            ability: "search",
+            habitats: ["Rio", "Lagoa"],
+            float_score: "0.012345",
+            art_style_key: ["holo_full_art", "common_frame", "full_art", "holographic", "common_frame"][i],
+          }),
+        ),
+      );
+      window.calls = [];
+      const client = {
+        rpc: async (method, payload) => {
+          window.calls.push({ method, payload });
+          if (method === "app_field_notebook_cards") return { data: cards };
+          if (method === "app_send_feedback") return window.offline ? { error: true } : { data: "received" };
+          throw Error(method);
+        },
+      };
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      function Pack({ lang }) {
+        return h(PackReveal, {
+          cards,
+          lang,
+          coins: 0,
+          onClose: () => {},
+          summary: { discoveries: [], names: [], alts: [] },
+        });
+      }
+      window.mount = (userId = "test", lang = "pt", empty = false) =>
+        root.render(
+          h(
+            WildLensCards.Provider,
+            { userId, key: userId },
+            h(WildLensCards.Entry, { cards: empty ? [] : cards, loading: false, client, lang }),
+            h("div", { id: "book" }, h(FieldCard, { card: cards[0], lang })),
+            h("div", { id: "album", className: "albent" }, h(DepositedCard, { card: cards[1], lang })),
+            h(Pack, { lang }),
+          ),
+        );
+      window.mount();
+    });
+    const el = (s) => p.locator(s);
+    await el("#book .cs-jade .cs-field").waitFor();
+    assert.equal(await el("#album .cs-atlas .cs-foil").count(), 0);
+    await el(".cs-entry .cs-cta").click();
+    const frames = ["atlas", "kraft", "jade", "film", "water", "sun"];
+    assert.deepEqual(
+      await el(".cs-grid [data-frame]").evaluateAll((a) => a.map((c) => c.dataset.frame)),
+      frames,
+    );
+    const opts = el(".cs-dialog .cs-fields:visible select");
+    await opts.nth(0).selectOption("copy-1");
+    await opts.nth(1).selectOption("holographic");
+    await opts.nth(2).selectOption("field");
+    await el(".cs-grid .cs-field .stat").first().waitFor();
+    assert.equal(await el(".cs-grid .cs-specular").count(), 6);
+    assert.equal(await el(".cs-grid .cs-field .stat").count(), 12);
+    for (const id of frames) {
+      await el(".cs-current select").selectOption(id);
+      assert.equal(await el("#album .cs-" + id).count(), 1);
+      assert.equal(await el("#album .cs-specular").count(), 0);
+      assert.equal(await el("#book .cs-specular").count(), 1);
+    }
+    await el(".cs-tile").last().getByText("Comparar", { exact: true }).click();
+    assert.equal(await el(".cs-pair .tcard").count(), 2);
+    assert.ok(await el(".cs-dialog").evaluate((n) => n.scrollWidth <= n.clientWidth + 1));
+    assert.deepEqual(await p.evaluate(() => calls.map((c) => c.method)), ["app_field_notebook_cards"]);
+    await el(".cs-tile").last().getByText("Avaliar", { exact: true }).click();
+    await el(".cs-review select").nth(1).selectOption("4");
+    await el(".cs-review select").nth(2).selectOption("fácil");
+    await el(".cs-review textarea").fill("Comentário de teste");
+    await p.evaluate(() => (window.offline = true));
+    await el(".cs-review [type=submit]").click();
+    await el(".cs-review [role=alert]").waitFor();
+    assert.equal(await el(".cs-review textarea").inputValue(), "Comentário de teste");
+    await p.evaluate(() => (window.offline = false));
+    await el(".cs-review [type=submit]").click();
+    await el(".cs-sent").waitFor();
+    assert.equal(await p.evaluate(() => calls.at(-1).payload.p_context.model), "sun");
+    await p.keyboard.press("Escape");
+    // A fixed skin in the album must not hide the alpha draws in a pack.
+    const drawn = [];
+    const summary = () =>
+      el(".pack-grid .cs-specimen").evaluateAll((cards) => cards.map((card) => card.dataset.frame));
+    await el(".pack-motion-choice input").check();
+    await el(".wl-envelope-trigger").click();
+    for (let i = 0; i < 5; i++) {
+      const front = el(".wl-single .cs-specimen");
+      await front.waitFor();
+      const design = await front.getAttribute("data-frame");
+      drawn.push(design);
+      assert.ok(frames.includes(design));
+      assert.equal(await el(".wl-opening-stage .cs-pack-label").getAttribute("data-design"), design);
+      assert.equal(
+        await el(".wl-single .cs-name").textContent(),
+        i === 0 ? "Rabo-branco-de-garganta-rajada" : "Teste " + i,
+      );
+      assert.equal(await el(".wl-single .cs-specular").count(), i === 0 || i === 3 ? 1 : 0);
+      assert.equal(await front.evaluate((e) => e.getAnimations({ subtree: true }).length), 0);
+      await el(".wl-reveal-next").click();
+    }
+    await el(".cs-pack-tools").waitFor();
+    assert.deepEqual(await summary(), drawn);
+    assert.ok(new Set(drawn).size > 1);
+    for (const width of [320, 390, 768, 1280]) {
+      await p.setViewportSize({ width, height: 840 });
+      await p.evaluate(() => document.fonts.ready);
+      const issues = await el(".pack-grid").evaluate((root) => {
+        const problems = [];
+        for (const node of root.querySelectorAll(
+          ".cs-name,.cs-taxon,.cs-metric,.cs-tier,.cs-imprint,.cs-pack-label,.pack-card-identity,.cs-ribbon",
+        ))
+          if (node.scrollWidth > node.clientWidth + 1) problems.push(node.className);
+        for (const c of root.querySelectorAll(".cs-specimen")) {
+          const rect = (s) => c.querySelector(s).getBoundingClientRect();
+          if (
+            rect(".cs-name").top < rect(".cs-photo-foot").bottom ||
+            rect(".cs-taxon").bottom > rect(".cs-wl-stats").top ||
+            rect(".cs-wl-stats").bottom > rect(".cs-meter").top + 0.25
+          )
+            problems.push("overlap");
+          if (rect(".cs-tier").left < rect(".cs-wl-lock").right) problems.push("header");
+          for (const icon of c.querySelectorAll(".cs-k svg,.cs-tier svg,.cs-photo-foot svg")) {
+            const r = icon.getBoundingClientRect(),
+              outer = icon.parentElement.getBoundingClientRect();
+            if (
+              !r.width ||
+              r.left < outer.left - 1 ||
+              r.right > outer.right + 1 ||
+              Math.abs(r.top + r.height / 2 - outer.top - outer.height / 2) > 1
+            )
+              problems.push("icon");
+          }
+        }
+        return problems;
+      });
+      assert.deepEqual(issues, [], "Layout at " + width + "px");
+    }
+    await p.setViewportSize({ width: 375, height: 820 });
+    const cardWidth = async () => (await el(".pack-grid .cs-specimen").first().boundingBox()).width;
+    const small = await cardWidth();
+    await el(".cs-zoom-button").click();
+    assert.ok((await cardWidth()) > small);
+    assert.deepEqual(await summary(), drawn);
+    assert.equal(await el(".cs-entry select").inputValue(), "sun");
+    await el(".cs-keep-button").click();
+    await el("#album .cs-" + drawn[1]).waitFor();
+    assert.equal(await el("#book .cs-specimen").getAttribute("data-frame"), drawn[0]);
+    assert.equal(await el(".cs-entry select").inputValue(), "mixed");
+    await el(".cs-keep-button").click();
+    assert.equal(await el(".cs-entry select").inputValue(), "sun");
+    assert.deepEqual(await summary(), drawn);
+    await el("#album button").first().click();
+    await el(".modal .cs-inspector").waitFor();
+    assert.ok((await el(".modal .cs-imprint").first().textContent()).includes("0,012345"));
+    await p.evaluate(() => mount("other", "en"));
+    await el(".cs-entry").getByText("Card studio", { exact: true }).waitFor();
+    assert.equal(await el(".cs-entry select").inputValue(), "auto");
+    await p.getByRole("button", { name: "Reveal all", exact: true }).click();
+    assert.deepEqual(await summary(), drawn);
+    assert.equal(await el(".cs-pack-label").first().locator(".cs-frame-prefix").textContent(), "Frame");
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.evaluate(() => mount());
+    await el("#album .cs-sun.cs-static").waitFor();
+    await el(".cs-entry select").selectOption("classic");
+    await el("#album .tcard:not(.cs-specimen)").waitFor();
+    assert.deepEqual(errors, []);
+    console.log(
+      "Card studio passed: six frames, two players, preview, voting, book, album, alpha draws, zoom, pack replay, classic and reduced motion.",
+    );
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

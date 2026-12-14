@@ -123,19 +123,9 @@ const FIELD_GEAR={
 };
 const expeditionGear={basic:["Câmera básica","Basic camera"],tripod:["Tripé","Tripod"],monopod:["Monopé","Monopod"],binoculars:["Binóculos","Binoculars"]};
 const fieldStrategies={wait:["Esperar em silêncio","Wait quietly"],observe:["Observar à distância","Observe from afar"],approach:["Mudar de ponto","Change viewpoint"]};
-function EquipmentStore({lang,onPurchase}){
- const h=React.createElement,en=lang==="en",idx=en?1:0;
- const [state,set]=React.useState(null),[error,fail]=React.useState(""),[busy,lock]=React.useState(false);
- async function fetchItems(item){
- lock(true);fail("");
- try{const r=await db.rpc("app_timed_expedition",item?{p_action:"buy",p_tactic:item}:{});
- if(r.error)throw r.error;set(r.data);if(item)onPurchase?.(r.data,item);
- }catch(e){fail(e.message)}finally{lock(false)}}
- React.useEffect(()=>{fetchItems()},[]);
- return h("section",{className:"field-picker"},h("h3",null,en?"Field equipment":"Equipamentos de campo"),
- h("p",null,en?"Permanent accessories. Bring one per outing.":"Acessórios permanentes. Leve um por saída."),
- state&&Object.keys(expeditionGear).slice(1).map((id,i)=>h("div",{key:id,className:"field-summary"},h("span",null,expeditionGear[id][idx]," · ",(en?["+5 min, +3 pp","−5 min, −3 pp","Reveals a strategy clue"]:["+5 min, +3 p.p.","−5 min, −3 p.p.","Revela uma pista de estratégia"])[i]),state.owned.includes(id)?h("strong",null,en?"Owned":"Adquirido"):h("button",{disabled:busy,onClick:()=>fetchItems(id)},(en?"Buy · ":"Comprar · ")+state.price+(en?" coins":" moedas")))),
- error&&h("p",{role:"alert"},error," ",h("button",{onClick:()=>fetchItems()},en?"Retry":"Atualizar")))}
+function EquipmentStore(props){
+ return React.createElement(FieldStudio.FieldEquipment,props);
+}
 function ExpeditionShop(props){return React.createElement(React.Fragment,null,React.createElement(EquipmentStore,{lang:props.lang,onPurchase:()=>props.onChanged?.()}),React.createElement(CharacterPanel,props))}
 
 function useFieldWeather(user,enabled){

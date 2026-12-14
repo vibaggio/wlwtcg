@@ -1,0 +1,294 @@
+const { chromium } = require('playwright'),
+  fs = require('fs'),
+  path = require('path'),
+  assert = require('node:assert/strict');
+const cat = {
+  avatars: [
+    { key: 'av1', name: 'Mata', category: 'base', sort_order: 1 },
+    { key: 'av2', name: 'Cerrado', category: 'base', sort_order: 2 },
+    { key: 'av3', name: 'Rio', category: 'base', sort_order: 3 },
+    { key: 'av4', name: 'Ceu', category: 'base', sort_order: 4 },
+    { key: 'av5', name: 'Terra', category: 'base', sort_order: 5 },
+    { key: 'av6', name: 'Sol', category: 'base', sort_order: 6 },
+    { key: 'av7', name: 'Noite', category: 'base', sort_order: 7 },
+    { key: 'av8', name: 'Areia', category: 'base', sort_order: 8 },
+    { key: 'lvl10', name: 'Marco nivel 10', category: 'level', sort_order: 10 },
+    { key: 'lvl20', name: 'Marco nivel 20', category: 'level', sort_order: 20 },
+    { key: 'lvl30', name: 'Marco nivel 30', category: 'level', sort_order: 30 },
+    { key: 'lvl40', name: 'Marco nivel 40', category: 'level', sort_order: 40 },
+    { key: 'lvl50', name: 'Marco nivel 50', category: 'level', sort_order: 50 },
+    { key: 'ins_saber', name: 'Sábio', category: 'insignia', sort_order: 101 },
+    { key: 'ins_especie', name: 'Especialista', category: 'insignia', sort_order: 102 },
+    { key: 'ins_arena', name: 'Campeão', category: 'insignia', sort_order: 103 },
+    { key: 'ins_familia', name: 'Guardião da família', category: 'insignia', sort_order: 104 },
+    { key: 'ins_bioma', name: 'Guardião do bioma', category: 'insignia', sort_order: 105 },
+    { key: 'ins_colecao', name: 'Colecionador', category: 'insignia', sort_order: 106 },
+    { key: 'ins_completo', name: 'Complecionista', category: 'insignia', sort_order: 107 },
+  ],
+  cosmetics: [
+    { key: 'comum', name: 'Roupa comum', slot: 'outfit', price: 0, sort_order: 1 },
+    { key: 'jaleco', name: 'Jaleco de pesquisador', slot: 'outfit', price: 300, sort_order: 2 },
+    { key: 'colete', name: 'Colete de campo', slot: 'outfit', price: 250, sort_order: 3 },
+    { key: 'chapeu', name: 'Chapéu de campo', slot: 'cabeca', price: 200, sort_order: 4 },
+    { key: 'camera', name: 'Câmera', slot: 'mao', price: 400, sort_order: 5 },
+    { key: 'moletom', name: 'Moletom', slot: 'outfit', price: 220, sort_order: 10 },
+    { key: 'regata', name: 'Regata', slot: 'outfit', price: 150, sort_order: 11 },
+    { key: 'poncho', name: 'Poncho de chuva', slot: 'outfit', price: 320, sort_order: 12 },
+    { key: 'xadrez', name: 'Camisa xadrez', slot: 'outfit', price: 240, sort_order: 13 },
+    { key: 'bone', name: 'Boné', slot: 'cabeca', price: 160, sort_order: 20 },
+    { key: 'gorro', name: 'Gorro', slot: 'cabeca', price: 160, sort_order: 21 },
+    { key: 'bandana', name: 'Bandana', slot: 'cabeca', price: 120, sort_order: 22 },
+    { key: 'palha', name: 'Chapéu de palha', slot: 'cabeca', price: 200, sort_order: 23 },
+    { key: 'capacete', name: 'Capacete de campo', slot: 'cabeca', price: 320, sort_order: 24 },
+    { key: 'binoculo', name: 'Binóculos', slot: 'mao', price: 300, sort_order: 30 },
+    { key: 'prancheta', name: 'Prancheta', slot: 'mao', price: 180, sort_order: 31 },
+    { key: 'lanterna', name: 'Lanterna', slot: 'mao', price: 220, sort_order: 32 },
+    { key: 'lupa', name: 'Lupa', slot: 'mao', price: 160, sort_order: 33 },
+    { key: 'oculos', name: 'Óculos de grau', slot: 'olhos', price: 150, sort_order: 40 },
+    { key: 'sol', name: 'Óculos de sol', slot: 'olhos', price: 200, sort_order: 41 },
+    { key: 'protecao', name: 'Óculos de proteção', slot: 'olhos', price: 280, sort_order: 42 },
+  ],
+};
+const root = path.resolve(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const init = `
+const fixture=${JSON.stringify(cat)};
+const h=React.createElement;
+const api={items:fixture.cosmetics.map(i=>({...i,owned:['comum','colete','jaleco','bone','camera','bandana','gorro','oculos'].includes(i.key)})),
+ character:{body:'fem',outfit:'colete',cabeca:'bone',olhos:'none',mao:'camera'},
+ avatars:fixture.avatars.map(i=>({...i,owned:i.category==='base'||i.key==='lvl10',selected:i.key==='av1'})),
+ rights:{show_purchases:true,allow_purchases:true},equipment:{price:5,owned:['tripod']},writes:[],coins:1200};
+const supabase={createClient:()=>({
+ from(){return {select:()=>({not:()=>({data:[{title:'Mestre da Fauna',reward_avatar_key:'ins_saber'}]})})}},
+ async rpc(name,args){
+ if(name==='app_my_character')return {data:{character:api.character,items:api.items}};
+ if(name==='app_my_avatars')return {data:api.avatars};
+ if(name==='app_my_access')return {data:api.rights};
+ if(name==='app_timed_expedition'&&!args?.p_action)return {data:api.equipment};
+ api.writes.push([name,args]);if(api.reject)return {error:{message:'reject'}};
+ if(name==='app_set_character'){api.character=args.p_character;return {data:{character:api.character}}}
+ if(name==='app_set_avatar'){api.avatars=api.avatars.map(a=>({...a,selected:a.key===args.p_key}));return {data:args.p_key}}
+ if(name==='app_timed_expedition'&&args.p_action==='buy'){api.equipment.owned.push(args.p_tactic);api.coins-=api.equipment.price;return {data:{...api.equipment}}}
+ if(name==='app_buy_cosmetic'){api.items=api.items.map(i=>{if(i.key!==args.p_key)return i;api.coins-=i.price;return {...i,owned:true}});return {data:{key:args.p_key,ok:true}}}
+ throw Error(name)
+ }
+})};
+`;
+const ui = `
+const appRoot=ReactDOM.createRoot(document.getElementById('root'));
+function Demo({view,lang}){
+ const [opened,toggle]=React.useState(true),[money,set]=React.useState(api.coins);
+ const props={onClose:()=>toggle(false),coins:money,onChanged:()=>set(api.coins),lang};
+ return h('div',{className:'revista-shell wrap'},
+  h('main',{className:'revista-page','data-view':'loja',style:{maxWidth:954,margin:'auto'}},
+   view==='shop'?h(VisualCosmetics,props):view==='gear'?h(EquipmentStore,props):
+   h(React.Fragment,null,h(Avatar,{akey:'av1',lang,onClick:()=>toggle(true)}),opened&&h(view==='avatar'?AvatarPicker:CharacterPanel,props))));
+}
+let seq=0;window.mount=(view='shop',lang='pt',theme='light')=>{document.documentElement.dataset.theme=theme;appRoot.render(h(Demo,{view,lang,key:++seq}))};
+`;
+async function load(p) {
+  await p.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    const f = url.pathname.slice(1);
+    if (url.hostname !== 'wildlens.test' || f.includes('..')) return route.abort();
+    if (f === '')
+      return route.fulfill({
+        contentType: 'text/html',
+        body: read('index.html')
+          .replace(/<script[\s\S]*?<\/script>/g, '')
+          .replace(/<link [^>]*https:\/\/[^>]+>/g, ''),
+      });
+    if (fs.existsSync(path.join(root, f))) return route.fulfill({ path: path.join(root, f) });
+    return route.abort();
+  });
+  await p.goto('https://wildlens.test/');
+  for (let f of ['react', 'react-dom'])
+    await p.addScriptTag({ path: path.join(root, 'node_modules', f, 'umd', f + '.production.min.js') });
+  await p.addScriptTag({ content: init });
+  for (let [, f] of read('index.html').matchAll(/<script [^>]*src="([\w.-]+\.js).*?"/g)) {
+    const content = read(f);
+    await p.addScriptTag({
+      content:
+        f === 'app.min.js'
+          ? content.slice(0, content.lastIndexOf('ReactDOM.createRoot(document.getElementById("root"))'))
+          : content,
+    });
+  }
+  await p.addScriptTag({ content: ui });
+  p.setDefaultTimeout(2200);
+}
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const p = await browser.newPage({ viewport: { width: 1200, height: 860 }, reducedMotion: 'reduce' });
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    await load(p);
+    p.setDefaultTimeout(5000);
+    const loc = (s) => p.locator(s),
+      button = (name) => p.getByRole('button', { name, exact: true });
+    const mount = async (v, l = 'pt', mode = 'light') => {
+      await p.evaluate(
+        ([view, lang, theme]) => {
+          mount(view, lang, theme);
+        },
+        [v, l, mode],
+      );
+      await loc({ shop: '.fs-look', avatar: '.fs-face', profile: '.fs-item', gear: '.fs-gear' }[v])
+        .first()
+        .waitFor();
+    };
+    const count = () => p.evaluate(() => api.writes.length);
+    const click = (s) => loc(s).first().click();
+    const fit = async (label) => {
+      const bad = await p.evaluate(() => {
+        const nodes = [
+          document.documentElement,
+          ...document.querySelectorAll(
+            '.fs-root, .fs-inner, .fs-layout, .fs-preview, .fs-root button, .fs-root .fs-rack',
+          ),
+        ];
+        return nodes
+          .filter((e) => e.scrollWidth > e.clientWidth + 2)
+          .map((n) => [n.className, n.scrollWidth, n.clientWidth]);
+      });
+      assert.deepEqual(bad, [], label + ' ' + JSON.stringify(bad));
+    };
+    for (const width of [320, 360, 390, 768, 1366]) {
+      await p.setViewportSize({ width, height: 800 });
+      for (const lang of ['pt', 'en']) {
+        const mode = lang === 'en' ? 'dark' : 'light';
+        for (const view of ['shop', 'avatar', 'profile', 'gear']) {
+          await mount(view, lang, mode);
+          await fit(view + ' ' + width + ' ' + lang);
+          if (view === 'shop') {
+            assert.equal(await loc('.fs-look').count(), 6);
+            await click('.fs-look');
+            await fit('preview ' + width);
+            await button(lang === 'en' ? 'All' : 'Tudo').click();
+            await click('[data-piece=capacete]');
+            await fit('catalogue ' + width);
+            await button(lang === 'en' ? 'Expedition' : 'Expedição').click();
+            await click('.fs-gear');
+            await fit('kit ' + width);
+          }
+        }
+      }
+    }
+    assert.equal(await count(), 0);
+    console.log('PT and EN, both themes, 320–1366px, all views, no purchases from previews');
+    await mount('avatar');
+    assert.equal(await loc('.fs-face').count(), 20);
+    await button('Níveis').click();
+    assert.equal(await loc('.fs-face').count(), 5);
+    await loc('.fs-face').last().click();
+    assert.ok(await button('Bloqueado').isDisabled());
+    await button('Conquistas').click();
+    assert.equal(await loc('.fs-face').count(), 7);
+    await p.getByText(/Mestre da Fauna/).waitFor();
+    await button('Iniciais').click();
+    await button('Cerrado').click();
+    assert.equal(await count(), 0);
+    await button('Usar avatar').click();
+    await p.getByText('Avatar atualizado.').waitFor();
+    assert.equal(await p.evaluate(() => api.avatars.find((a) => a.selected).key), 'av2');
+    await p.keyboard.press('Escape');
+    await loc('dialog').waitFor({ state: 'detached' });
+    await click('button.fs-avatar');
+    await button('Personagem').click();
+    await loc('.fs-item').first().waitFor();
+    assert.equal(await loc('[data-piece=poncho]').count(), 0);
+    await button('Masculino').click();
+    await button('Restaurar visual salvo').click();
+    assert.ok(await button('Salvar visual').isDisabled());
+    await button('Sortear entre minhas peças').click();
+    assert.ok(await button('Salvar visual').isEnabled());
+    await button('Restaurar visual salvo').click();
+    await click('[data-piece=jaleco]');
+    await button('Salvar visual').click();
+    await p.getByText('Visual salvo.').waitFor();
+    assert.equal(await p.evaluate(() => api.character.outfit), 'jaleco');
+    assert.equal(await count(), 2);
+    await mount('shop');
+    await click('.fs-look');
+    assert.equal(await button('Salvar visual').count(), 0);
+    await button('Comprar por 200 moedas').click();
+    await p.keyboard.press('Escape');
+    await loc('dialog').waitFor({ state: 'detached' });
+    assert.equal(await count(), 2);
+    assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Comprar por 200 moedas');
+    await button('Comprar por 200 moedas').click();
+    await button('Confirmar compra').evaluate((b) => {
+      b.click();
+      b.click();
+    });
+    await p.getByText('Compra concluída.').waitFor();
+    assert.equal(await count(), 3);
+    assert.equal(await p.evaluate(() => api.character.outfit), 'jaleco');
+    await button('Salvar visual').click();
+    await p.getByText('Visual salvo.').waitFor();
+    assert.equal(await p.evaluate(() => api.character.cabeca), 'chapeu');
+    await button('Expedição').click();
+    await loc('.fs-gear').last().click();
+    await button('Comprar por 5 moedas').click();
+    await button('Confirmar compra').click();
+    await p.getByText('Compra concluída.').waitFor();
+    assert.deepEqual(await p.evaluate(() => api.writes.at(-1)), [
+      'app_timed_expedition',
+      { p_action: 'buy', p_tactic: 'binoculars' },
+    ]);
+    await mount('gear');
+    await loc('.fs-gear').nth(2).click();
+    await button('Cancelar').click();
+    assert.equal(await count(), 5);
+    await loc('.fs-gear').nth(2).click();
+    await button('Confirmar compra').click();
+    await loc('dialog').waitFor({ state: 'detached' });
+    assert.equal(await count(), 6);
+    await p.evaluate(() => (api.rights.allow_purchases = false));
+    await mount('shop');
+    await button('Roupas').click();
+    await click('[data-piece=poncho]');
+    assert.ok(await button('Comprar por 320 moedas').isDisabled());
+    await p.evaluate(() => {
+      api.rights.allow_purchases = true;
+      api.coins = 10;
+    });
+    await mount('shop');
+    await button('Roupas').click();
+    await click('[data-piece=poncho]');
+    assert.ok(await button('Comprar por 320 moedas').isDisabled());
+    await p.getByText('Faltam 310 moedas.').waitFor();
+    await p.evaluate(() => {
+      api.coins = 350;
+      api.reject = true;
+    });
+    await mount('shop');
+    await button('Roupas').click();
+    await click('[data-piece=poncho]');
+    await button('Comprar por 320 moedas').click();
+    await button('Confirmar compra').click();
+    await p.getByText(/Compra não confirmada/).waitFor();
+    assert.equal(await count(), 7);
+    assert.ok(await button('Comprar por 320 moedas').isDisabled());
+    await mount('profile');
+    await button('Masculino').click();
+    await button('Salvar visual').click();
+    await p.getByText(/Não foi possível confirmar/).waitFor();
+    assert.equal(await p.evaluate(() => api.character.body), 'fem');
+    await mount('avatar');
+    await button('Rio').click();
+    await button('Usar avatar').click();
+    await p.getByText(/Confira seu perfil/).waitFor();
+    assert.equal(await p.evaluate(() => api.avatars.find((a) => a.selected).key), 'av2');
+    assert.deepEqual(errors, []);
+    console.log(
+      'Owned-only saves, avatar unlocks, cancellation, focus, double-click, equipment, permissions, balance and RPC errors passed',
+    );
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
