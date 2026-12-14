@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - field-journal.js
+      - expedition-naturalismo.css
+      - brand/trilhas/**
       - app.min.js
       - app-experience.css
       - tests/explore-play-experience.test.cjs
