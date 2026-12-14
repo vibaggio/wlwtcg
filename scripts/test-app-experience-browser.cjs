@@ -441,6 +441,23 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     await support.locator('[aria-live=polite]').getByText(name,{exact:true}).waitFor();
    }
    assert.equal(await support.locator('svg').count(),5);
+   // Check the actual SVG paint definitions, not just the React element count.
+   assert.equal(await support.locator('svg').evaluateAll(svgs=>svgs.every(svg=>{
+    const shape=svg.querySelector(':scope > path'),bounds=svg.getBoundingClientRect();
+    if(!shape||bounds.width<48||bounds.height<48)return false;
+    return ['fill','stroke'].every(attr=>{
+     const value=shape.getAttribute(attr)||'',match=value.match(/^url\(#(.+)\)$/);
+     return !!match&&!!document.getElementById(match[1])&&svg.contains(document.getElementById(match[1]));
+    });
+   })),true);
+   const seed=support.getByRole('button',{name:'Visualizar Semente',exact:true});
+   await seed.focus();
+   await seed.press('Enter');
+   assert.equal(await seed.getAttribute('aria-pressed'),'true');
+   fs.mkdirSync('qa-support-screens',{recursive:true});
+   await page.evaluate(()=>window.scrollTo(0,0));
+   await page.screenshot({path:'qa-support-screens/support-pt-'+width+'.png',fullPage:true,animations:'disabled'});
+
    assert.equal(await support.locator('a,form,input').count(),0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   }
