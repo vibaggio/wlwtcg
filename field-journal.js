@@ -220,6 +220,126 @@ function FieldScene({biome,gear,character,active,departure,fog,lang,trail,title,
       h(PixelCharacter,{cfg:character,scale:3}),trailIcon(gear)));
 }
 function expeditionRequestId(){if(typeof crypto.randomUUID==="function")return crypto.randomUUID();const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;const x=Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");return [x.slice(0,8),x.slice(8,12),x.slice(12,16),x.slice(16,20),x.slice(20)].join("-")}
+// WildLens Trilhas. O servidor da mesma origem valida a sessão e a revisão
+// novamente na entrada. A publicação estática não oferece essa rota.
+const trailPractice = (() => {
+  const enabled = false;
+  if (!enabled) return null;
+
+  let profile = null, generation = 0;
+  const grants = new WeakMap();
+  function closePractice() {
+    try {
+      const channel = new BroadcastChannel("wl-ensaio39");
+      try { channel.postMessage("encerrar"); } finally { channel.close(); }
+    } catch {}
+    try {
+      localStorage.setItem("wl.trilhas.fim40","1");
+      localStorage.removeItem("wl.trilhas.fim40");
+    } catch {}
+  }
+  function watchSession() {
+    try {
+      db.auth.onAuthStateChange((event, session) => {
+        const next = event === "SIGNED_OUT" ? null : session?.user?.id || null;
+        if (event === "SIGNED_OUT" || next !== profile) {
+          generation++;
+          if (profile || event === "SIGNED_OUT") closePractice();
+          profile = next;
+        }
+      });
+    } catch { profile = null; }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",watchSession,{once:true});
+  else watchSession();
+  window.addEventListener("pageshow",event => {
+    if (!event.persisted) return;
+    profile = null;
+    generation++;
+    document.body.hidden = true;
+    location.reload();
+  });
+
+  const current = id => !!id && profile === id;
+  async function read(id) {
+    if (!current(id) || typeof AbortController !== "function") return null;
+    const start = generation, controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(),5500);
+    try {
+      const response = await fetch("/trilhas/estado",{
+        credentials:"same-origin", cache:"no-store", redirect:"error",
+        headers:{"X-WL-Perfil":id}, signal:controller.signal
+      });
+      if (!response.ok) return null;
+      const data = await response.json();
+      if (!current(id) || start !== generation || data?.active !== null ||
+          !Array.isArray(data.owned) || !data.owned.every(item => typeof item === "string") ||
+          !Number.isSafeInteger(data.used) || data.used < 0 ||
+          !Number.isSafeInteger(data.finished) || data.finished < 0 ||
+          !(data.routes === null || Array.isArray(data.routes)) ||
+          !(Date.parse(data.now) < Date.parse(data.reset))) return null;
+      if (data.practiceAllowed === true && Number.isSafeInteger(data.practiceRevision) && data.practiceRevision > 0) {
+        grants.set(data,{id,generation,revision:data.practiceRevision});
+      }
+      return data;
+    } catch { return null; }
+    finally { clearTimeout(timeout); }
+  }
+
+  async function visit(action,args,id) {
+    if (action === "status" || action === "sync") {
+      const data = await read(id);
+      if (data) return {data,error:null};
+    }
+    // Uma falha do treino nunca repete uma ação da expedição automática.
+    const result = await db.rpc("app_timed_expedition",args);
+    const data = result?.data;
+    if (!data || result.error) return result;
+    if (action === "start" && data.active && current(id)) closePractice();
+    if (action === "reveal" && data.active === null) {
+      const updated = await read(id);
+      const grant = grants.get(updated);
+      if (grant && updated.used === data.used && updated.finished === data.finished &&
+          updated.reset === data.reset && JSON.stringify(updated.owned) === JSON.stringify(data.owned)) {
+        const copy = {...data};
+        grants.set(copy,grant);
+        return {...result,data:copy};
+      }
+    }
+    return result;
+  }
+
+  function invite({h,t,state,userId,busy,error,expired,pending,offset}) {
+    const grant = grants.get(state);
+    const valid = () => grant && grant.generation === generation && grant.id === userId &&
+      current(userId) && state.active === null && !pending.current &&
+      Date.now() + offset.current < Date.parse(state.reset);
+    if (busy || error || expired || !valid()) return null;
+    function enter(event) {
+      const button = event.currentTarget;
+      if (button.disabled || !valid()) return;
+      const visitId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+      button.disabled = true;
+      const restore = () => { button.disabled = false; };
+      window.addEventListener("pageshow",restore,{once:true});
+      try {
+        location.assign("/trilhas/index.html?wlEntrada="+visitId+"&wlRevisao="+grant.revision);
+      } catch {
+        window.removeEventListener("pageshow",restore);
+        restore();
+      }
+    }
+    return h("aside",{className:"panel","data-treino":"trilhas"},
+      h("h3",null,"WildLens Trilhas"),
+      h("p",{className:"small"},t(
+        "Treino de 3 minutos. As fotos ficam nesta visita. Não consome saídas diárias nem concede recompensas.",
+        "Three-minute practice in Portuguese. Photos last for this visit. No daily outing used or rewards granted.")),
+      h("button",{type:"button",className:"ghost",style:{minHeight:44},onClick:enter},
+        t("Treinar na trilha","Practice on the trail")));
+  }
+  return Object.freeze({visit,invite,current});
+})();
+
 function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,userId,target}) {
   const h=React.createElement, en=lang==="en", t=(pt,eg)=>en?eg:pt, label=pair=>pair[en?1:0];
   const [state,setState]=React.useState(null),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false);
@@ -237,7 +357,9 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
         args={p_action:"start_v2",p_id:request.current,p_trail:route.id,p_tactic:[strategy,gear,weather].join('/')};
       } else if(action==="decide")args={p_action:action,p_id:state.active.id,p_tactic:choice};
       else if(action==="reveal")args={p_action:action,p_id:state.active.id};
-      const {data,error:rpcError}=await db.rpc("app_timed_expedition",args);
+      const {data,error:rpcError}=trailPractice
+        ? await trailPractice.visit(action,args,userId)
+        : await db.rpc("app_timed_expedition",args);
       if(rpcError||!data||(data.routes!==null&&!Array.isArray(data.routes))||!Array.isArray(data.owned)||!Number.isFinite(data.used)||!Number.isFinite(Date.parse(data.now))||!Number.isFinite(Date.parse(data.reset)))throw Error("expedition_response");
       if(action==="start"&&!data.active)throw Error("start_not_confirmed");
       if(action==='start' && data.active?.id===args.p_id){setDeparture(data.active.id);window.dispatchEvent(new Event('wl-expedition-start'))}
@@ -246,6 +368,12 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
     }catch{if(action!=="sync"){setError(true);setFailedAction(action);}}finally{pending.current=false;setBusy(false);}
   }
   React.useEffect(()=>{visit();const tick=setInterval(()=>setClock(Date.now()+offset.current),1000);return ()=>clearInterval(tick);},[]);
+  React.useEffect(()=>{
+    if(!trailPractice || !state || state.active || !trailPractice.current(userId))return;
+    const resume=()=>{if(!document.hidden && !pending.current)visit("status")};
+    document.addEventListener("visibilitychange",resume);
+    return ()=>document.removeEventListener("visibilitychange",resume);
+  },[state,userId]);
   const expired=state && clock>=Date.parse(state.reset);
   React.useEffect(()=>{if(!expired)return;const refreshDay=()=>{if(!pending.current)visit()};refreshDay();const timer=setInterval(refreshDay,5000);return()=>clearInterval(timer)},[expired]);
   const routes=state?.routes||[],route=routes.find(r=>r.id===trail)||routes[0],active=state?.active;
@@ -292,6 +420,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
     error&&h("div",{className:"expedition-error",role:"alert"},h("p",null,actionLabel),h("button",{type:"button",className:"ghost",disabled:busy,onClick:recover},t("Tentar novamente","Try again"))),
     !state&&!error&&h("p",{role:"status"},t("Consultando expedição…","Checking expedition…")),
     active&&h(FieldScene,{biome:activeRoute?.biome||t("Em campo","In the field"),trail:active.trail,title,gear:shownGear,character,active,departure:!!departure&&departure===active?.id,fog:active?.event==="fog",lang}),
+    trailPractice?.invite({h,t,state,userId,busy,error,expired,pending,offset}),
     diaryRevision>0&&lastOuting,
     state&&!active&&route&&state.used<3&&h("div",{className:"expedition-scene-preview"},
       h(FieldScene,{biome:route.biome,gear,character,active:null,departure:false,lang,trail:route.id,title,
