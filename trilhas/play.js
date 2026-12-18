@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const asset = 'trilhas/campo-v1.json';
-  const digest = '594e9042b4645057688cfecb880d5206d1142920238c3f5cf1542a2bf0386835';
+  const asset = 'trilhas/campo-v2.json';
+  const digest = '800a9ee43bf145eba14076786da27ae07d01f5ae4bf7d7466b116dc2e8eeacbf';
   const available = ['tripod','monopod','binoculars'];
   const endKey = 'wl.trilhas.fim40';
 
@@ -26,7 +26,7 @@
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     if (Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') !== digest) throw Error('load');
     const payload = JSON.parse(new TextDecoder().decode(bytes));
-    if (payload.version !== 1 || !payload.document.includes('__WL_EQUIPMENT__')) throw Error('load');
+    if (payload.version !== 2 || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
     return payload.document;
   }
 
@@ -39,7 +39,62 @@
     try { localStorage.setItem(endKey,'1'); localStorage.removeItem(endKey); } catch {}
   });
 
-  function Trilhas({client,userId,lang,onNavigate}) {
+  const names = Object.freeze({tripod:'Tripé',monopod:'Monopé',binoculars:'Binóculos',capa:'Capa de chuva',
+    rec:'Gravador',tenda:'Tenda de fotografia',macro:'Lente macro',tele:'Teleobjetiva'});
+  const errors = ['funds','restricted','expired','used','quote','gear','session','outing'];
+  const id = v => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v);
+  async function wallet(client,userId,signal,action='status',item=null,request=null,payload={}) {
+    const call = client.rpc('app_trilhas_wallet',{p_profile:userId,p_action:action,p_item:item,p_request:request,p_data:payload});
+    const {data:d,error} = await (call.abortSignal ? call.abortSignal(signal) : call);
+    if (error || signal.aborted || !d) throw Error(errors.includes(error?.message) ? error.message : 'status');
+    const key = {start:'run',sight:'ticket',capture:'photo'}[action];
+    if (key) {
+      if (!id(d[key])) throw Error('status');
+      return {[key]:d[key]};
+    }
+    if (!Number.isSafeInteger(d.balance) || d.balance<0 || !Array.isArray(d.owned) ||
+        !Array.isArray(d.paid) || d.paid.length>5 || d.paid.some(s=>typeof s!=='string'||!/^[a-z0-9-]{1,90}$/.test(s)) ||
+        !Object.keys(names).every(k=>Number.isSafeInteger(d.prices?.[k]) && d.prices[k]>0) ||
+        (action==='publish' && ![0,5].includes(d.award)) || (action==='buy' && !d.owned.includes(item))) throw Error('status');
+    return {balance:d.balance,owned:Object.keys(names).filter(k=>d.owned.includes(k)),paid:d.paid,
+      canBuy:d.canBuy===true,showShop:d.showShop===true,award:d.award===5?5:0,
+      prices:Object.fromEntries(Object.keys(names).map(k=>[k,d.prices[k]]))};
+  }
+
+  // A confirmação é criada no documento do site. O jogo não pode acioná-la nem escolher o preço.
+  function confirmPurchase(name,price,balance,signal,t) {
+    return new Promise(resolve=>{
+      const el=document.createElement('dialog');
+      el.className='trails-leave trails-purchase';
+      el.setAttribute('aria-labelledby','trails-purchase-title');
+      el.setAttribute('aria-describedby','trails-purchase-info');
+      const add=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;el.appendChild(n);return n;};
+      add('h2',t('Comprar ','Buy ')+name+'?').id='trails-purchase-title';
+      add('p',t('Você vai gastar '+price+' moedas da carteira WildLens. Seu saldo passará de '+balance+' para '+(balance-price)+' moedas. O equipamento fica na conta.',
+        'Spend '+price+' WildLens coins? Your balance will change from '+balance+' to '+(balance-price)+'. This item stays in your account.')).id='trails-purchase-info';
+      const cancel=add('button',t('Cancelar','Cancel')),buy=add('button',t('Comprar por '+price+' moedas','Buy for '+price+' coins'));
+      cancel.type=buy.type='button';
+      cancel.autofocus=true;
+      const abort=()=>done(false);
+      const timeout=setTimeout(abort,80000);
+      function done(result){
+        clearTimeout(timeout);
+        signal.removeEventListener('abort',abort);
+        document.removeEventListener('visibilitychange',abort);
+        el.close();el.remove();resolve(result);
+      }
+      cancel.onclick=abort;
+      buy.onclick=e=>{if(e.isTrusted && el.open && !document.hidden)done(true);};
+      el.oncancel=e=>{e.preventDefault();abort();};
+      signal.addEventListener('abort',abort,{once:true});
+      document.addEventListener('visibilitychange',abort,{once:true});
+      document.body.appendChild(el);
+      el.showModal();
+    });
+  }
+
+  function Trilhas({client,userId,lang,onNavigate,onChanged}) {
+    const [balance,setBalance] = React.useState(null);
     const h = React.createElement, t = (pt,en) => lang === 'en' ? en : pt;
     const [playing,setPlaying] = React.useState(false);
     const [issue,setIssue] = React.useState('');
@@ -65,6 +120,65 @@
       const life = new AbortController();
       let closed = false, validating = false, kit, channel, subscription;
       let request, timer, watchdog, loaded = false;
+      let account, writing=false, generation=0;
+      const send=(seq,data,error)=>frame.current?.contentWindow?.postMessage({type:'wl:wallet:reply',seq,data,error},'*');
+      function sync(data,notify=true) {
+        const changed=account && account.balance!==data.balance;
+        account=data;
+        setBalance(data.balance);
+        if (changed) Promise.resolve(onChanged?.()).catch(()=>{});
+        if (notify && loaded) send(0,data);
+      }
+      async function transact({seq,action,params}) {
+        if (!loaded || document.hidden || !Number.isSafeInteger(seq) || seq<=0 || !params ||
+            !['start','sight','capture','buy','publish'].includes(action)) return;
+        const write=action==='buy'||action==='publish';
+        if (write && writing) return send(seq,null,'busy');
+        if (write) {writing=true;generation++;}
+        let item=null, request=null, payload;
+        const ctrl=new AbortController(),abort=()=>ctrl.abort();
+        life.signal.addEventListener('abort',abort,{once:true});
+        let timeout;
+        try {
+          if (action==='buy') {
+            item=params.item;
+            if (!Object.hasOwn(names,item) || !account.showShop || !account.canBuy) throw Error('restricted');
+            if (account.owned.includes(item)) throw Error('quote');
+            const price=account.prices[item],balance=account.balance;
+            if (price!==params.price || params.balance!==balance) throw Error('quote');
+            if (balance<price) throw Error('funds');
+            if (!await confirmPurchase(names[item],price,balance,ctrl.signal,t)) throw Error('cancel');
+            request=crypto.randomUUID();
+            payload={price,balance};
+          } else {
+            if (action!=='start') {
+              if (!id(params.run)) throw Error('expired');
+              request=params.run;
+            }
+            if (action==='start') payload={trail:params.trail,bag:params.bag};
+            if (action==='sight') payload={species:params.species,subject:params.subject,kit:params.kit};
+            if (action==='capture') payload={ticket:params.ticket,digest:params.digest,score:params.score,ms:params.ms};
+            if (action==='publish') payload={photo:params.photo};
+          }
+          if (closed || ctrl.signal.aborted || document.hidden || JSON.stringify(payload).length>1024) throw Error('status');
+          timeout=setTimeout(abort,12500);
+          const result=await wallet(client,userId,ctrl.signal,action,item,request,payload);
+          if (closed) return;
+          if (write) sync(result,false);
+          send(seq,result);
+        } catch(e) {
+          if (closed) return;
+          if (['session','outing'].includes(e.message)) return stop(e.message);
+          send(seq,null,errors.concat('cancel').includes(e.message)?e.message:'status');
+        } finally {
+          life.signal.removeEventListener('abort',abort);
+          clearTimeout(timeout);
+          if (write) {
+            writing=false;generation++;
+            if (!closed && !document.hidden) refresh();
+          }
+        }
+      }
       function stop(reason='') {
         if (closed) return;
         closed = true;
@@ -85,10 +199,12 @@
       }
       function message(event) {
         if (closed || !frame.current || event.source !== frame.current.contentWindow) return;
+        if (event.data?.type==='wl:wallet' && event.origin==='null') void transact(event.data);
         if (event.data === 'wl-trilhas:exit') stop();
         if (event.data === 'wl-trilhas:ask') ask();
         if (event.data === 'wl-trilhas:ready') {
           loaded = true;
+          send(0,account);
           clearTimeout(watchdog);
           setReady(true);
           if (!document.hidden) frame.current.focus();
@@ -109,9 +225,11 @@
         const timeout = setTimeout(()=>stop('status'),10000);
         control.signal.addEventListener('abort',()=>clearTimeout(timeout),{once:true});
         try {
+          const prior=generation;
           const current = await check(client,userId,control.signal);
+          const snapshot = await wallet(client,userId,control.signal);
           if (closed || control.signal.aborted) return;
-          if (kit !== undefined && current !== kit) return stop('changed');
+          if (!writing && prior===generation) sync(snapshot);
           kit = current;
           if (frame.current) frame.current.style.visibility = '';
           setPaused(false);
@@ -131,7 +249,7 @@
         watchdog = setTimeout(()=>stop('load'),30000);
         try {
           const html = await readGame(life.signal);
-          if (!closed) setSource(html.replace('__WL_EQUIPMENT__',kit));
+          if (!closed) setSource(html.replace('__WL_EQUIPMENT__',kit).replace('__WL_WALLET__',encodeURIComponent(JSON.stringify(account))));
         } catch { if (!closed) stop('load'); }
       }
       const onVisibility = () => document.hidden ? conceal() : start();
@@ -187,7 +305,7 @@
       };
     },[playing,client,userId]);
 
-    const supported = !!window.HTMLDialogElement?.prototype.showModal && !!window.crypto?.subtle;
+    const supported = !!window.HTMLDialogElement?.prototype.showModal && !!window.crypto?.subtle && !!window.crypto?.randomUUID;
     return h(React.Fragment,null,
       h('section',{className:'trails-intro','aria-labelledby':'trails-name'},
         h('div',{className:'trails-landscape'},
@@ -208,11 +326,12 @@
             issue==='outing' && h('button',{type:'button',onClick:()=>onNavigate('expedition')},t('Ver expedição','View expedition'))),
           h('p',{id:'trails-notice'},
             h('strong',null,t('As fotos são apagadas ao sair ou recarregar.','Photos disappear on exit or reload.')),' ',
-            t('O treino não gasta saídas diárias nem dá cartas, moedas ou pontos no ranking.',
-              'Practice uses no daily outings and awards no cards, coins or ranking points.')))),
+            t('Os equipamentos e o saldo ficam na sua conta WildLens. Na saída livre, use a câmera básica ou itens próprios e publique na Revista. Cada espécie nova rende 5 moedas, até 25 por semana. Sem gasto de saídas diárias, cartas ou pontos no ranking.',
+              'Gear and coins stay on your WildLens account. On a free outing, use the basic camera or your own gear and publish in the magazine for 5 coins per new species, up to 25 a week. No daily outings, cards or ranking points.')))),
       playing && ReactDOM.createPortal(h(React.Fragment,null,
-        h('dialog',{ref:player,className:'trails-player','aria-label':t('Trilhas · Treino','Trilhas · Practice')},
-          h('div',{className:'trails-bar'},h('strong',null,t('Trilhas · Treino','Trilhas · Practice')),
+        h('dialog',{ref:player,className:'trails-player','aria-label':'Trilhas'},
+          h('div',{className:'trails-bar'},h('strong',null,'Trilhas'),
+            balance!==null && h('span',{'aria-live':'polite',className:'trails-balance'},balance+t(balance===1?' moeda':' moedas',balance===1?' coin':' coins')),
             h('button',{type:'button','data-exit':''},t('Sair','Exit'))),
           (!ready||paused) && h('p',{role:'status'},paused?t('Conferindo sessão…','Checking session…'):t('Preparando a trilha…','Preparing the trail…')),
           source && h('iframe',{ref:frame,title:'WildLens Trilhas',lang:'pt-BR',sandbox:'allow-scripts',
