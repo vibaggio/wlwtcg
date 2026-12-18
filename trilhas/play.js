@@ -47,7 +47,10 @@
     const [ready,setReady] = React.useState(false);
     const [paused,setPaused] = React.useState(false);
     const player = React.useRef(null), frame = React.useRef(null), leave = React.useRef(null);
-    const trigger = React.useRef(null);
+    const trigger = React.useRef(null), heading = React.useRef(null);
+    React.useEffect(()=>{
+      if (!document.querySelector('dialog[open]')) heading.current?.focus({preventScroll:true});
+    },[]);
     const labels = {
       outing:t('Você já está em uma expedição automática. Conclua essa saída para jogar Trilhas.',
         'Finish your current automatic expedition before playing Trilhas.'),
@@ -91,14 +94,17 @@
           loaded = true;
           clearTimeout(watchdog);
           setReady(true);
-          if (!document.hidden) frame.current.focus();
+          if (!document.hidden && !dismiss.open && !frame.current.inert) frame.current.focus();
         }
       }
       function conceal() {
         clearTimeout(timer);
         request?.abort();
         validating = false;
-        if (frame.current) frame.current.style.visibility = 'hidden';
+        if (frame.current) {
+          frame.current.inert = true;
+          frame.current.style.visibility = 'hidden';
+        }
         setPaused(true);
       }
       async function refresh() {
@@ -113,7 +119,10 @@
           if (closed || control.signal.aborted) return;
           if (kit !== undefined && current !== kit) return stop('changed');
           kit = current;
-          if (frame.current) frame.current.style.visibility = '';
+          if (frame.current) {
+            frame.current.inert = false;
+            frame.current.style.visibility = '';
+          }
           setPaused(false);
           timer = setTimeout(refresh,30000);
         } catch (e) {
@@ -162,7 +171,11 @@
         else start();
       } catch { stop('session'); }
       const exit = () => stop();
-      const back = () => { dismiss.close(); frame.current?.focus(); };
+      const back = () => { dismiss.close(); };
+      const restore = () => {
+        if (!closed && !document.hidden && frame.current && !frame.current.inert) frame.current.focus();
+      };
+      dismiss.addEventListener('close',restore);
       modal.querySelector('[data-exit]').addEventListener('click',ask);
       dismiss.querySelector('[data-confirm]').addEventListener('click',exit);
       dismiss.querySelector('[data-keep]').addEventListener('click',back);
@@ -181,6 +194,7 @@
         modal.querySelector('[data-exit]')?.removeEventListener('click',ask);
         dismiss.querySelector('[data-confirm]')?.removeEventListener('click',exit);
         dismiss.querySelector('[data-keep]')?.removeEventListener('click',back);
+        dismiss.removeEventListener('close',restore);
         dismiss.close(); modal.close();
         document.body.style.overflow = previous;
         trigger.current?.focus({preventScroll:true});
@@ -191,12 +205,12 @@
     return h(React.Fragment,null,
       h('section',{className:'trails-intro','aria-labelledby':'trails-name'},
         h('div',{className:'trails-landscape'},
-          h('div',null,h('span',null,t('Fotografia de natureza','Wildlife photography')),h('h1',{id:'trails-name'},'Trilhas'))),
+          h('div',null,h('span',null,t('Fotografia · Até 3 min por saída','Photography · Up to 3 min per outing')),h('h1',{id:'trails-name',ref:heading,tabIndex:-1},'Trilhas'))),
         h('div',{className:'trails-copy'},
           h('div',null,
-            h('h2',null,t('Uma câmera, três minutos','One camera, three minutes')),
-            h('p',null,t('Siga as pegadas, encontre um esconderijo e espere o instante certo para fotografar. O tempo começa quando você chega à trilha.',
-              'Follow tracks, find a hiding spot and wait for the right shot. The timer starts on arrival. This game is in Portuguese.'))),
+            h('h2',null,t('Sua primeira foto','Your first shot')),
+            h('p',null,t('No Caderno de campo, aceite os objetivos ou jogue sem eles. Na base, abra Saída guiada e escolha Frutos na mata. Siga a marca dourada e use Vasculhar.',
+              'The game is in Portuguese. Choose Aceitar objetivos or Jogar sem objetivos. At camp, open Saída guiada and pick Frutos na mata. Go to the gold marker and select Vasculhar.'))),
           h('div',{className:'trails-action'},
             h('button',{type:'button',className:'trails-start',ref:trigger,disabled:!supported||playing,
               'aria-haspopup':'dialog','aria-describedby':'trails-notice',onClick:()=>{setIssue('');setPlaying(true);}},
@@ -207,21 +221,22 @@
           issue && h('div',{className:'trails-alert',role:'alert'},h('p',null,labels[issue]),
             issue==='outing' && h('button',{type:'button',onClick:()=>onNavigate('expedition')},t('Ver expedição','View expedition'))),
           h('p',{id:'trails-notice'},
-            h('strong',null,t('As fotos são apagadas ao sair ou recarregar.','Photos disappear on exit or reload.')),' ',
-            t('O treino não gasta saídas diárias nem dá cartas, moedas ou pontos no ranking.',
-              'Practice uses no daily outings and awards no cards, coins or ranking points.')))),
+            h('strong',null,t('Treino temporário.','Temporary practice.')),' ',
+            t('Fotos, edições da Revista, cartas e moedas de teste somem ao sair ou recarregar. O treino não consome saídas diárias nem altera seu saldo ou ranking.',
+              'Photos, magazine issues, practice cards and test coins disappear on exit or reload. Practice uses no daily outings and does not affect your balance or ranking.'))),
+        window.WildLensTrailPages && h(window.WildLensTrailPages.Guide,{lang,onNavigate})),
       playing && ReactDOM.createPortal(h(React.Fragment,null,
         h('dialog',{ref:player,className:'trails-player','aria-label':t('Trilhas · Treino','Trilhas · Practice')},
           h('div',{className:'trails-bar'},h('strong',null,t('Trilhas · Treino','Trilhas · Practice')),
             h('button',{type:'button','data-exit':''},t('Sair','Exit'))),
           (!ready||paused) && h('p',{role:'status'},paused?t('Conferindo sessão…','Checking session…'):t('Preparando a trilha…','Preparing the trail…')),
-          source && h('iframe',{ref:frame,title:'WildLens Trilhas',lang:'pt-BR',sandbox:'allow-scripts',
+          source && h('iframe',{ref:frame,style:{visibility:paused?'hidden':''},inert:paused?'':undefined,title:'WildLens Trilhas',lang:'pt-BR',sandbox:'allow-scripts',
             referrerPolicy:'no-referrer',srcDoc:source})),
         h('dialog',{ref:leave,className:'trails-leave','aria-labelledby':'trails-leave-title','aria-describedby':'trails-leave-detail'},
           h('h2',{id:'trails-leave-title'},t('Sair da trilha?','Leave the trail?')),
-          h('p',{id:'trails-leave-detail'},t('As fotos desta visita serão apagadas.','Photos from this visit will be deleted.')),
+          h('p',{id:'trails-leave-detail'},t('Você perderá as fotos, as edições da Revista e os itens de teste desta visita.','You will lose this visit’s photos, magazine issues and practice items.')),
           h('button',{type:'button','data-keep':''},t('Continuar jogando','Keep playing')),
-          h('button',{type:'button','data-confirm':''},t('Sair e voltar a Jogar','Exit to Play')))),document.body));
+          h('button',{type:'button','data-confirm':''},t('Sair do treino','Exit practice')))),document.body));
   }
   window.WildLensTrilhas = Trilhas;
 })();
