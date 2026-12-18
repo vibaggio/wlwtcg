@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {webcrypto,createHash}=require('node:crypto');
 const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
 const app=read('app.min.js'),index=read('index.html'),play=read('trilhas/play.js');
-const asset=read('trilhas/campo-v1.json');
+const asset=read('trilhas/campo-v2.json');
 
 test('Trilhas is a separate destination in both Play menus',()=>{
   assert.match(app,/\["jogar",en\?"Play":"Jogar",\["trilhas","quiz","jogar","caderno"\]\]/);
@@ -13,17 +13,23 @@ test('Trilhas is a separate destination in both Play menus',()=>{
   assert.ok(app.includes('a==="trilhas"&&React.createElement(window.WildLensTrilhas||TrilhasUnavailable,{key:e.user.id,userId:e.user.id,client:db'));
   assert.ok(index.includes('trilhas/play.js?v=') && index.indexOf('trilhas/play.js?v=')<index.indexOf('app.min.js?v='));
   assert.ok(index.includes('trilhas/play.css?v='));
-  assert.doesNotMatch(index,/campo-v1\.json/);
+  assert.doesNotMatch(index,/campo-v2\.json/);
   new vm.Script(play);
 });
 
-test('The standalone data file carries only the temporary version with intact script hashes',()=>{
+test('The standalone data file carries the sandboxed game with intact script hashes',()=>{
   const {document:doc,version}=JSON.parse(asset);
-  assert.equal(version,1);
+  assert.equal(version,2);
   assert.ok(play.includes(createHash('sha256').update(asset).digest('hex')));
   assert.ok(doc.includes("connect-src 'none'"));
   assert.match(doc,/const peloSite=\(\)=>true/);
   assert.equal(doc.split('__WL_EQUIPMENT__').length,2);
+  assert.equal(doc.split('__WL_WALLET__').length,2);
+  assert.doesNotMatch(doc,/saldo:150|s.saldo\+=5|saldo de teste/i);
+  assert.match(play,/app_trilhas_wallet/);
+  assert.match(play,/e.isTrusted/);
+  assert.match(play,/event.source !== frame.current.contentWindow/);
+  assert.match(play,/event.origin==='null'/);
   assert.doesNotMatch(doc,/SUPABASE_ANON|\.supabase\.co|service_role|sb_secret_/);
   const csp=doc.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   const scripts=Array.from(doc.matchAll(/<script>([\s\S]*?)<\/script>/g));
@@ -31,7 +37,7 @@ test('The standalone data file carries only the temporary version with intact sc
   for(const [,js] of scripts)assert.ok(csp.includes("'sha256-"+createHash('sha256').update(js).digest('base64')+"'"));
   assert.match(play,/sandbox:'allow-scripts'/);
   assert.doesNotMatch(play,/allow-same-origin|\.insert\(|\.update\(|\.delete\(/);
-  assert.equal(play.split('.rpc(').length,2);
+  assert.equal(play.split('.rpc(').length,3);
 });
 
 function mount({who='A',status={},bytes=asset,fail=false}={}){

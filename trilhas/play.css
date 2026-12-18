@@ -99,3 +99,13 @@ dialog.trails-leave::backdrop{background:#03190dcc}
  .wl-book .trails-copy,.trails-guide .trails-atlas {grid-template-columns:minmax(0,1fr)}
  :root .wl-book .trails-start {width:100%}
 }
+
+dialog.trails-player .trails-balance{margin-left:auto;color:#ffe0a0;font-variant-numeric:tabular-nums;font-size:14px}
+dialog.trails-purchase{background:#15352f;color:#fffbea}
+dialog.trails-purchase button:first-of-type{background:transparent;color:#fffbea;border:1px solid #fff8;margin-bottom:9px}
+dialog.trails-purchase button{min-height:46px}
+dialog.trails-purchase button:focus-visible{outline:3px solid #ffdb81;outline-offset:2px}
+
+/* Keep the wallet and exit reachable at large text sizes. */
+dialog.trails-player .trails-bar {flex-wrap:wrap;row-gap:4px}
+dialog.trails-player .trails-balance {overflow-wrap:anywhere}

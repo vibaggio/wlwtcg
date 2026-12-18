@@ -18,8 +18,8 @@ const out=process.env.WL_ARTIFACTS;
       const u=new URL(route.request().url());
       if(u.origin!==origin)return route.abort();
       if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')});
-      if(u.pathname==='/trilhas/campo-v1.json')games++;
-      if(!/^\/(?:[\w.-]+\.css|brand\/[\w/-]+\.(?:webp|woff|svg)|trilhas\/(?:play\.css|campo-v1\.json))$/.test(u.pathname))
+      if(u.pathname==='/trilhas/campo-v2.json')games++;
+      if(!/^\/(?:[\w.-]+\.css|brand\/[\w/-]+\.(?:webp|woff|svg)|trilhas\/(?:play\.css|campo-v2\.json))$/.test(u.pathname))
         return route.abort();
       return route.fulfill({path:path.join(root,u.pathname)});
     });
@@ -27,6 +27,9 @@ const out=process.env.WL_ARTIFACTS;
     for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(root,'node_modules',pkg,'umd',pkg+'.production.min.js')});
     await page.evaluate(()=>{
       window.calls=[];
+      window.wallet={balance:120,owned:['tripod'],paid:[],showShop:true,canBuy:true,
+        prices:{tripod:5,monopod:5,binoculars:5,capa:75,rec:100,tenda:125,macro:150,tele:200}};
+      window.refreshes=0;
       window.statusFixture={routes:[{id:'river',biome:'Pantanal',minutes:15,base:40}],active:null,owned:['tripod'],used:3,finished:3,now:new Date().toISOString(),reset:new Date(Date.now()+86400000).toISOString()};
       window.identity='A';
       const client={
@@ -37,6 +40,16 @@ const out=process.env.WL_ARTIFACTS;
           return q},
         rpc:async(name,args={})=>{
           window.calls.push([name,args.p_action||'status']);
+          if(name==='app_trilhas_wallet'){
+            if(args.p_profile!=='A')return {error:{message:'session'}};
+            if(args.p_action==='buy'){
+              if(!window.wallet.canBuy || window.wallet.owned.includes(args.p_item) ||
+                args.p_data.price!==5 || args.p_data.balance!==120 || !args.p_request) return {error:{message:'quote'}};
+              window.wallet.balance-=5;
+              window.wallet.owned.push(args.p_item);
+            }else if(args.p_action!=='status')return {error:{message:'restricted'}};
+            return {data:structuredClone(window.wallet)};
+          }
           if(name==='app_timed_expedition')return {data:structuredClone(window.statusFixture)};
           return {data:null};
         }
@@ -52,7 +65,7 @@ const out=process.env.WL_ARTIFACTS;
       const h=React.createElement, mount=ReactDOM.createRoot(document.getElementById('root'));
       let revision=0;
       window.show=(tab,lang='pt')=>{
-        const props={key:++revision,lang,userId:'A',client:db,posts:[],onNavigate:next=>window.show(next,lang),onEnter:()=>window.entered=true};
+        const props={key:++revision,lang,userId:'A',client:db,posts:[],onNavigate:next=>window.show(next,lang),onChanged:()=>window.refreshes++,onEnter:()=>window.entered=true};
         if(tab==='public')return mount.render(h(Landing,props));
         const View={hoje:RevistaFeature,expedition:FieldExpedition,instrucoes:InstructionsTab,trilhas:window.WildLensTrilhas}[tab];
         mount.render(h('div',{className:'revista-shell wrap wl-book'},h('main',{className:'revista-page','data-view':tab},h(View,props))));
@@ -108,6 +121,7 @@ const out=process.env.WL_ARTIFACTS;
     await fit('.trails-intro');
     await enlarged.evaluate(el=>el.remove());
     assert.equal(games,0);
+    assert.equal(await page.evaluate(()=>window.calls.filter(([n])=>n==='app_trilhas_wallet').length),0);
     console.log('PASS public sign-in and signed-in shortcuts, four viewports plus enlarged text at 320 and 851, PT/light and EN/dark, no game preload');
     await page.setViewportSize({width:390,height:844});
     await show('trilhas');
@@ -128,7 +142,7 @@ const out=process.env.WL_ARTIFACTS;
     await page.locator('.trails-guide summary').last().click();
     await one('.trails-guide button').click();
     await one('.trail-page .trails-link').waitFor();
-    assert.match(await one('.trail-page .trails-link').textContent(),/ainda pode treinar/);
+    assert.match(await one('.trail-page .trails-link').textContent(),/ainda pode jogar/);
     await page.evaluate(()=>window.statusFixture.active={id:'busy',trail:'river',ready:new Date(Date.now()+60000).toISOString()});
     await show('hoje');
     await page.getByRole('button',{name:'Ver expedição',exact:true}).waitFor();
@@ -201,6 +215,25 @@ const out=process.env.WL_ARTIFACTS;
     await one('.trails-start').click();
     await game.locator('#begin').waitFor();
     await game.locator('#aceitarCampo').click();
+    assert.equal(await one('.trails-balance').textContent(),'120 moedas');
+    assert.deepEqual(await page.evaluate(()=>window.calls.filter(([n,op])=>n==='app_trilhas_wallet'&&op!=='status')),[]);
+    await game.locator('#store').click();
+    const buy=game.getByRole('button',{name:/Comprar · 5 moedas/}).first();
+    await buy.click();
+    await one('.trails-purchase').waitFor();
+    assert.match(await one('#trails-purchase-info').textContent(),/de 120 para 115/);
+    await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+    await game.getByText('Compra cancelada.',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>window.wallet.balance),120);
+    assert.equal(await page.evaluate(()=>window.calls.filter(([,op])=>op==='buy').length),0);
+    await buy.click();
+    await page.getByRole('button',{name:'Comprar por 5 moedas',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('.trails-balance')?.textContent==='115 moedas');
+    assert.equal(await page.evaluate(()=>window.wallet.balance),115);
+    assert.equal(await page.evaluate(()=>window.calls.filter(([,op])=>op==='buy').length),1);
+    assert.equal(await page.evaluate(()=>window.refreshes),1);
+    console.log('PASS simulated wallet, guided trip with no credit, cancellation and one confirmed debit');
+
     await page.evaluate(()=>{
       Object.defineProperty(document,'hidden',{configurable:true,value:true});
       document.dispatchEvent(new Event('visibilitychange'));
@@ -213,6 +246,7 @@ const out=process.env.WL_ARTIFACTS;
     });
     await one('.trails-player iframe').waitFor();
     assert.equal(await one('.trails-player iframe').evaluate(el=>el.inert),false);
+    assert.equal(await one('.trails-balance').textContent(),'115 moedas');
     await page.evaluate(()=>window.authEvent('SIGNED_OUT',null));
     await page.getByText(/A sessão mudou/).waitFor();
     assert.equal(await page.locator('iframe').count(),0);

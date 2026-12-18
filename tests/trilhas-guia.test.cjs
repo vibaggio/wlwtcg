@@ -3,7 +3,7 @@ const test=require('node:test'), assert=require('node:assert/strict');
 const vm=require('node:vm'),path=require('node:path'),fs=require('node:fs');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 const js=read('trilhas/guia.js'), app=read('app.min.js'), html=read('index.html');
-const doc=JSON.parse(read('trilhas/campo-v1.json')).document;
+const doc=JSON.parse(read('trilhas/campo-v2.json')).document;
 function pages(index){
   const window={WildLensTrilhas:()=>{}};
   const React={createElement:(tag,props,...children)=>({tag,props,children}),useState:()=>[index,()=>{}]};
@@ -54,4 +54,13 @@ test('The guide is loaded before the player and links to existing destinations',
   assert.match(app,/id:"trilhas",title:en\?.+key:"trilhas"/);
   assert.match(app,/FieldExpedition,\{[^}]+onNavigate:s/);
   assert.match(read('field-journal.js'),/!trailPractice && window.WildLensTrailPages.+state\?\.active===null && !busy && !error && !expired/);
+});
+
+test('The guide and profile use the current wallet, with no temporary balance promise',()=>{
+  assert.ok(app.includes('client:db,lang:t,onNavigate:s,onChanged:I'));
+  const play=read('trilhas/play.js');
+  assert.doesNotMatch(play+js,/moedas de teste|saldo de teste|test coins|não altera seu saldo/i);
+  assert.match(play,/5 moedas, até 25/);
+  assert.match(js,/Saídas guiadas e itens emprestados não rendem moedas/);
+  assert.match(play,/app_trilhas_wallet/);
 });
