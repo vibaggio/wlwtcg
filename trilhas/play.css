@@ -1,8 +1,8 @@
 /* Jogar → Trilhas */
 .wl-book .trails-intro{position:relative;margin:clamp(6px,2vw,28px) auto;max-width:1120px;background:var(--sheet);border:1px solid var(--rule);box-shadow:var(--binding-shadow);border-radius:15px;overflow:hidden}
 .wl-book .trails-landscape{display:flex;align-items:flex-end;padding:clamp(22px,4vw,52px);min-height:clamp(224px,25vw,348px);box-sizing:border-box;
- background:linear-gradient(80deg,#091f16e6,transparent 70%),linear-gradient(0deg,#10211988,transparent 55%),url(../brand/trilhas/river.webp) 70% 48%/cover}
-.wl-book .trails-landscape span{font:700 12px/1.5 DM,sans-serif;text-transform:uppercase;letter-spacing:.15em;color:#ffe0a0}
+ background:linear-gradient(80deg,#091f16ee,#091f1670 48%,transparent 83%),linear-gradient(0deg,#10211988,transparent 55%),url(../brand/trilhas/forest.webp) 70% 48%/cover}
+.wl-book .trails-landscape span{font:700 12px/1.5 DM,sans-serif;text-transform:uppercase;letter-spacing:.12em;color:#ffe0a0;text-shadow:0 1px 3px #071808}
 :root .wl-book .trails-landscape h1{font:700 clamp(55px,7vw,94px)/1 var(--serif);letter-spacing:-.045em;margin:.13em 0 0;color:#fff9e9}
 .wl-book .trails-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px clamp(18px,3vw,48px);align-items:center;padding:clamp(20px,3.6vw,48px)}
 :root .wl-book .trails-copy h2{font:700 clamp(23px,2.35vw,34px)/1.12 var(--serif);margin:0 0 10px;letter-spacing:-.025em;color:var(--ink)}
@@ -36,8 +36,76 @@ dialog.trails-leave::backdrop{background:#03190dcc}
  :root .wl-book .trails-copy .trails-start{width:100%}
 }
 
+/* Field guide and entry points. All selectors belong to the Trilhas pages. */
+.wl-field .trails-cover {
+  display:grid;grid-template-columns:1.12fr 1fr;align-items:stretch;overflow:hidden;
+  margin:0 0 32px;background:#17372d;color:#fff6dd;border-radius:18px;
+}
+.trails-cover img {width:100%;height:100%;min-height:230px;object-fit:cover;min-width:0}
+.trails-cover div {padding:clamp(24px,3.5vw,54px);align-self:center}
+.trails-cover span {font:700 12px/1.5 DM,sans-serif;letter-spacing:.13em;color:#ffdc93;text-transform:uppercase}
+:root .wl-field .trails-cover h2 {font:400 clamp(32px,3.7vw,54px)/1.04 Frau,Georgia,serif;letter-spacing:-.04em;margin:12px 0;color:inherit}
+:root .wl-field .trails-cover p {font:400 17px/1.5 DM,sans-serif;color:#fff4db}
+:root .wl-field .trails-cover button.wl-enter {min-height:46px;background:#ffda87;color:#20331a;box-shadow:none;cursor:pointer}
+.trails-cover small {display:block;margin-top:12px;color:#e4eadc;font:400 14px/1.4 DM,sans-serif}
+:root .wl-field .trails-cover button:focus-visible {outline:3px solid white;outline-offset:3px}
+
+:root .wl-book .revista-page .trails-link {
+  display:grid;align-items:center;grid-template-columns:104px minmax(0,1fr) auto;gap:12px 20px;
+  padding:12px 16px 12px 12px;border:1px solid var(--rule);background:var(--sheet);
+  color:var(--ink);border-radius:12px;box-sizing:border-box;overflow-wrap:anywhere;
+}
+.wl-book .trail-page .trails-link {margin-top:18px}
+.wl-book .trails-link img {display:block;width:100%;height:74px;object-fit:cover;border-radius:6px}
+:root .wl-book .trails-link strong {font:700 clamp(18px,2vw,23px)/1.16 var(--serif);letter-spacing:-.025em;color:var(--ink)}
+:root .wl-book .trails-link p {font:400 15px/1.4 DM,sans-serif;margin:4px 0 0;color:var(--secondary)}
+:root .wl-book .revista-page :is(.trails-link,.trails-guide) button {
+  display:inline-block;box-sizing:border-box;min-height:46px;max-width:100%;white-space:normal;
+  color:var(--leaf);background:transparent;border:1px solid currentColor;border-radius:8px;
+  font:700 15px/1.25 DM,sans-serif;padding:10px 15px;cursor:pointer;box-shadow:none;letter-spacing:0;
+}
+:root .wl-book .revista-page :is(.trails-link,.trails-guide) button:hover {background:var(--tint)}
+:root .wl-book .revista-page :is(.trails-link,.trails-guide) :is(button,select,summary):focus-visible {outline:3px solid var(--stamp);outline-offset:3px}
+:root .wl-book .trails-landscape h1:focus {outline:none}
+.wl-book .trails-guide {border-top:1px solid var(--rule);color:var(--ink);padding:clamp(20px,3.6vw,48px);background:var(--sheet);overflow-wrap:anywhere}
+:root .wl-book .trails-guide h2 {font:700 clamp(24px,2.5vw,36px)/1.1 var(--serif);color:var(--ink);margin:0 0 6px;letter-spacing:-.035em}
+:root .wl-book .trails-guide h3 {font:700 22px/1.2 var(--serif);color:var(--ink);margin:0 0 6px}
+:root .wl-book .trails-guide p {max-width:70ch;font:400 16px/1.5 DM,sans-serif;color:var(--secondary);margin:0}
+.trails-guide .trails-atlas {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px clamp(24px,3.5vw,48px);margin:24px 0}
+:root .wl-book .trails-atlas label {display:block;font:700 15px/1.45 DM,sans-serif;color:var(--ink)}
+:root .wl-book .trails-atlas select {display:block;width:100%;box-sizing:border-box;max-width:100%;min-height:48px;font:400 16px/1.3 DM,sans-serif;padding:9px 8px;background:var(--sheet);color:var(--ink);margin:6px 0 14px;border:1px solid var(--secondary);border-radius:7px}
+.trails-atlas figure {position:relative;overflow:hidden;border-radius:10px;margin:0;background:#153f30}
+.trails-atlas img {display:block;width:100%;aspect-ratio:1.83;object-fit:cover}
+.trails-atlas figcaption {position:absolute;inset:auto 0 0 0;padding:28px 14px 12px;color:#fffbe9;background:linear-gradient(transparent,#071508fa);font:700 16px/1.35 DM,sans-serif}
+:root .wl-book .trails-atlas ul {display:grid;gap:10px;list-style:none;padding:0;margin:16px 0 0}
+:root .wl-book .trails-atlas li {color:var(--secondary);font:400 15px/1.4 DM,sans-serif;margin:0;padding:0 0 0 13px;border-left:3px solid var(--rule)}
+.trails-atlas li strong {display:block;color:var(--ink)}
+:root .wl-book .trails-guide details {margin:0;padding:0;border:0;border-top:1px solid var(--rule);border-radius:0;background:transparent}
+:root .wl-book .trails-guide summary {display:list-item;box-sizing:border-box;cursor:pointer;padding:15px 0;color:var(--ink);font:700 17px/1.4 DM,sans-serif}
+:root .wl-book .trails-guide details :is(p,button) {margin-bottom:14px}
+@media(max-width:760px) {
+ .wl-field .trails-cover,.trails-guide .trails-atlas {grid-template-columns:minmax(0,1fr)}
+ .trails-cover img {height:clamp(158px,49vw,230px);min-height:0}
+ :root .wl-book .revista-page .trails-link {grid-template-columns:72px minmax(0,1fr);gap:12px;padding:14px}
+ :root .wl-book .trails-link button {grid-column:1/-1;width:100%}
+}
+@media(max-width:410px) {
+ :root .wl-book .revista-page .trails-link {grid-template-columns:minmax(0,1fr)}
+ .wl-book .trails-link img {display:none}
+ .trails-atlas figcaption {position:static;padding:10px 12px;background:#153f30}
+}
+/* The desktop navigation also takes space at the tablet breakpoint. */
+@media(min-width:851px) and (max-width:1030px) {
+ .wl-book .trails-copy,.trails-guide .trails-atlas {grid-template-columns:minmax(0,1fr)}
+ :root .wl-book .trails-start {width:100%}
+}
+
 dialog.trails-player .trails-balance{margin-left:auto;color:#ffe0a0;font-variant-numeric:tabular-nums;font-size:14px}
 dialog.trails-purchase{background:#15352f;color:#fffbea}
 dialog.trails-purchase button:first-of-type{background:transparent;color:#fffbea;border:1px solid #fff8;margin-bottom:9px}
 dialog.trails-purchase button{min-height:46px}
 dialog.trails-purchase button:focus-visible{outline:3px solid #ffdb81;outline-offset:2px}
+
+/* Keep the wallet and exit reachable at large text sizes. */
+dialog.trails-player .trails-bar {flex-wrap:wrap;row-gap:4px}
+dialog.trails-player .trails-balance {overflow-wrap:anywhere}

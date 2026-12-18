@@ -340,7 +340,7 @@ const trailPractice = (() => {
   return Object.freeze({visit,invite,current});
 })();
 
-function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,userId,target}) {
+function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,userId,target,onNavigate}) {
   const h=React.createElement, en=lang==="en", t=(pt,eg)=>en?eg:pt, label=pair=>pair[en?1:0];
   const [state,setState]=React.useState(null),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false);
   const [trail,setTrail]=React.useState(initialTrail||"river"),[gear,setGear]=React.useState("basic"),[strategy,setStrategy]=React.useState("wait"),[weather,setWeather]=React.useState("detour"),[quote,setQuote]=React.useState(null),[retry,refresh]=React.useReducer(n=>n+1,0),[clock,setClock]=React.useState(Date.now);
@@ -451,7 +451,11 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
     panel==="equipment"&&!active&&h(EquipmentStore,{lang,onPurchase:(data,item)=>{setState(data);setGear(item);onChanged?.()}}),
     panel==="diary"&&h("div",{className:"expedition-diary-panel"},h(ExpeditionDiary,{key:userId,userId,lang,defaultOpen:true,revision:diaryRevision+":"+(state?.finished??"")}),h(SpeciesFieldDiary,{key:"species:"+userId,userId,lang,revision:diaryRevision+":"+(state?.finished??"")})),
     panel==="details"&&shownRoute&&h("div",{className:"expedition-extra"},h("p",null,expeditionTrailNotes[shownRoute.id]&&label(expeditionTrailNotes[shownRoute.id])),h("p",null,label(expeditionGearNotes[shownGear]||expeditionGearNotes.basic)),h("p",null,label(expeditionStrategyNotes[shownStrategy]||expeditionStrategyNotes.wait)),h("p",{className:"small"},lens?t("Teleobjetiva equipada","Telephoto lens equipped"):t("Teleobjetiva após três saídas concluídas","Telephoto lens after three completed outings")+" · "+state.finished+"/3"),!active&&preview&&h("p",{className:"small"},t("Conhecimento regional","Regional knowledge")+" · "+preview.hits+" · +"+preview.knowledge+" p.p."),!active&&preview?.hint&&fieldStrategies[preview.hint]&&h("p",{className:"expedition-clue"},t("Pista dos binóculos","Binocular clue")+" · "+label(fieldStrategies[preview.hint])),target&&h(ExpeditionGoalGuide,{key:userId,userId,target,biome:shownRoute.biome,lang})),
-    diaryRevision===0&&lastOuting);
+    diaryRevision===0&&lastOuting,
+    !trailPractice && window.WildLensTrailPages && onNavigate && userId && state?.active===null && !busy && !error && !expired &&
+      h(window.WildLensTrailPages.Shortcut,{lang,limit:state.used>=3,onNavigate:()=>{
+        if(!pending.current && Date.now()+offset.current<Date.parse(state.reset))onNavigate?.("trilhas");
+      }}));
 
 }
 

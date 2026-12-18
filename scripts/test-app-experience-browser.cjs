@@ -166,6 +166,8 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
         const posts=usePublishedNews("qa",true,true);
         return h("div",{"data-loaded":posts!==null},h(JournalCover,{posts,lang:"pt"}));
       }
+      // Use a fresh URL so a decoded image from the previous view cannot bypass the failure.
+      headerPhotos.find(photo=>photo.preview.endsWith('/rabo-branco.webp')).preview+='?offline=1';
       db.from=()=>{throw Error("offline")};
       window.testRoot.render(h(Offline));
     };
@@ -328,12 +330,14 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     }
   }
   console.log('Today cover, album goal and studio are exclusive to Today across ten round trips.');
-  await page.route('**/rabo-branco.webp',route=>route.abort());
+  let interrupted=false;
+  await page.route(/\/rabo-branco\.webp\?offline=1$/,route=>{interrupted=true;return route.abort()});
   await page.evaluate(()=>window.mountOffline());
   await page.locator('[data-loaded=true] .wl-highlights').waitFor();
   await feed.getByRole('button',{name:'Próximo destaque'}).click();
   await feed.getByText('Jaguarundi',{exact:true}).waitFor();
   await feed.locator('img').evaluate(el=>el.decode());
+  assert.ok(interrupted,'The unavailable photograph was requested');
   assert.match(await feed.locator('figcaption').innerText(),/Felipe Peters/);
   await feed.getByRole('button',{name:'Próximo destaque'}).click();
   await feed.getByText('Zorrilho').waitFor();
