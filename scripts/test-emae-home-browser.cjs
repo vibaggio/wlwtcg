@@ -7,7 +7,7 @@ const out=process.env.WL_ARTIFACTS;
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 function service(){
  const session={user:{id:'fixture'}},calls=window.calls=[];
- const fixture=window.fixture={empty:false,active:false,lang:'pt',name:localStorage.getItem('test-name')||'Naturalista',credits:'Fotógrafo - Joares May'};
+ const fixture=window.fixture={empty:false,active:false,lang:'pt',name:localStorage.getItem('test-name')||'Naturalista',credits:'Fotógrafo - Felipe Peters'};
  let emit,claimed=false,checked=false;
  const client={
   auth:{getSession:async()=>({data:{session}}),getUser:async()=>({data:{user:session.user}}),
@@ -17,7 +17,9 @@ function service(){
    let single=false;
    const q={then(resolve,fail){
     const photos=landingGalleryCards.map((c,i)=>({...c,card_id:'c'+i,species_id:'s'+i,serial_number:24,max_supply:500,
-      image_url:'assets/landing/anta.png',photographer:fixture.credits,frame_key:"atlas"}));
+      image_url:'brand/naturalismo/zorrilho.webp',photographer:fixture.credits,frame_key:"atlas",
+      common_name:'Zorrilho',scientific_name:'Conepatus chinga',family:'Mephitidae',primary_biome:'Pampa',
+      attributes:{mass:{...c.attributes.mass,value:2},length:{...c.attributes.length,value:60},lifespan:{...c.attributes.lifespan,value:7}}}));
     const values={profiles:{username:fixture.name,lang:fixture.lang,avatar:null,soft_currency:145,education_points:18,nda_accepted_at:'ok',nda_version:'2026-12-02'},
      news_posts:[{id:1,is_published:true,title:'Novidades das trilhas',category:'Novidades',body:'Notícia de teste'}],
      v_card_full:fixture.empty?[]:photos.slice(0,3),v_species_catalog:photos,ranked_teams:{rating:1200}};
@@ -89,7 +91,7 @@ async function test(){
   await q('.wl-entries .ea-copy .cs-author').waitFor();
   assert.equal(await q('.ea-hello').innerText(),'Olá, Naturalista');
   assert.deepEqual(await q('.ea-total b').allTextContents(),['145','18']);
-  assert.equal(await q('.wl-record .cs-author').innerText(),'Joares May');
+  assert.equal(await q('.wl-record .cs-author').innerText(),'Felipe Peters');
   await logo('.wl-record .cs-wl-lock');
   await logo('.ea-footer-word');
   const fit=async width=>{
@@ -108,6 +110,7 @@ async function test(){
   };
   await page.evaluate(()=>Promise.all([...document.querySelectorAll('.wl-record img,.wl-plate img')].map(i=>i.decode())));
   await fit(1366);
+  assert.ok(await q('.wl-entry-link').evaluate(e=>parseFloat(getComputedStyle(e).paddingRight)>=12));
   await shot('desktop');
   await q('.wl-fold').click();
   assert.equal(await q('.atlas-list .wl-signature svg').isVisible(),true);
@@ -125,9 +128,9 @@ async function test(){
   }
   await q('.wl-record .wl-entry-link').click();
   await q('.modal .ea-author').waitFor();
-  assert.equal(await q('.modal .ea-author').innerText(),'Joares May');
-  assert.equal(await q('.modal .cs-author').innerText(),'Joares May');
-  assert.match(await q('.modal .ea-author a').getAttribute('href'),/instagram.com\/mayjoares/);
+  assert.equal(await q('.modal .ea-author').innerText(),'Felipe Peters');
+  assert.equal(await q('.modal .cs-author').innerText(),'Felipe Peters');
+  assert.match(await q('.modal .ea-author a').getAttribute('href'),/instagram.com\/peters.felipe/);
   await q('.modal').getByRole('button',{name:'Ver o verso'}).click();
   await logo('.modal .ea-back-word');
   await q('.modal').getByRole('button',{name:'Fechar',exact:true}).click();
@@ -154,12 +157,12 @@ async function test(){
   await page.evaluate(()=>{
    fixture.empty=false;
    fixture.active=false;
-   fixture.credits='Photographer: © Felipe Peters';
+   fixture.credits='Photographer: © Joares May';
    window.dispatchEvent(new Event('focus'));
   });
   await button('Explorar expedições').waitFor();
   await q('.ea-copy .cs-author').waitFor();
-  assert.equal(await q('.ea-copy .cs-author').innerText(),'Felipe Peters');
+  assert.equal(await q('.ea-copy .cs-author').innerText(),'Joares May');
   await page.evaluate(()=>localStorage.setItem('test-name','Arara-azul-de-lear-do-sertão-brasileiro'));
   await page.reload();
   await q('.ea-copy .cs-author').waitFor();
