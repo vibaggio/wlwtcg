@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const h = React.createElement;
-  const href = 'pantanal.html?v=021';
+  const href = 'pantanal.html?v=030';
   function Training({client, cards, failed, busy, lang}) {
     const en = lang === 'en';
     const t = (pt, eng) => en ? eng : pt;
@@ -69,8 +69,8 @@
             const {data,error} = await client.rpc('app_send_feedback', {
               p_category: topic === 'Erro' ? 'problema' : 'sugestao',
               p_area: 'Caderno de Campo',
-              p_message: ['[Pantanal 0.2]', score + '/5', topic, note].filter(Boolean).join(' · '),
-              p_context: {source:'caderno_pantanal_02',score,topic,...(summary ? {partida:summary} : {})}
+              p_message: ['[Pantanal 0.3]', score + '/5', topic, note].filter(Boolean).join(' · '),
+              p_context: {source:'caderno_pantanal_03',score,topic,...(summary ? {partida:summary} : {})}
             });
             return !!data && !error;
           }
@@ -95,10 +95,10 @@
     return h(React.Fragment,null,
       h('section',{className:'ptl-invite','aria-label':t('Treino do Pantanal','Pantanal practice')},
         h('div',null,
-          h('span',{className:'ptl-label'},t('Novo no alfa · Treino local','New in alpha · Local practice')),
+          h('span',{className:'ptl-label'},t('Alfa · Treino local · 12 cartas','Alpha · Local practice · 12 cards')),
           h('h2',null,t('Cinco dias no Pantanal','Five days in the Pantanal')),
-          h('p',null,t('Escolha onde fotografar, poupe bateria e antecipe o rival. Jogue contra o computador ou reveze o aparelho com outra pessoa.',
-            'Pick your shots, save battery and anticipate your rival. Play against the computer or share one device. The practice game is in Portuguese.')),
+          h('p',null,t('Monte seu baralho com oito espécies, dois equipamentos e dois ambientes. Arrisque um disparo especial contra o computador ou reveze o aparelho com outra pessoa.',
+            'Try an eight-species deck, four supports and an optional special shot. Play against the computer or share one device. The practice game is in Portuguese.')),
           h('small',null,t('Use suas cartas ou empréstimos. Sem custo, recompensas ou ranking.',
             'Use your own cards or loan cards. No fees, rewards or ranking.'))),
         h('div',null,h('button',{type:'button',disabled:loading||!supported||busy,onClick:()=>setOpen(true)},
@@ -108,7 +108,7 @@
         h('dialog',{className:'ptl-player',ref:dialog,'aria-label':'Treino do Pantanal',
           onCancel:e=>{e.preventDefault();exit();}},
           h('div',{className:'ptl-bar'},
-            h('strong',null,'WildLens · Treino'),
+            h('strong',null,'Pantanal · Alfa'),
             h('button',{type:'button',disabled:!mounted||broken,onClick:()=>ctrl.current?.evaluate()},'Avaliar'),
             h('button',{type:'button',onClick:exit},'Sair')),
           broken ? h('div',{className:'ptl-failure',role:'alert'},

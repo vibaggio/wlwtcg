@@ -13,16 +13,16 @@ const Cartas={
  }
 };
 
-const {animals:A,names:L,cards:C,preset,labels,options,award,resolve,start,cycle,lightSites,pair}=Campo;
+const {animals:A,names:L,cards:C,preset,labels,options,award,resolve,start,cycle,series,gear,hand,route,terrain,valid}=Campo;
 function $(id){return document.getElementById(id)}
-const btn=(op,title,cl='',off=false,on=false)=>'<button data-do="'+op+'" class="'+cl+(on?' selected':'')+'" '+(off?'disabled':'')+(on?' aria-pressed="true"':'')+'>'+title+'</button>';
+const btn=(op,title,cl='',off=false,on=null)=>'<button data-do="'+op+'" class="'+cl+(on?' selected':'')+'" '+(off?'disabled':'')+(on===null?'':' aria-pressed="'+!!on+'"')+'>'+title+'</button>';
 const small=t=>'<small>'+t+'</small>';
 const title=t=>'<div class="ey">'+t+'</div>';
 const sites=s=>[...s].map(h=>L[h]).join(' · ')||'Sem luz natural';
 const when=h=>'Dia '+((h>>1)+1)+' · '+(h%2?'Tarde':'Manhã');
 const profiles=['Direto','Planejador','Marcador'];
-const config=()=>({mode:1,rotation:0,players:structuredClone(preset.slice(0,2))});
-let cfg=config(),draft,setup=0,g,side=0,stage,chosen,pending,history=[],focus=0;
+const config=()=>({mode:1,allowRisk:true,rotation:Math.floor(Math.random()*5),players:structuredClone(preset.slice(0,2))});
+let cfg=config(),draft,setup=0,g,side=0,stage,chosen,pending,history=[];
 // Vinhetas vetoriais do ensaio. Não representam fotos nem novos registros.
 const Art=(()=>{
   const banner=`<svg class="scene" viewBox="0 0 540 186" aria-hidden="true" preserveAspectRatio="xMaxYMax meet">
@@ -74,7 +74,7 @@ function zoom(u,i,back=false){
  title(c.card_id?'Minha coleção':'Empréstimo de treino')+'<p><i>'+safe(c.scientific_name)+'</i></p>'+
  '<p>'+safe(Colecao.label(c))+'</p>'+small(c.photographer?'© '+safe(c.photographer):'Crédito indisponível')+
  '<hr>'+title('Habitat')+'<p>'+sites(a.sites)+'</p><h3>'+a.ability+'</h3><p>'+a.when+'</p>'+
- '<p>Use 1 carga para recuperar uma luz ausente (+1). Há uma ativação por equipe, mesmo se a condição falhar.</p>'+
+ '<p>+1 na estreia se cumprir a condição. Uma habilidade por dia, sem gastar carga. Revisitas não ativam habilidades.</p>'+
  small('A foto, o float, a raridade e o acabamento não alteram os pontos.')+'</div></div>');
 }
 function rosterCard(v,i){
@@ -84,7 +84,7 @@ function rosterCard(v,i){
  inspect(u,i,face(u,i),'openface')+
  (all.length>1?'<select data-copy="'+i+'" aria-label="Exemplar de '+A[i].name+'">'+opts+'</select>':
  small(c.card_id?'Minha coleção':'Empréstimo'))+
- '<div class="controls">'+btn('deck:'+i,selected?'✓ Retirar':'Incluir','',!selected&&v.deck.length===5,selected)+inspect(u,i,'Ampliar')+'</div></div>';
+ '<div class="controls">'+btn('deck:'+i,selected?'✓ Retirar':'Incluir','',!selected&&v.deck.length===8,selected)+inspect(u,i,'Ampliar')+'</div></div>';
 }
 function owned(){return personal.filter(row=>row.length).length}
 function inventory(v){
@@ -97,10 +97,10 @@ function inventory(v){
 function prioritize(){
  const v=draft.players[0],have=A.map((a,i)=>i).filter(i=>personal[i].length);
  const order=[...new Set([...v.deck.filter(i=>have.includes(i)),...have,...v.deck,...A.keys()])];
- v.deck=order.slice(0,5);
+ v.deck=order.slice(0,8);
  v.copies=v.copies||{};
  for(const i of have)if(!personal[i].some(c=>c.card_id===v.copies[i]))v.copies[i]=personal[i][0].card_id;
- align(v);
+
 }
 $('dialog').addEventListener('close',()=>{
  if(!$('dialog').open){$('body').replaceChildren();inspection=null;Cartas.paint()}
@@ -108,157 +108,155 @@ $('dialog').addEventListener('close',()=>{
 
 function modal(heading,content){
   $('heading').textContent=heading;$('body').innerHTML=content;Cartas.paint();
-  $('dialog').showModal();$('dialog').scrollTop=0;
+  if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0;
 }
-function nav(){
-  document.querySelectorAll('nav button').forEach(el=>{
-    const op=el.dataset.do;
-    el.disabled=stage==='pass'&&op!=='guia'||stage==='pick'&&side===1&&(op==='nova'||op==='colecao');
-    el.classList.toggle('current',op===(setup?'nova':'mesa'));
-  });
+const keyFor=(u,i)=>options(g,u).find(m=>m.i===i&&m.t==='foto')?.key;
+const name=u=>cfg.mode===3?'Fotógrafo '+(u+1):u?profiles[cfg.mode]:'Você';
+const past=()=>g.h===10||stage==='result'?g.h-1:g.h;
+const tag=(x,active=false)=>'<span class="tag'+(active?' on':'')+'">'+x+'</span>';
+const die=n=>'<span class="dice" role="img" aria-label="Face '+n+'">'+
+ [1,2,3,4,5,6,7,8,9].map(k=>'<i class="'+([[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]][n].includes(k)?'dot':'')+'"></i>').join('')+'</span>';
+const charge=n=>'<span class="charge" aria-hidden="true">'+[1,2,3].map(k=>'<i class="'+(k<=n?'filled':'')+'"></i>').join('')+'</span> '+n+'/3';
+function calendar(sky,h){
+ return '<div class="calendar" aria-label="Luz natural nos cinco dias">'+sky.map((sun,i)=>
+ '<div class="'+(i===(h>>1)?'now':i<(h>>1)?'done':'')+'"><b>Dia '+(i+1)+'</b><span>'+(sun.length===4?'Todos':sites(sun))+'</span></div>').join('')+'</div>';
 }
-function mount(mark,top=true){
-  nav();$('table').classList.toggle('playing',!setup && stage==='pick');$('app').innerHTML=mark;
-  $('intro').innerHTML=showIntro&&!setup&&stage==='pick'&&g.h===0?
-    '<section class="primer'+(host.unavailable?' unavailable':'')+'"><div><strong>Faça sua primeira foto</strong>'+small('Escolha uma espécie e uma preparação. Veja os pontos possíveis e toque em Fotografar.')+
-    small((host.unavailable?'A coleção não carregou. Para tentar de novo, reabra o Caderno. ':owned()?'Usando exemplares da sua coleção. ':'')+(owned()===11?'Nenhuma carta é gasta.':'Empréstimos completam o baralho sem custo.'))+'</div>'+
-    btn('guia','Ver regras','link')+btn('entendi','Entendi')+'</section>':'';Cartas.paint();
-  if(top)window.scrollTo(0,0);
-}
-function timeline(sky,h){
-  return '<div class="calendar">'+sky.map((s,i)=>'<div class="'+(i===(h>>1)?'now':i<(h>>1)?'done':'')+'">'+
-    title('Dia '+(i+1))+'<b>'+(s.length===4?'Todos':sites(s))+'</b></div>').join('')+'</div>';
-}
-
-function battery(p){
-  return '<span class="charge" aria-label="'+p.bat+' de 3 cargas">'+[1,2,3].map(i=>'<i class="'+(p.bat>=i?'filled':'')+'"></i>').join('')+'</span> '+p.bat+'/3';
-}
-function name(u){return cfg.mode===3?'Fotógrafo '+(u+1):u?'Rival · '+profiles[cfg.mode]:'Você'}
-function badge(k){return '<span class="chip">'+simbolo(k)+C[k].title+'</span>'}
-function scoreBar(){
- return '<div class="scores">'+g.players.map((p,u)=>'<div class="score '+(u===side?'turn':'')+'"><div>'+
-  title(name(u))+'<div class="energy">'+battery(p)+' &nbsp; '+p.pairs.length+'/3 séries</div></div><strong>'+p.points+'</strong></div>').join('')+'</div>';
-}
-function events(){
- const e=g.weather;
- return '<div class="band"><div class="spread"><h2>'+when(g.h)+'</h2><b>'+simbolo('sun')+' '+sites(lightSites(g.sky[g.h>>1],e))+'</b></div>'+
- (e?'<p>'+simbolo(e)+' <b>'+C[e].title+'</b> · '+C[e].text.replace('No próximo período, ','').replace('Jogue de manhã. Na tarde de hoje, ','').replace(/^./,s=>s.toUpperCase())+'</p>':'')+
- g.players.map((p,i)=>p.tripod?'<p>'+name(i)+' · Tripé em '+L[p.tripod]+' nesta tarde.</p>':'').join('')+'</div>';
-}
-function support(k,op,selected,off,reason){
- const a=C[k];
- return btn(op,'<div class="spread">'+simbolo(k)+'<span class="cost">'+(a.cost?'1 carga':'Grátis')+'</span></div>'+title(a.kind)+
- '<b>'+a.title+'</b>'+small(reason||a.text),'support '+(Campo.terrain(k)?'env':''),off,selected);
-}
-function animalCard(p,i,op,selected,off){
- const id=p.ids[i],loc=L[p.pos[i]]||'Reserva',c=copy(side,id);
- return '<div class="piece">'+btn(op,'<span class="place">'+(p.am===i?'Descansa':loc)+'</span>'+face(side,id)+'<span class="mini-name">'+A[id].name+'</span>','animalcard',off,selected)+
- '<div class="controls">'+small(c.card_id?'Coleção':'Treino')+inspect(side,id,'Ampliar')+'</div></div>';
-}
-function teamInfo(u){
+function score(u){
  const p=g.players[u];
- return '<h3>'+name(u)+'</h3>'+p.ids.map((k,i)=>'<div class="line">'+thumb(u,k)+'<div><b>'+A[k].name+' · '+(L[p.pos[i]]||'Reserva')+'</b>'+small('<i>'+A[k].sci+'</i>')+small(A[k].ability+' · '+A[k].when)+'</div></div>').join('')+
- '<p>Habilidade '+(p.used?'usada':'livre')+' · Permanência '+(p.stay?'usada':'livre')+'</p>'+
- [[0,1],[0,2],[1,2]].map(([a,b])=>small(A[p.ids[a]].name+' + '+A[p.ids[b]].name+' · '+(p.pairs.includes(pair(a,b))?'Concluída':'Disponível'))).join('')+
- '<hr>'+p.kit.map(k=>'<p><b>'+C[k].title+(p.discard.includes(k)?' · Usada':'')+'</b>'+small(C[k].text)+'</p>').join('');
+ return '<div class="score '+(side===u?'turn':'')+'"><div>'+title(name(u))+
+ '<div class="energy" aria-label="'+p.bat+' de 3 cargas">'+charge(p.bat)+'</div></div><strong>'+p.points+'<sup> pts</sup></strong></div>';
 }
-function opponent(p){
- return '<aside class="paper rival"><div class="compact-rival"><div>'+title(name(1-side))+
-   '<span>'+p.pos.map((h,i)=>h&&i!==p.am?L[h]:'').filter(Boolean).join(' · ')+'</span></div>'+btn('times','Ver equipes','link')+'</div><div class="spread">'+title('Postos · '+name(1-side))+btn('times','Equipes','link')+'</div>'+
- p.ids.map((id,i)=>'<div class="line">'+thumb(1-side,id)+'<div><b>'+A[id].name+'</b>'+small((L[p.pos[i]]||'Reserva')+(p.am===i?' · Descansa':''))+'</div></div>').join('')+
- '<div class="chips">'+p.kit.filter(k=>!p.discard.includes(k)).map(badge).join('')+'</div></aside>';
+function status(){
+ return '<div class="status"><div class="scores">'+score(0)+score(1)+'</div>'+
+ '<div class="phase">'+title(g.h===10?'Fim de partida':when(past()))+'<b>'+simbolo('sun')+' '+sites(g.sky[past()>>1])+'</b></div></div>';
 }
-function desc(m,p){
- const a=A[p.ids[m.i]];
- if(C[m.t])return C[m.t].text;
- return ({foto:'Guarde a bateria. Os postos continuam como estão.',
- mover:'Mude o posto para '+L[m.h]+' e fotografe aqui. A posição permanece.',
- trocar:'Entre em '+L[m.h]+'. '+(m.off>=0?A[p.ids[m.off]].name:'')+' vai para a reserva.',
- detalhe:'Ganhe +2 se o rival escolher outro local. Se coincidir, a foto básica continua valendo.',
- contexto:'Ganhe +1 se os dois escolherem o mesmo local.',
- poder:a.when+' Recupera uma luz ausente. O uso da equipe é gasto mesmo se a condição falhar.'})[m.t];
+function header(){
+ const privateTurn=cfg.mode===3&&(stage==='pass'||side===1||pending);
+ for(const node of document.querySelectorAll('nav button')){
+  const op=node.dataset.do;
+  node.hidden=op==='mesa'&&!setup;
+  node.disabled=(!setup&&privateTurn&&['nova','colecao'].includes(op))||(op==='diario'&&!history.length);
+  node.classList.toggle('current',!!setup&&op==='nova');
+ }
+ document.body.className=setup?'editing':'playing';
+ $('intro').innerHTML=showIntro&&!setup&&stage==='pick'&&!g.h&&cfg.mode!==3?
+ '<div class="primer'+(host.unavailable?' unavailable':'')+'"><div><b>'+(host.unavailable?'A coleção não carregou. Usando empréstimos. ':'Baralho pronto. ')+
+ '</b>Escolha uma espécie e um local. Você também pode '+btn('nova','montar seu baralho','link')+'.</div>'+btn('entendi','Entendi')+'</div>':'';
 }
-function optionName(m,p){
- if(m.t==='trocar')return 'Entrar · '+L[m.h];
- if(m.t==='mover')return 'Mover · '+L[m.h];
- if(m.t==='poder')return A[p.ids[m.i]].ability;
- return labels[m.t];
+function paint(html,top=false){
+ header();$('app').innerHTML=html;Cartas.paint();
+ if(top){window.scrollTo(0,0);$('app').focus({preventScroll:true})}
 }
-function none(k,p){
- if(p.discard.includes(k))return 'Usada nesta partida.';
- if(!p.pos[focus])return 'A troca já ocupa a preparação. Selecione uma espécie no posto.';
- if(g.h===9&&k!=='lente')return 'Não há outro período.';
- if(C[k].cost>p.bat)return 'Sem carga. Você ainda pode registrar.';
- if(k==='bateria')return 'Disponível quando a câmera chegar a zero.';
- if(k==='poeira'||k==='tripe')return 'Disponível pela manhã.';
- if(k==='lente')return 'Não há luz a recuperar com a lente neste posto.';
- return 'Indisponível agora.';
+function scoreSheet(){
+ modal('Caderno da partida',[0,1].map(u=>{
+ const p=g.players[u];
+ return '<h3>'+name(u)+' · '+p.points+' pts</h3><div class="chips">'+
+ series.map((s,j)=>tag((p.series.includes(j)?'✓ ':'')+s,p.series.includes(j))).join('')+'</div>'+
+ '<p>'+p.used.length+' espécies · '+p.twice.length+'/4 revisitas · '+p.bat+' cargas</p>'+
+ small('Disparo especial '+(!g.allowRisk?'desativado':p.lostRisk?'usado':g.h>=8?'encerrado':'disponível')+
+ ' · Apoios usados — '+(p.discard.map(k=>labels[k]).join(', ')||'nenhum'))+
+ '<p>'+(p.used.map(i=>A[i].name+(p.twice.includes(i)?' ×2':'')).join(' · ')||'Nenhuma foto ainda.')+'</p>';
+ }).join('<hr>')+'<hr>'+calendar(g.sky,past())+seriesHelp());
 }
-function decision(m,p,r){
- const other=options(g,1-side);
- const range=[false,true].map(same=>{
-   const valid=other.some(z=>(z.h===m.h)===same),x=award(g,side,m,same);
-   return '<div>'+small(same?'Mesmo local':'Outro local')+'<strong>'+(valid?'+'+x.total:'—')+'</strong>'+small(valid?x.why.map(w=>w[0]).join(' + '):'Fora de alcance')+'</div>';
- }).join('');
- return '<div class="summary"><div class="spread">'+title(labels[m.t])+'<b>'+(m.c?'1 carga':'Grátis')+'</b></div><h3>'+A[p.ids[m.i]].name+' · '+L[m.h]+'</h3>'+
- '<p>'+desc(m,p)+'</p>'+(Campo.terrain(m.t)?small('Se o rival jogar outro ambiente, ambos recuperam as cartas e as cargas.'):'')+
- '<div class="range">'+range+'</div>'+btn('confirmar',simbolo('foto')+(cfg.mode===3?'Fechar escolha':'Fotografar'),'go wide')+'</div>';
+function specimen(u,i,active){
+ const c=copy(u,i);
+ return '<div class="piece">'+btn('sel:'+i,face(u,i)+'<span class="mini-name">'+A[i].name+'</span>','animalcard',false,i===active)+
+ '<div class="controls">'+small(c.card_id?'Coleção':'Empréstimo')+inspect(u,i,'Ampliar')+'</div></div>';
+}
+function archive(){
+ const p=g.players[side],list=p.used.map(i=>{
+ const reason=p.twice.includes(i)?'Já voltou':p.am===i?'Usada de manhã':p.twice.length>=4?'Limite de revisitas':'';
+ return '<div class="archive-item">'+thumb(side,i)+'<div><b>'+A[i].name+'</b>'+small(sites(A[i].sites))+'</div>'+
+ btn('voltar:'+i,reason||'Revisitar',reason?'':'go',!!reason)+'</div>';
+ });
+ modal('Arquivo · '+p.twice.length+'/4 revisitas','<p>Uma volta por espécie, em outro dia. A revisita conserva a mão, sem compra, habilidade ou nova série à tarde.</p>'+list.join(''));
+}
+function support(k,op,selected,off=false){
+ const c=C[k];
+ return btn(op,'<span class="tile-top">'+simbolo(c.icon)+'<b>'+c.title+'</b></span>'+
+ small(off&&k==='bateria'?'Disponível com 1 carga.':c.text),'support '+(terrain(k)?'env':''),off,selected);
+}
+function action(m,p){
+ if(!m.cost&&g.h%2===0){
+  const keys=gear(p,g.h);
+  return '<div class="spread"><h3>Preparação</h3>'+btn('acao:foto','Sem apoio','plain',false,m.t==='foto')+'</div>'+
+  (keys.length?'<div class="tiles">'+keys.map(k=>support(k,'acao:'+k,m.t===k,k==='bateria'&&p.bat!==1)).join('')+'</div>':
+  small('Nenhum apoio restante. O registro continua disponível.'))+
+  small('Um apoio por manhã. O efeito termina depois da tarde.');
+ }
+ const specialAllowed=g.allowRisk&&!p.lostRisk&&g.h<9;
+ const gain=g.h===9?3:2;
+ return '<div class="spread"><h3>Técnica'+(g.h===9?' · Foto de capa':'')+'</h3><span class="energy" aria-label="'+p.bat+' de 3 cargas">'+charge(p.bat)+'</span></div><div class="tech">'+
+ [['foto',0,'Sem bônus'],['detalhe',2,'+'+gain+' se livre'],['contexto',1,'+'+gain+' em disputa']].map(([k,c,desc])=>
+ btn('acao:'+k,simbolo(k)+'<b>'+labels[k]+'</b>'+small(desc)+small(c===0?'Grátis':c===1?'1 carga':'2 cargas'),'technique',p.bat<c,k===m.t)).join('')+'</div>'+
+ (specialAllowed?'<div class="risk">'+btn('risco',simbolo('especial')+' Disparo especial <span>'+(m.risk?'Desativar':'Ativar')+'</span>','wide',!m.cost,m.risk)+
+ small((!m.cost?'Escolha Detalhe ou Contexto. ':'')+'Uma vez, até a tarde do dia 4. Se acertar, o dado substitui o +2. Se errar, gasta a tentativa sem rolar.')+
+ '<div class="odds"><b>1 → +0</b><b>2–4 → +2</b><b>5–6 → +3</b></div></div>':
+ small(!g.allowRisk?'Disparo especial desativado.':g.h===9?'Foto de capa com bônus fixo. Sem dado.':'Você já usou o disparo especial.'));
+}
+function outcomeText(s,m){
+ return s.why.map(([k,v])=>k+' '+(m.risk&&s.hit&&m.cost&&k===labels[m.t]&&s.die===null?'(dado)':'+'+v)).join(' · ');
+}
+function estimate(m){
+ return '<div class="range">'+[false,true].map(x=>{
+ const s=award(g,side,m,x),roll=m.risk&&s.hit;
+ return '<div><b>'+(x?'Em disputa':'Local livre')+'</b><strong>'+(roll?(s.total-2)+' / '+s.total+' / '+(s.total+1):s.total)+' pts</strong>'+small(outcomeText(s,m))+'</div>';
+ }).join('')+'</div>';
 }
 function render(top=false){
- if(setup)return builder(top);
- if(stage==='pass')return mount('<div class="paper curtain">'+simbolo('foto')+'<h2>Vez de '+name(side)+'</h2><p>Passe o aparelho. As escolhas só aparecem juntas, depois da segunda confirmação.</p>'+btn('pronto','Estou com o aparelho','go')+'</div>');
- if(stage==='result')return reveal();
- const p=g.players[side],r=g.players[1-side],list=options(g,side);
- let m=list.find(z=>z.key===chosen);
- if(!m){m=list.find(x=>x.t==='foto');chosen=m.key}
- focus=m.i;
- const current=list.filter(z=>z.i===focus);
- const supports=p.kit.map(k=>{
-  const a=current.find(z=>k===z.t);
-  return support(k,a?'play:'+a.key:'',m.t===k,!a,a?'':none(k,p));
- }).join('');
- const normal=current.filter(z=>!C[z.t]).map(z=>btn('play:'+z.key,optionName(z,p)+
-  small((z.c?'1 carga':'Grátis')+(z.off>=0?' · Sai '+A[p.ids[z.off]].name:z.t==='detalhe'?' · +2 a sós':z.t==='contexto'?' · +1 juntos':'')),'action',false,z.key===chosen)).join('');
- const active=A[p.ids[focus]];
- mount(scoreBar()+timeline(g.sky,g.h)+events()+
- '<div class="grid"><div class="paper choose">'+
- '<div class="spread"><h3>'+ (cfg.mode===3?name(side):'Sua equipe')+'</h3>'+btn('times','Ver habilidades','link')+'</div>'+
- '<div class="hand">'+p.ids.map((id,i)=>animalCard(p,i,'sel:'+i,i===focus,!list.some(z=>z.i===i))).join('')+'</div>'+
- '<p class="hint"><b>'+active.ability+'</b> · '+active.when+' '+(p.used?'A equipe já usou a habilidade.':p.lit?'Luz do dia já conquistada.':current.some(x=>x.t==='poder')?'Ative por 1 carga para tentar recuperar +1 de luz.':'Habilidade indisponível nesta foto.')+'</p>'+
- '<div class="spread"><h3>Preparação</h3>'+btn('resultado','Ver pontos ↓','link atalho')+'</div><div class="actions">'+normal+'</div>'+
- (g.weather==='poeira'&&p.pos[focus]==='C'?'<p class="hint">Poeira · Detalhe indisponível no Campo até o fim desta tarde.</p>':'')+
- '<div class="spread"><h3>Apoios na mão</h3>'+btn('apoios','Ver cartas','link')+'</div><div class="hand supporthand">'+supports+'</div>'+
- '<p class="hint">Escolha uma preparação ou guarde a carga. Cada apoio pode ser usado uma vez.</p></div>'+
- '<div class="right">'+opponent(r)+decision(m,p,r)+'</div></div>',top);
+ if(stage==='pass')return paint('<article class="curtain paper">'+simbolo('foto')+title(when(g.h))+'<h2>Vez de '+name(side)+'</h2><p>Passe o aparelho sem mostrar as cartas. As escolhas serão reveladas juntas.</p>'+btn('pronto','Ver minha mão','go')+'</article>',top);
+ if(stage==='result')return reveal(top);
+ const p=g.players[side],moves=options(g,side);
+ const m=moves.find(v=>v.key===chosen)||moves[0];chosen=m.key;
+ const a=A[m.i],fresh=!p.used.includes(m.i),inHand=hand(p);
+ const morning=p.site?'<div class="morning"><b>Manhã</b> '+[side,1-side].map(u=>{
+  const v=g.players[u];return name(u)+' · '+L[v.site]+(v.active!=='foto'?' + '+labels[v.active]:'');
+ }).join(' &nbsp; / &nbsp; ')+'</div>':'';
+ const available=p.twice.length<4?Campo.archived(p).length:0;
+ const handCards=inHand.map(i=>specimen(side,i,m.i)).join('');
+ const info=title(fresh?'Estreia · '+a.ability:'Revisita · sem habilidade')+
+ '<div class="spread"><h3>'+a.name+'</h3>'+inspect(side,m.i,'Ampliar')+'</div>'+
+ small(!fresh?'Não compra carta nem completa série.':p.skill?'Habilidade do dia já pontuada. A estreia ainda pode completar uma série.':'+1 se cumprir a condição. '+a.when);
+ const locations=[...a.sites].map(h=>btn('local:'+h,(g.sky[g.h>>1].includes(h)?simbolo('sun'):'')+L[h],'placepick',false,h===m.h)).join('');
+ const routeName=p.site?series[route(p.site,m.h)]:null;
+ const choice='<article class="paper summary" tabindex="-1"><div class="spread">'+title('Sua foto · '+when(g.h))+btn('times','Ver placar','link')+'</div>'+
+ '<div class="spread mobile-aim"><b>'+a.name+'</b>'+btn('mao','↑ Mão','link')+'</div>'+
+ '<div class="locations">'+locations+'</div>'+
+ (routeName?small(routeName+(p.series.includes(route(p.site,m.h))?' · já pontuada':fresh?' · +1 pela estreia':' · exige estreia à tarde')):'')+
+ action(m,p)+estimate(m)+
+ btn('confirmar',simbolo('foto')+(m.risk?'Arriscar disparo':'Fotografar')+' · '+L[m.h],'go wide shoot'+(m.risk?' armed':''))+
+ small(m.cost?'Gasta '+m.cost+(m.cost===1?' carga':' cargas')+' mesmo se errar. O registro fica garantido.':
+ m.t==='foto'?'Registro gratuito. As duas fotos serão reveladas juntas.':'Usar '+labels[m.t]+' nesta manhã.')+'</article>';
+ paint(status()+morning+'<div class="game-grid"><div class="left"><article class="paper">'+
+ '<div class="spread"><h2>Sua mão</h2>'+btn('arquivo','Arquivo · '+available,'plain',!p.used.length)+'</div>'+
+ '<div class="deck-info">'+Math.max(0,8-p.used.length-inHand.length)+' na pilha · '+p.used.length+'/8 espécies · '+p.twice.length+'/4 revisitas</div>'+
+ (inHand.length?'<div class="hand">'+handCards+'</div>':'<p class="notice">Todas as espécies estrearam. Escolha uma revisita no arquivo.</p>')+
+ '<div class="selected-note">'+info+'</div>'+
+ '<div class="chips">'+btn('preparar','Local e foto ↓','link mobile-aim')+tag(p.lit?'✓ Luz':'Luz',p.lit)+tag(p.skill?'✓ Habilidade':'Habilidade',p.skill)+tag(p.series.length+'/3 séries',p.series.length===3)+'</div></article>'+
+ '<div class="forecast"><div class="spread">'+title('Luz nos cinco dias')+btn('times','Séries e registros','link')+'</div>'+calendar(g.sky,g.h)+'</div></div>'+choice+'</div>',top);
 }
 function outcome(rec,u){
- const {move:m,cost,score}=rec.results[u],p=rec.before.players[u];
- const notes=[];
- if(m.t==='bateria')notes.push('Recuperou 1 carga.');
- if(m.t==='tripe')notes.push('Tripé em '+L[m.h]+' para a tarde.');
- if(p.tripod&&p.tripod!==m.h)notes.push('O tripé ficou em '+L[p.tripod]+'.');
- if(m.t==='poder'&&score.light!=='Habilidade')notes.push('Habilidade gasta sem recuperar luz.');
- if(m.t==='lente'&&score.light!=='Teleobjetiva')notes.push('A luz já veio de outra fonte. A lente foi usada.');
- if(p.tripod===m.h&&rec.clash)notes.push('O rival chegou ao posto e bloqueou o bônus do tripé.');
- if(m.t==='detalhe'&&rec.clash)notes.push('Local compartilhado. Detalhe não pontuou.');
- if(m.t==='contexto'&&!rec.clash)notes.push('Locais distintos. Contexto não pontuou.');
- if(m.t==='mover'&&!cost)notes.push('Deslocamento gratuito pela cheia.');
- return '<div class="result">'+title(name(u))+'<div class="line">'+inspect(u,p.ids[m.i],face(u,p.ids[m.i]),'reportface')+'<div><b>'+A[p.ids[m.i]].name+'</b>'+small(L[m.h]+' · '+labels[m.t])+'</div><strong>+'+score.total+'</strong></div>'+
- '<p>'+score.why.map(([n,v])=>n+' +'+v).join(' · ')+'</p>'+small('Custo de bateria · '+cost+' '+notes.join(' '))+'</div>';
+ const {move:m,score:s}=rec.results[u],a=A[m.i];
+ const diceReport=m.risk?'<div class="roll">'+(s.die?die(s.die)+'<div><b>'+['','Instante perdido','Foto nítida','Foto nítida','Foto nítida','Foto excepcional','Foto excepcional'][s.die]+' · +'+s.gain+'</b>'+
+ small('Face '+s.die+' do dado. Bônus da técnica substituído.')+'</div>':'<b>Sem acerto. Tentativa consumida sem rolar.</b>')+'</div>':'';
+ const why=s.why.map(([label,v])=>'<li>'+label+' <b>+'+v+'</b></li>').join('');
+ return '<article class="paper result"><div class="spread">'+title(name(u))+'<strong>+'+s.total+' pts</strong></div>'+
+ '<div class="line">'+inspect(u,m.i,face(u,m.i),'reportface')+'<div><h3>'+a.name+'</h3><b>'+L[m.h]+' · '+(s.first?'Estreia':'Revisita')+'</b>'+
+ small(labels[m.t]+(m.cost?' · −'+m.cost+(m.cost===1?' carga':' cargas'):''))+
+ '<ul>'+why+'</ul></div></div>'+diceReport+
+ (m.cost&&!s.hit?small(m.t==='detalhe'?'Detalhe exigia um local livre.':'Contexto exigia disputa no local.'):'')+
+ (m.t==='bateria'?small('Ganhou uma carga. Sem luz nesta manhã.'):C[m.t]?small(C[m.t].text):'')+'</article>';
 }
-function notice(rec){
- const e=rec.state.weather;
- if(rec.conflict)return '<div class="notice"><b>Ambientes incompatíveis</b> · As duas cartas e as cargas voltaram. O calendário permanece.</div>';
- if(e)return '<div class="notice">'+simbolo(e)+' <b>'+C[e].title+'</b> · '+C[e].text+' '+(rec.results.every(x=>x.move.t===e)?'O efeito vale uma única vez.':'')+'</div>';
- return '';
-}
-function reveal(){
- const rec=history.at(-1),over=g.h===10,d=g.players[0].points-g.players[1].points;
- const head=over?(!d?'Empate':cfg.mode===3?name(d>0?0:1)+' venceu':d>0?'Você venceu!':'Vitória do rival'):rec.clash?'Encontro em '+L[rec.results[0].move.h]:'Dois locais, duas fotos';
- mount(scoreBar()+'<div class="paper reveal">'+title(when(g.h-1)+(over?' · Fim da expedição':' · Revelação'))+
- '<h2>'+head+'</h2><div class="two">'+outcome(rec,0)+outcome(rec,1)+'</div>'+notice(rec)+
- '<p class="hint">'+(over?'O placar final é a soma de dez fotografias de cada lado.':g.h%2?'As espécies da manhã descansam até amanhã.':'A bateria já recebeu a recarga da manhã, até o limite de três.')+'</p>'+
- '<div class="buttons">'+(over?btn('again','Revanche','go')+btn('nova','Alterar baralhos')+btn('avaliar','Avaliar treino'):btn('seguir','Continuar · '+when(g.h),'go'))+btn('diario','Ver histórico')+'</div></div>');
+function reveal(top){
+ const rec=history.at(-1),over=g.h===10,[p,q]=g.players,d=p.points-q.points;
+ const final=d===0?'Empate':cfg.mode===3?name(d>0?0:1)+' venceu':d>0?'Você venceu!':'Vitória de '+name(1);
+ const phase=over?final:rec.clash?'Disputa · '+L[rec.results[0].move.h]:'Locais livres';
+ const next=over?btn('again','Revanche','go')+btn('nova','Alterar baralhos')+btn('avaliar','Avaliar treino'):btn('seguir','Continuar · '+when(g.h),'go');
+ const hint=over?[p,q].map((v,u)=>name(u)+' · '+v.used.length+' espécies, '+v.series.length+' séries').join(' &nbsp; / &nbsp; '):
+ g.h%2?'Os apoios estão revelados. A espécie da manhã não pode voltar nesta tarde.':
+ 'Amanheceu. A câmera recebeu uma carga, até o limite de três.'+(g.h<=4?' Cada pessoa comprou um apoio.':'');
+ paint(status()+'<div class="spread reveal-head"><h2>'+phase+'</h2>'+btn('times','Séries e registros','link')+'</div>'+
+ '<div class="two">'+outcome(rec,0)+outcome(rec,1)+'</div><div class="paper next"><div>'+hint+'</div><div class="buttons">'+next+'</div></div>',top);
 }
 function plan(){
  side=0;chosen='';stage=cfg.mode===3?'pass':'pick';
@@ -266,133 +264,133 @@ function plan(){
  render(true);
 }
 function begin(){
- sent=false;history=[];setup=0;g=start(...cfg.players,cfg.rotation);plan();
+ sent=false;history=[];setup=0;g=start(...cfg.players,cfg.rotation,Math.random,cfg.allowRisk);plan();
 }
 function lock(){
  if(stage!=='pick'||!options(g,side).some(m=>m.key===chosen))return;
- if(cfg.mode===3&&side===0){pending=chosen;side=1;stage='pass';chosen='';render(true);return}
+ showIntro=false;
+ if(cfg.mode===3&&side===0){
+  pending=chosen;side=1;stage='pass';chosen='';render(true);return;
+ }
  const rec=side===1?resolve(g,pending,chosen):resolve(g,chosen,pending);
- history.push({...rec,before:g});
- g=rec.state;side=0;pending=null;stage='result';render(true);
+ history.push({...rec,before:g});g=rec.state;side=0;pending=null;stage='result';render(true);
 }
-function buildPlayer(){return draft.players[setup-1]}
+const buildPlayer=()=>draft.players[setup-1];
 function builder(top=false){
- const v=buildPlayer(),who=draft.mode===3?'Fotógrafo '+setup:setup===1?'Sua equipe':'Computador';
- const mode=[...profiles,'Duas pessoas'].map((x,i)=>btn('mode:'+i,x,'',false,draft.mode===i)).join('');
- const deck=A.map((a,i)=>rosterCard(v,i)).join('');
- const supports=Object.keys(C).map(k=>support(k,'kit:'+k,v.kit.includes(k),false,'')).join('');
+ const v=buildPlayer(),n=v.deck.length,k=v.kit.length;
+ const ok=draft.players.every(valid);
+ const errors=draft.players.flatMap((x,i)=>valid(x)?[]:[i===0?'primeiro':'segundo']);
+ const tabs=[...profiles,'Duas pessoas'].map((s,i)=>btn('mode:'+i,s,'plain',false,draft.mode===i)).join('');
+ const presets=preset.map((p,i)=>btn('preset:'+i,p.name,'plain',false,valid(v)&&p.deck.every(x=>v.deck.includes(x))&&p.kit.every(x=>v.kit.includes(x)))).join('');
+ const group=env=>{
+  const keys=Object.keys(C).filter(key=>terrain(key)===env),count=v.kit.filter(key=>terrain(key)===env).length;
+  return '<h3>'+(env?'Ambientes':'Equipamentos')+' · '+count+'/2</h3><div class="kit">'+keys.map(key=>support(key,'kit:'+key,v.kit.includes(key))).join('')+'</div>';
+ };
+ const coverage=Object.keys(L).map(h=>{const count=v.deck.filter(i=>A[i].sites.includes(h)).length;return tag(L[h]+' · '+count,count>0)}).join('');
  const sky=cycle.slice(draft.rotation).concat(cycle.slice(0,draft.rotation));
- const ready=v.deck.length===5&&v.kit.length===3;
- const pick=(a,sel)=>a.map(([i,s])=>'<option value="'+i+'" '+(i===sel?'selected':'')+'>'+s+'</option>').join('');
- const team=v.team.map((id,i)=>'<div class="slot"><label>'+(i===2?'Reserva':'Posto '+(i+1))+
- '<select data-member="'+i+'">'+pick(v.deck.map(k=>[k,A[k].name]),id)+'</select></label>'+
- (i===2?small(sites(A[id].sites)):'<label>Local<select data-post="'+i+'">'+pick([...A[id].sites].map(h=>[h,L[h]]),v.posts[i])+'</select></label>')+
- small(A[id].ability+' · '+A[id].when)+'</div>').join('');
- const teams=draft.players.map((p,u)=>btn('edit:'+(u+1),(draft.mode===3?'Fotógrafo '+(u+1):u?'Computador':'Você')+' · '+p.deck.length+'/5','',false,u+1===setup)).join('');
- const valid=draft.players.every(x=>x.deck.length===5&&x.kit.length===3);
- mount('<article class="paper builder"><div class="spread"><h2>Nova partida</h2>'+btn('mesa','Cancelar')+'</div>'+
- '<div class="buttons">'+mode+'</div><p class="hint">'+['Busca pontos imediatos.','Prevê disputas e considera a tarde.','Tenta bloquear o posto mais provável.','Revezem o aparelho. Cada fotógrafo confirma em segredo.'][draft.mode]+'</p>'+
- '<div class="buttons">'+teams+'</div><hr><div class="spread"><h3>'+who+' · Baralho '+v.deck.length+'/5</h3>'+btn('preset','Trocar conjunto')+btn('start','Iniciar expedição','go',!valid)+'</div>'+
- (setup===1?inventory(v):'')+'<p>Escolha cinco espécies diferentes. Retire uma antes de incluir outra. Toque na carta para ler a habilidade.</p><div class="roster">'+deck+'</div>'+
- '<div class="spread"><h3>Apoios · '+v.kit.length+'/3</h3>'+btn('apoios','Ver regras','link')+'</div>'+
- '<p>Escolha dois equipamentos e um ambiente. Toque em um ambiente para substituir o atual. Para trocar equipamento, retire um antes.</p>'+
- '<div class="kit">'+supports+'</div><hr><div class="spread"><h3>Calendário compartilhado</h3>'+btn('girar','Girar calendário')+'</div>'+
- timeline(sky,0)+'<h3>Equipe e postos</h3><p>Escolha três das cinco espécies. Ao selecionar uma já escalada, as duas trocam de vaga.</p>'+
- (v.deck.length===5?'<div class="hand">'+team+'</div>':'<p class="notice">Complete o baralho para posicionar a equipe.</p>')+
- '<div class="buttons">'+btn('start','Confirmar e jogar','go',!valid)+btn('edit:'+(3-setup),'Ver outro lado')+'</div>'+
- (!valid?'<p class="notice">'+(ready?'Confira o outro lado. ':'')+'Cada lado precisa de cinco espécies, dois equipamentos e um ambiente.</p>':'')+'</article>',top);
+ paint('<article class="paper builder"><div class="spread"><h2>Monte o baralho</h2>'+btn('mesa','Voltar à partida','link')+'</div>'+
+ '<p>Oito espécies, dois equipamentos e dois ambientes. Para trocar uma carta, retire a anterior.</p>'+
+ '<div class="buttons">'+tabs+'</div>'+small(['Direto estima um risco fixo de disputa.','Planejador considera a luz e os apoios revelados.','Marcador procura disputar locais prováveis.','Duas pessoas revezam o aparelho. O segundo baralho usa empréstimos.'][draft.mode])+
+ '<div class="buttons">'+btn('riscomodo','Disparo especial · '+(draft.allowRisk?'permitido':'desativado'),'plain',false,draft.allowRisk)+btn('girar','Girar calendário','plain')+'</div>'+
+ calendar(sky,-1)+'<hr><div class="buttons">'+btn('edit:1',draft.mode===3?'Fotógrafo 1':'Meu baralho','',false,setup===1)+
+ btn('edit:2',draft.mode===3?'Fotógrafo 2':'Baralho do rival','',false,setup===2)+'</div>'+
+ '<h3>Listas prontas</h3><div class="chips">'+presets+'</div>'+small('Uma lista substitui as 12 cartas do lado selecionado. A cópia preferida de cada espécie é preservada.')+
+ (setup===1?inventory(v):'')+'<div class="spread"><h3>Fauna · '+n+'/8</h3><div class="chips">'+coverage+'</div></div>'+
+ '<div class="roster">'+A.map((a,i)=>rosterCard(v,i)).join('')+'</div>'+
+ '<div class="spread"><h2>Cartas de apoio</h2>'+btn('apoios','Regras dos apoios','link')+'</div>'+group(false)+group(true)+'</article>'+
+ '<div class="startbar"><div><b>'+(setup===1?'Baralho 1':'Baralho 2')+' · '+(n+k)+'/12</b>'+small(ok?'Duas listas completas.':'Complete o '+errors.join(' e o ')+' baralho.')+'</div>'+
+ btn('start','Iniciar partida','go',!ok)+'</div>',top);
 }
-function align(v){
- v.team=v.team.filter(i=>v.deck.includes(i));
- for(const i of v.deck)if(v.team.length<3&&!v.team.includes(i))v.team.push(i);
- v.posts=v.team.slice(0,2).map((id,i)=>A[id].sites.includes(v.posts[i])?v.posts[i]:A[id].sites[0]);
+function commitDeck(){
+ if(!draft.players.every(valid))return;
+ draft.players.forEach((v,u)=>{
+  v.cards=Object.fromEntries(v.deck.map(i=>[i,copy(u+2,i)]));
+ });
+ cfg=structuredClone(draft);begin();
+}
+function seriesHelp(){
+ return '<h3>Três séries · +1 cada</h3><p>A espécie da tarde deve ser inédita. Cada percurso rende uma vez por partida, em qualquer direção.</p>'+
+ '<ul><li><b>Permanência</b> · mesmo local de manhã e à tarde.</li><li><b>Trajeto</b> · Rio e Lagoa ou Campo e Mata. Os dois pares valem uma única série.</li><li><b>Transição</b> · alterne entre água (Rio ou Lagoa) e terra (Campo ou Mata).</li></ul>';
 }
 function catalogInfo(){
- return '<p>O apoio substitui a preparação. Jogue em um posto já montado. A fotografia continua valendo.</p>'+
- '<p>Ambientes afetam os dois lados por um único período, depois da revelação. Se forem diferentes, as cartas e as cargas voltam. Se forem iguais, ambos gastam e o efeito é único.</p>'+
- Object.entries(C).map(([k,a])=>'<div class="line">'+simbolo(k)+'<div><b>'+a.title+'</b> · '+a.kind+' · '+(a.cost?'1 carga':'Grátis')+small(a.text)+'</div></div>').join('');
+ return '<p>Jogue até um apoio por manhã, sem pagar carga. Cada carta dura até o fim do dia e só pode ser usada uma vez. Ambientes iguais não acumulam. Diferentes abrem duas oportunidades.</p>'+
+ Object.values(C).map(c=>'<h3>'+simbolo(c.icon)+' '+c.title+'</h3><p>'+c.text+'</p>').join('');
 }
 function guide(){
- modal('Como jogar','<h3>Dez fotos em cinco dias</h3><p>Vence o maior placar. A bateria restante não desempata. A partida já abre contra o planejador. Em Nova partida, monte os dois baralhos ou escolha Duas pessoas.</p>'+
- '<h3>Escolha o posto</h3><p>Leve cinco espécies e escale três. Duas começam posicionadas e uma fica na reserva. A espécie fotografada de manhã descansa à tarde. Os postos persistem. Seu rival fecha a escolha em segredo.</p>'+
- '<h3>Uma preparação por foto</h3><p>Comece com 2 cargas. Cada nova manhã recupera 1 até o limite de 3. Fotografar no posto é grátis. Mover, trocar, usar habilidade ou enquadrar custa 1. Se mover ou trocar, fotografe a espécie que chegou. Os apoios ocupam a mesma preparação.</p>'+
- '<h3>Como pontuar</h3><ul><li>Cada foto vale 1, mesmo sem bateria.</li><li>Uma luz por dia vale +1. Ela vem do local em destaque se o rival estiver em outro lugar. Ipê ou Capinzal podem compartilhar a luz.</li>'+
- '<li>Uma vez na partida, registrar de novo o local da manhã à tarde recupera uma luz ausente. Essa permanência é automática.</li>'+
- '<li>Depois da permanência, uma habilidade declarada pode salvar a luz. Há um uso por equipe, gasto mesmo se a condição falhar. A teleobjetiva pode recuperar a luz inclusive em um posto disputado. Cada equipamento é gratuito e ocupa a preparação. O ambiente custa 1 carga.</li>'+
- '<li>Um par de espécies fotografadas no dia rende +1 na primeira vez, em qualquer ordem. Há três pares possíveis.</li>'+
- '<li>À tarde, Detalhe rende +2 em locais diferentes. Contexto rende +1 no mesmo local. Se errar, a foto básica continua valendo.</li></ul>'+
- '<p>Nas cartas, Campo significa Campo inundável e Mata significa Mata ciliar. Os efeitos dos apoios são regras de jogo. O histórico dura até a próxima partida ou recarga da página.</p>'+catalogInfo());
+ modal('Como jogar','<h3>Dez fotos em cinco dias</h3><p>Faça mais pontos que o rival. De manhã e à tarde, escolham uma espécie e um local em segredo. As duas fotos aparecem juntas. Locais iguais geram disputa. A igualdade final é empate.</p>'+
+ '<h3>Seu baralho de 12 cartas</h3><p>São oito espécies distintas, dois equipamentos e dois ambientes. Comece com três espécies e dois apoios, em pilhas separadas. Compre mais um apoio nas manhãs dos dias 2 e 3. As espécies que faltam podem ser emprestadas. Nada é gasto na sua conta.</p>'+
+ '<p>Cada estreia vai para o arquivo e compra outra espécie, se houver. Cada espécie pode voltar uma vez em outro dia, até quatro revisitas no total. Revisitar preserva a mão, sem habilidade ou série à tarde.</p>'+
+ '<h3>Ganhe pontos</h3><ul><li><b>Registro</b> · +1 em toda foto, sem custo.</li><li><b>Luz</b> · +1 por dia em local iluminado sem disputa. O sol indica os locais.</li><li><b>Habilidade</b> · +1 por dia na estreia se cumprir a condição da carta. Toque em Ampliar para consultar.</li></ul>'+
+ '<h3>Técnicas da tarde</h3><p>Comece com duas cargas e recupere uma por manhã a partir do segundo dia, até três. Detalhe custa duas e exige local livre. Contexto custa uma e exige disputa. O acerto rende +2. Na última tarde, a foto de capa rende +3. O erro gasta a carga e mantém os demais pontos.</p>'+
+ '<h3>Disparo especial opcional</h3><p>Uma vez, nas tardes dos dias 1 a 4, escolha uma técnica e ative o disparo antes de fotografar. Se acertar, um dado substitui os dois pontos da técnica. Face 1 vale zero, 2 a 4 valem dois e 5 ou 6 valem três. Se errar, a tentativa acaba sem rolar. A opção pode ser desligada para ambos em Baralhos. O computador só arrisca quando está atrás.</p>'+
+ seriesHelp()+'<h3>Apoios da manhã</h3>'+catalogInfo()+'<hr>'+small('Treino local. Sair ou recarregar descarta a partida. A avaliação é opcional.'));
 }
 $('app').addEventListener('change',e=>{
- const v=buildPlayer(),d=e.target.dataset;
- if(d.copy!==undefined){
-  const i=Number(d.copy),c=choices(setup+1)[i][e.target.value];
-  if(!c)return;
-  (v.copies??={})[i]=Colecao.id(c);
- }else if(d.member!==undefined){
-  const i=Number(d.member),k=Number(e.target.value),j=v.team.indexOf(k);
-  if(j!==-1)v.team[j]=v.team[i];
-  v.team[i]=k;align(v);
- }else if(d.post!==undefined)v.posts[Number(d.post)]=e.target.value;
- builder();
+ if(!setup||e.target.dataset.copy===undefined)return;
+ const i=Number(e.target.dataset.copy),c=choices(setup+1)[i][Number(e.target.value)];
+ if(!c)return;
+ (buildPlayer().copies??={})[i]=Colecao.id(c);builder();
+ document.querySelector('select[data-copy="'+i+'"]')?.focus({preventScroll:true});
 });
-const presets=[0,1];
 document.addEventListener('click',e=>{
  const node=e.target.closest('button[data-do]');
- if(!node||node.disabled)return;
+ if(!node||node.disabled||sending)return;
  const [op,arg]=node.dataset.do.split(':'),i=Number(arg),v=setup&&buildPlayer();
+ const current=()=>options(g,side).find(m=>m.key===chosen);
  switch(op){
  case 'ver':zoom(...arg.split('/').map(Number));break;
  case 'virar':zoom(inspection.u,inspection.i,!inspection.back);break;
- case 'resultado':document.querySelector('.summary').scrollIntoView({block:'center'});break;
+ case 'preparar':
+ case 'mao':{
+  const section=op==='mao'?$('app'):document.querySelector('.summary');
+  section.focus({preventScroll:true});section.scrollIntoView({block:'start'});return;
+ }
  case 'entendi':showIntro=false;$('intro').replaceChildren();break;
  case 'sair':host.close();break;
  case 'avaliar':evaluate();break;
  case 'usar':prioritize();builder();break;
- case 'colecao':if(!setup)draft=structuredClone(cfg);setup=1;builder(true);document.querySelector('.stock').scrollIntoView({block:'start'});break;
+ case 'colecao':
+ case 'nova':
+  if(!setup)draft=structuredClone(cfg);
+  setup=1;builder(true);
+  if(op==='colecao')document.querySelector('.stock').scrollIntoView({block:'start'});
+  break;
  case 'fechar':$('dialog').close();break;
  case 'guia':guide();break;
- case 'times':modal('Equipes e séries','<div class="two">'+[0,1].map(x=>'<div>'+teamInfo(x)+'</div>').join('')+'</div>');break;
+ case 'times':scoreSheet();break;
  case 'apoios':modal('Cartas de apoio',catalogInfo());break;
- case 'diario':modal('Histórico',history.map(rec=>'<h3>'+when(rec.before.h)+' · '+rec.state.players.map(p=>p.points).join(' × ')+'</h3><div class="two">'+outcome(rec,0)+outcome(rec,1)+'</div>'+notice(rec)).join('<hr>')||'<p>Nenhuma fotografia revelada.</p>');break;
+ case 'diario':modal('Histórico',history.slice().reverse().map(rec=>'<h3>'+when(rec.before.h)+' · '+rec.state.players.map(p=>p.points).join(' × ')+'</h3><div class="two">'+outcome(rec,0)+outcome(rec,1)+'</div>').join('<hr>'));break;
  case 'mesa':setup=0;render(true);break;
- case 'nova':draft=structuredClone(cfg);setup=1;builder(true);break;
- case 'preset':{
-  const u=setup-1;
-  presets[u]=(presets[u]+1)%preset.length;
-  draft.players[u]={...structuredClone(preset[presets[u]]),copies:v.copies};builder();break;
- }
- case 'edit':setup=i;builder(true);break;
+ case 'preset':draft.players[setup-1]={...structuredClone(preset[i]),copies:v.copies};builder();break;
+ case 'edit':setup=i;builder();break;
  case 'mode':draft.mode=i;builder();break;
+ case 'riscomodo':draft.allowRisk=!draft.allowRisk;builder();break;
  case 'girar':draft.rotation=(draft.rotation+1)%5;builder();break;
  case 'deck':
-  if(v.deck.includes(i))v.deck=v.deck.filter(k=>k!==i);
-  else if(v.deck.length<5)v.deck.push(i);
-  align(v);builder();break;
+  if(v.deck.includes(i))v.deck=v.deck.filter(k=>k!==i);else if(v.deck.length<8)v.deck.push(i);
+  builder();break;
  case 'kit':
   if(v.kit.includes(arg))v.kit=v.kit.filter(k=>k!==arg);
-  else if(Campo.terrain(arg))v.kit=v.kit.filter(k=>!Campo.terrain(k)).concat(arg);
-  else if(v.kit.filter(k=>!Campo.terrain(k)).length<2)v.kit.unshift(arg);
-  else {modal('Dois equipamentos','<p>Toque primeiro num equipamento já escolhido para abrir uma vaga.</p>');break}
+  else if(v.kit.filter(k=>terrain(k)===terrain(arg)).length<2)v.kit.push(arg);
+  else {modal('Duas cartas por tipo','<p>Retire um dos dois '+(terrain(arg)?'ambientes':'equipamentos')+' selecionados antes de incluir outro.</p>');break}
   builder();break;
- case 'start':commitDeck();break;
+ case 'start':
+  if(g.h>0&&g.h<10)modal('Substituir a partida?','<p>Ao iniciar, você perde o progresso e o histórico deste treino.</p><div class="buttons">'+btn('fechar','Cancelar')+btn('reiniciar','Iniciar nova partida','go')+'</div>');
+  else commitDeck();break;
+ case 'reiniciar':$('dialog').close();commitDeck();break;
  case 'again':begin();break;
- case 'sel':chosen=options(g,side).find(z=>z.i===i&&z.t==='foto')?.key||options(g,side).find(z=>z.i===i).key;render();break;
- case 'play':chosen=arg;render();break;
+ case 'arquivo':archive();break;
+ case 'voltar':$('dialog').close();chosen=keyFor(side,i);render();break;
+ case 'sel':if(current()?.i!==i){chosen=keyFor(side,i);render()}break;
+ case 'local':{const m=current();chosen=options(g,side).find(x=>x.i===m.i&&x.h===arg&&x.t===m.t&&x.risk===m.risk).key;render();break}
+ case 'acao':{const m=current();if(m.t===arg)break;chosen=options(g,side).find(x=>x.i===m.i&&x.h===m.h&&x.t===arg&&!x.risk).key;render();break}
+ case 'risco':{const m=current();chosen=m.risk?m.key.slice(0,-9):m.key+'/especial';render();break}
  case 'confirmar':lock();break;
  case 'seguir':if(g.h<10&&stage==='result')plan();break;
- case 'pronto':stage='pick';render(true);break;
+ case 'pronto':if(stage!=='pass')break;stage='pick';render(true);break;
  }
  if(!e.detail&&!$('dialog').open)Array.from(document.querySelectorAll('button[data-do]')).find(b=>b.dataset.do===node.dataset.do)?.focus({preventScroll:true});
 });
-function commitDeck(){
- draft.players.forEach((v,u)=>{
-  v.cards=Object.fromEntries(v.deck.map(i=>[i,copy(u+2,i)]));
-  v.copies=Object.fromEntries(Object.entries(v.cards).map(([i,c])=>[i,Colecao.id(c)]));
- });
- cfg=structuredClone(draft);
- begin();
-}
 function leave(){
  if(sending)return;
  if($('dialog').open&&$('review')){
@@ -413,9 +411,9 @@ function evaluate(){
  modal('Avaliar treino',
   '<form id="review"><p>Como foi jogar o novo Caderno de Campo?</p>'+
   '<fieldset><legend>Nota de 1 a 5</legend>'+[1,2,3,4,5].map(x=>'<label><input type="radio" required name="score" value="'+x+'"><span>'+x+'</span></label>').join('')+'</fieldset>'+
-  '<label>Sobre o que quer falar?<select name="topic">'+['Experiência geral','Equilíbrio','Cartas e leitura','Regras','Erro'].map(x=>'<option>'+x+'</option>').join('')+'</select></label>'+
+  '<label>Sobre o que quer falar?<select name="topic">'+['Experiência geral','Equilíbrio','Cartas e leitura','Regras','Disparo especial','Erro'].map(x=>'<option>'+x+'</option>').join('')+'</select></label>'+
   '<label>Comentário opcional<textarea name="note" rows="3" maxlength="800" placeholder="Algum apoio pareceu forte demais? O que mudaria?"></textarea></label>'+
-  (g.h===10?'<label class="consent"><input type="checkbox" name="summary">Incluir adversário, trios, apoios e placar desta partida, sem os números das cartas.</label>':'')+
+  (g.h===10?'<label class="consent"><input type="checkbox" name="summary">Incluir adversário, baralhos, espécies usadas, calendário, disparos e placar desta partida, sem os números das cartas.</label>':'')+
   small('Sua avaliação será enviada à equipe do WildLens pela sua conta.')+
   '<p role="alert" id="response"></p><button type="submit" class="go">Enviar avaliação</button></form>');
 }
@@ -425,7 +423,10 @@ $('dialog').addEventListener('submit',async e=>{
  const form=e.target,data=new FormData(form),submit=form.querySelector('[type=submit]');
  const summary=data.has('summary')&&g.h===10?{
   mode:profiles[cfg.mode]||'Duas pessoas',
-  sides:g.players.map(p=>({trio:p.ids.map(i=>A[i].name),kit:p.kit,points:p.points}))
+  rotation:cfg.rotation,especial:cfg.allowRisk,
+  sides:g.players.map((p,u)=>({deck:cfg.players[u].deck.map(i=>A[i].name),kit:cfg.players[u].kit.map(k=>labels[k]),
+    species:p.used.length,points:p.points,mid:history[5].state.players[u].points,
+    shot:history.filter(rec=>rec.results[u].move.risk).map(rec=>({day:1+(rec.before.h>>1),die:rec.results[u].score.die}))}))
  }:null;
  const close=$('dialog').querySelector('button');
  sending=submit.disabled=close.disabled=true;
@@ -442,7 +443,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!$('dialog').open){e.preventDefault();leave()}
 });
 draft=structuredClone(cfg);
-if(owned())prioritize();
+
 commitDeck();
 return {leave,evaluate};
 };
