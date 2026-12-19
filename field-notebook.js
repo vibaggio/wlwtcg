@@ -131,6 +131,7 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
   const [syncError, setSyncError] = useState('');
   const [copied, setCopied] = useState(false);
   const [attempt, retry] = React.useReducer(n=>n+1,0);
+  const [classic,showClassic] = useState(!!code);
   const [loadFailed, failLoad] = useState(false);
   const deck = useRef(null);
   const actionLock = useRef(false);
@@ -351,11 +352,14 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
       h('header',{className:'field-heading'},
         h('span',{className:'field-caption'},code ? t('Pantanal · Partida amistosa','Pantanal · Friendly match') : 'Pantanal'),
         h('h1',null,t('Caderno de Campo','Field Notebook'))),
-      !code && window.WildLensTraining && h(window.WildLensTraining,{client,cards,busy,lang,failed:loadFailed})),
+      !code && window.WildLensTraining && h(window.WildLensTraining,{key:userId,userId,client,cards,busy,lang,failed:loadFailed})),
     code && rules,
     error && h('p',{role:'alert',className:'field-alert'},error),
     syncError && h('p',{role:'status'},syncError),
-    !code && h(React.Fragment,null,
+    !code && h(window.WildLensTraining ? 'details' : React.Fragment,
+      window.WildLensTraining ? {className:'ptl-legacy',open:classic,onToggle:e=>{if(e.target===e.currentTarget)showClassic(e.currentTarget.open)}} : null,
+      window.WildLensTraining && h('summary',null,t('Salas clássicas · 3 espécies · códigos antigos','Classic rooms · 3 species · old codes')),
+      (!window.WildLensTraining || classic) && h(React.Fragment,null,
       h('div',{className:'ea-field-title'},
         h('h2',null,t('Partida por código','Play by code')),rules),
       cards === null && !loadFailed && h('p',{role:'status'},t('Carregando sua coleção…','Loading your collection…')),
@@ -396,7 +400,7 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
                 h('button',{onClick:()=>{setFilter('');setAltOnly(false);setHabitatFilter('all')}},t('Limpar filtros','Clear filters'))),
             !!selected.length && h('button',{className:'ea-back-deck',onClick:()=>{
               deck.current.focus({preventScroll:true});deck.current.scrollIntoView({block:'start'});
-            }},t('Ver baralho','View deck')+' · '+ids.length+'/3 ↑'))))),
+            }},t('Ver baralho','View deck')+' · '+ids.length+'/3 ↑')))))),
     code && !room && h('p',{role:'status'},t('Conectando à sala…','Connecting to the room…')),
     room?.waiting && h('div',{className:'field-waiting'},
       h('h2',null,t('Convide outro jogador','Invite another player')),
