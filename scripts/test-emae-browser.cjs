@@ -1,0 +1,163 @@
+// Run with Playwright and React 18.3.1. All network requests are intercepted.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const repo=path.resolve(__dirname,'..'), origin='https://wildlens.test';
+const html=fs.readFileSync(path.join(repo,'index.html'),'utf8');
+const out=process.env.WL_ARTIFACTS;
+async function test(){
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({reducedMotion:'reduce',viewport:{width:1366,height:850}});
+  page.setDefaultTimeout(6500);
+  const errors=[],writes=[],games=[];
+  let missing='',session=false;
+  page.on('pageerror',err=>errors.push(err.message));
+  await page.route('**/*',route=>{
+   const req=route.request(),url=new URL(req.url()),p=url.pathname;
+   if(req.method()!=='GET')writes.push(req.method());
+   if(p.endsWith('/campo-v2.json'))games.push(p);
+   if(url.origin==='https://unpkg.com'){
+    const name=p.split('/').at(-1);
+    if(['react.production.min.js','react-dom.production.min.js'].includes(name)){
+     return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'application/javascript',path:path.join(repo,'node_modules',name.split('.')[0],'umd',name)});
+    }
+   }
+   if(url.origin!==origin)return route.abort();
+   if(p==='/'){
+    const stub=`window.calls=[];
+     window.supabase={createClient:()=>({
+      auth:{getSession:async()=>({data:{session:${session?'{user:{id:"fixture"}}':'null'}}}),
+       onAuthStateChange:fn=>{window.changeSession=fn;return {data:{subscription:{unsubscribe(){}}}}}},
+      rpc:name=>{window.calls.push(name);return new Promise(()=>{})}
+     })};`;
+    return route.fulfill({contentType:'text/html',body:html.replace(/<script[^>]+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/[^"]+"[^>]*><\/script>/,'<script>'+stub+'</script>')});
+   }
+   if(p===missing||!/^\/[\w./-]+$/.test(p)||p.includes('..'))return route.abort();
+   const file=path.join(repo,p);
+   if(!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
+   return route.fulfill({path:file});
+  });
+  const one=s=>page.locator(s).first(),click=s=>one(s).click();
+  const start=()=>one('#capa .play-now').waitFor();
+  const settle=()=>page.evaluate(()=>document.fonts.ready.then(()=>true));
+  const shot=async name=>{if(out)await page.screenshot({path:path.join(out,'emae-'+name+'.png'),animations:'disabled'})};
+  async function login(selector,back='Voltar'){
+   await click(selector);
+   await one('.auth input[type=email]').waitFor();
+   assert.equal(await page.locator('.auth input[type=password]').count(),1);
+   assert.equal(await page.locator('#emae-entrada').count(),0);
+   assert.equal(await page.locator('html[data-emae-modal]').count(),0);
+   assert.equal(page.url(),origin+'/');
+   assert.equal(page.context().pages().length,1);
+   await page.getByRole('link',{name:new RegExp(back)}).click();
+   await start();
+  }
+  await page.goto(origin);
+  await start();
+  await settle();
+  assert.match(await page.title(),/Ema'ẽ/);
+  assert.equal(await one('header .word').textContent(),"Ema'ẽ");
+  assert.equal(await page.locator('#cartas .card .word').count(),9);
+  assert.equal((await one('#capa h1').textContent()).trim(),'Explore o Brasil, carta por carta.');
+  assert.equal(await one('#sobre h2').textContent(),'que tudo aquilo que a gente coleciona aqui, continue vivo lá fora');
+  assert.equal(await page.locator('.wl-field').count(),0);
+  assert.equal(await page.locator('#startup').isVisible(),false);
+  assert.equal(await page.locator('input').count(),0);
+  for(const [w,h] of [[1366,850],[844,390],[768,1024],[430,932],[390,844],[320,568]]){
+   await page.setViewportSize({width:w,height:h});
+   await settle();
+   const bad=await one('#emae-entrada').evaluate(host=>{
+    const q=host.shadowRoot;
+    return [...q.querySelectorAll('header,h1,h2,.hero-copy,.actions,.hero-copy button,.trail-copy,footer')].filter(el=>el.offsetWidth&&(el.getBoundingClientRect().right>innerWidth+1||el.scrollWidth>el.clientWidth+2)).map(el=>el.tagName+'.'+el.className);
+   });
+   assert.deepEqual(bad,[],w+' '+JSON.stringify(bad));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await shot(w);
+  }
+  assert.ok(await page.evaluate(()=>['EmaeSans','EmaeSerif'].every(family=>[400,700].every(weight=>document.fonts.check(weight+' 16px '+family,"Ema'ẽ")))));
+  await login('.play-now');
+  await click('#menu');
+  await login('.mobile-access');
+  await page.setViewportSize({width:1280,height:800});
+  await login('header .access');
+  // Percorre os formulários sem enviar dados, cadastrar ou pedir e-mail.
+  await page.getByRole('button',{name:'Jogar agora',exact:true}).click();
+  await page.getByRole('link',{name:'Esqueceu a senha?'}).click();
+  await page.getByRole('button',{name:'Enviar link de redefinição'}).waitFor();
+  assert.equal(await page.locator('.auth input[type=password]').count(),0);
+  await page.getByRole('link',{name:'Voltar ao login'}).click();
+  await page.getByRole('link',{name:'Cadastre-se'}).click();
+  await page.getByRole('button',{name:'Criar conta'}).waitFor();
+  assert.equal(await page.locator('.auth input[type=password]').count(),2);
+  await page.getByRole('link',{name:/Voltar/}).click();
+  await start();
+  await click('[data-act=en]');
+  await click('#theme');
+  await login('.play-now','Back');
+  assert.equal(await one('.play-now').textContent(),'Play now');
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark');
+  await click('#theme');
+  await click('[data-act=pt]');
+  console.log('PASS entry, in-place auth, language, theme and six viewports');
+  await click('[data-act=pack]');
+  await click('[data-act=unseal]');
+  await one('.preview-card .full-card').waitFor();
+  const seen=new Set();
+  for(let i=0;i<5;i++){
+   assert.match(await one('dialog .progress').textContent(),new RegExp((i+1)+' / 5'));
+   assert.equal(await one('dialog .card .word').textContent(),"Ema'ẽ");
+   seen.add(await one('dialog h2').textContent());
+   if(i===0){
+    await click('dialog [data-act=zoomCard]');
+    await click('[data-act=returnCard]');
+    await shot('sample');
+   }
+   if(i!==4)await click('dialog [data-act=later]');
+  }
+  assert.equal(seen.size,5);
+  assert.deepEqual(await page.evaluate(()=>window.calls),[]);
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(games,[]);
+  await login('dialog .play-now');
+  await click('#cartas .specimen');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.querySelector('#emae-entrada').shadowRoot.activeElement?.classList.contains('specimen'));
+  await click('nav a[href="#trilhas"]');
+  assert.equal(page.url(),origin+'/');
+  const trails=new Set();
+  for(let i=0;i<7;i++){
+   trails.add(await one('#trilhas h3').textContent());
+   await click('[data-act=nextTrail]');
+  }
+  assert.equal(trails.size,7);
+  await login('.trails-cover .trail-copy [data-act=login]');
+  assert.deepEqual(await page.evaluate(()=>window.calls),[]);
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(games,[]);
+  console.log('PASS sample pack, gallery, focus, 7 trails, no wallet operations or game preload');
+  await click('[data-act=pack]');
+  await page.evaluate(()=>window.changeSession('SIGNED_IN',{user:{id:'fixture'}}));
+  await page.waitForFunction(()=>window.calls.includes('app_legal_status_v2'));
+  assert.equal(await page.locator('#emae-entrada,html[data-emae-modal]').count(),0);
+  await page.evaluate(()=>window.changeSession('SIGNED_OUT',null));
+  await start();
+  session=true;
+  await page.reload();
+  await page.waitForFunction(()=>window.calls.includes('app_legal_status_v2'));
+  assert.equal(await page.locator('#emae-entrada').count(),0);
+  session=false;
+  for(missing of ['/emae/entrada.js','/emae/entrada.css','/landing-gallery.js']){
+   await page.goto(origin);
+   await page.getByRole('button',{name:'Entrar no WildLens',exact:true}).click();
+   await one('.auth input[type=email]').waitFor();
+  }
+  missing='';
+  await page.goto(origin+'/?error=invalid_request&error_description=example');
+  await page.waitForFunction(()=>!!document.querySelector('#root .auth, #root .err'));
+  assert.equal(await page.locator('#emae-entrada').count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS session changes, existing account, callback handling and fallback on asset failures');
+ } finally {await browser.close()}
+}
+test().catch(err=>{console.error(err);process.exitCode=1});

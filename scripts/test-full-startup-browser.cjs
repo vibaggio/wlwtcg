@@ -7,6 +7,23 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end()}
  try{const bytes=fs.readFileSync(file);const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml'};res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(bytes)}catch{res.writeHead(404);res.end()}
 });
+async function verifyEntry(page,published=false){
+ // A PR roda antes da publicação. A instalação local deve sempre usar a capa nova.
+ if(published && !await page.locator('script[src^="emae/entrada.js"]').count()){
+  await page.getByRole('button',{name:'Entrar no WildLens',exact:true}).waitFor({timeout:20000});
+  return;
+ }
+ const play=page.getByRole('button',{name:'Jogar agora',exact:true});
+ await play.waitFor({timeout:20000});
+ assert.equal(await page.locator('#capa h1').textContent(),'Explore o Brasil, carta por carta.');
+ assert.equal(await page.locator('#cartas .card .word').count(),9);
+ await play.click();
+ await page.locator('.auth input[type=email]').waitFor({timeout:10000});
+ await page.locator('.auth input[type=password]').waitFor({timeout:10000});
+ assert.equal(await page.locator('#emae-entrada').count(),0);
+ await page.getByRole('link',{name:/Voltar/}).click();
+ await play.waitFor({timeout:10000});
+}
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({headless:true});
@@ -24,7 +41,7 @@ const server=http.createServer((req,res)=>{
  try{
  const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
  console.log(name,'DOCUMENT',response?.status());
- await page.getByRole('button',{name:'Entrar no WildLens',exact:true}).waitFor({timeout:20000});
+ await verifyEntry(page,name==='published');
  const result=await page.evaluate(()=>({mounted:!!document.querySelector('#root')?.hasChildNodes(),fallback:!!document.querySelector('#startup-error:not([hidden])'),react:typeof React,reactDOM:typeof ReactDOM,supabase:typeof supabase,scripts:[...document.scripts].filter(s=>s.src).map(s=>new URL(s.src).pathname+new URL(s.src).search)}));
  console.log(name,'RESULT',JSON.stringify(result));
  if(!response?.ok()||!result.mounted||result.fallback||result.react!=='object'||result.reactDOM!=='object'||result.supabase!=='object'||errors.length)failed=true;
@@ -40,7 +57,7 @@ const server=http.createServer((req,res)=>{
  assert.equal(await recovery.locator('#root').evaluate(el=>el.hasChildNodes()),false);
  await recovery.unroute(dependency);
  await recovery.locator('#startup-retry').click();
- await recovery.getByRole('button',{name:'Entrar no WildLens',exact:true}).waitFor({timeout:20000});
+ await verifyEntry(recovery);
  assert.equal(await recovery.locator('#startup-error').isVisible(),false);
  console.log('RECOVERY PASS: missing essential script, fallback and retry');
  }catch(e){failed=true;console.log('RECOVERY FAIL',e.message)}finally{await recovery.close()}

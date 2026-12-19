@@ -57,7 +57,7 @@ jobs:
             stage='login form'
             await page.goto(site,{waitUntil:'domcontentloaded'})
             const button=name=>page.getByRole('button',{name,exact:true})
-            await button('Entrar no WildLens').click()
+            await button('Jogar agora').or(button('Entrar no WildLens')).first().click()
             if(new URL(page.url()).origin!==site)throw Error()
             await page.locator('input[type=email]').fill(EMAIL)
             await page.locator('input[type=password]').fill(PASSWORD)
