@@ -1,0 +1,189 @@
+/* O Estúdio abre fora de #root. Os estilos das cartas continuam em card-studio.css. */
+:root dialog.cs-dialog.ea-studio {
+  --cs-paper:#f7f5ed; --cs-text:#153f34; --cs-sub:#475f54; --cs-edge:#ced6c9;
+  --cs-surface:#fffef9; --cs-wash:#e8eddf; --cs-accent:#153f34; --cs-gold:#96551d;
+  --ea-serif:EmaeSerif,Georgia,serif; --ea-sans:EmaeSans,Arial,sans-serif;
+  --gutter:clamp(16px,2.5vw,32px);
+  width:min(1180px,96vw); max-height:94dvh; padding:0; scroll-padding-top:94px;
+  border:1px solid var(--cs-edge); border-radius:24px;
+  background:var(--cs-paper); color:var(--cs-text); font:400 1rem/1.45 var(--ea-sans);
+}
+:root[data-theme=dark] dialog.cs-dialog.ea-studio {
+  --cs-paper:#101f1b; --cs-text:#f6f1df; --cs-sub:#b8cec1; --cs-edge:#385349;
+  --cs-surface:#192e27; --cs-wash:#1e372f; --cs-accent:#f6f1df; --cs-gold:#ffce77;
+}
+:root dialog.ea-studio::backdrop, :root dialog.ea-closeup::backdrop { background:#071d18d9 }
+:root .ea-studio .cs-content { padding:0 var(--gutter) 22px }
+:root .ea-studio .cs-head {
+  display:grid; grid-template-columns:1fr auto auto; gap:18px; align-items:center;
+  margin:0 calc(-1 * var(--gutter)); padding:14px var(--gutter);
+  background:var(--cs-paper); z-index:8;
+}
+:root .ea-studio .cs-head>.cs-close { grid-row:1; grid-column:-2 }
+:root .ea-studio .cs-heading { gap:12px; align-items:center }
+:root dialog.ea-studio .cs-heading h2, :root dialog.ea-studio .cs-review h3 {
+  font:700 clamp(1.6rem,3vw,2.3rem)/1.12 var(--ea-serif); letter-spacing:-.045em;
+}
+:root .ea-studio .cs-heading .cs-alpha {
+  background:var(--cs-wash); color:var(--cs-sub); border-radius:7px;
+  font:700 .68rem var(--ea-sans); padding:5px 7px;
+}
+:root .ea-studio nav {
+  display:flex; gap:4px; padding:4px; background:var(--cs-wash); border:none; border-radius:15px;
+}
+#ea-studio .cs-content button {
+  padding:10px 15px; min-height:44px; border-radius:12px; border:1px solid var(--cs-edge);
+  background:var(--cs-surface); color:var(--cs-text); box-shadow:none;
+  font:700 .95rem/1.25 var(--ea-sans); cursor:pointer; text-align:center;
+}
+#ea-studio .cs-content nav button { background:none; border:0 }
+#ea-studio .cs-content button:enabled:hover { background:var(--cs-wash); filter:none }
+#ea-studio .cs-content nav button:enabled:hover { background:var(--cs-surface) }
+#ea-studio .cs-content nav button[aria-pressed=true] {
+  color:var(--cs-paper); background:var(--cs-text);
+}
+#ea-studio .cs-content .cs-close {
+  border-radius:50%; padding:0; width:44px; height:44px; font:400 1.75rem/1 var(--ea-sans);
+}
+#ea-studio .cs-content button:disabled { opacity:.55; cursor:default }
+#ea-studio .cs-content :focus-visible { outline:3px solid var(--cs-gold); outline-offset:2px }
+:root dialog.ea-studio .cs-fields.ea-settings {
+  display:grid; grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr)); gap:10px 18px;
+  margin:16px 0 0;
+}
+:root dialog.ea-studio .cs-fields.ea-settings:has(> :last-child:nth-child(2)) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+:root .ea-studio .cs-select { gap:5px; font:700 .87rem/1.25 var(--ea-sans); color:var(--cs-sub) }
+:root .ea-studio .cs-select :is(select,textarea) {
+  font:400 1rem/1.25 var(--ea-sans); padding:9px 10px; border-radius:12px; margin:0;
+  border:1px solid var(--cs-edge); background:var(--cs-surface); color:var(--cs-text);
+}
+:root .ea-studio .cs-current.cs-row {
+  margin:5px 0 14px; padding:0; min-height:44px; display:flex; align-items:center;
+  gap:4px 12px; border:0; background:transparent;
+}
+:root .ea-studio .cs-current .cs-check {
+  display:flex; align-items:center; gap:7px; min-height:44px; margin:0 0 0 auto;
+  color:var(--cs-sub); font:400 .9rem/1.3 var(--ea-sans); cursor:pointer;
+}
+.ea-studio .cs-check input { accent-color:var(--cs-text); margin:0 }
+:root .ea-studio .cs-current .cs-pack-label { margin:0; font:400 .87rem/1.2 var(--ea-sans) }
+:root .ea-studio .cs-current .cs-pack-label strong { font:700 1.05rem/1.2 var(--ea-serif) }
+:root .ea-studio .cs-current.cs-row small { width:auto; flex:0 1 auto; order:0; font-size:.9rem }
+:root .ea-studio .ea-trial { font:700 .78rem/1.2 var(--ea-sans); color:var(--cs-gold) }
+#ea-studio .cs-content .cs-current button { padding:6px 12px; font-size:.88rem; margin:0 }
+:root .ea-studio .cs-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr)); gap:26px clamp(18px,2vw,28px); max-width:none; margin:0;
+}
+:root .ea-studio .cs-grid.cs-pair { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:660px; margin-inline:auto }
+.ea-studio .cs-tile { display:flex; flex-direction:column; min-width:0 }
+.ea-studio .cs-print { width:100%; aspect-ratio:63/88 }
+.ea-studio :is(.cs-tile,.ea-review-card) .cs-print { cursor:zoom-in }
+:root .ea-studio .cs-tile>.cs-select { margin-bottom:12px!important }
+:root .ea-studio .cs-title {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap;
+  min-height:44px; gap:3px; margin:8px 0 0;
+}
+:root dialog.ea-studio .cs-title h3 {
+  font:700 clamp(1.16rem,2.2vw,1.55rem)/1.1 var(--ea-serif); letter-spacing:-.037em; overflow-wrap:anywhere;
+}
+#ea-studio .cs-content .ea-magnify {
+  display:grid; place-items:center; width:44px; flex:none; padding:0; background:transparent; border:0;
+}
+:root .ea-studio .ea-caption { color:var(--cs-sub); font:400 .86rem/1.35 var(--ea-sans); margin:0 0 12px }
+:root .ea-studio [data-issued] .ea-caption { color:var(--cs-gold); font-weight:700 }
+:root .ea-studio [data-issued] .ea-caption::before { content:"✓ "; font-family:system-ui,sans-serif }
+:root .ea-studio .cs-actions {
+  display:grid; grid-template-columns:1.2fr 1fr; gap:8px; margin-top:auto; justify-content:stretch;
+}
+:root .ea-studio .cs-pair .cs-actions { grid-template-columns:1fr; margin-top:6px }
+#ea-studio .cs-content .cs-actions button { padding:8px 4px; font-size:.91rem }
+#ea-studio .cs-content .cs-actions button:first-child:not(:only-child) { background:var(--cs-wash); border-color:transparent }
+#ea-studio .cs-content .cs-actions button:enabled:hover { border-color:var(--cs-accent) }
+.ea-frame-info { padding-top:12px; margin-top:24px; border-top:1px solid var(--cs-edge); color:var(--cs-sub) }
+.ea-frame-info summary { font-weight:700; color:var(--cs-text); cursor:pointer; min-height:44px; padding-block:10px }
+.ea-frame-info p { margin:4px 0 10px }
+
+/* Ampliação e avaliação */
+.ea-studio dialog.ea-closeup {
+  width:min(96vw,510px,max(280px,60dvh)); max-width:100vw; max-height:98dvh; margin:auto;
+  border:1px solid var(--cs-edge); padding:0; border-radius:20px; background:var(--cs-paper); color:var(--cs-text);
+  overflow:auto; overscroll-behavior:contain;
+}
+.ea-closeup-inner { padding:10px 16px 16px; display:grid; grid-template-columns:minmax(0,1fr); gap:10px }
+.ea-closeup-inner strong { font:700 1.55rem/1.1 var(--ea-serif); letter-spacing:-.03em }
+.ea-closeup-inner strong small { display:inline; font:700 .92rem/1 var(--ea-sans); letter-spacing:normal; margin-left:10px }
+.ea-closeup-inner .ea-browse { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+:root .ea-studio .cs-review {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:18px 30px; max-width:960px; margin:24px auto 0;
+  padding:clamp(14px,2vw,28px); border-radius:20px; align-items:start;
+}
+:root .ea-studio .cs-review:has(.ea-review-card) { grid-template-columns:minmax(220px,30%) minmax(0,1fr) }
+.ea-review-card { grid-row:1 / span 5; min-width:0 }
+:root .ea-studio .cs-review .cs-fields { gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0 }
+:root .ea-studio .cs-review .cs-fields .cs-select:first-child { grid-column:1/-1 }
+:root .ea-studio .cs-review .cs-row { gap:16px }
+.ea-studio .cs-review .cs-row small { flex:1 1 220px; color:var(--cs-sub) }
+#ea-studio .cs-content .cs-cta { color:#102f26; background:#ffce77; padding-inline:20px }
+#ea-studio .cs-content .cs-cta:enabled:hover { background:#ffdb9c }
+
+@media(max-width:1030px) {
+  :root .ea-studio .cs-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@media(max-width:840px) {
+  :root dialog.cs-dialog.ea-studio { scroll-padding-top:138px }
+  :root .ea-studio .cs-head { grid-template-columns:minmax(0,1fr) auto; gap:8px; padding-block:10px }
+  :root .ea-studio nav { grid-column:1/-1; grid-row:2; width:100% }
+  :root .ea-studio nav button { flex:1 }
+  #ea-studio .cs-content nav button { padding:7px 4px; font-size:.9rem }
+  :root .ea-studio .cs-grid { gap:20px 14px }
+  :root dialog.ea-studio .cs-fields.ea-settings { gap:10px }
+}
+@media(max-width:760px) {
+  :root .ea-studio .cs-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  :root .ea-studio .cs-review:has(.ea-review-card) { grid-template-columns:minmax(0,1fr) }
+  :root .ea-studio .cs-review { gap:14px; margin-top:14px }
+  .ea-review-card { grid-row:auto; display:flex; gap:14px; align-items:center }
+  .ea-review-card .cs-print { width:80px; flex:none }
+  .ea-review-card .cs-title { flex:1; margin:0 }
+  :root .ea-studio .cs-review .cs-cta { width:100% }
+}
+@media(max-width:650px) {
+  :root dialog.cs-dialog.ea-studio { --gutter:14px; width:100%; max-height:100dvh; height:100dvh; border:0; border-radius:0 }
+  :root .ea-studio .cs-content { padding-bottom:max(22px,env(safe-area-inset-bottom)) }
+  :root dialog.ea-studio .cs-fields.ea-settings { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0 0 }
+  :root dialog.ea-studio .cs-fields.ea-settings:has(> :last-child:nth-child(2)) { grid-template-columns:minmax(0,1fr) }
+  :root .ea-studio .cs-select { font-size:.82rem; gap:3px }
+  :root .ea-studio .cs-select select { padding-inline:6px 2px }
+  :root .ea-studio .cs-current.cs-row { margin-bottom:8px; gap:3px 8px }
+  :root .ea-studio .cs-actions { gap:5px }
+  #ea-studio .cs-content .cs-actions button { font-size:.83rem; padding-inline:2px }
+  :root .ea-studio .cs-title { margin-top:4px }
+  :root .ea-studio .ea-caption { font-size:.8rem }
+  :root .ea-studio .cs-title h3 { font-size:1.1rem }
+  :root dialog.ea-studio .cs-review h3 { font-size:1.5rem }
+  :root .ea-studio .cs-review .cs-fields { grid-template-columns:minmax(0,1fr) }
+}
+@media(max-width:370px) {
+  :root dialog.cs-dialog.ea-studio { --gutter:10px }
+  :root .ea-studio .cs-grid { column-gap:10px }
+  :root .ea-studio .cs-actions { grid-template-columns:1fr }
+  #ea-studio .cs-content nav button { font-size:.82rem }
+  :root dialog.ea-studio .cs-title h3 { font-size:1rem }
+  .ea-review-card .cs-print { width:64px }
+}
+@media(max-height:500px) {
+  :root .ea-studio .cs-head { position:static }
+  :root dialog.cs-dialog.ea-studio { scroll-padding-top:12px }
+}
+
+/* Evita que os dois acabamentos com arte completa fiquem indistinguíveis. */
+@media(max-width:650px) {
+  :root dialog.ea-studio .cs-fields.ea-settings:has(option[value=holo_full_art]:checked) {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+@media(max-width:390px) {
+  :root dialog.ea-studio .cs-fields.ea-settings:has(option[value=field]:checked) {
+    grid-template-columns:minmax(0,1fr);
+  }
+}

@@ -11,11 +11,11 @@
   const h = React.createElement;
   const styles = [
     { id: "atlas", name: "Atlas", pt: "Coleção essencial", en: "Everyday collection" },
-    { id: "kraft", name: "Caderneta", pt: "Expedições", en: "Expeditions" },
+    { id: "kraft", name: "Caderneta", pt: "Caderno de viagem", en: "Travel journal" },
     { id: "jade", name: "Reserva", pt: "Série de colecionador", en: "Collector series" },
     { id: "film", name: "Fotograma", pt: "Dia da Fotografia", en: "Photography Day" },
     { id: "water", name: "Várzea", pt: "Áreas úmidas", en: "Wetlands" },
-    { id: "sun", name: "Jubileu", pt: "Aniversário WildLens", en: "WildLens anniversary" },
+    { id: "sun", name: "Jubileu", pt: "Aniversário Ema'ẽ", en: "Ema'ẽ anniversary" },
   ];
   const isFoil = (card) => ["holographic", "holo_full_art"].includes(card.art_style_key);
   const labels = (en) => [
@@ -611,7 +611,7 @@
       h("span", null, title),
       h(
         "select",
-        { value, onChange: (e) => choose(e.target.value), ...extra },
+        { value, title: options.find(([id]) => id === value)?.[1], onChange: (e) => choose(e.target.value), ...extra },
         options.map(([id, label]) => h("option", { key: id, value: id }, label)),
       ),
     );
@@ -643,11 +643,10 @@
       open && h(Gallery, { loadCards, client, lang, studio, close: () => show(false) }),
     );
   }
-  function Feedback({ client, lang, initial }) {
+  function Feedback({ client, lang, model, choose, sample }) {
     const en = lang === "en",
       t = (pt, eng) => (en ? eng : pt);
-    const [model, choose] = React.useState(initial),
-      [score, rate] = React.useState(""),
+    const [score, rate] = React.useState(""),
       [readable, clarity] = React.useState(""),
       [note, write] = React.useState(""),
       [result, status] = React.useState(""),
@@ -697,7 +696,8 @@
     return h(
       "form",
       { className: "cs-review", onSubmit: send },
-      h("h3", null, t("Qual modelo você manteria?", "Which design would you keep?")),
+      sample && h("div", { className: "ea-review-card" }, sample(model)),
+      h("h3", null, t("O que achou da moldura?", "How does this frame look?")),
       h(
         "div",
         { className: "cs-fields" },
@@ -760,8 +760,51 @@
     );
   }
 
-  // The four finish simulations are confined to this dialog. Only the frame and motion
-  // preference survive closing it. The actual edition always comes from the inventory.
+  function Magnifier() {
+    return h("svg", { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none",
+      stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", "aria-hidden": true },
+      h("circle", { cx: 10, cy: 10, r: 7 }),
+      h("path", { d: "m15 15 6 6M7 10h6m-3-3v6" }));
+  }
+
+  // Use the same card renderer and notebook context even in the enlarged view.
+  function CloseUp({ card, frames, start, lang, close }) {
+    const en = lang === "en", ref = React.useRef(null);
+    const [position, move] = React.useState(start);
+    const step = (by) => move((n) => (n + by + frames.length) % frames.length);
+    const id = frames[position], many = frames.length > 1;
+    React.useLayoutEffect(() => {
+      const d = ref.current;
+      d.showModal();
+      return () => d.close();
+    }, []);
+    return h(
+      "dialog",
+      {
+        ref, className: "ea-closeup", "aria-labelledby": "ea-large-frame",
+        onCancel: (e) => { e.preventDefault(); e.stopPropagation(); close() },
+        onClick: (e) => { if (e.target === ref.current) close() },
+        onKeyDown: (e) => {
+          if (!many || e.altKey || e.ctrlKey || e.metaKey) return;
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            e.preventDefault();
+            step(e.key === "ArrowLeft" ? -1 : 1);
+          }
+        },
+      },
+      h("div", { className: "ea-closeup-inner" },
+        h("div", { className: "cs-row" },
+          h("strong", { id: "ea-large-frame", "aria-live": "polite" },
+            modelName(id, en), many && h("small", null, position + 1 + " / " + frames.length)),
+          button("×", close, "cs-close", { "aria-label": en ? "Close enlarged view" : "Fechar ampliação" })),
+        h("div", { className: "cs-print" }, h(StudioCard, { card, id, lang })),
+        many && h("div", { className: "ea-browse" },
+          button(en ? "← Previous" : "← Anterior", () => step(-1)),
+          button(en ? "Next →" : "Próxima →", () => step(1)))),
+    );
+  }
+
+  // Only the motion preference persists. Frames and finishes stay local to this preview.
   function Gallery({ loadCards, lang, studio, client, close }) {
     const [cards, setCards] = React.useState([]);
     const [status, setStatus] = React.useState("loading");
@@ -796,9 +839,18 @@
     const [left, setLeft] = React.useState("legacy"),
       [right, setRight] = React.useState("jade");
     const [feedbackFor, setFeedbackFor] = React.useState("legacy");
+    const [reviewKey, startReview] = React.useState(0);
+    const [zoom, enlarge] = React.useState(null);
+    const navigation = React.useRef(null);
     const key = (c, i) => String(c.card_id || "demo-" + i);
     const original = list.find((c, i) => key(c, i) === pick) || list.find(isFoil) || list[0];
-    const preview = original && (finish === "actual" ? original : { ...original, art_style_key: finish });
+    const [failedImage, markUnavailable] = React.useState(null);
+    const unavailable = original && (!original.image_url || original.image_url === failedImage);
+    const preview = original && {
+      ...original,
+      image_url: unavailable ? null : original.image_url,
+      art_style_key: finish === "actual" ? original.art_style_key : finish,
+    };
     const view = React.useContext(NotebookView);
     const [field, setField] = React.useState(!!view && owned);
     const [lookup, update] = React.useState(null),
@@ -838,7 +890,7 @@
     }, [pick, finish, page, left, right]);
     const models = choices(en);
     const forms = [
-      ["actual", t("Acabamento original", "Original finish")],
+      ["actual", t("Original", "Original")],
       ["common_frame", t("Com moldura", "Framed")],
       ["holographic", t("Holográfica", "Holographic")],
       ["full_art", t("Arte completa", "Full art")],
@@ -847,35 +899,51 @@
     function tab(next) {
       change(next);
       dialog.current.scrollTop = 0;
+      navigation.current.querySelector('[data-view="' + next + '"]').focus({ preventScroll: true });
     }
     function review(id) {
+      // A single draft belongs to the design chosen from the gallery.
+      if (id !== feedbackFor) startReview((n) => n + 1);
       setFeedbackFor(id);
       tab("rate");
+    }
+    const frames = page === "compare" ? [left, right] : models.map(([id]) => id);
+    function print(id, index) {
+      const name = modelName(id, en);
+      const open = () => enlarge(index == null ? { frames: [id], start: 0 } : { frames, start: index });
+      return h(React.Fragment, null,
+        h("div", { className: "cs-print", onClick: open }, h(StudioCard, { card: preview, id, lang })),
+        h("div", { className: "cs-title" },
+          h("h3", null, name),
+          button(h(Magnifier), open, "ea-magnify", {
+            "aria-label": t("Ampliar ", "Enlarge ") + name, "aria-haspopup": "dialog",
+          })),
+      );
     }
     function tile(id, i) {
       const selected = owned && issued(original) === id;
       return h(
         "article",
-        { key: i, className: "cs-tile" },
+        { key: i, className: "cs-tile", "data-issued": selected || undefined },
         page === "compare" &&
           select(t("Moldura ", "Frame ") + (i ? "B" : "A"), id, models, i ? setRight : setLeft),
-        h("div", { className: "cs-print" }, h(StudioCard, { card: preview, id, lang })),
-        h(
-          "div",
-          { className: "cs-title" },
-          h("h3", null, modelName(id, en)),
-          page === "gallery" && h("small", null, selected ? t("Deste exemplar", "Issued frame") : labels(en)[i][en ? "en" : "pt"]),
-        ),
+        print(id, i),
+        page === "gallery" &&
+          h("small", { className: "ea-caption" },
+            selected ? t("Deste exemplar", "Issued frame") : labels(en)[i][en ? "en" : "pt"]),
         h(
           "div",
           { className: "cs-actions" },
           page === "gallery" &&
             button(t("Comparar", "Compare"), () => {
-              setLeft(id === "legacy" ? (issued(original) === "legacy" ? "jade" : issued(original)) : "legacy");
+              const base = issued(original);
+              setLeft(id !== base ? base : id === "legacy" ? "jade" : "legacy");
               setRight(id);
               tab("compare");
-            }),
-          button(t("Avaliar", "Rate"), () => review(id)),
+            }, "cs-alt", { "aria-label": t("Comparar ", "Compare ") + modelName(id, en) }),
+          button(t("Avaliar", "Rate"), () => review(id), "cs-alt", {
+            "aria-label": t("Avaliar ", "Rate ") + modelName(id, en),
+          }),
         ),
       );
     }
@@ -884,7 +952,12 @@
         "dialog",
         {
           ref: dialog,
-          className: "cs-dialog",
+          id: "ea-studio", className: "cs-dialog ea-studio",
+          onErrorCapture: (event) => {
+            const img = event.target;
+            if (img.matches(".cs-print img") && img.getAttribute("src") === original?.image_url)
+              markUnavailable(original.image_url);
+          },
           "aria-labelledby": "cs-title",
           onCancel: (e) => {
             e.preventDefault();
@@ -899,7 +972,7 @@
           { className: "cs-content" },
           h(
             "div",
-            { className: "cs-head" },
+            { className: "cs-head cs-row" },
             h(
               "div",
               { className: "cs-heading" },
@@ -907,40 +980,27 @@
               h("span", { className: "cs-alpha" }, t("Alfa", "Alpha")),
             ),
             button("×", close, "cs-close", { "aria-label": t("Fechar estúdio", "Close studio") }),
-          ),
-          h(
-            "div",
-            { className: "cs-row" },
             h(
               "nav",
-              { "aria-label": t("Opções do estúdio", "Studio options") },
+              { ref: navigation, "aria-label": t("Opções do estúdio", "Studio options") },
               [
                 ["gallery", t("Modelos", "Designs")],
                 ["compare", t("Comparar", "Compare")],
                 ["rate", t("Opinião", "Feedback")],
               ].map(([id, label]) =>
                 button(label, () => tab(id), page === id ? "cs-on" : "cs-alt", {
-                  key: id,
+                  key: id, "data-view": id,
                   "aria-pressed": page === id,
                 }),
               ),
-            ),
-            h(
-              "label",
-              { className: "cs-check" },
-              h("input", {
-                type: "checkbox",
-                checked: !studio.motion,
-                disabled: studio.reduce,
-                onChange: (e) => studio.customize({ motion: !e.target.checked }),
-              }),
-              t("Sem movimento", "Reduce motion"),
             ),
           ),
           h(
             "div",
             { hidden: page !== "rate" },
-            h(Feedback, { client, lang, initial: feedbackFor, key: feedbackFor }),
+            h(NotebookView.Provider, { value: notebook },
+              h(Feedback, { key: reviewKey, client, lang, model: feedbackFor, choose: setFeedbackFor,
+                sample: page === "rate" && preview ? print : null })),
           ),
           page !== "rate" && status === "error" &&
             h("p", { role: "alert" },
@@ -954,7 +1014,7 @@
                   null,
                   h(
                     "div",
-                    { className: "cs-fields" },
+                    { className: "cs-fields ea-settings" },
                     select(
                       owned ? t("Seu exemplar", "Your copy") : t("Demonstração", "Demo"),
                       key(original, list.indexOf(original)),
@@ -964,7 +1024,7 @@
                       ]),
                       setPick,
                     ),
-                    select(t("Simular acabamento", "Preview finish"), finish, forms, setFinish),
+                    select(t("Acabamento", "Finish"), finish, forms, setFinish),
                     owned &&
                       select(
                         t("Modo de jogo", "Game mode"),
@@ -977,52 +1037,47 @@
                       ),
                   ),
                   h(
-                    "p",
-                    { className: "cs-help" },
-                    owned
-                      ? t(
-                          "Compare as sete molduras. A prévia preserva a moldura original de cada exemplar.",
-                          "Compare all seven frames. Previewing keeps the original frame of each card intact.",
-                        )
-                      : t(
-                          "Exemplos da galeria pública. Abra um pacote para ver seus exemplares.",
-                          "Public gallery samples. Open a pack to see your own cards.",
-                        ),
-                    " ",
-                    finish !== "actual" &&
-                      h(
-                        "b",
-                        null,
-                        t(
-                          "Simulação. O acabamento original permanece no jogo.",
-                          "Preview only. Your card retains its original finish.",
-                        ),
-                      ),
-                  ),
-                  error &&
-                    field &&
-                    button(t("Tentar carregar o Caderno novamente", "Retry Field Notebook"), () =>
-                      retry((v) => v + 1),
-                    ),
-                  h(
                     "div",
                     { className: "cs-row cs-current" },
                     owned && h(PackLabel, { card: original, lang }),
-                    h("small", { role: "status" }, studio.saved ? odds(en) :
-                      t("Preferência de movimento válida só nesta sessão.", "Motion setting for this session only.")),
-                    isFoil(preview) &&
-                      studio.motion &&
-                      button(t("Passar luz", "Shine"), () => shine(grid.current), "cs-alt"),
+                    !owned && h("small", null, t("Galeria pública", "Public gallery")),
+                    unavailable && h("small", { role: "status" }, t("Foto indisponível", "Photo unavailable")),
+                    finish !== "actual" && h("span", { className: "ea-trial", role: "status" }, t("Simulação", "Preview")),
+                    isFoil(preview) && studio.motion &&
+                      button(t("Passar luz", "Shine"), () => shine(grid.current)),
+                    h(
+                      "label",
+                      { className: "cs-check" },
+                      h("input", {
+                        type: "checkbox",
+                        checked: !studio.motion,
+                        disabled: studio.reduce,
+                        onChange: (e) => studio.customize({ motion: !e.target.checked }),
+                      }),
+                      t("Sem movimento", "Reduce motion"),
+                    ),
                   ),
+                  !studio.saved && h("small", { role: "status" },
+                    t("Preferência de movimento válida só nesta sessão.", "Motion setting for this session only.")),
+                  error && field && button(t("Tentar carregar o Caderno novamente", "Retry Field Notebook"),
+                    () => retry((v) => v + 1)),
                   h(
                     NotebookView.Provider,
                     { value: notebook },
                     h(
                       "div",
                       { ref: grid, className: "cs-grid" + (page === "compare" ? " cs-pair" : "") },
-                      page === "compare" ? [tile(left, 0), tile(right, 1)] : labels(en).map((s, i) => tile(s.id, i)),
+                      frames.map(tile),
                     ),
                   ),
+                  h("details", { className: "ea-frame-info" },
+                    h("summary", null, t("Sobre as molduras", "About frames")),
+                    h("p", null, owned
+                      ? t("Experimente as sete molduras e os acabamentos. Sua carta continua como veio no pacote.",
+                          "Try all seven frames and finishes. Your card stays as it came in the pack.")
+                      : t("Exemplos da galeria pública. Abra um pacote para ver seus exemplares.",
+                          "Public gallery samples. Open a pack to see your own cards.")),
+                    h("p", null, odds(en))),
                 )
               : h(
                   "p",
@@ -1031,6 +1086,8 @@
                     ? t("Carregando cartas…", "Loading cards…")
                     : t("Abra um pacote para testar seus exemplares.", "Open a pack to try your cards."),
                 )),
+          zoom && h(NotebookView.Provider, { value: notebook },
+            h(CloseUp, { ...zoom, card: preview, lang, close: () => enlarge(null) })),
         ),
       ),
       document.body,
