@@ -228,3 +228,30 @@
   #root .wl-book .field-notebook .field-score p { grid-column:1/-1; grid-row:1 }
   #root .wl-book .field-notebook .field-score strong { display:flex; flex-direction:column-reverse; align-self:start }
 }
+
+/* A mesa de 12 cartas abre em primeiro plano. As salas anteriores mantêm seu baralho. */
+#root .wl-book .field-notebook .ptl-online {
+  grid-column:1/-1; min-width:0; margin:0; border-radius:18px;
+  background:#10372c; padding:clamp(16px,3cqw,28px);
+}
+#root .wl-book .field-notebook .ptl-online :is(span,p,small) { font-family:var(--ea-sans) }
+#root .wl-book .field-notebook .ptl-online span { text-transform:uppercase }
+#root .wl-book .field-notebook .ptl-choices { flex-shrink:1 }
+#root .wl-book .field-notebook .ptl-choices button {
+  background:#ffce77; color:#10372c; border:1px solid #ffce77; overflow-wrap:anywhere;
+}
+#root .wl-book .field-notebook .ptl-choices button:last-child {
+  background:none; color:#fffdf1; border-color:#ced6c9;
+}
+#root .wl-book .field-notebook .ptl-choices button:focus-visible { outline-color:#fffdf1 }
+#root .wl-book .field-notebook .ptl-legacy { min-width:0; margin:0 }
+#root .wl-book .field-notebook .ptl-legacy[open] {
+  display:grid; gap:14px; grid-template-columns:minmax(0,1fr);
+}
+#root .wl-book .field-notebook .ptl-legacy>summary {
+  justify-content:space-between; border-top:1px solid var(--ea-line); padding-block:12px;
+}
+@container notebook (max-width:680px) {
+  #root .wl-book .field-notebook .ptl-online {margin-top:12px;gap:12px}
+  #root .wl-book .field-notebook .ptl-choices {max-width:none;flex-basis:100%}
+}
