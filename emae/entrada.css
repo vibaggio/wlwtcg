@@ -43,8 +43,10 @@ nav a:hover,footer a:hover:not(.logo),footer button:hover,.text-btn:hover,.panel
 .btn.access{min-height:45px;padding:.7rem 1.45rem;font-size:.98rem;gap:.52rem}
 .access .ico{width:1.15rem;height:1.15rem}
 .btn.gold{background:var(--gold);color:#102e22}
-.btn:hover{transform:translateY(-2px);filter:brightness(1.07)}
-.btn:active,.round:active{transform:scale(.97)}
+/* Mantém a área de clique no lugar, inclusive na borda inferior do botão. */
+.btn:hover{filter:brightness(1.07)}
+.btn:active{filter:brightness(.96)}
+.round:active{transform:scale(.97)}
 .tag{font-size:.82rem;font-weight:700;line-height:1.34;text-transform:uppercase;letter-spacing:.15em;gap:.65rem}
 .tag .ico{width:1.4rem;height:1.4rem}
 .hero,#trilhas,#sobre figure{isolation:isolate;position:relative;overflow:hidden;border-radius:var(--r)}
