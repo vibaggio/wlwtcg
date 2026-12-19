@@ -45,9 +45,9 @@ const contrast=(a,b)=>{
  const root=ReactDOM.createRoot(document.getElementById('root'));
  const mount=(lang,userId)=>root.render(h(FieldNotebook,{key:userId,client,userId,lang}));
  `});
- const choose=async name=>{
+ const choose=async (name,english=false)=>{
   await page.getByRole('button',{name,exact:true}).click();
-  await page.getByRole('button',{name:'Escolher para o baralho',exact:true}).click();
+  await page.getByRole('button',{name:english?'Add to deck':'Escolher para o baralho',exact:true}).click();
  };
  const mutations=()=>page.evaluate(()=>calls.filter(c=>c.name==='app_field_notebook_room'&&c.args.p_action!=='state'));
  await page.evaluate(()=>mount('pt','synthetic-pt'));
@@ -78,6 +78,7 @@ const contrast=(a,b)=>{
   assert.ok(contrast(colors.foreground,colors.background)>=4.5,'serial number contrast below WCAG AA in '+theme+' theme: '+JSON.stringify(colors));
  }
  await page.locator('html').evaluate(el=>el.removeAttribute('data-theme'));
+ await page.locator('.field-deck-details summary').press('Enter');
  await page.getByText('2/4 locais possíveis',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Capivara, foto alternativa, número 102',exact:true}).click();
  await page.getByRole('button',{name:'Trocar a cópia no baralho',exact:true}).click();
@@ -99,7 +100,6 @@ const contrast=(a,b)=>{
  await page.getByText('4/4 locais possíveis',{exact:true}).waitFor();
  await page.getByText('Até 3 em campo',{exact:true}).waitFor();
  await page.getByText('Nenhuma carta encontrada com estes filtros.',{exact:true}).waitFor();
- await page.locator('.field-deck-details summary').press('Enter');
  await page.getByText('Grupo familiar: 3 espécies compatíveis',{exact:true}).waitFor();
  assert.equal(await page.locator('.field-deck-sites li').filter({hasText:'Lagoa'}).getByText('2/3',{exact:true}).count(),1);
  assert.equal(await page.locator('.field-deck-sites li').filter({hasText:'Campo inundável'}).getByText('com apoio',{exact:false}).count(),0);
@@ -126,17 +126,18 @@ const contrast=(a,b)=>{
  await page.evaluate(()=>mount('en','synthetic-en'));
  await page.getByText('0/3 species',{exact:true}).waitFor();
  await page.getByRole('combobox',{name:'Site',exact:true}).waitFor();
- await choose('Capivara, número 101');await choose('Ariranha, número 103');await choose('Quati, número 104');
+ await choose('Capivara, number 101',true);await choose('Ariranha, number 103',true);await choose('Quati, number 104',true);
  await page.getByRole('button',{name:'Inspect selected: Capivara #101',exact:true}).click();
  await page.locator('.field-ecology-note summary').click();
  await page.getByText('Social wetland grazer',{exact:true}).waitFor();
- await page.getByRole('button',{name:'Fechar carta',exact:true}).click();
- await page.getByText('4/4 possible sites',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Close card',exact:true}).click();
  await page.locator('.field-deck-details summary').click();
+ await page.getByText('4/4 possible sites',{exact:true}).waitFor();
  await page.getByText('Family group: 3 compatible species',{exact:true}).waitFor();
- await page.getByRole('textbox',{name:'Código da sala',exact:true}).fill('abcdef012345');
- await page.getByRole('button',{name:'Entrar na sala',exact:true}).click();
- await page.getByText('Convide outro jogador',{exact:true}).waitFor();
+ await page.locator('.field-lobby-actions summary').click();
+ await page.getByRole('textbox',{name:'Room code',exact:true}).fill('abcdef012345');
+ await page.getByRole('button',{name:'Join room',exact:true}).click();
+ await page.getByText('Invite another player',{exact:true}).waitFor();
  assert.deepEqual((await mutations()).map(x=>x.args),[{p_action:'create',p_cards:['cap-alt','otter','coati']},{p_action:'join',p_cards:['cap-original','otter','coati'],p_code:'ABCDEF012345'}]);
  assert.deepEqual(errors,[]);
  console.log('Notebook preparation: five viewports, exact-card swap/removal, advisory filters, PT/EN guide and preserved room payloads passed (mock backend/card faces).');

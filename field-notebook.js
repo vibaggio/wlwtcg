@@ -57,41 +57,60 @@ function fieldDeckMatches(card, filter, selected, profile) {
 function fieldDeckSiteLabel(site, lang) {
   return lang === 'en' ? ({Rio:'River',Lagoa:'Lagoon','Campo inundável':'Flooded field','Mata ciliar':'Riparian forest'}[site] || site) : site;
 }
+function fieldPhoto(card) {
+  return card.image_url && fieldH('img', {key:card.card_id, src:card.image_url, alt:'',
+    style:{objectPosition:(card.focal_x ?? 50)+'% '+(card.focal_y ?? 50)+'%'},
+    onError:e=>{e.currentTarget.hidden=true}});
+}
+function fieldQuery(value) {
+  return String(value || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+}
+function fieldAbilityText(card,lang) {
+  if (lang !== 'en') return card.support ? fieldSupportText : fieldAbilities[card.ability];
+  if (card.support) return 'Pair with a compatible species to score more for photos at the indicated site.';
+  return {search:'On play, search for a Family Group in the reserve. With support, photos of this card are worth +1.',
+    lagoon:'With a Family Group, photos of this card at the Lagoon are worth +1.',
+    flood:'With a Family Group, photos of this card in the Flooded Field are worth +1.',
+    forest:'With a Family Group, photos of this card in the Riparian Forest are worth +1.',
+    none:'Photograph this habitat to score points.'}[card.ability] || fieldAbilities[card.ability];
+}
 function FieldDeckGuide({selected, profile, lang, onInspect}) {
   const h = fieldH, en = lang === 'en', t = (pt, eg) => en ? eg : pt;
   return h('section', {className:'field-deck-guide', 'aria-label':t('Seu baralho','Your deck')},
-    h('p', {className:'field-deck-summary', role:'status'},
+    h('div', {className:'field-deck-summary', role:'status'},
       h('strong', null, selected.length + '/3 ' + t('espécies','species')),
-      profile && h('span', null, profile.covered + '/4 ' + t('locais possíveis','possible sites')),
-      profile && h('span', null, t('Até ','Up to ') + profile.simultaneous + t(' em campo',' on board'))),
+      h('span', {className:'ea-deck-marks','aria-hidden':true}, [0,1,2].map(i=>h('i',{key:i,'data-filled':!!selected[i]})))),
     selected.length > 0 && h('div', {className:'field-deck-selected'},
       selected.map(card => h('button', {key:card.card_id, type:'button', className:'ghost',
         onClick:() => onInspect(card),
         'aria-label':t('Consultar selecionada: ','Inspect selected: ') + card.common_name + (card.serial_number != null ? ' #' + card.serial_number : '')},
-        card.common_name, card.serial_number != null && h('small', {className:'field-deck-serial'}, ' #' + card.serial_number)))),
+        fieldPhoto(card),h('span',null,card.common_name),card.serial_number != null && h('small', {className:'field-deck-serial'}, ' #' + card.serial_number)))),
     !profile ? h('p', {className:'small'}, t('Dados de estratégia indisponíveis.','Strategy details unavailable.')) :
     h('details', {className:'field-deck-details'},
       h('summary', null, t('Cobertura e Grupo familiar','Coverage and Family group')),
+      h('div',{className:'ea-coverage'},
+        h('span', null, profile.covered + '/4 ' + t('locais possíveis','possible sites')),
+        h('span', null, t('Até ','Up to ') + profile.simultaneous + t(' em campo',' on board'))),
       h('ul', {className:'field-deck-sites'}, profile.sites.map(({site,count,support}) =>
         h('li', {key:site}, h('span', null, fieldDeckSiteLabel(site,lang)),
           h('strong', null, count + '/3'),
           support > 0 && h('small', null, support + ' ' + t('com apoio','support-compatible'))))),
       h('p', {className:'small'}, t('Grupo familiar: ','Family group: ') + profile.support + ' ' + (profile.support === 1 ? t('espécie compatível','compatible species') : t('espécies compatíveis','compatible species'))),
-      h('p', {className:'small'}, t('Locais possíveis, não pontos ou garantia de vitória.','Possible sites, not points or a guaranteed win.'))));
+      h('p', {className:'small'}, t('A cobertura mostra onde você pode jogar. A pontuação depende das suas ações.','Coverage shows where you can play. Your moves determine your score.'))));
 }
 
 function FieldCard({ card, lang, flipped = false }) {
-  const h = fieldH;
+  const h = fieldH, en = lang === 'en';
   if (flipped) return h('div', { className: 'field-card-back' }, h(CardBack));
   if (card.support) return h('div', { className: 'field-support-face' },
-    h('span', { className: 'field-caption' }, 'Carta de apoio'),
-    h('strong', null, 'Grupo familiar'),
-    h('small', null, 'Associe a uma espécie compatível'));
+    h('span', { className: 'field-caption' }, en ? 'Support card' : 'Carta de apoio'),
+    h('strong', null, en ? 'Family group' : 'Grupo familiar'),
+    h('small', null, en ? 'Pair with a compatible species' : 'Associe a uma espécie compatível'));
   return h(CardFace, { c: card, lang, fieldInfo: notebookStats(card,lang) });
 }
 
 function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) {
-  const h = fieldH;
+  const h = fieldH, en = lang === 'en', t = (pt, eg) => en ? eg : pt;
   const {useState, useEffect, useRef} = React;
   const storageKey = 'wildlens.field-notebook.' + userId;
   const [code, setCode] = useState(() => localStorage.getItem(storageKey) || '');
@@ -111,26 +130,35 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
   const [error, setError] = useState('');
   const [syncError, setSyncError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [attempt, retry] = React.useReducer(n=>n+1,0);
+  const [loadFailed, failLoad] = useState(false);
+  const deck = useRef(null);
   const actionLock = useRef(false);
   const dialog = useRef(null);
 
   useEffect(() => {
     if (code || cards !== null) return;
     let active = true;
-    client.rpc('app_field_notebook_cards').then(({data, error: failure}) => {
-      if (!active) return;
-      if (failure) setError(failure.message);
-      else setCards(data || []);
-    });
+    failLoad(false);
+    (async () => {
+      try {
+        const {data,error:failure} = await client.rpc('app_field_notebook_cards');
+        if (failure) throw failure;
+        if (active) setCards(data || []);
+      } catch { if (active) failLoad(true); }
+    })();
     return () => { active = false; };
-  }, [code, cards, client]);
+  }, [code, cards, client, attempt]);
 
   useEffect(() => {
     if (!code) return;
     let active = true;
     let timer;
     async function poll() {
-      const {data, error: failure} = await client.rpc('app_field_notebook_room', {p_action: 'state', p_code: code});
+      let data, failure;
+      try {
+        ({data,error:failure} = await client.rpc('app_field_notebook_room', {p_action:'state', p_code:code}));
+      } catch { failure = true; }
       if (!active) return;
       if (failure?.message === 'Sala indisponível.') {
         clearNotebookObservations(userId,code);
@@ -138,24 +166,32 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
         localStorage.removeItem(storageKey);
         setRoom(null);
         setCode('');
-        setError('A sala não está mais disponível.');
+        setError(t('A sala não está mais disponível.','This room is no longer available.'));
         return;
       }
-      setSyncError(failure ? 'Reconectando à partida…' : '');
+      setSyncError(failure || !data ? t('Reconectando à partida…','Reconnecting to the match…') : '');
       if (data) setRoom(current => current && current.code === data.code &&
         (current.step > data.step || (!current.waiting && data.waiting)) ? current : data);
       if (!data || data.step < 20) timer = setTimeout(poll, 1400);
     }
     poll();
     return () => { active = false; clearTimeout(timer); };
-  }, [code, client, storageKey]);
+  }, [code, client, storageKey, lang]);
 
   useEffect(() => {
-    if (detail && !dialog.current.open) dialog.current.showModal();
+    if (!detail) return;
+    const element = dialog.current, trigger = document.activeElement;
+    if (!element.open) element.showModal();
+    return () => {
+      element.close();
+      if (trigger?.isConnected) trigger.focus({preventScroll:true});
+      else deck.current?.focus({preventScroll:true});
+    };
   }, [detail]);
 
   async function send(action, args) {
-    if (actionLock.current) return;
+    if (actionLock.current || (action !== 'move' && selected.length !== 3)) return;
+    if (action === 'join' && !/^[0-9A-F]{12}$/.test(args.p_code)) return;
     actionLock.current = true;
     setBusy(true);
     setError('');
@@ -167,7 +203,7 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
       setCode(data.code);
       setDetail(null);
     } catch (failure) {
-      setError(failure.message || 'Não foi possível concluir a ação.');
+      setError(failure.message || t('Não foi possível concluir a ação.','Could not complete this action.'));
     } finally {
       actionLock.current = false;
       setBusy(false);
@@ -184,12 +220,13 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
   }
 
   function toggleCard(card) {
+    if (busy || actionLock.current) return;
     const exists = selected.some(item => item.card_id === card.card_id);
     if (exists) select(selected.filter(item => item.card_id !== card.card_id));
     else {
       const other = selected.filter(item => item.species_id !== card.species_id);
       if (other.length === 3) {
-        setError('Remova uma espécie para adicionar outra.');
+        setError(t('Remova uma espécie para adicionar outra.','Remove a species to add another.'));
         return;
       }
       select([...other, card]);
@@ -208,6 +245,7 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
     setSyncError('');
     setCopied(false);
     setCards(null);
+    setInvite('');
     setHabitatFilter('all');
     select([]);
   }
@@ -219,43 +257,59 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
   const disabled = !turn || busy || !!syncError;
   const hand = own ? Object.values(own.hand).sort((a,b) => a.common_name.localeCompare(b.common_name,'pt-BR') || a.card_id.localeCompare(b.card_id)) : [];
   const deckProfile = fieldDeckProfile(selected);
+  const query = fieldQuery(filter);
   const visible = cards?.filter(card => (!altOnly || card.alt_art) &&
-    card.common_name.toLocaleLowerCase('pt-BR').includes(filter.trim().toLocaleLowerCase('pt-BR')) &&
+    (!query || [card.common_name,card.scientific_name].some(name=>fieldQuery(name).includes(query))) &&
     fieldDeckMatches(card, habitatFilter, selected, deckProfile));
   const ids = selected.map(card => card.card_id);
+  const same = card => selected.some(c=>c.species_id===card.species_id);
+  const fullFor = card => ids.length === 3 && !same(card);
+  const ready = ids.length === 3 && !busy;
+  const family = t('Grupo familiar','Family group');
 
-  function cardTile(card, source, marked) {
-    return h('div', {key: card.card_id, className: 'field-tile'},
-      h('button', {className: 'field-card-button', onClick: () => inspect(card, source),
-        'aria-label': card.common_name + (card.alt_art ? ', foto alternativa' : '') + (card.serial_number ? ', número ' + card.serial_number : ''),
-        'aria-pressed': source === 'collection' ? marked : undefined},
-        h(FieldCard, {card, lang})),
-      source === 'collection' && h('small', {className: 'field-card-label'},
-        [marked && 'Selecionada', card.alt_art && 'Foto alternativa', rarityLabel(card.rarity_tier, lang === 'en')].filter(Boolean).join(' · ')));
+  function choice(card,long=false) {
+    if (ids.includes(card.card_id)) return long ? t('Remover do baralho','Remove from deck') : t('Remover','Remove');
+    if (same(card)) return long ? t('Trocar a cópia no baralho','Swap copy in deck') : t('Trocar cópia','Swap copy');
+    return long ? t('Escolher para o baralho','Add to deck') : t('Escolher','Choose');
+  }
+
+  function cardTile(card, source) {
+    const collection = source==='collection', marked = ids.includes(card.card_id);
+    const name = (card.support ? family : card.common_name) + (card.alt_art ? t(', foto alternativa',', alternate photo') : '') +
+      (card.serial_number != null ? t(', número ',', number ') + card.serial_number : '');
+    return h('div', {key:card.card_id, className:'field-tile'},
+      h('button', {type:'button', className:'field-card-button', onClick:()=>inspect(card, source),
+        title:t('Ver carta','View card'),'aria-haspopup':'dialog',
+        'aria-label':name,'aria-pressed':collection ? marked : undefined}, h(FieldCard, {card, lang})),
+      collection && h(React.Fragment,null,
+        h('small', {className:'field-card-label'}, [card.alt_art && t('Foto alternativa','Alternate photo'),rarityLabel(card.rarity_tier,en)].filter(Boolean).join(' · ')),
+        h('button',{type:'button',className:'ea-pick',disabled:busy || fullFor(card),
+          'aria-label':choice(card)+' · '+name, 'data-selected':marked,
+          onClick:()=>toggleCard(card)}, h('span',{'aria-hidden':true},marked?'−':same(card)?'↔':'+'), choice(card))));
   }
 
   function siteTile(site) {
-    const playerCard = own.sites[site];
-    const opponentCard = rival.sites[site];
-    return h('article', {className: 'field-site', key: site},
-      h('h3', null, site),
-      h('small', null, room.first_photos[site] ? 'Primeira foto do dia já registrada' : 'Primeira foto do dia vale +1'),
-      h('div', {className: 'field-site-row'}, h('span', null, own.name), playerCard ?
-        h('button', {className: 'ghost', onClick: () => inspect(playerCard.card, 'board')},
-          playerCard.card.common_name + (playerCard.support ? ' · Grupo familiar' : '')) : h('span', null, 'Vazio')),
-      h('div', {className: 'field-site-row'}, h('span', null, rival.name), opponentCard ?
-        h('button', {className: 'ghost', onClick: () => inspect(opponentCard.card, 'board')},
-          opponentCard.card.common_name + (opponentCard.support ? ' · Grupo familiar' : '')) : h('span', null, 'Vazio')),
-      h('button', {className: 'ghost', disabled: disabled || !playerCard || playerCard.photo_day === room.day,
-        onClick: () => move('photo', {site})}, 'Fotografar'));
+    const playerCard = own.sites[site], taken = playerCard && playerCard.photo_day === room.day;
+    const row = player => {
+      const item=player.sites[site];
+      return h('div',{className:'field-site-row'},h('span',null,player.name), item ?
+        h('button',{className:'ghost', onClick:()=>inspect(item.card,'board')},fieldPhoto(item.card),
+          h('span',null,item.card.common_name, item.support && h('small',null,family))) : h('span',null,t('Vazio','Empty')));
+    };
+    return h('article', {className:'field-site',key:site},
+      h('h3',null,fieldDeckSiteLabel(site,lang)),
+      !finished && h('small',null,room.first_photos[site] ? t('Primeira foto já registrada','First photo taken') : t('Primeira foto do dia +1','First photo today +1')),
+      row(own),row(rival),
+      !finished && h('button',{disabled:disabled || !playerCard || taken,onClick:()=>move('photo',{site})},
+        taken ? t('Já fotografada','Already photographed') : t('Fotografar','Take photo')));
   }
 
   function detailActions() {
     const {card, source} = detail;
     if (source === 'collection') {
-      const marked = ids.includes(card.card_id);
-      const swap = selected.some(item => item.species_id === card.species_id);
-      return h('button', {onClick: () => toggleCard(card)}, marked ? 'Remover do baralho' : swap ? 'Trocar a cópia no baralho' : 'Escolher para o baralho');
+      return h(React.Fragment,null,
+        fullFor(card) && h('p',null,t('Remova uma espécie para adicionar outra.','Remove a species to add another.')),
+        h('button',{disabled:busy || fullFor(card),onClick:()=>toggleCard(card)},choice(card,true)));
     }
     if (source !== 'hand' || !turn || !own.hand[card.card_id]) return null;
     const sites = card.support ? fieldSites.filter(site => {
@@ -266,86 +320,122 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
     return sites.length ? h('div', {className: 'field-detail-actions'}, sites.map(site =>
       h('div', {key: site},
         h('button', {disabled, onClick: () => move(card.support ? 'support' : 'play', {site, card: card.card_id})},
-          (card.support ? 'Associar em ' : 'Jogar em ') + site + (!card.support && own.sites[site] ? ' · substituir' : '')),
+          (card.support ? t('Associar em ','Pair at ') : t('Jogar em ','Play at ')) + fieldDeckSiteLabel(site,lang) + (!card.support && own.sites[site] ? t(' · substituir',' · replace') : '')),
         card.ability === 'search' && own.reserve && h('button', {className: 'ghost', disabled,
-          onClick: () => move('play', {site, card: card.card_id, search: true})}, 'Jogar em ' + site + ' e buscar apoio'))))
-      : h('p', null, 'Você precisa ter uma espécie compatível no local indicado.');
+          onClick: () => move('play', {site, card: card.card_id, search: true})}, t('Jogar em ','Play at ') + fieldDeckSiteLabel(site,lang) + t(' e buscar apoio',' and get support')))))
+      : h('p', null, t('Você precisa ter uma espécie compatível no local indicado.','Play a compatible species at the indicated site first.'));
   }
 
   let outcome;
   if (finished) {
     const gap = own.points - rival.points || Object.keys(own.visited).length - Object.keys(rival.visited).length;
-    outcome = gap === 0 ? 'Empate' : (gap > 0 ? own.name : rival.name) + ' venceu';
+    outcome = gap === 0 ? t('Empate','Draw') : (gap > 0 ? own.name : rival.name) + t(' venceu',' won');
   }
-  return h('section', {className: 'field-notebook'},
-    h('header', {className: 'field-heading'}, h('span', {className: 'field-caption'}, code ? 'Pantanal · Partida amistosa' : 'Pantanal · Escolha como jogar'),
-      h('h1', null, 'Caderno de Campo')),
-    !code && window.WildLensTraining && h(window.WildLensTraining, {client, cards, busy, lang, failed: !!error}),
-    h('details', {className: 'field-rules'}, h('summary', null, code ? 'Como jogar' : 'Como jogar a partida por código'),
-      h('p', null, 'São cinco dias, com duas ações alternadas por pessoa a cada dia. Jogue uma espécie, fotografe uma carta sua em campo, use Grupo familiar ou compre o apoio da reserva. Uma foto vale 1 ponto e a primeira do local no dia vale +1. Cada carta em campo pode ser fotografada uma vez por dia. Em empate de pontos, vence quem fotografou em mais locais diferentes.')),
-    error && h('p', {role: 'alert', className: 'field-alert'}, error),
-    syncError && h('p', {role: 'status'}, syncError),
-    !code && h(React.Fragment, null,
-      h('h2', null, 'Partida por código · Prepare seu baralho'),
-      h('p', null, 'Escolha três espécies do Pantanal da sua coleção. Uma carta Grupo familiar entra na mão e outra fica na reserva.'),
-      h(FieldDeckGuide, {selected, profile:deckProfile, lang, onInspect:card => inspect(card,'collection')}),
-      h('div', {className: 'field-lobby-actions'},
-        h('button', {disabled: selected.length !== 3 || busy, onClick: () => send('create', {p_cards: ids})}, 'Criar sala'),
-        h('form', {onSubmit: event => { event.preventDefault(); send('join', {p_cards: ids, p_code: invite}); }},
-          h('label', null, 'Código da sala', h('input', {value: invite, maxLength: 12, autoCapitalize: 'characters',
-            onChange: event => setInvite(event.target.value.toUpperCase().replace(/[^0-9A-F]/g, ''))})),
-          h('button', {disabled: selected.length !== 3 || invite.length !== 12 || busy}, 'Entrar na sala'))),
-      cards && h('div', {className: 'field-filters'},
-        h('label', null, 'Buscar espécie', h('input', {type: 'search', value: filter, onChange: event => setFilter(event.target.value)})),
-        h('label', null, lang === 'en' ? 'Site' : 'Local', h('select', {value:habitatFilter, onChange:event => setHabitatFilter(event.target.value)},
-          h('option', {value:'all'}, lang === 'en' ? 'All sites' : 'Todos os locais'),
-          h('option', {value:'missing'}, lang === 'en' ? 'Uncovered sites' : 'Locais não cobertos'),
-          fieldSites.map(site => h('option', {key:site,value:site}, fieldDeckSiteLabel(site,lang))))),
-        h('label', null, h('input', {type: 'checkbox', checked: altOnly, onChange: event => setAltOnly(event.target.checked)}), 'Fotos alternativas')),
-      cards && new Set(cards.map(card => card.species_id)).size < 3 &&
-        h('p', null, 'A sala por código exige três espécies elegíveis da sua coleção. Você já pode jogar o treino com empréstimos.'),
-      cards === null && !error && h('p', {role: 'status'}, 'Carregando sua coleção…'),
-      visible && h('div', {className: 'field-card-grid'}, visible.map(card => cardTile(card, 'collection', ids.includes(card.card_id)))),
-      visible?.length === 0 && cards.length > 0 && h('p', null, 'Nenhuma carta encontrada com estes filtros.')),
-    code && !room && h('p', {role: 'status'}, 'Conectando à sala…'),
-    room?.waiting && h('div', {className: 'field-waiting'},
-      h('h2', null, 'Convide outro jogador'),
-      h('p', null, 'Envie este código à outra pessoa. A partida começa assim que ela entrar com seu baralho.'),
-      h('strong', {className: 'field-code'}, code),
-      h('button', {className: 'ghost', onClick: async () => {
+  const rules = h('details',{className:'field-rules'},
+    h('summary',null,t('Como jogar','How to play')),
+    h('ul',null,[
+      t('Escolha três espécies diferentes do Pantanal. Você recebe uma carta Grupo familiar na mão e outra na reserva.',
+        'Choose three different Pantanal species. One Family Group card goes into your hand and another into the reserve.'),
+      t('A partida dura cinco dias. Cada pessoa faz duas ações por dia, alternando as jogadas.',
+        'Play for five days. Take turns, with two actions per player each day.'),
+      t('A cada vez, jogue uma espécie, fotografe, associe um Grupo familiar ou compre o apoio da reserva.',
+        'On your turn, play a species, take a photo, pair a Family Group or draw support from the reserve.'),
+      t('Cada foto vale 1 ponto. A primeira de cada local no dia vale mais 1. Fotografe cada carta em campo uma vez por dia.',
+        'Each photo scores 1 point. The first at each site each day earns an extra point. Each card can be photographed once a day.'),
+      t('Em caso de empate, vence quem fotografou em mais locais diferentes.',
+        'If scores are tied, the player who photographed at more sites wins.')
+    ].map((line,i)=>h('li',{key:i},line))));
+  const enough = cards && new Set(cards.map(card=>card.species_id)).size >= 3;
+  return h('section',{className:'field-notebook','data-room':!!code},
+    h('div',{className:'ea-field-cover'},
+      h('header',{className:'field-heading'},
+        h('span',{className:'field-caption'},code ? t('Pantanal · Partida amistosa','Pantanal · Friendly match') : 'Pantanal'),
+        h('h1',null,t('Caderno de Campo','Field Notebook'))),
+      !code && window.WildLensTraining && h(window.WildLensTraining,{client,cards,busy,lang,failed:loadFailed})),
+    code && rules,
+    error && h('p',{role:'alert',className:'field-alert'},error),
+    syncError && h('p',{role:'status'},syncError),
+    !code && h(React.Fragment,null,
+      h('div',{className:'ea-field-title'},
+        h('h2',null,t('Partida por código','Play by code')),rules),
+      cards === null && !loadFailed && h('p',{role:'status'},t('Carregando sua coleção…','Loading your collection…')),
+      loadFailed && h('div',{className:'field-alert',role:'alert'},
+        t('Não foi possível carregar suas cartas.','Could not load your cards.'),' ',
+        h('button',{type:'button',onClick:retry},t('Tentar novamente','Try again'))),
+      cards && h(React.Fragment,null,
+        h('p',{className:'ea-deck-hint'},enough ?
+          t('Escolha três espécies diferentes.','Choose three different species.') :
+          t('Você precisa de três espécies do Pantanal para jogar por código. No treino, pode usar cartas emprestadas.',
+            'You need three Pantanal species to play by code. You can use loan cards in practice.')),
+        cards.length > 0 && h('div',{className:'ea-field-lobby'},
+          h('div',{className:'ea-field-deck',ref:deck,tabIndex:-1},
+            h(FieldDeckGuide, {selected, profile:deckProfile, lang, onInspect:card => inspect(card,'collection')}),
+            h('div',{className:'field-lobby-actions'},
+              h('button',{disabled:!ready,onClick:()=>send('create', {p_cards: ids})},t('Criar sala','Create room')),
+              h('details',null,h('summary',null,t('Tenho um código','I have a code')),
+                h('form',{onSubmit:event=>{
+                  event.preventDefault();
+                  if (ready && invite.length===12) send('join', {p_cards: ids, p_code: invite});
+                }},
+                  h('label',null,t('Código da sala','Room code'),h('input',{value:invite,autoCapitalize:'characters',autoComplete:'off',
+                    placeholder:t('12 caracteres','12 characters'),spellCheck:false,
+                    onChange:event=>setInvite(event.target.value.toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,12))})),
+                  h('button',{disabled:!ready || invite.length!==12},t('Entrar na sala','Join room')))))),
+          h('div',{className:'ea-field-cards'},
+            h('div',{className:'field-filters'},
+              h('input',{type:'search','aria-label':t('Buscar espécie','Search species'),placeholder:t('Buscar','Search'),
+                value:filter,onChange:event=>setFilter(event.target.value)}),
+              h('select',{'aria-label':t('Local','Site'),value:habitatFilter,onChange:event=>setHabitatFilter(event.target.value)},
+                h('option',{value:'all'},t('Todos os locais','All sites')),
+                h('option',{value:'missing'},t('Novos locais','New sites')),
+                fieldSites.map(site=>h('option',{key:site,value:site},fieldDeckSiteLabel(site,lang)))),
+              h('label',null,h('input',{type:'checkbox',checked:altOnly,onChange:event=>setAltOnly(event.target.checked)}),t('Fotos alternativas','Alternate photos'))),
+            visible.length ? h('div',{className:'field-card-grid'},visible.map(card=>cardTile(card,'collection'))) :
+              h('div',{className:'ea-field-empty',role:'status'},
+                h('p',null,t('Nenhuma carta encontrada com estes filtros.','No cards match these filters.')),
+                h('button',{onClick:()=>{setFilter('');setAltOnly(false);setHabitatFilter('all')}},t('Limpar filtros','Clear filters'))),
+            !!selected.length && h('button',{className:'ea-back-deck',onClick:()=>{
+              deck.current.focus({preventScroll:true});deck.current.scrollIntoView({block:'start'});
+            }},t('Ver baralho','View deck')+' · '+ids.length+'/3 ↑'))))),
+    code && !room && h('p',{role:'status'},t('Conectando à sala…','Connecting to the room…')),
+    room?.waiting && h('div',{className:'field-waiting'},
+      h('h2',null,t('Convide outro jogador','Invite another player')),
+      h('p',null,t('Envie o código. A partida começa quando a outra pessoa entrar.','Share this code. Play starts when the other player joins.')),
+      h('strong',{className:'field-code'},code),
+      h('button',{onClick:async()=>{
         try { await navigator.clipboard.writeText(code); setCopied(true); }
         catch { setCopied(false); }
-      }}, copied ? 'Copiado' : 'Copiar código'),
-      h('button', {className: 'ghost', onClick: returnToLobby}, 'Voltar à seleção')),
-    room && !room.waiting && h(React.Fragment, null,
-      h('div', {className: 'field-score'},
-        h('strong', null, own.name + ' · ' + own.points),
-        h('p', {role: 'status', 'aria-live': 'polite'}, finished ? outcome : 'Dia ' + room.day + '/5 · ' + (turn ? 'Sua vez' : 'Vez de ' + rival.name)),
-        h('strong', null, rival.name + ' · ' + rival.points)),
+      }},copied ? t('Copiado','Copied') : t('Copiar código','Copy code')),
+      h('button',{className:'ghost',onClick:returnToLobby},t('Voltar à seleção','Back to selection'))),
+    room && !room.waiting && h(React.Fragment,null,
+      h('div',{className:'field-score'},
+        h('strong',null,own.name,h('b',null,own.points)),
+        h('p',{role:'status','aria-live':'polite'},finished ? outcome : t('Dia ','Day ')+room.day+'/5 · '+(turn?t('Sua vez','Your turn'):t('Vez de ','Turn for ')+rival.name)),
+        h('strong',null,rival.name,h('b',null,rival.points))),
       finished && h(MatchDiscoveries,{seen:mergeRevealed(observations.code===room.code?observations.seen:loadNotebookObservations(userId,room.code),notebookRevealed(room)),userId,lang,target,setTarget,onNavigate}),
-      h('div', {className: 'field-sites'}, fieldSites.map(siteTile)),
-      h('h2', null, 'Sua mão'),
-      h('div', {className: 'field-card-grid'}, hand.map(card => cardTile(card, 'hand'))),
-      hand.length === 0 && h('p', null, 'Sua mão está vazia.'),
-      h('div', {className: 'field-controls'},
-        finished ? h('button', {onClick: returnToLobby}, 'Voltar à seleção') : h(React.Fragment, null,
-          h('button', {className: 'ghost', disabled: disabled || !own.reserve, onClick: () => move('draw')}, 'Comprar apoio da reserva'),
-          h('button', {className: 'ghost', disabled, onClick: () => move('pass')}, 'Passar a vez'))),
-      h('details', {className: 'field-rules'}, h('summary', null, 'Diário da partida'),
-        h('ol', null, room.history.slice().reverse().map((entry, index) =>
-          h('li', {key: room.history.length - index}, 'Dia ' + entry.day + ' · ' + room.players[entry.player].name + ' · ' + entry.note))))),
-    detail && h('dialog', {className: 'field-dialog', ref: dialog, onClose: () => setDetail(null),
-        'aria-labelledby': 'field-card-title', 'data-species-id': detail.card.species_id || '',
+      h('div',{className:'field-sites'},fieldSites.map(siteTile)),
+      h('h2',null,t('Sua mão','Your hand')),
+      h('div',{className:'field-card-grid'},hand.map(card=>cardTile(card,'hand'))),
+      hand.length===0 && h('p',null,t('Sua mão está vazia.','Your hand is empty.')),
+      h('div',{className:'field-controls'},
+        finished ? h('button',{onClick:returnToLobby},t('Voltar à seleção','Back to selection')) : h(React.Fragment,null,
+          h('button',{disabled:disabled || !own.reserve,onClick:()=>move('draw')},t('Comprar apoio da reserva','Draw support from reserve')),
+          h('button',{className:'ghost',disabled,onClick:()=>move('pass')},t('Passar a vez','Pass turn')))),
+      h('details',{className:'field-rules'},h('summary',null,t('Diário da partida','Match log')),
+        h('ol',null,room.history.slice().reverse().map((entry,index)=>
+          h('li',{key:room.history.length-index},t('Dia ','Day ')+entry.day+' · '+room.players[entry.player].name+' · '+entry.note))))),
+    detail && h('dialog',{className:'field-dialog',ref:dialog,onClose:()=>setDetail(null),
+        'aria-labelledby':'field-card-title','data-species-id':detail.card.species_id || '',
         'data-ecology-profile': fieldNotebookEcologyProfileForCard(detail.card) ? 'available' : 'missing'},
-      h('div', {className: 'field-dialog-top'},
-        h('h2', {id: 'field-card-title'}, detail.card.common_name),
-        h('button', {className: 'ghost', onClick: () => dialog.current.close(), 'aria-label': 'Fechar carta'}, 'Fechar')),
-      h('div', {className: 'field-dialog-card'}, h(FieldCard, {card: detail.card, lang, flipped})),
-      h('button', {className: 'ghost', onClick: () => setFlipped(!flipped)}, flipped ? 'Ver frente' : 'Ver verso'),
-      detail.card.alt_art && h('p', {className: 'field-caption'}, 'Foto alternativa'),
-      h('p', null, detail.card.support ? fieldSupportText : fieldAbilities[detail.card.ability]),
+      h('div',{className:'field-dialog-top'},
+        h('h2',{id:'field-card-title'},detail.card.support?family:detail.card.common_name),
+        h('button',{className:'ghost',onClick:()=>dialog.current.close(),'aria-label':t('Fechar carta','Close card')},t('Fechar','Close'))),
+      h('div',{className:'field-dialog-card'},h(FieldCard,{card:detail.card,lang,flipped})),
+      h('button',{className:'ghost',onClick:()=>setFlipped(!flipped)},flipped?t('Ver frente','Show front'):t('Ver verso','Show back')),
+      detail.card.alt_art && h('p',{className:'field-caption'},t('Foto alternativa','Alternate photo')),
+      h('p',null,fieldAbilityText(detail.card,lang)),
       h(FieldEcologyNote, {card:detail.card, lang}),
-      error && h('p', {role: 'alert', className: 'field-alert'}, error),
+      error && h('p',{role:'alert',className:'field-alert'},error),
       detailActions()));
 }
 
@@ -354,7 +444,7 @@ const NotebookView = React.createContext(null);
 function notebookStats(rule,lang='pt') {
   const h = React.createElement,en=lang==='en';
   const habitats = rule?.habitats || [];
-  const short = en?{'Campo inundável':'Flooded field','Mata ciliar':'Riparian forest'}:{'Campo inundável':'Campo','Mata ciliar':'Mata'};
+  const short = en?{Rio:'River',Lagoa:'Lagoon','Campo inundável':'Flooded field','Mata ciliar':'Riparian forest'}:{'Campo inundável':'Campo','Mata ciliar':'Mata'};
   const cell = (value, label) => h('div', {className:'stat'}, h('div',{className:'v'},value),h('div',{className:'l'},label));
   const action = en?{search:'Search',lagoon:'Lagoon',flood:'Field',forest:'Forest',none:'Photo'}:{search:'Buscar',lagoon:'Lagoa',flood:'Campo',forest:'Mata',none:'Foto'};
   return h('div',{className:'statrow notebook-statrow'},
@@ -397,5 +487,5 @@ function notebookDetails(view,card) {
   const rule=view.rules?.get(card.card_id),en=view.lang==='en',t=(pt,eg)=>en?eg:pt;
   if(!rule)return React.createElement('p',null,view.failure?t('Dados do Caderno indisponíveis.','Field Notebook data is unavailable.'):view.rules?t('Esta espécie ainda não participa do teste do Pantanal.','This species is not part of the Pantanal pilot yet.'):t('Carregando dados do Caderno…','Loading Field Notebook data…'));
   return React.createElement('div',null,React.createElement('b',null,t('Habitats','Habitats')),React.createElement('p',null,rule.habitats.map(site=>fieldDeckSiteLabel(site,view.lang)).join(' · ')),
-    React.createElement('b',null,t('Função no Caderno de Campo','Field Notebook role')),React.createElement('p',null,en?({search:'On play, search for a Family Group in the reserve. With support, photos of this card are worth +1.',lagoon:'With a Family Group, photos of this card at the Lagoon are worth +1.',flood:'With a Family Group, photos of this card in the Flooded Field are worth +1.',forest:'With a Family Group, photos of this card in the Riparian Forest are worth +1.',none:'Photograph this habitat to score points.'}[rule.ability]||fieldAbilities[rule.ability]):fieldAbilities[rule.ability]),React.createElement(FieldEcologyNote,{card:rule,lang:view.lang}));
+    React.createElement('b',null,t('Função no Caderno de Campo','Field Notebook role')),React.createElement('p',null,fieldAbilityText(rule,view.lang)),React.createElement(FieldEcologyNote,{card:rule,lang:view.lang}));
 }
