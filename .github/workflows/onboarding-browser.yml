@@ -17,6 +17,11 @@ on:
       - scripts/test-emae-pacotes-browser.cjs
       - scripts/test-emae-estudio-browser.cjs
       - scripts/test-emae-jogar-browser.cjs
+      - scripts/test-emae-loja-browser.cjs
+      - field-studio.js
+      - field-studio.css
+      - field-sprites.js
+      - scripts/test-field-studio-browser.cjs
       - field-training.js
       - pantanal/**
       - pantanal.html
@@ -80,6 +85,8 @@ jobs:
       - run: node scripts/test-emae-pacotes-browser.cjs
       - run: node scripts/test-emae-estudio-browser.cjs
       - run: node scripts/test-emae-jogar-browser.cjs
+      - run: node scripts/test-emae-loja-browser.cjs
+      - run: node scripts/test-field-studio-browser.cjs
       - run: node scripts/test-pantanal-browser.cjs
       - run: node scripts/test-trilhas-pages-browser.cjs
       - run: node scripts/test-card-studio-browser.cjs
