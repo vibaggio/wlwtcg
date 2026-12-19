@@ -1,0 +1,175 @@
+// Exercita a capa e a loja no mesmo HTML. Todas as chamadas do jogo são simuladas.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const out=process.env.WL_ARTIFACTS,photos=process.env.WL_PACK_PHOTOS;
+function packs(){
+ const client=window.supabase.createClient();
+ const id='00000000-0000-4000-8000-000000000001';
+ const login=new URLSearchParams(location.search).has('login');
+ const rpc=client.rpc;
+ client.auth.getSession=async()=>({data:{session:login?{user:{id},access_token:'fixture'}:null}});
+ client.auth.getUser=async()=>({data:{user:{id}}});
+ client.rpc=async(name,args)=>{
+  if(name==='app_my_access')return {data:{show_purchases:true,allow_purchases:true,show_ranked:false}};
+  if(name==='app_shop_offer')return {data:{eligible:true,product:id,version:'test',price:args.p_free?0:50}};
+  if(name==='app_free_pack_today')return {data:!!fixture.paid};
+  if(name==='app_next_free_pack')return {data:new Date(Date.now()+3600000).toISOString()};
+  return rpc(name,args);
+ };
+ const samples=()=>[0,1,2,5,7].map(i=>({...landingGalleryCards[i],image_url:'/test-image/'+i,
+  card_id:'00000000-0000-4000-8000-00000000001'+i,species_id:'s'+i,owner_id:id,frame_key:'atlas',serial_number:24,max_supply:500}));
+ window.orders=[];
+ window.supabase.createClient=(_url,_key,opts)=>!opts?.accessToken?client:{
+  async rpc(name,args){
+   if(name==='app_shop_checkout'){orders.push(args);return {data:samples().map(c=>c.card_id)}}
+   if(name==='app_pack_discoveries')return {data:[samples()[0].card_id]};
+   throw Error(name);
+  },
+  from(table){
+   if(table!=='v_card_full')throw Error(table);
+   return {select:()=>({in:async()=>({data:samples()})})};
+  }
+ };
+}
+async function test(){
+ const browser=await chromium.launch({headless:true});
+ try{
+  const writes=[],errors=[],scenes=[];
+  for(const login of [false,true]){
+   const page=await browser.newPage({viewport:{width:1366,height:850},hasTouch:true});
+   page.setDefaultTimeout(7000);
+   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+   await routeApp(page,writes,packs);
+   await page.route(origin+'/test-image/*',r=>photos?
+    r.fulfill({path:path.resolve(photos,r.request().url().split('/').pop()+'.jpg')}):
+    r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="100%" height="100%" fill="#519575"/></svg>'}));
+   const q=s=>page.locator(s);
+   const shot=async name=>{if(out)await page.screenshot({path:path.resolve(out,(login?'game-':'sample-')+name+'.png')})};
+   const fit=async w=>{
+    await page.setViewportSize({width:w,height:w===320?620:850});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('html,.wl-pack-offer,dialog[open],.wl-pack-dialog-content')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.className)),[]);
+   };
+   const store=async()=>{
+    const group=q('.atlas-list [data-group=loja]');
+    if(await group.getAttribute('aria-expanded')!=='true')await group.click();
+    await q('#atlas-loja').getByRole('button',{name:'Pacotes',exact:true}).click();
+    await q('.wl-pack-offer').waitFor();
+   };
+   const open=async()=>{
+    await q(login?'.wl-pack-details>button':'[data-act=pack]').click();
+    await q('.wl-envelope-trigger').waitFor();
+    await q('.wl-envelope-trigger img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
+    await page.evaluate(()=>document.fonts.ready);
+    assert.equal(await q('.wl-envelope-scene .ea-pack-band').textContent(),"Ema'ẽ");
+   };
+   await page.goto(origin+(login?'?login':''));
+   if(login){
+    await q('.wl-welcome-dialog').waitFor();await page.keyboard.press('Escape');
+    await store();
+    for(const theme of ['light','dark']){
+     await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+     for(const w of [320,360,390,768,850,851,1024,1366]){
+      await fit(w);await shot(theme+w);
+      assert.ok((await q('.wl-pack-details>button').boundingBox()).height>=44);
+     }
+    }
+    assert.equal(await q('.wl-pack-locked :is(input,button,a)').count(),0);
+    async function language(choice){
+     const more=q('.atlas-list [data-group=mais]');
+     if(await more.getAttribute('aria-expanded')!=='true')await more.click();
+     await q('.atlas-list .wl-prefs').getByText(choice,{exact:true}).click();
+    }
+    await page.evaluate(()=>fixture.paid=true);
+    await q('.atlas-list').getByRole('button',{name:'Hoje',exact:true}).click();
+    await store();await language('EN');
+    await q('.wl-shop-header h2').filter({hasText:'Pack shop'}).waitFor();
+    await q('.wl-pack-details input').fill('2');
+    assert.match(await q('.wl-pack-details>button').textContent(),/100 coins/);
+    for(const w of [320,390,850,851,1366]){await fit(w);await shot('paid-en'+w)}
+    page.once('dialog',d=>d.dismiss());
+    await q('.wl-pack-details>button').click();
+    assert.deepEqual(await page.evaluate(()=>window.orders),[]);
+    await language('PT');
+    await page.evaluate(()=>fixture.paid=false);
+    await q('.atlas-list').getByRole('button',{name:'Hoje',exact:true}).click();
+    await store();
+   }
+   await open();
+   const seal=q('.wl-envelope-trigger'),scene=q('.wl-envelope-scene');
+   for(const w of [1366,851,850,768,390,360,320]){
+    await fit(w);
+    await shot('seal'+w);
+    assert.ok((await seal.boundingBox()).width<=w);
+    if(!login)assert.ok(await q('.packet [data-act=unseal]').evaluate(el=>el.getBoundingClientRect().bottom<=el.closest('dialog').getBoundingClientRect().bottom));
+   }
+   await fit(390);
+   // Cancelar com a aba em movimento deve liberar a cena e preservar o pedido.
+   await seal.tap();await q('.wl-envelope-trigger.is-opening').waitFor();
+   await page.keyboard.press('Escape');await seal.waitFor({state:'detached'});
+   if(login)assert.match(await q('.wl-pack-details>button').textContent(),/Retomar/);
+   await open();
+   if(out)await page.waitForTimeout(430);
+   if(login){await seal.focus();await page.keyboard.press('Enter')}
+   else await q('dialog [data-act=unseal]').tap();
+   await q('.wl-envelope-trigger.is-opening').waitFor();
+   const motion=await scene.evaluate(el=>{
+    const a=el.getAnimations({subtree:true}).filter(a=>a.animationName);
+    const frames=a.map(a=>[a.animationName,a.effect.getTiming().duration,a.effect.getKeyframes().map(k=>[k.offset,k.easing,k.opacity,k.transform])]);
+    for(const item of a){item.pause();item.currentTime=1100}
+    return {frames,art:[...el.querySelectorAll('img')].map(i=>i.getAttribute('src')),width:el.offsetWidth};
+   });
+   assert.equal(motion.frames.length,5);
+   assert.ok(motion.frames.every(f=>f[1]===1480));
+   assert.ok(motion.frames.some(f=>f[0]==='wl-envelope-hinge-lift'));
+   scenes.push(motion);
+   await shot('rise');
+   const face=q(login?'.wl-opening-stage .wl-single':'.preview-card .full-card');
+   await face.waitFor();
+   assert.deepEqual(await face.evaluate(e=>[getComputedStyle(e).animationName,getComputedStyle(e).animationDuration]),['wl-envelope-card-in','0.38s']);
+   if(login){
+    await q('.wl-opening-stage .pack-new').waitFor();
+    assert.equal(await q('.wl-opening-stage .pack-extra').count(),0);
+    await page.waitForTimeout(650);
+    for(const w of [320,390,851,1366]){await fit(w);await shot('new'+w)}
+    await q('.wl-opening-stage .discovery-field-note summary').click();
+    await q('.wl-reveal-next').click();
+    await q('.wl-opening-stage .pack-extra').waitFor();
+    assert.equal(await q('.wl-opening-stage .pack-new').count(),0);
+    await q('.pack-opening').getByRole('button',{name:'Revelar todas'}).click();
+    await q('.pack-reward-counts').waitFor();
+    assert.deepEqual(await q('.pack-reward-counts strong').allTextContents(),['1','4']);
+    await page.waitForTimeout(500);
+    for(const w of [1366,390,320]){await fit(w);await shot('summary'+w)}
+    const orders=await page.evaluate(()=>window.orders);
+    assert.equal(orders.length,2);
+    assert.deepEqual(orders[0],orders[1]);
+    assert.ok(orders[0].p_free);
+   }else{
+    await page.keyboard.press('Escape');await face.waitFor({state:'detached'});
+    await open();await seal.tap();
+    await q('.wl-envelope-trigger.is-opening').waitFor();
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await face.waitFor();
+    assert.equal(await face.evaluate(e=>getComputedStyle(e).animationName),'none');
+    await page.keyboard.press('Escape');await face.waitFor({state:'detached'});
+    await fit(1366);
+    await q('[data-act=en]').click();
+    await open();
+    assert.equal(await seal.getAttribute('aria-label'),'Unseal pack');
+    await q('.wl-envelope-closed').dispatchEvent('error');
+    await q('.wl-envelope-fallback').waitFor();
+    await seal.click();await face.waitFor();
+    assert.match(await q('dialog .progress').textContent(),/Sample card/);
+    assert.deepEqual(await page.evaluate(()=>[window.calls,window.orders]),[[],[]]);
+   }
+   await page.close();
+  }
+  assert.deepEqual(scenes[0],scenes[1]);
+  assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
+  console.log('PASS preview and shop parity, motion, mobile, keyboard, Escape, resume, confirmed discoveries and summary');
+ }finally{await browser.close()}
+}
+test().catch(err=>{console.error(err);process.exitCode=1});

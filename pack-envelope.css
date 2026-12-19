@@ -1,5 +1,6 @@
 /* WildLens - Fauna do Brasil, illustrated expedition envelope. No motion is needed to receive a card. */
-.wl-envelope-store,.wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:clamp(150px,22vw,208px)}
+.wl-envelope-store{--wl-envelope-width:clamp(150px,22vw,208px)}
+.wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:clamp(162px,26vw,240px)}
 .wl-envelope-store{display:grid;place-items:center;width:min(var(--wl-envelope-width),100%);min-width:0;margin:auto}
 .wl-envelope-store img{display:block;width:100%;height:auto;aspect-ratio:560/909;object-fit:contain;filter:drop-shadow(0 9px 9px #10251d55)}
 .wl-envelope-store img[hidden]{display:none}
@@ -33,8 +34,8 @@
 .wl-opening-stage .wl-envelope-hint{font-size:.86rem;font-weight:700;line-height:1.4;margin:0;max-width:28ch;color:#fff4d9}
 .wl-opening-stage .wl-reveal-next{box-sizing:border-box;min-height:44px;width:min(100%,260px);padding:10px 14px;border-radius:10px;white-space:normal;overflow-wrap:anywhere;background:#e5d4a7;color:#173729;border:1px solid #ecdcb5;font-weight:800;box-shadow:none}
 .wl-opening-stage .wl-reveal-next:focus-visible{outline:3px solid #fff1b6;outline-offset:3px}
-@media (max-width:650px){.wl-envelope-store,.wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:clamp(138px,42vw,176px)}}
-@media (max-height:700px) and (max-width:650px){.wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:138px}.wl-opening-stage .wl-single{width:min(190px,82%)}}
+@media (max-width:650px){.wl-envelope-store{--wl-envelope-width:clamp(138px,42vw,176px)}.wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:clamp(155px,43vw,186px)}}
+@media (max-height:700px) and (max-width:650px){.wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:142px}.wl-opening-stage .wl-single{width:min(190px,82%)}}
 @media (prefers-reduced-motion:no-preference){
  .wl-opening-stage .wl-envelope-trigger:not(:disabled){transition:transform .18s ease-out}
  .wl-opening-stage .wl-envelope-trigger:not(:disabled):active{transform:scale(.975)}
@@ -44,7 +45,7 @@
  .wl-envelope-trigger.is-opening .wl-envelope-flap{visibility:visible;animation:wl-envelope-hinge-lift 1.48s cubic-bezier(.35,.1,.22,1) both}
  .wl-envelope-trigger.is-opening .wl-envelope-pocket{animation:wl-envelope-pocket-in 1.48s linear both}
  .wl-envelope-trigger.is-opening .wl-envelope-emerging{animation:wl-envelope-emerge 1.48s both}
- .wl-opening-stage .wl-single{animation:wl-envelope-card-in .38s cubic-bezier(.18,.75,.26,1) both}
+ .wl-opening-stage .wl-single,.preview-card .full-card{animation:wl-envelope-card-in .38s cubic-bezier(.18,.75,.26,1) both}
 }
 /* Only the surface illustration blends, not the rotating flap. Both faces stay on the hinge. */
 @keyframes wl-envelope-paper{0%,8%{opacity:1}38%,100%{opacity:0}}
@@ -55,3 +56,25 @@
 @keyframes wl-envelope-card-in{from{opacity:0;transform:perspective(800px) translateY(18px) rotateY(-16deg) scale(.94)}to{opacity:1;transform:perspective(800px) translateY(0) rotateY(0) scale(1)}}
 @media (prefers-reduced-motion:reduce){.wl-opening-stage .wl-envelope-trigger,.wl-opening-stage .wl-envelope-scene,.wl-opening-stage .wl-envelope-flap,.wl-opening-stage .wl-envelope-layer,.wl-opening-stage .wl-envelope-emerging,.wl-opening-stage .wl-single{animation:none!important;transition:none!important}}
 .pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-trigger,.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-scene,.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-flap,.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-layer,.pack-opening.pack-no-motion .wl-opening-stage .wl-envelope-emerging,.pack-opening.pack-no-motion .wl-opening-stage .wl-single{animation:none!important;transition:none!important}
+
+/* O mesmo impresso acompanha a arara na vitrine, no jogo e na demonstração.
+   O nome anterior faz parte da ilustração, por isso a faixa fica acima do bolso. */
+.wl-envelope-store,.ea-pack-print{position:relative}
+.wl-envelope-scene,.wl-envelope-store,.ea-pack-print,.wl-envelope-emerging{container-type:inline-size}
+:is(#root,.packet) :is(.ea-pack-band,.wl-envelope-emerging .ea-back-word).emae-word{
+  display:inline-flex;align-items:center;justify-content:center;gap:.18em;
+  font:700 14cqw/1 EmaeSerif,Georgia,serif;letter-spacing:-.065em;
+  color:#fff4d2;white-space:nowrap;text-transform:none;pointer-events:none;
+}
+:is(#root,.packet) .ea-pack-band.emae-word{
+  position:absolute;z-index:7;left:11%;top:27%;width:78%;height:15%;
+  background:linear-gradient(115deg,#173b2c,#20503d 52%,#173b2c);
+  box-shadow:0 .65cqw 1cqw #37190170,inset 0 0 0 .65cqw #573717,inset 0 0 0 1.35cqw #ecc47c;
+  border-radius:3cqw;
+}
+:is(#root,.packet) :is(.ea-pack-band,.ea-back-word).emae-word svg{width:1em;height:1em;flex:none}
+:is(#root,.packet) .wl-envelope-emerging .ea-back-word.emae-word{font-size:17cqw}
+#root .ea-pack-print .ea-pack-band.emae-word{top:26%;height:16%}
+#root :is(.wl-envelope-store,.ea-pack-print) img[hidden]~.ea-pack-band.emae-word{display:none}
+.ea-pack-print{width:min(100%,193px)}
+@media(max-width:650px){.ea-pack-print{width:min(100%,136px)}}
