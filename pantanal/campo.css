@@ -459,3 +459,39 @@ nav button:last-child{margin-left:auto}
  .mobile-aim b{font-size:.92rem;overflow-wrap:anywhere}
  .mobile-aim .link{flex-shrink:0}
 }
+
+/* Sala online. O cabeçalho de sincronização fica separado do histórico público. */
+#signal[hidden]{display:none}
+.room-signal{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:2px auto 10px;padding:9px 13px;border-radius:10px;background:#d9ece0;font-size:.9rem;color:#174f42}
+.room-signal span,.duel-code,#code{font:700 1rem/1.4 ui-monospace,monospace;letter-spacing:.07em}
+.room-signal b{margin-right:auto}.room-signal b:before,.live-note:before{content:"";display:inline-block;width:.56rem;height:.56rem;border-radius:50%;background:#308058;margin-right:7px}
+.room-signal button.link{min-height:28px;padding:0 4px}
+.room-signal.warning{background:#ffedc5;color:#643a14}
+.duel-panel{width:min(100%,620px);margin:16px auto;padding:clamp(18px,4vw,36px);text-align:center}
+.duel-panel>.symbol{height:48px;width:48px;color:#1b6955;margin-bottom:8px}
+.duel-panel h2{font-size:clamp(1.55rem,4vw,2rem);margin:5px 0 14px}
+.duel-panel p{margin:10px auto;max-width:45ch;line-height:1.5;overflow-wrap:anywhere}
+.duel-panel .buttons{justify-content:center;margin:18px auto}
+.duel-panel .live-note{font-weight:650}
+#invitation{display:grid;gap:12px;max-width:340px;margin:20px auto 0}
+#invitation label{font-weight:700}
+.duel-code,#code{display:block;min-width:0;background:#faf4e0;color:#153f36;padding:13px 8px;border-radius:10px;border:1px dashed #b7944b;text-align:center;font-size:clamp(1.14rem,5vw,1.65rem);text-transform:uppercase}
+.duel-code{user-select:all;margin:18px auto 8px;max-width:360px}
+#code:focus-visible{outline:3px solid #1f6e54}
+#invalid,.danger{color:#923513}
+.room-settings{display:grid;gap:8px;justify-items:start;padding:13px 16px;background:#eef3e8;border-radius:10px;margin:10px 0}
+.sealed{display:flex;align-items:center;gap:18px;text-align:left;padding:14px 0}
+.sealed .reportface{flex:0 0 34%;min-width:0;max-width:162px}
+.sealed>div{min-width:0;overflow-wrap:anywhere}
+.sealed h3{font-size:1.15rem}
+@media(max-width:560px){
+ .room-signal{font-size:.78rem;gap:5px;padding:6px 8px}.room-signal span{font-size:.8rem;letter-spacing:0}
+ .room-signal button.link{font-size:.82rem;min-height:32px}
+ .duel-panel{margin-top:8px}.sealed{gap:12px}.sealed h3{font-size:1rem}
+}
+
+.online nav button:last-child{margin-left:0}
+@media(max-width:780px){
+ .online nav.wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online nav.wrap button:last-child{grid-column:auto}
+}

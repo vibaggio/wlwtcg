@@ -1,6 +1,6 @@
 # Cinco dias no Pantanal · Caderno de Campo 0.3
 
-[Abra o treino no WildLens](https://wildlens.com.br/?modo=caderno&treino=pantanal) após entrar na conta ou use **Jogar → Caderno de Campo → Jogar treino**. Se houver uma sala por código ativa, ela tem prioridade e mantém as próprias regras.
+[Abra o treino no WildLens](https://wildlens.com.br/?modo=caderno&treino=pantanal) após entrar na conta ou use **Jogar → Caderno de Campo → Jogar treino**. Para enfrentar outra conta, acesse as [salas por código](duelo-pantanal.md). Uma sala clássica ativa tem prioridade e mantém suas próprias regras.
 
 ## Sua primeira partida
 

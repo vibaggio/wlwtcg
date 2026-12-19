@@ -104,11 +104,25 @@ const Campo = (() => {
   function resolve(g,first,second,r=Math.random){
     const moves=[first,second].map((key,u)=>options(g,u).find(m=>m.key===key));
     if(moves.some(m=>!m))throw Error('Escolha inválida ou fora do período.');
+    return settle(g,moves,()=>1+rand(r,6));
+  }
+  // No duelo online, o histórico já traz as faces. Não há novo sorteio na reconexão.
+  function replay(g,rec){
+    const moves=rec.keys.map(key=>{
+      const [,i,h,t,risk]=key.split('/');
+      return {i:Number(i),h,t,cost:t==='detalhe'?2:t==='contexto'?1:0,key,risk:!!risk};
+    });
+    const result=settle(g,moves,u=>rec.dice[u]);
+    if(result.results.some(({score},u)=>score.total!==rec.totals[u]||score.die!==rec.dice[u]))
+      throw Error('Resultado incompatível.');
+    return result;
+  }
+  function settle(g,moves,roll){
     const clash=moves[0].h===moves[1].h;
     const results=moves.map((m,u)=>{
       const p=g.players[u],q=structuredClone(p);
       let score=award(g,u,m,clash);
-      if(m.risk&&score.hit)score=award(g,u,m,clash,1+rand(r,6));
+      if(m.risk&&score.hit)score=award(g,u,m,clash,roll(u));
       if(m.risk)q.lostRisk=true;
       q.points+=score.total;
       q.bat-=m.cost;
@@ -126,6 +140,6 @@ const Campo = (() => {
     });
     return {state:{...g,h:g.h+1,players:results.map(x=>x.after)},clash,results};
   }
-  return {animals,names,cycle,cards,labels,preset,series,terrain,valid,start,hand,archived,ready,gear,route,options,award,resolve};
+  return {animals,names,cycle,cards,labels,preset,series,terrain,valid,start,hand,archived,ready,gear,route,options,award,resolve,replay};
 })();
 if(typeof module!=='undefined')module.exports=Campo;
