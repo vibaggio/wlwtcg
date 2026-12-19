@@ -97,7 +97,7 @@ const routes=[
 ];
 const biomeLabel=n=>en?({'Amazônia':'Amazon','Mata Atlântica':'Atlantic Forest'}[n]||n):n;
 const credits={'Felipe Peters':'peters.felipe','Joares May':'mayjoares'};
-const credit=n=>credits[n]?`<a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/${credits[n]}/">© ${n}</a>`:'© '+n;
+const credit=(n,prefix='© ')=>credits[n]?`<a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/${credits[n]}/">${prefix}${n}</a>`:prefix+n;
 const artist=n=>`<span class="credit">${icon('camera')}${credit(n)}</span>`;
 const round=(action,ico,name,extra='')=>`<button class="round" data-act="${action}" aria-label="${name}" title="${name}" ${extra}>${icon(ico)}</button>`;
 const eyebrow=(id,name)=>`<span class="tag">${icon(id)}${name}</span>`;
@@ -208,7 +208,7 @@ function card(i){
  <span class="data"><span class="species">${name}</span><i>${c.latin}</i>
  <span class="family">${c.family}<b>${status(c)[0]}</b></span>
  <span class="values">${stat(i).map(([n,v,u])=>`<span>${n}<strong>${v}<small> ${u}</small></strong></span>`).join('')}</span></span>
- <span class="by">${t('Fotografia','Photo')} © ${c.author}</span></span>`;
+ <span class="by">${c.author}</span></span>`;
 }
 surface.addEventListener('load',e=>{
  const el=e.target;
@@ -291,13 +291,13 @@ function readCard(i,viewPhoto=false){
  const actions=inPack?packControls():`<div class="paginate">${round('earlier','prev',t('Carta anterior','Previous card'))}<span>${selected+1} / 9</span>${round('later','next',t('Próxima carta','Next card'))}</div>`;
  if(viewPhoto){
   display('viewer photo-view',`<div class="zoomed">${photo(selected)}</div>
-  <div class="caption"><div><h2 id="dialog-title">${name}</h2>${credit(c.author)}</div>
+  <div class="caption"><div><h2 id="dialog-title">${name}</h2>${credit(c.author,'')}</div>
   <button class="btn" data-act="returnCard">${t('Ver carta','See card')}</button></div>`);return;
  }
  display(inPack?'viewer showcase preview-card':'viewer showcase',`<span class="card-index">${icon('cards')}${inPack?t('Carta de teste','Sample card'):t('Carta','Card')} ${inPack?packIndex+1:selected+1} / ${inPack?packOrder.length:9}</span><div class="full-card">${card(selected)}</div><div class="facts">
  ${eyebrow('cards',inPack?t('Pacote de teste','Sample pack'):t('Cartas colecionáveis','Collectible cards'))}
  <h2 id="dialog-title">${name}</h2><i>${c.latin}</i>
- <dl>${[[t('Família','Family'),c.family],[t('Bioma','Biome'),biomeLabel(c.biome)],[t('Conservação','Status'),status(c)[1]+' ('+status(c)[0]+')'],[t('Raridade','Rarity'),{rara:t('Rara','Rare'),comum:t('Comum','Common'),incomum:t('Incomum','Uncommon')}[c.rarity]],[t('Fotografia','Photo'),credit(c.author)]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+ <dl>${[[t('Família','Family'),c.family],[t('Bioma','Biome'),biomeLabel(c.biome)],[t('Conservação','Status'),status(c)[1]+' ('+status(c)[0]+')'],[t('Raridade','Rarity'),{rara:t('Rara','Rare'),comum:t('Comum','Common'),incomum:t('Incomum','Uncommon')}[c.rarity]],[icon('camera'),credit(c.author,'')]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
  <button class="btn" data-act="zoomCard">${icon('expand')}${t('Ampliar foto','Enlarge photo')}</button>${actions}</div>`);
  if(inPack&&many()===3)modal.querySelector('.pack-steps .btn')?.focus({preventScroll:true});
 }

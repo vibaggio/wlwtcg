@@ -1041,7 +1041,7 @@
   display: none;
 }
 .cs-photograph.cs-missing:before {
-  content: "WildLens";
+  content: "Ema'ẽ";
   color: white;
   font:
     700 8cqw Frau,
@@ -2503,3 +2503,13 @@ dialog.wl-pack-opening-dialog::backdrop {
   border-radius: 14px;
 }
 
+
+.cs-specimen .cs-wl-lock.emae-word {
+  display: inline-flex;
+  gap: .18em;
+  font: 700 5.75cqw/1 EmaeSerif, Georgia, serif;
+  letter-spacing: -.065em;
+  text-transform: none;
+}
+.cs-specimen .cs-wl-lock.emae-word::before { content: none }
+.cs-specimen .cs-wl-lock.emae-word svg { width: 1em; height: 1em; flex: none }
