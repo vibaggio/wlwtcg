@@ -6,6 +6,7 @@ on:
       - landing-gallery.js
       - scripts/test-emae-browser.cjs
       - scripts/test-emae-acesso-browser.cjs
+      - scripts/test-emae-home-browser.cjs
       - app.min.js
       - card-studio.js
       - card-studio.css
@@ -59,6 +60,7 @@ jobs:
       - run: node scripts/test-entrada-browser.cjs
       - run: node scripts/test-emae-browser.cjs
       - run: node scripts/test-emae-acesso-browser.cjs
+      - run: node scripts/test-emae-home-browser.cjs
       - run: node scripts/test-card-studio-browser.cjs
       - run: node scripts/test-collection-experience-browser.cjs
       - name: Upload simulated shop layout captures

@@ -1,0 +1,165 @@
+/* A mesma assinatura da capa e do acesso, inclusive no menu recolhido. */
+#root .emae-word:not(.cs-wl-lock) {
+  display:inline-flex; align-items:center; justify-content:center; gap:.18em;
+  font:700 2.85rem/1 EmaeSerif,Georgia,serif; letter-spacing:-.065em;
+  text-transform:none; white-space:nowrap;
+}
+#root .emae-word svg { flex:none; width:1em; height:1em }
+#root .emae-word.ea-back-word { font-size:clamp(18px,10cqw,48px) }
+#root .modal .photocred.ea-author {
+  color:inherit; font:700 .94rem/1.4 EmaeSans,Arial,sans-serif; padding:5px 0;
+  text-align:right; border-bottom:1px solid var(--line); margin:0; overflow-wrap:anywhere;
+}
+#root .emae-word.ea-footer-word { font-size:2rem; color:#f6f1df }
+#root :is(.wl-book,.wl-welcome-dialog) {
+  --ea-paper:#f7f5ed; --ea-ink:#153f34; --ea-soft:#475f54; --ea-line:#ced6c9;
+  --ea-panel:#fffef9; --ea-tint:#e8eddf; --ea-focus:#a66217;
+  --ea-serif:EmaeSerif,Georgia,serif; --ea-sans:EmaeSans,Arial,sans-serif;
+}
+[data-theme=dark] #root :is(.wl-book,.wl-welcome-dialog) {
+  --ea-paper:#101f1b; --ea-ink:#f6f1df; --ea-soft:#b8cec1; --ea-line:#385349;
+  --ea-panel:#192e27; --ea-tint:#1e372f; --ea-focus:#ffce77;
+}
+#root .wl-book:has(main[data-view=hoje]) { background:var(--ea-paper) }
+#root .wl-book :is(.atlas-nav,.atlas-nav .atlas-mobile-tools,.atlas-strip) {
+  background:var(--ea-paper); color:var(--ea-ink); border-color:var(--ea-line); box-shadow:none;
+}
+#root .wl-book .atlas-nav .wl-signature {
+  color:var(--ea-ink); border-color:var(--ea-line); margin-inline:0;
+}
+#root .wl-book .wl-signature::after, #root .wl-book .atlas-strip button[aria-current]::after { content:none }
+#root .wl-book .atlas-nav :is(.atlas-list,.atlas-strip,.atlas-mobile-tools) button {
+  background:none; color:var(--ea-ink); box-shadow:none; border-color:var(--ea-line);
+  border-radius:12px; font-family:var(--ea-sans);
+}
+#root .wl-book .atlas-nav .atlas-list :is(.wl-nav-icon,.wl-caret) { color:inherit }
+#root .wl-book .atlas-nav .wl-player { color:var(--ea-ink) }
+#root .wl-book .atlas-nav .atlas-list section>div { border-color:var(--ea-line) }
+#root .wl-book .atlas-nav .atlas-list button:not(:disabled):hover { background:var(--ea-tint) }
+#root .wl-book .atlas-nav :is(.atlas-list,.atlas-strip,.atlas-mobile-tools) button:is([aria-current=page],[aria-expanded=true],[data-active=true],[aria-pressed=true]) {
+  background:var(--ea-ink); color:var(--ea-paper);
+}
+#root .wl-book .atlas-nav button:focus-visible { outline:3px solid var(--ea-focus); outline-offset:-3px }
+@media(min-width:851px) {
+  #root .wl-book .atlas-nav { border-right:1px solid var(--ea-line); padding-bottom:20px }
+  #root .wl-book .atlas-list .wl-signature { padding:22px 0; margin-bottom:16px }
+  #root .wl-book [data-compact=true] .wl-signature { font-size:2rem }
+}
+@media(max-width:850px) {
+  #root .wl-book .atlas-mobile-tools .wl-signature { font-size:2.1rem }
+  #root .wl-book .atlas-strip { border-top-width:1px; padding-inline:6px }
+  #root .wl-book .atlas-strip button { flex-direction:column; gap:2px; padding:4px 1px }
+  #root .wl-book .atlas-strip button > span { display:block; font:700 clamp(10px,3vw,13px)/1.25 var(--ea-sans) }
+  #root .wl-book .atlas-nav .atlas-flyout { background:var(--ea-panel); color:var(--ea-ink) }
+}
+
+/* Hoje. As variáveis dos outros destinos e dos modais de jogo são preservadas. */
+#root .wl-book .revista-page[data-view=hoje] {
+  --edge:var(--ea-line); --title:var(--ea-ink); --rust:var(--ea-soft);
+  background:var(--ea-paper); color:var(--ea-ink); max-width:1360px;
+  padding:0 clamp(18px,3vw,52px) 22px; font:400 1rem/1.5 var(--ea-sans);
+}
+#root .wl-book main[data-view=hoje] > :not(.wl-highlights,.wl-entries) { margin:16px 0 }
+#root .wl-book main[data-view=hoje] > .ea-today {
+  display:flex; align-items:center; gap:12px; justify-content:space-between; margin:0; min-height:88px;
+}
+.ea-hello { font:400 clamp(23px,2.15vw,36px)/1.35 var(--ea-serif); letter-spacing:-.04em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; min-width:0 }
+.ea-hello bdi { font-weight:700 }
+.ea-today>div,.ea-total { display:flex; align-items:center; gap:8px }
+.ea-total { background:var(--ea-tint); font-size:14px; padding:8px 14px; border-radius:30px; font-variant-numeric:tabular-nums }
+.ea-total b { font-size:16px; overflow-wrap:anywhere }
+.ea-total svg { flex:none }
+.ea-total,.ea-today>div { min-width:0 }
+.ea-today>div { flex:none }
+#root .wl-book .revista-page > .wl-naturalist.wl-highlights {
+  border-radius:24px; min-height:clamp(326px,27vw,438px); background:#10372c;
+}
+#root .wl-book .wl-plate.field-photo { width:74% }
+#root .wl-book .wl-plate:not([data-editorial=true]) img { mask-image:linear-gradient(95deg,transparent 3%,#0004 25%,black 63%) }
+#root .wl-book .wl-highlights .wl-plate figcaption {
+  background:#09251eab; color:#fffef9; border-radius:14px; transform:none;
+  bottom:18px; right:18px; padding:9px 15px; clip-path:none; max-width:38%;
+  font:400 13px/1.25 var(--ea-sans); text-align:right; backdrop-filter:blur(8px);
+}
+#root .wl-book .wl-plate figcaption strong { font:700 16px/1.25 var(--ea-serif); margin:0 0 2px }
+#root .wl-book .wl-slide-controls { top:16px; right:16px; background:#09251ebd; border-radius:40px; backdrop-filter:blur(8px) }
+#root .wl-book .wl-slide-controls button.wl-rotate { color:#fffef9; border-radius:50%; display:grid; place-items:center }
+#root .wl-book .wl-feature-copy { color:#f7f5ed; padding:36px 0 36px 5%; width:55%; box-sizing:border-box }
+#root .wl-book .wl-feature-copy .wl-eyebrow { color:#ffda92 }
+#root .wl-book .wl-feature-copy h1 { font:400 clamp(42px,4.75vw,82px)/1.06 var(--ea-serif); letter-spacing:-.05em; margin:13px 0 28px }
+#root .wl-book .wl-feature-copy button.wl-title { font:400 clamp(30px,3.4vw,56px)/1.08 var(--ea-serif); letter-spacing:-.04em }
+#root .wl-book .revista-page .wl-naturalist button.wl-feature-action {
+  border-radius:36px; color:#10372c; background:#ffce77; box-shadow:none;
+  font:700 16px/1.3 var(--ea-sans); min-height:50px; padding:13px 22px;
+}
+#root .wl-book .revista-page .wl-naturalist button.wl-feature-action:hover { background:#ffdd9e }
+#root .wl-book .wl-feature-copy button:focus-visible { outline-color:#fffef9 }
+#root .wl-book .wl-entries { padding:28px 1.6%; background:none; color:var(--ea-ink) }
+#root .wl-book :is(.wl-entries,.wl-feature-copy,.wl-record figure)::before { content:none }
+#root .wl-book .wl-record figure { padding:0; box-shadow:none; transform:none; background:none }
+#root .wl-book .wl-record figure img { border-radius:16px }
+#root .wl-book .wl-record figcaption { color:var(--ea-soft) }
+#root .wl-book .wl-record .ea-copy { flex:0 0 clamp(106px,9.5vw,140px); min-width:0 }
+#root .wl-book .ea-copy img { aspect-ratio:auto }
+#root .wl-book .wl-record > div:not(.ea-copy) { min-width:0 }
+#root .wl-book .wl-record h2,#root .wl-book .wl-entries .today-goal>strong { font:700 clamp(24px,2vw,36px)/1.12 var(--ea-serif) }
+#root .wl-book .wl-record em { display:block; color:var(--ea-soft) }
+#root .wl-book .wl-entries :is(.wl-entry-link,.cs-shortcut,.today-goal>button.ghost:not([style])) {
+  display:inline-flex; align-items:center; min-height:44px; margin:0; padding:4px 0;
+  color:var(--ea-ink); font:700 15px/1.3 var(--ea-sans); border:0; box-shadow:none; background:none;
+}
+#root .wl-book .wl-record button.wl-entry-link { padding-right:16px }
+#root .wl-book .wl-record .cs-shortcut { width:auto; text-align:left }
+#root .wl-book .wl-entries button:hover { text-decoration:underline; text-underline-offset:.25em }
+#root .wl-book .revista-page[data-view=hoje] :is(.today-dashboard>.panel,.trails-link,.discovery-diary-hub,.today-news) {
+  border:1px solid var(--ea-line); border-radius:18px; background:var(--ea-panel); color:var(--ea-ink); box-shadow:none;
+}
+#root .wl-book .revista-page[data-view=hoje]>.trails-link { background:var(--ea-tint); margin-top:0 }
+#root .wl-book main[data-view=hoje] :is(.today-dashboard,.discovery-diary-hub,.trails-link) :is(h2,h3,.section-title) {
+  color:var(--ea-ink); font-family:var(--ea-serif); letter-spacing:-.035em;
+}
+#root .wl-book main[data-view=hoje] :is(.today-dashboard,.discovery-diary-hub,.trails-link) :is(small,.muted,p) { color:var(--ea-soft) }
+#root .wl-book main[data-view=hoje] :is(.today-dashboard,.discovery-diary-hub,.trails-link) button,
+#root .wl-welcome-dialog .wl-welcome-actions button {
+  background:var(--ea-ink); color:var(--ea-paper); border:0; box-shadow:none;
+  border-radius:26px; font-family:var(--ea-sans);
+}
+#root .wl-book main[data-view=hoje] .today-dashboard button:is(:disabled,[aria-disabled=true]) {
+  background:var(--ea-tint); color:var(--ea-soft); box-shadow:inset 0 0 0 1px var(--ea-line);
+}
+#root .wl-book main[data-view=hoje] :is(.today-dashboard,.discovery-diary-hub,.trails-link) button:not(:disabled):hover { filter:brightness(1.16) }
+#root .wl-book .revista-page footer.wild-footer.wl-colophon {
+  background:#10372c; border:0; border-radius:18px; box-shadow:none;
+}
+#root .wl-welcome-dialog { color:var(--ea-ink); background:var(--ea-paper); border:none; border-radius:24px; font-family:var(--ea-sans) }
+#root .wl-welcome-dialog .wl-welcome-top { background:none; color:var(--ea-ink) }
+#root .wl-welcome-dialog .ea-welcome-word { font-size:2rem }
+#root .wl-welcome-dialog .wl-welcome-actions button+button { color:var(--ea-ink); background:var(--ea-tint) }
+#root .wl-welcome-dialog h2 { color:inherit; font-family:var(--ea-serif) }
+#root .wl-welcome-dialog p { color:var(--ea-soft) }
+@media(max-width:700px) {
+  #root .wl-book main[data-view=hoje] > .ea-today { min-height:66px; gap:6px }
+  .ea-total span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .ea-total { padding:6px 7px; gap:4px }
+  .ea-total svg { width:17px; height:17px }
+  .ea-total b { font-size:14px }
+  .ea-today>div { gap:4px; max-width:78% }
+  #root .wl-book .revista-page > .wl-naturalist.wl-highlights { min-height:0; border-radius:19px }
+  #root .wl-book .wl-plate.field-photo { width:100%; height:clamp(192px,57vw,300px) }
+  #root .wl-book .wl-plate:not([data-editorial=true]) img { mask-image:linear-gradient(black 58%,transparent 100%) }
+  #root .wl-book .wl-highlights .wl-plate figcaption { bottom:10px; right:12px; font-size:11px; max-width:62%; padding:6px 11px }
+  #root .wl-book .wl-plate figcaption strong { font-size:14px }
+  #root .wl-book .wl-slide-controls { top:10px; right:auto; left:10px }
+  #root .wl-book .wl-feature-copy { width:100%; padding:0 6% 6% }
+  #root .wl-book .wl-feature-copy .wl-eyebrow { min-height:0; padding:0 }
+  #root .wl-book .wl-feature-copy h1 { font-size:clamp(36px,10.6vw,55px); margin:8px 0 18px }
+  #root .wl-book .wl-feature-copy button.wl-title { font-size:clamp(27px,7vw,43px) }
+  #root .wl-book .wl-entries { padding:0; margin:0 }
+  #root .wl-book .wl-entries .wl-record { border:0; padding:23px 0; gap:16px }
+  #root .wl-book .wl-entries .today-goal.panel { padding:20px 0 }
+  #root .wl-book .wl-record .ea-copy { flex-basis:32% }
+}
+@media(max-width:370px) {
+  #root .wl-book .revista-page[data-view=hoje] { padding-inline:12px }
+  .ea-hello { font-size:19px }
+}

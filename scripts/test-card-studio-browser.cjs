@@ -51,7 +51,7 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
             family: i === 0 ? "Trochilidae" : "Test",
             primary_biome: "Cerrado",
             rarity_tier: i === 0 ? "lendaria_reversa" : "comum",
-            photographer: "Foto de teste",
+            photographer: "Fotógrafo - Foto de teste",
             serial_number: i + 1,
             max_supply: 10,
             attributes: { mass: { value: 32, unit: "kg" } },
@@ -124,6 +124,8 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
     await opts.nth(1).selectOption("holographic");
     await opts.nth(2).selectOption("field");
     await el(".cs-grid .cs-field .stat").first().waitFor();
+    assert.deepEqual(await el(".cs-grid .cs-author").allTextContents(), Array(6).fill("Foto de teste"));
+    assert.deepEqual(await el(".cs-grid .cs-wl-lock").allTextContents(), Array(6).fill("Ema'ẽ"));
     assert.equal(await el(".cs-grid .cs-specular").count(), 6);
     assert.equal(await el(".cs-grid .cs-field .stat").count(), 12);
     assert.equal(await el(".cs-current .cs-pack-label").getAttribute("data-design"), "atlas");
@@ -159,6 +161,7 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
       await front.waitFor();
       const design = await front.getAttribute("data-frame");
       drawn.push(design);
+      assert.equal(await front.locator(".cs-author,.pcred,.fcred").textContent(), "Foto de teste");
       assert.ok(frames.includes(design));
       assert.equal(await el(".wl-opening-stage .cs-pack-label").getAttribute("data-design"), design);
       assert.equal(

@@ -484,7 +484,7 @@
         card.image_url
           ? h("img", {
               src: card.image_url,
-              alt: [name, card.photographer].filter(Boolean).join(" · "),
+              alt: [name, cardAuthor(card.photographer)].filter(Boolean).join(" · "),
               loading: "lazy",
               decoding: "async",
               key: card.image_url,
@@ -500,7 +500,7 @@
       h(
         "div",
         { className: "cs-ribbon" },
-        h("span", { className: "cs-wl-lock" }, h("img", { src: "brand/mark.svg", alt: "" }), "WildLens"),
+        h(JournalMark, { className: "cs-wl-lock" }),
         h(
           "span",
           { className: "cs-tier" },
@@ -557,7 +557,7 @@
             score.length > 8 ||
             String(card.serial_number || "").length + String(card.max_supply || "").length > 9,
         },
-        h("span", { className: "cs-author" }, card.photographer ? "© " + card.photographer : "—"),
+        h("span", { className: "cs-author" }, cardAuthor(card.photographer) || "—"),
         h("span", { className: "cs-score", title: "Float", "aria-label": "Float " + score }, score),
         h(
           "b",

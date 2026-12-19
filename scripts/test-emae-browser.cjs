@@ -59,6 +59,8 @@ async function test(){
   assert.match(await page.title(),/Ema'ẽ/);
   assert.equal(await one('header .word').textContent(),"Ema'ẽ");
   assert.equal(await page.locator('#cartas .card .word').count(),9);
+  const authors=await page.evaluate(()=>landingGalleryCards.map(card=>card.photographer));
+  assert.deepEqual(await page.locator('#cartas .card .by').allTextContents(),authors);
   assert.equal((await one('#capa h1').textContent()).trim(),'Explore o Brasil, carta por carta.');
   assert.equal(await one('#sobre h2').textContent(),'que tudo aquilo que a gente coleciona aqui, continue vivo lá fora');
   assert.equal(await page.locator('.wl-field').count(),0);
@@ -107,6 +109,7 @@ async function test(){
   for(let i=0;i<5;i++){
    assert.match(await one('dialog .progress').textContent(),new RegExp((i+1)+' / 5'));
    assert.equal(await one('dialog .card .word').textContent(),"Ema'ẽ");
+   assert.ok(authors.includes(await one('dialog .card .by').textContent()));
    seen.add(await one('dialog h2').textContent());
    if(i===0){
     await click('dialog [data-act=zoomCard]');
