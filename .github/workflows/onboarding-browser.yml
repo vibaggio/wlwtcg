@@ -16,6 +16,7 @@ on:
       - scripts/test-emae-caderno-browser.cjs
       - scripts/test-emae-pacotes-browser.cjs
       - scripts/test-emae-estudio-browser.cjs
+      - scripts/test-emae-jogar-browser.cjs
       - field-training.js
       - pantanal/**
       - pantanal.html
@@ -78,6 +79,7 @@ jobs:
       - run: node scripts/test-emae-caderno-browser.cjs
       - run: node scripts/test-emae-pacotes-browser.cjs
       - run: node scripts/test-emae-estudio-browser.cjs
+      - run: node scripts/test-emae-jogar-browser.cjs
       - run: node scripts/test-pantanal-browser.cjs
       - run: node scripts/test-trilhas-pages-browser.cjs
       - run: node scripts/test-card-studio-browser.cjs
