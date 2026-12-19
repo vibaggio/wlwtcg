@@ -3,6 +3,7 @@
 'use strict';
 window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}){
  const ref=React.useRef(null);
+ const [scene,setScene]=React.useState(null);
  const [fallback,fail]=React.useState(false);
  React.useLayoutEffect(()=>{
   if(fallback)return;
@@ -16,16 +17,19 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=2';
+   css.href='emae/entrada.css?v=3';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
     try{
      clearTimeout(deadline);
-     teardown=mountEntry(root,host,lang,setLang,onEnter);
+     teardown=mountEntry(root,host,lang,setLang,onEnter,setScene);
     }catch{recover()}
    };
+   // A capa usa Shadow DOM. Reutilize a versão do CSS da abertura carregada pelo jogo.
+   const motion=document.querySelector('link[href^="pack-envelope.css"]');
    root.replaceChildren(css);
+   if(motion)root.append(motion.cloneNode());
   }catch{recover()}
   return ()=>{
    disposed=true;
@@ -34,10 +38,12 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    host.shadowRoot?.replaceChildren();
   };
  },[fallback]);
- return fallback?React.createElement(Previous,{lang,setLang,onEnter}):React.createElement('div',{id:'emae-entrada',ref});
+ return fallback?React.createElement(Previous,{lang,setLang,onEnter}):React.createElement(React.Fragment,null,
+  React.createElement('div',{id:'emae-entrada',ref}),
+  scene&&ReactDOM.createPortal(React.createElement(PackEnvelope,scene.props),scene.node));
 };
 
-function mountEntry(surface,host,lang,setLang,onEnter){
+function mountEntry(surface,host,lang,setLang,onEnter,setScene){
  // Reutiliza as nove cartas públicas, sem consultar tabelas ou contas.
  const especies=landingGalleryCards.map(c=>({
   pt:c.common_name,en:c.english,latin:c.scientific_name,family:c.family,
@@ -308,7 +314,7 @@ function lightbox(cat){
 }
 // Demonstração local. Sem conta, sorteio da loja, compra ou emissão de cartas.
 const packPool=[0,1,2,5,7];
-let packOrder=[], packIndex=0, inPack=false, openedPack=false;
+let packOrder=[], packIndex=0, inPack=false;
 function newPack(){
  packOrder=packPool.slice();
  for(let i=packOrder.length-1;i>0;i--){
@@ -317,29 +323,28 @@ function newPack(){
  }
  packIndex=0;
  inPack=true;
- openedPack=false;
  const open=t('Revelar as cartas','Reveal cards');
- display('packet',`<div class="pack-stage">
- <button class="envelope" aria-label="${t('Abrir o envelope','Open the envelope')}" data-act="unseal">
- <span class="wrapper">
- <span class="pack-flap"></span><span class="seal">${icon('leaf')}</span>
- <span class="packet-name">Ema'ẽ</span><span class="pack-series">${t('Fauna do Brasil','Wildlife of Brazil')}</span>
- <span class="pack-count">${t('5 cartas','5 cards')}</span></span>
- </button></div>
+ display('packet',`<div class="pack-stage wl-opening-stage"></div>
  <div class="pack-copy">${eyebrow('cards',t('Demonstração','Preview'))}
  <h2 id="dialog-title">${t('Pacote de teste','Sample pack')}</h2>
- <p>${t('Descubra cinco espécies da galeria. Você pode ver cada foto de perto e conhecer quem a fez.','Meet five species from the gallery. Look closer at each photograph and see who took it.')}</p>
+ <p>${t('Abra grátis e conheça cinco espécies da galeria.','Open for free and meet five species from the gallery.')}</p>
  <button class="btn" data-act="unseal">${icon('pack')}${open}</button>
- <p class="note">${t('É grátis. As cartas de teste não vão para o álbum.','Free to try. Sample cards aren’t added to your album.')}</p></div>`);
+ <p class="note">${t('As cartas de teste não vão para o álbum.','Sample cards aren’t added to your album.')}</p></div>`);
+ const node=modal.querySelector('.pack-stage');
+ const onBegin=()=>{modal.querySelector('[data-act=unseal]').disabled=true};
+ const onReveal=()=>{
+  if(!inPack||!modal.open||!node.isConnected)return;
+  setScene(null);
+  showPackCard(0);
+ };
+ if(typeof PackEnvelope==="function")setScene({node,props:{lang:en?'en':'pt',onBegin,onReveal}});
+ else node.hidden=true;
 }
-let packTimer;
 function unseal(){
- if(openedPack||!inPack)return;
- openedPack=true;
- const stage=modal.querySelector('.pack-stage');
- stage.classList.add('unsealed');
- const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:530;
- packTimer=setTimeout(()=>{if(modal.open&&inPack&&modal.classList.contains('packet'))showPackCard(0)},duration);
+ if(!inPack||!modal.classList.contains('packet'))return;
+ const button=modal.querySelector('.wl-envelope-trigger');
+ if(button)button.click();
+ else if(modal.querySelector('.pack-stage').hidden)showPackCard(0);
 }
 function showPackCard(n){
  if(n<0||n>=packOrder.length)return;
@@ -437,14 +442,14 @@ modal.addEventListener('click',e=>{
  if(e.target!==modal)return;
  const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close();
 });
-modal.addEventListener('close',()=>{if(modal.open)return;document.documentElement.removeAttribute('data-emae-modal');inPack=false;openedPack=false;clearTimeout(packTimer);modal.querySelectorAll('.original').forEach(img=>automatic?.unobserve(img));modal.replaceChildren();if(opener?.isConnected)opener.focus({preventScroll:true});opener=null});
+modal.addEventListener('close',()=>{if(modal.open)return;document.documentElement.removeAttribute('data-emae-modal');inPack=false;setScene(null);modal.querySelectorAll('.original').forEach(img=>automatic?.unobserve(img));modal.replaceChildren();if(opener?.isConnected)opener.focus({preventScroll:true});opener=null});
 draw();
 window.addEventListener('resize',onResize);
 return ()=>{
  window.removeEventListener('resize',onResize);
  automatic?.disconnect();
  clearTimeout(timer);
- clearTimeout(packTimer);
+ inPack=false;
  opener=null;
  if(modal.open)modal.close();
  document.documentElement.removeAttribute('data-emae-modal');

@@ -57,7 +57,6 @@ dialog.wl-pack-opening-dialog .wl-pack-dialog-title{font-size:12px;color:#d9dacf
 .revista-shell .wl-pack-opening-dialog .wl-envelope-receipt{min-width:0;color:#fff9eb}
 .revista-shell .wl-pack-opening-dialog .wl-envelope-receipt>.pack-opening>div>.panel{background:transparent;border:0;box-shadow:none;margin:0;padding:0;color:#fff9eb}
 .revista-shell .wl-pack-opening-dialog .wl-opening-stage{background:transparent;border:0;box-shadow:none;padding:4px 0 8px;color:#fff9eb;isolation:auto}
-.revista-shell .wl-pack-opening-dialog .wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:clamp(162px,26vw,240px)}
 .revista-shell .wl-pack-opening-dialog .pack-opening .section-title{color:#fff9eb;font-size:clamp(19px,3vw,28px);letter-spacing:-.02em}
 .revista-shell .wl-pack-opening-dialog .pack-opening .muted,.revista-shell .wl-pack-opening-dialog .pack-motion-choice{color:#e5e4d9}
 .revista-shell .wl-pack-opening-dialog .pack-opening .ghost{background:rgba(25,49,37,.84);border:1px solid #9aab99;color:#fff9eb;min-height:44px}
@@ -67,8 +66,7 @@ dialog.wl-pack-opening-dialog .wl-pack-dialog-title{font-size:12px;color:#d9dacf
 .revista-shell .wl-pack-opening-dialog .pack-opening .overlay{z-index:5}
 .revista-shell .wl-pack-opening-dialog .pack-opening .modal{color:var(--ink,#20352c);--clean-ink:inherit}
 .revista-shell .wl-pack-opening-dialog.wl-pack-dialog-inline{position:static;width:100%;height:auto;padding:12px;border-radius:14px;background:#20352c}
-@media(max-width:650px){.revista-shell .wl-pack-opening-dialog .wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:clamp(155px,43vw,186px)}.revista-shell .wl-pack-opening-dialog .wl-pack-dialog-content{gap:4px}.revista-shell .wl-pack-opening-dialog .pack-motion-choice{margin:0}}
-@media(max-height:700px) and (max-width:650px){.revista-shell .wl-pack-opening-dialog .wl-opening-stage .wl-envelope-trigger{--wl-envelope-width:142px}}
+@media(max-width:650px){.revista-shell .wl-pack-opening-dialog .wl-pack-dialog-content{gap:4px}.revista-shell .wl-pack-opening-dialog .pack-motion-choice{margin:0}}
 @media(prefers-reduced-motion:no-preference){dialog.wl-pack-opening-dialog[open]::backdrop{animation:wl-pack-backdrop-in .32s ease-out both}dialog.wl-pack-opening-dialog[open] .wl-pack-dialog-content{animation:wl-pack-scene-in .28s ease-out both}}
 @keyframes wl-pack-backdrop-in{from{opacity:0}to{opacity:1}}
 @keyframes wl-pack-scene-in{from{opacity:0}to{opacity:1}}
