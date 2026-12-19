@@ -8,6 +8,7 @@ on:
       - app.min.js
       - emae/perfil.js
       - emae/ajuda.js
+      - emae/apoiador.js
       - app-experience.css
       - tests/explore-play-experience.test.cjs
       - field-journal.css
