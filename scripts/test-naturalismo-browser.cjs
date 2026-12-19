@@ -71,8 +71,8 @@ const out=process.env.WL_ARTIFACTS;
       const noop=()=>{},userId='test';
       let round=0;
       window.openView=(view,lang='pt',canRanked=true,showRanked=true)=>{
-        // Keep the legacy skin assertions on other views. Albums also need the theme and photo layout.
-        document.querySelectorAll('link[rel=stylesheet][href^="emae/"]').forEach(link=>{link.disabled=view!=='albuns'});
+        // Keep the legacy skin assertions on other views. Albums and the notebook use the current theme.
+        document.querySelectorAll('link[rel=stylesheet][href^="emae/"]').forEach(link=>{link.disabled=!['albuns','caderno'].includes(view)});
         const props={lang,posts:[],session:{user:{id:userId}},userId,playerId:userId,client:db,profile:{username:'WildLens'},
           canRanked,showRanked,onChanged:noop,onNavigate:noop,onClaimed:noop,onReplay:noop,target:'',setTarget:noop};
         let content=h(pages[view],props);
