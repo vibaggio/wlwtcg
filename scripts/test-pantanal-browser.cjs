@@ -70,6 +70,7 @@ assert.equal(fake.length,16);
   await visit(fake);
   await lobby.waitFor();await shot('lobby');
   assert.equal(await page.locator('.ptl-invite h2').evaluate(el=>getComputedStyle(el).color),'rgb(20, 60, 48)');
+  await page.locator('.ptl-legacy>summary').click();
   await page.locator('.field-card-button').first().click();
   await page.getByRole('button',{name:'Escolher para o baralho'}).click();
   await page.keyboard.press('Escape');
