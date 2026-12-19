@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - emae/**
+      - revista.css
+      - field-observation.js
+      - expedition-diary.js
+      - trilhas/guia.js
+      - scripts/test-trilhas-pages-browser.cjs
       - landing-gallery.js
       - scripts/test-emae-browser.cjs
       - scripts/test-emae-acesso-browser.cjs
@@ -61,6 +66,7 @@ jobs:
       - run: node scripts/test-emae-browser.cjs
       - run: node scripts/test-emae-acesso-browser.cjs
       - run: node scripts/test-emae-home-browser.cjs
+      - run: node scripts/test-trilhas-pages-browser.cjs
       - run: node scripts/test-card-studio-browser.cjs
       - run: node scripts/test-collection-experience-browser.cjs
       - name: Upload simulated shop layout captures

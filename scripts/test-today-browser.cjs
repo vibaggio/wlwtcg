@@ -31,7 +31,7 @@ const slice=(s,a,b)=>{const i=s.indexOf(a),j=b?s.indexOf(b,i+1):s.length;assert.
  const goalReadAll=async(table)=>({data:table==='v_species_catalog'?Array.from({length:12},(_,i)=>({species_id:'sp'+i,common_name:'Espécie de nome extremamente comprido '+i,family:'Family',biomes:['Pantanal']})):[]});
  `+slice(app,'const cleanNavIcons=','function AtlasMobile(')+slice(app,'function HojeTab(','const LADDER_META=')+slice(journal,'function calculateAlbumGoal(','function AlbumGoalToday(')+slice(journal,'function AlbumGoalToday(')+`
  const root=ReactDOM.createRoot(document.getElementById('root'));
- root.render(h(React.Fragment,null,h(AlbumGoalToday,{userId:'test-user',target:'family:Family',setTarget:()=>{},lang:'pt',onNavigate:v=>nav.push(v),goTrail:id=>nav.push('trail:'+id)}),h(HojeTab,{session:{user:{id:'test-user'}},profile:{},lang:'pt',onNavigate:v=>nav.push(v),onChanged:()=>{}})));
+ root.render(h(React.Fragment,null,h(AlbumGoalToday,{userId:'test-user',target:'family:Family',setTarget:()=>{},lang:'pt',onNavigate:v=>nav.push(v)}),h(HojeTab,{session:{user:{id:'test-user'}},profile:{},lang:'pt',onNavigate:v=>nav.push(v),onChanged:()=>{}})));
  `});
  const free=page.locator('.today-activity').filter({hasText:'Pacote grátis'}).getByRole('button',{name:'Abrir',exact:true});
  await free.waitFor();
@@ -53,8 +53,9 @@ const slice=(s,a,b)=>{const i=s.indexOf(a),j=b?s.indexOf(b,i+1):s.length;assert.
  assert.equal(await page.evaluate(()=>calls.filter(c=>c.name==='app_checkin').length),1);
  await page.getByText('12 espécies pendentes',{exact:true}).click();
  await page.getByText('Espécie de nome extremamente comprido 0',{exact:true}).waitFor();
- await page.locator('.today-goal-list').getByRole('button',{name:'Margem do rio',exact:true}).first().click();
- assert.equal(await page.evaluate(()=>nav.at(-1)),'trail:river');
+ await page.locator('.today-goal-list').getByRole('button',{name:'Ver na Enciclopédia',exact:true}).first().click();
+ assert.equal(await page.evaluate(()=>nav.at(-1)),'especies');
+ assert.equal(await page.evaluate(()=>window.__focusSpecies),'Espécie de nome extremamente comprido 0');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  await page.locator('.today-news summary').click();await page.getByText('Notícia de teste',{exact:true}).waitFor();
  assert.deepEqual(errors,[]);

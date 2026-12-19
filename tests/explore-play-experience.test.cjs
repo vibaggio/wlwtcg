@@ -29,5 +29,5 @@ test('visual changes do not alter expedition or game economy contracts',()=>{
 test('Explore and Play styles are responsive and preserve reduced motion',()=>{
  assert.match(css,/wl-game-intro/);assert.match(css,/expedition-scene-preview/);
  assert.match(css,/@media\(max-width:520px\)/);assert.match(css,/prefers-reduced-motion/);
- assert.match(html,/app-experience\.css\?v=5-shop-experience-1["']/);
+ assert.match(html,/app-experience\.css\?v=5-shop-experience-1-colecao-1["']/);
 });

@@ -22,7 +22,7 @@ function service(){
       attributes:{mass:{...c.attributes.mass,value:2},length:{...c.attributes.length,value:60},lifespan:{...c.attributes.lifespan,value:7}}}));
     const values={profiles:{username:fixture.name,lang:fixture.lang,avatar:null,soft_currency:145,education_points:18,nda_accepted_at:'ok',nda_version:'2026-12-02'},
      news_posts:[{id:1,is_published:true,title:'Novidades das trilhas',category:'Novidades',body:'Notícia de teste'}],
-     v_card_full:fixture.empty?[]:photos.slice(0,3),v_species_catalog:photos,ranked_teams:{rating:1200}};
+     v_card_full:fixture.empty?[]:[photos[0],photos[1],{...photos[2],species_id:'s1',frame_key:null}],v_species_catalog:photos,ranked_teams:{rating:1200}};
     return Promise.resolve({data:values[table]??(single?null:[]),error:null}).then(resolve,fail);
    }};
    for(const method of ['select','eq','neq','gt','gte','lt','lte','in','is','not','or','filter','limit','order','range','ilike','like'])q[method]=()=>q;
@@ -31,14 +31,31 @@ function service(){
   },
   async rpc(name,args={}){
    calls.push([name,args]);
-   const values={app_legal_status_v2:{accepted:true},app_my_access:{show_purchases:false,show_ranked:false},app_is_admin:false,
+   const values={app_legal_status_v2:{accepted:true},app_my_access:{show_purchases:localStorage.getItem('test-shop')==='yes',show_ranked:false},app_is_admin:false,
     app_account_status:{level:3,xp_into:15,xp_need:60},app_achievements_to_claim:0,
     app_my_summary:[{total_cards:fixture.empty?0:12,distinct_species:fixture.empty?0:8,total_species:55}],
     app_next_free_pack:new Date(Date.now()-1000).toISOString(),app_free_pack_today:false,
     app_quiz_status:[{plays:0,max_plays:3}],app_match_status:[{rewarded_today:1,max_rewarded:8}],app_quiz_coins_today:10,
     app_checkin_status:[{can_checkin:!checked,streak:2,next_reward:5}],
     app_missions_status:[{mission_key:'quiz',progress:1,target:1,reward:5,claimed},{mission_key:'all',progress:1,target:3,claimed:false,reward:10}],
-    app_timed_expedition:{routes:[{id:'river',biome:'Pantanal'}],active:fixture.active?{trail:'river'}:null,used:0}};
+    app_encyclopedia_photos:[{species_id:'s0',photo_id:1,url:'brand/naturalismo/zorrilho.webp',credit:'Felipe Peters'}],
+    app_timed_expedition:{routes:[{id:'river',biome:'Pantanal'}],active:fixture.active?{id:'old',trail:'river',ready:new Date(Date.now()-1000).toISOString(),chance:40}:null,
+     used:1,finished:1,owned:[],now:new Date().toISOString(),reset:new Date(Date.now()+60000).toISOString(),last:fixture.last}
+};
+   if(name==='app_timed_expedition'&&args.p_action==='reveal'){
+    fixture.active=false;
+    fixture.last={card:true,species:'Ariranha'};
+    return {data:{...values.app_timed_expedition,active:null,last:fixture.last}};
+   }
+   if(name==='app_expedition_history'){
+    if(fixture.failDiary)return {error:true};
+    const items=Array.from({length:fixture.history??9},(_,i)=>({
+     day:'2026-12-'+String(19-i%19).padStart(2,'0'),source:'timed',gear:'tripod',strategy:'wait',
+     trail:['forest','river','grassland'][i%3],biome:['Pantanal','Pantanal','Pampa'][i%3],
+     registered:i%3!==1,species:['Gato-maracajá','HIDDEN','Graxaim-do-campo'][i%3]}));
+    const filtered=items.filter(r=>(!args.p_trail||args.p_trail===r.trail)&&(!args.p_outcome||r.registered===(args.p_outcome==='registered')));
+    return {data:{total:filtered.length,stats:{outings:items.length,registered:items.filter(r=>r.registered).length,biomes:items.length?2:0},items:filtered.slice(args.p_offset,args.p_offset+args.p_limit)}};
+   }
    if(name==='app_checkin'){checked=true;return {data:[{reward:5,streak:3}]}}
    if(name==='app_claim_mission'){claimed=true;return {data:5}}
    if(name==='app_set_lang')fixture.lang=args.p_lang;
@@ -53,7 +70,7 @@ async function test(){
   const page=await browser.newPage({viewport:{width:1366,height:850},reducedMotion:'reduce'});
   page.setDefaultTimeout(6000);
   const errors=[],writes=[];
-  page.on('pageerror',err=>errors.push(err.message));
+  page.on('pageerror',err=>{errors.push(err.message);console.error(err.message)});
   await page.route('**/*',route=>{
    const req=route.request(),url=new URL(req.url()),p=url.pathname;
    if(req.method()!=='GET'){writes.push(req.method());return route.abort()}
@@ -106,7 +123,7 @@ async function test(){
     return [document.documentElement.scrollWidth<=innerWidth+1,a.right<=b.left,c.right<=d.left,c.width>60,d.right<=innerWidth];
    });
    assert.deepEqual(boxes,[true,true,true,true,true],'largura '+width);
-   assert.equal(await q('.atlas-strip button:visible').count(),mobile?5:0);
+   assert.equal(await q('.atlas-strip button:visible').count(),mobile?4:0);
   };
   await page.evaluate(()=>Promise.all([...document.querySelectorAll('.wl-record img,.wl-plate img')].map(i=>i.decode())));
   await fit(1366);
@@ -154,29 +171,158 @@ async function test(){
   assert.equal(await q('.ea-copy').count(),0);
   await page.evaluate(()=>window.scrollTo(0,0));
   await shot('empty');
+  await button('Retomar expedição').click();
+  await button('Revelar registro').click();
+  await q('.ea-outing-end').waitFor();
+  assert.equal(await page.evaluate(()=>calls.filter(([k,a])=>k==='app_timed_expedition'&&a.p_action==='reveal').length),1);
+  assert.equal(await q('.expedition-plan').count(),0);
+  assert.equal(await count('app_expedition_history'),0);
+  await q('.atlas-strip [data-group=hoje]').click();
   await page.evaluate(()=>{
    fixture.empty=false;
    fixture.active=false;
    fixture.credits='Photographer: © Joares May';
    window.dispatchEvent(new Event('focus'));
   });
-  await button('Explorar expedições').waitFor();
+  await button('Jogar Trilhas').waitFor();
   await q('.ea-copy .cs-author').waitFor();
   assert.equal(await q('.ea-copy .cs-author').innerText(),'Joares May');
   await page.evaluate(()=>localStorage.setItem('test-name','Arara-azul-de-lear-do-sertão-brasileiro'));
+  await page.evaluate(()=>localStorage.setItem('wl_species_goal_fixture','biome:Pantanal'));
+  assert.equal(await page.evaluate(()=>calls.filter(([k,a])=>k==='app_timed_expedition'&&['preview','start','start_v2'].includes(a.p_action)).length),0);
   await page.reload();
   await q('.ea-copy .cs-author').waitFor();
   assert.equal(await q('.wl-welcome-dialog').count(),0);
   await fit(320);
   await fit(851);
-  await button('Explorar expedições').click();
-  await q('main[data-view=expedition]').waitFor();
+  await button('Jogar Trilhas').click();
+  await q('main[data-view=trilhas] .trails-start').waitFor();
   assert.equal(await q('.ea-today').count(),0);
   await q('.atlas-list').getByRole('button',{name:'Hoje',exact:true}).click();
   await q('.ea-today').waitFor();
+  // Inspect the live app tree, including the cascade used on the signed-in site.
+  const area=async (selector,name)=>{if(out)await q(selector).screenshot({path:path.join(out,name+'.png'),animations:'disabled'})};
+  const diary=q('.discovery-diary-hub');
+  const checkWidth=async (width,selector)=>{
+   await page.setViewportSize({width,height:844});
+   const bad=await q(selector).evaluate(el=>[el,...el.querySelectorAll('button,summary,input,select,h1,h3')].filter(n=>n.offsetWidth&&
+    (n.getBoundingClientRect().left< -1||n.getBoundingClientRect().right>innerWidth+1||n.scrollWidth>n.clientWidth+2)).map(n=>n.className+' '+n.tagName+' '+n.innerText?.slice(0,25)));
+   assert.deepEqual(bad,[],selector+' at '+width+' '+bad);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'viewport '+width);
+  };
+  const widths=[1366,1024,851,850,768,390,360,320];
+  const toggle=q('.diary-toggle');
+  assert.equal(await count('app_expedition_history'),0);
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await q('.ea-entry').first().waitFor();
+  assert.deepEqual(await q('.diary-stats strong').allTextContents(),['9','6','2']);
+  assert.equal(await q('.ea-entry').count(),3);
+  assert.doesNotMatch(await diary.innerText(),/HIDDEN|por espécie/);
+  await q('.ea-entry summary').first().click();
+  await q('.ea-observation').first().waitFor();
+  await q('.ea-entry summary').nth(1).click();
+  await diary.getByText(/Espere três segundos/).waitFor();
+  await q('.ea-entry summary').nth(1).click();
+  for(const [lang,theme] of [['pt','dark'],['en','light']]){
+   if(lang==='en'){
+    await page.setViewportSize({width:1366,height:844});
+    await q('.atlas-list [data-group=mais]').click();
+    await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();
+    await page.keyboard.press('Escape');
+    await button('Field diary').waitFor();
+   }
+   await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+   for(const width of widths){
+    await checkWidth(width,'.discovery-diary-hub');
+    const [a,b]=await q('.ea-diary-actions button').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().top));
+    assert.equal(a===b,width>520,'diary columns '+width);
+    if([1366,390,320].includes(width))await area('.discovery-diary-hub','diary-'+lang+width);
+   }
+  }
+  await q('.ea-diary-footer button').first().click();
+  assert.equal(await q('.ea-entry').count(),9);
+  await q('.ea-filters summary').click();
+  await q('.diary-filters select').last().selectOption('missed');
+  await page.waitForFunction(()=>document.querySelectorAll('.ea-entry').length===3);
+  assert.doesNotMatch(await diary.innerText(),/HIDDEN|Gato-maracajá/);
+  await q('.diary-filters select').first().selectOption('forest');
+  await diary.getByText('No outings match these filters.').waitFor();
+  await q('.diary-filters select').first().selectOption('');
+  await q('.diary-filters select').last().selectOption('');
+  await q('.ea-entry').first().waitFor();
+  await page.evaluate(()=>fixture.failDiary=true);
+  await diary.getByText('Refresh',{exact:true}).click();
+  await page.evaluate(()=>{fixture.failDiary=false;fixture.history=21});
+  await diary.getByText('Retry',{exact:true}).click();
+  await diary.getByText('Next',{exact:true}).click();
+  await diary.getByText('Page 2',{exact:true}).waitFor();
+  assert.equal(await q('.ea-entry').count(),1);
+  await page.evaluate(()=>fixture.history=0);
+  await diary.getByText('Refresh',{exact:true}).click();
+  await diary.getByText(/No past outings/).waitFor();
+  await toggle.click();
+  await area('.discovery-diary-hub','closed-mobile');
+  await button('My albums').click();
+  await q('main[data-view=albuns]').waitFor();
+  await q('.atlas-strip [data-group=colecao]').click();
+  await q('.atlas-flyout').getByText('Encyclopedia',{exact:true}).waitFor();
+  await page.setViewportSize({width:851,height:844});
+  await q('.atlas-flyout').waitFor({state:'detached'});
+  await q('.atlas-list [data-group=mais]').click();
+  await q('.atlas-list .wl-prefs').getByText('PT',{exact:true}).click();
+  await page.keyboard.press('Escape');
+  assert.equal(await q('.atlas-list [data-group]').first().getAttribute('data-group'),'colecao');
+  assert.equal(await q('[data-group=explorar]').count(),0);
+  await q('.atlas-list [data-group=colecao]').click();
+  await q('#atlas-colecao').getByText('Enciclopédia',{exact:true}).click();
+  await q('.wl-species-summary').first().waitFor();
+  const inspect=async (sel,name)=>{
+   for(const width of widths){
+    await page.evaluate(w=>{document.documentElement.dataset.theme=w===1366||w===320?'dark':'light';window.scrollTo(0,0)},width);
+    await checkWidth(width,sel);
+    if([1366,390,320].includes(width))await shot(name+width);
+   }
+  };
+  await inspect('.wl-species-page','species');
+  await q('.wl-species-summary').first().click();
+  await q('.wl-species-detail button[aria-label^="Abrir fotografia"]').first().click();
+  await q('.wl-seal-popup[open] figcaption').getByText(/Felipe Peters/).waitFor();
+  await page.keyboard.press('Escape');
+  await q('.wl-seal-popup[open]').waitFor({state:'detached'});
+  await q('.wl-species-thumb img').first().evaluate(e=>{e.src='/missing.webp'});
+  await q('.wl-species-thumb img[hidden]').first().waitFor({state:'attached'});
+  await q('.atlas-strip [data-group=colecao]').click();
+  await q('.atlas-flyout').getByRole('button',{name:'Coleção',exact:true}).click();
+  await q('.wl-collection-cards').waitFor();
+  await q('.wl-collection-filters summary').click();
+  await inspect('.wl-collection-view','collection');
+  assert.equal(await q('.wl-collection-view .wl-collection-goal strong').textContent(),'Meta do álbum · Pantanal');
+  assert.equal(await q('.wl-collection-view-head').getByText(/WildLens/i).count(),0);
+  await q('.atlas-strip [data-group=loja]').click();
+  assert.equal(await q('.atlas-flyout').getByText('Trocas',{exact:true}).count(),0);
+  await page.keyboard.press('Escape');
+
+  assert.equal(await page.evaluate(()=>calls.filter(([k,a])=>k==='app_timed_expedition'&&['preview','start','start_v2'].includes(a.p_action)).length),0);
+  await page.evaluate(()=>localStorage.setItem('test-shop','yes'));
+  await page.reload();
+  await q('.atlas-strip [data-group=loja]').click();
+  await q('.atlas-flyout').getByRole('button',{name:'Trocas',exact:true}).click();
+  await q('.ea-showcase > div > button').first().waitFor();
+  assert.equal(await q('.ea-showcase > div > .muted').count(),2);
+  for(const width of [320,390,851,1366]){
+   await checkWidth(width,'.ea-showcase');
+   const boxes=await q('.ea-showcase > div > button').evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect()));
+   assert.equal(boxes.length,3);
+   assert.ok(boxes.every(b=>b.height>=44));
+   if(width>=851)assert.ok(boxes.every(b=>Math.abs(b.bottom-boxes[0].bottom)<=1),'aligned controls at '+width);
+   else assert.ok(boxes[0].bottom<boxes[1].top&&boxes[1].bottom<boxes[2].top,'stacked controls at '+width);
+   if(width===1366)await area('.ea-showcase','showcase');
+  }
+  assert.equal(await count('app_set_for_trade'),0);
   assert.deepEqual(errors,[]);
   assert.deepEqual(writes,[]);
-  console.log('PASS Hoje com sessão simulada, marca, créditos, destaques, resgates, coleção, expedição, dois temas e sete larguras');
+  console.log('PASS Hoje com sessão simulada, marca, créditos, destaques, resgates, coleção, diário, retomada de saída, Trilhas, dois idiomas e oito larguras');
  }finally{await browser.close()}
 }
 test().catch(err=>{console.error(err);process.exitCode=1});
