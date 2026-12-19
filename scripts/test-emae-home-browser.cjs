@@ -64,13 +64,7 @@ function service(){
  };
  window.supabase={createClient:()=>client};
 }
-async function test(){
- const browser=await chromium.launch({headless:true});
- try{
-  const page=await browser.newPage({viewport:{width:1366,height:850},reducedMotion:'reduce'});
-  page.setDefaultTimeout(6000);
-  const errors=[],writes=[];
-  page.on('pageerror',err=>{errors.push(err.message);console.error(err.message)});
+async function routeApp(page,writes,extend){
   await page.route('**/*',route=>{
    const req=route.request(),url=new URL(req.url()),p=url.pathname;
    if(req.method()!=='GET'){writes.push(req.method());return route.abort()}
@@ -82,13 +76,23 @@ async function test(){
    }
    if(url.origin!==origin)return route.abort();
    if(p==='/'){
-    const stub='<script>('+service.toString()+')()</script>';
+    const stub='<script>('+service.toString()+')();'+(extend?'('+extend.toString()+')();':'')+'</script>';
     return route.fulfill({contentType:'text/html',body:html.replace(/<script[^>]+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/[^"]+"[^>]*><\/script>/,()=>stub)});
    }
    if(!/^\/[\w./-]+$/.test(p)||p.includes('..'))return route.abort();
    const file=path.join(root,p);
    return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
   });
+}
+module.exports={origin,routeApp};
+async function test(){
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:1366,height:850},reducedMotion:'reduce'});
+  page.setDefaultTimeout(6000);
+  const errors=[],writes=[];
+  page.on('pageerror',err=>{errors.push(err.message);console.error(err.message)});
+  await routeApp(page,writes);
   const q=s=>page.locator(s);
   const button=name=>page.getByRole('button',{name,exact:true});
   const shot=async name=>{if(out)await page.screenshot({path:path.join(out,name+'.png'),fullPage:true,animations:'disabled'})};
@@ -325,4 +329,4 @@ async function test(){
   console.log('PASS Hoje com sessão simulada, marca, créditos, destaques, resgates, coleção, diário, retomada de saída, Trilhas, dois idiomas e oito larguras');
  }finally{await browser.close()}
 }
-test().catch(err=>{console.error(err);process.exitCode=1});
+if(require.main===module)test().catch(err=>{console.error(err);process.exitCode=1});

@@ -1,0 +1,187 @@
+/* A página usa as cores de Hoje. As molduras conservam as próprias cores. */
+#root .wl-book:has(main[data-view=albuns]),
+#root .wl-book main[data-view=albuns] { background:var(--ea-paper); color:var(--ea-ink) }
+#root .wl-book main[data-view=albuns]::before { content:none }
+#root .wl-book .wl-album-page {
+  --sheet:var(--ea-panel); --tint:var(--ea-tint); --rule:var(--ea-line);
+  --ink:var(--ea-ink); --secondary:var(--ea-soft); --stamp:var(--ea-focus);
+  --clean-ink:var(--ea-ink); --clean-muted:var(--ea-soft); --clean-line:var(--ea-line);
+  --clean-paper:var(--ea-panel); --clean-primary:var(--ea-ink);
+  container:album / inline-size; min-width:0; grid-template-columns:minmax(0,1fr);
+  gap:14px; font:400 1rem/1.4 var(--ea-sans); color:var(--ea-ink);
+}
+#root .wl-book .wl-album-page .wl-album-hero {
+  isolation:isolate; position:relative; display:flex; align-items:center; overflow:hidden;
+  min-height:174px; background:#10372c; color:#f6f1df; border:0; border-radius:20px;
+  box-shadow:none; padding:clamp(18px,3cqw,34px);
+}
+#root .wl-album-hero figure {
+  margin:0; position:absolute; inset:0 0 0 auto; z-index:-1; width:59%; pointer-events:none;
+}
+#root .wl-album-hero figure[hidden] { display:none }
+#root .wl-album-hero figure img {
+  width:100%; height:100%; display:block; object-fit:cover; object-position:49% 13%;
+  mask-image:linear-gradient(90deg,transparent,#000 42%);
+}
+#root .wl-album-hero figcaption {
+  position:absolute; bottom:10px; right:12px; padding:3px 8px;
+  background:#061b16c9; border-radius:7px; color:#fff; font:400 .75rem/1.4 var(--ea-sans);
+}
+#root .wl-book .wl-album-page .ea-album-title { width:48%; min-width:0; overflow-wrap:anywhere }
+#root .wl-book .wl-album-page .ea-album-title h1 {
+  font:700 clamp(1.9rem,5cqw,3.15rem)/1.06 var(--ea-serif);
+  letter-spacing:-.04em; color:inherit; text-shadow:none; margin:0 0 14px;
+}
+#root .wl-book .wl-album-page .wl-album-progress {
+  display:block; max-width:23rem; padding:0; margin:0; border:0; background:none;
+  color:#fffef9; font-size:.94rem; font-variant-numeric:tabular-nums;
+}
+#root .wl-book .wl-album-page .wl-album-progress strong {
+  display:inline; margin-right:4px; color:#ffce77; font:700 1.24rem/1.25 var(--ea-sans);
+}
+#root .wl-book .wl-album-page .wl-album-progress-track { background:#ffffff38; margin:9px 0 0; height:7px }
+#root .wl-book .wl-album-progress-track span { background:#ffce77 }
+
+/* Visitas e progresso por bioma ficam recolhidos até o jogador abrir. */
+#root .wl-book .ea-album-links { display:flex; flex-wrap:wrap; align-items:start; gap:8px 14px; min-width:0 }
+#root .wl-book .ea-album-links > * { flex:1 1 0; min-width:0 }
+#root .wl-book .ea-album-links details {
+  background:var(--ea-panel); color:inherit; border:1px solid var(--ea-line);
+  border-radius:14px; padding:0 14px; margin:0; box-shadow:none;
+}
+#root .wl-book .ea-album-links details[open] { flex-basis:100%; padding-bottom:14px }
+#root .wl-book .ea-album-links summary {
+  display:flex; align-items:center; justify-content:start; cursor:pointer;
+  gap:10px; color:inherit; list-style:none; min-height:48px; font:700 .96rem/1.3 var(--ea-sans);
+}
+#root .wl-book .ea-album-links summary::-webkit-details-marker { display:none }
+#root .wl-book .ea-album-links summary span { color:var(--ea-soft); font:400 .85rem/1.4 var(--ea-sans) }
+#root .wl-book .ea-album-links summary::after { content:"+"; font-size:1.15rem; margin-left:auto }
+#root .wl-book .ea-album-links details[open] summary::after { content:"−" }
+#root .wl-book .ea-album-links .field-row { display:flex; align-items:end; gap:10px; flex-wrap:wrap; margin:0 }
+#root .wl-book .ea-album-links label { min-width:0; flex:1 1 12rem; display:grid; gap:5px; font-size:.875rem }
+#root .wl-book .wl-album-page :is(.ea-visit,.ea-album-search) input {
+  box-sizing:border-box; margin:0; border:1px solid var(--ea-line); padding:8px 12px;
+  background:var(--ea-panel); color:var(--ea-ink); font:400 1rem/1.2 var(--ea-sans);
+  min-height:46px; min-width:0; width:100%; border-radius:12px;
+}
+#root .wl-book .wl-album-page .ea-album-search { position:relative; display:flex; align-items:center; min-width:0 }
+#root .wl-book .wl-album-page .ea-album-search svg { position:absolute; left:12px; color:var(--ea-soft); pointer-events:none }
+#root .wl-book .wl-album-page .ea-album-search input { padding-left:40px }
+#root .wl-book .wl-album-page input::placeholder { color:var(--ea-soft); opacity:1 }
+#root .wl-book .wl-album-page .wl-album-controls {
+  display:grid; align-items:center; gap:12px;
+  grid-template-columns:auto minmax(0,1fr) auto; margin:0;
+}
+#root .wl-book .wl-album-group-switch {
+  display:flex; flex-wrap:nowrap; padding:3px; gap:2px; background:var(--ea-tint); border-radius:16px;
+}
+#root .wl-book .wl-album-page button:not(.deposit-face,.tcard *) {
+  min-height:44px; padding:9px 13px; display:inline-flex; align-items:center; justify-content:center;
+  gap:7px; margin:0; min-width:0; background:var(--ea-tint); border:0; box-shadow:none;
+  color:var(--ea-ink); border-radius:12px; font:700 .92rem/1.25 var(--ea-sans);
+  white-space:normal; overflow-wrap:anywhere; text-transform:none; letter-spacing:0;
+}
+#root .wl-book .wl-album-page :is(button,summary) svg { flex:none }
+#root .wl-book .wl-album-page .wl-album-group-switch button:not([aria-pressed=true]) { background:none }
+#root .wl-book .wl-album-page :is(button[aria-pressed=true],.ea-visit button,.ready .pastebtn) {
+  background:var(--ea-ink); color:var(--ea-paper);
+}
+#root .wl-book .wl-album-page button.ea-ready-only { min-height:46px }
+#root .wl-book .wl-album-page .ea-ready-only b { padding:2px 7px; background:var(--ea-panel); color:var(--ea-ink); border-radius:10px }
+#root .wl-book .wl-album-page .ea-album-goal {
+  display:flex; align-items:center; gap:4px 10px; flex-wrap:wrap; padding:5px 14px;
+  background:var(--ea-tint); border-radius:14px; overflow-wrap:anywhere;
+}
+#root .wl-book .wl-album-page .ea-album-goal strong { flex:1 1 auto }
+#root .wl-book .wl-album-page .ea-album-goal button { padding-inline:4px; text-decoration:underline; text-underline-offset:3px }
+#root .wl-book .wl-album-page .ea-album-empty { text-align:center; padding:28px; background:var(--ea-panel); border-radius:14px }
+#root .wl-book .wl-album-page .wl-album-group { padding:0; scroll-margin-top:5rem; margin:6px 0 }
+#root .wl-book .wl-album-group > header {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  padding-bottom:10px; border-bottom:1px solid var(--ea-line);
+}
+#root .wl-book .wl-album-group .wl-album-group-title {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:5px 12px; justify-content:start; min-width:0;
+  margin:0; font:700 clamp(1.45rem,3cqw,2rem)/1.1 var(--ea-serif); letter-spacing:-.035em; color:var(--ea-ink);
+}
+#root .wl-book .wl-album-group-title::after { content:none }
+#root .wl-book .wl-album-group-title span {
+  font:700 .9rem/1 var(--ea-sans); font-variant-numeric:tabular-nums; color:var(--ea-soft); letter-spacing:0;
+}
+#root .wl-book .wl-album-group header button.ea-goal:not([aria-pressed=true]) { background:none; padding-inline:6px }
+#root .wl-book .wl-album-page .wl-album-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));
+  padding:16px 0 0; gap:20px clamp(12px,2cqw,24px); align-items:start;
+}
+#root .wl-book .wl-album-grid .albent { display:grid; text-align:center; opacity:1; gap:8px; min-width:0; padding:0 }
+#root .wl-book .wl-album-grid .albent .nm { color:var(--ea-ink); font:700 .935rem/1.3 var(--ea-sans); margin:0; min-height:0 }
+#root .wl-book .wl-album-grid .albent :is(.miss,.album-archive-mark) {
+  aspect-ratio:63/88; border:1px dashed var(--ea-line); border-radius:14px; background:var(--ea-tint); opacity:1;
+  display:grid; place-items:center; position:relative; box-shadow:none; color:var(--ea-soft); width:100%;
+}
+#root .wl-book .wl-album-grid .miss::before { content:none }
+#root .wl-book .wl-album-grid .ea-absent { opacity:.52; display:flex }
+#root .wl-book .wl-album-grid .ea-absent svg { width:clamp(35px,5cqw,54px); height:auto; stroke-width:1.05 }
+#root .wl-book .wl-album-grid .albent.ready .miss {
+  background:var(--ea-panel); border-color:var(--ea-focus); border-style:dashed;
+}
+#root .wl-book .wl-album-grid .albent .album-archive-mark { align-content:center; gap:8px; background:#10372c; color:#ffce77; border:0 }
+#root .wl-book .wl-album-grid .album-archive-mark svg { width:44px; height:auto }
+#root .wl-book .wl-album-grid .albent .ea-pin {
+  position:absolute; top:4px; right:4px; width:44px; height:44px; padding:0; border-radius:50%;
+}
+#root .wl-book .wl-album-grid .ea-pin[aria-pressed=false] { background:none; color:var(--ea-soft) }
+#root .wl-book .wl-album-grid .albent.ready .pastebtn { width:auto; max-width:100%; background:#ffce77; color:#10372c }
+#root .wl-book .wl-album-grid .ea-deposit { display:grid; gap:8px; min-width:0 }
+#root .wl-book .wl-album-grid .ea-deposit:first-child:nth-last-child(2) { display:contents }
+#root .wl-book .wl-album-grid .deposit-face { display:block; line-height:normal; scroll-margin-block:5rem; margin:0; box-shadow:none; width:100%; padding:0; background:none; border:0 }
+#root .wl-book .wl-album-grid .deposit-face .tcard { margin:0 }
+#root .wl-book .wl-album-grid .ea-deposit .pastebtn { width:100%; padding:6px; order:2 }
+#root .wl-book .wl-album-page :is(button,summary,input):focus-visible { outline:3px solid var(--ea-focus); outline-offset:2px }
+@media(hover:hover) {
+  #root .wl-book .wl-album-page :is(button:enabled:not(.deposit-face),summary):hover { box-shadow:inset 0 0 0 1px var(--ea-focus); border-radius:12px }
+}
+@container album (max-width:44rem) {
+  #root .wl-book .wl-album-page .wl-album-hero { min-height:152px }
+  #root .wl-book .wl-album-page .wl-album-controls { grid-template-columns:1fr auto; gap:8px }
+  #root .wl-book .wl-album-page .ea-album-search { grid-row:2; grid-column:1/-1 }
+  #root .wl-book .wl-album-page .wl-album-group-switch { width:100% }
+  #root .wl-book .wl-album-group-switch button { flex:1 }
+  #root .wl-book .wl-album-page .wl-album-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px 12px }
+}
+@container album (max-width:32rem) {
+  #root .wl-book .wl-album-page .wl-album-hero { padding:16px }
+  #root .wl-book .wl-album-page .ea-album-title { width:61% }
+  #root .wl-book .wl-album-page .ea-album-title h1 { font-size:1.65rem; margin-bottom:10px }
+  #root .wl-book .wl-album-page .wl-album-progress { font-size:.83rem }
+  #root .wl-book .wl-album-page .wl-album-progress strong { display:block; font-size:1.15rem }
+  #root .wl-book .wl-album-hero figure { width:55% }
+  #root .wl-book .wl-album-hero img { object-position:52% 34%; mask-image:linear-gradient(90deg,transparent,#000 44%) }
+  #root .wl-book .wl-album-hero figcaption { font-size:.65rem; bottom:7px; right:7px }
+  #root .wl-book .ea-album-links { gap:8px }
+  #root .wl-book .ea-album-links details { padding-inline:9px }
+  #root .wl-book .ea-album-links summary { min-height:50px; gap:6px; font-size:.84rem }
+  #root .wl-book .wl-naturalist-journey summary span { display:none }
+  #root .wl-book .wl-album-page .wl-album-controls { grid-template-columns:minmax(0,1fr) auto }
+  #root .wl-book .wl-album-page .ea-album-search { grid-column:1; grid-row:auto }
+  #root .wl-book .wl-album-page .wl-album-group-switch { grid-column:1/-1 }
+  #root .wl-book .wl-album-page .ea-ready-only { padding:8px; font-size:.84rem; gap:6px }
+  #root .wl-book .wl-album-page .ea-ready-only svg { display:none }
+  #root .wl-book .wl-album-page .wl-album-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #root .wl-book .wl-album-page .wl-album-group header button { font-size:.82rem; gap:4px }
+  #root .wl-book .wl-album-page .wl-album-group header svg { width:16px }
+}
+
+/* A escolha é renderizada em um diálogo fora da página. */
+:root dialog.wl-seal-popup:has(.ea-album-context) {
+  --cs-paper:#fffef9; --cs-surface:#e8eddf; --cs-text:#153f34; --cs-edge:#ced6c9;
+  font-family:EmaeSans,Arial,sans-serif; border:1px solid var(--cs-edge); border-radius:18px;
+}
+:root[data-theme=dark] dialog.wl-seal-popup:has(.ea-album-context) {
+  --cs-paper:#192e27; --cs-surface:#1e372f; --cs-text:#f6f1df; --cs-edge:#385349;
+}
+:root dialog.wl-seal-popup:has(.ea-album-context) h2 { font-family:EmaeSerif,Georgia,serif }
+:root dialog.wl-seal-popup .ea-album-context { margin-top:-8px; font-weight:700; font-size:.88rem }
+:root dialog.wl-seal-popup:has(.ea-album-context) .wl-replacement { max-width:clamp(176px,25dvh,216px) }
+:root dialog.wl-seal-popup:has(.ea-album-context) .wl-replacement button { padding-inline:6px }

@@ -12,6 +12,7 @@ on:
       - scripts/test-emae-browser.cjs
       - scripts/test-emae-acesso-browser.cjs
       - scripts/test-emae-home-browser.cjs
+      - scripts/test-emae-albuns-browser.cjs
       - app.min.js
       - card-studio.js
       - card-studio.css
@@ -66,6 +67,7 @@ jobs:
       - run: node scripts/test-emae-browser.cjs
       - run: node scripts/test-emae-acesso-browser.cjs
       - run: node scripts/test-emae-home-browser.cjs
+      - run: node scripts/test-emae-albuns-browser.cjs
       - run: node scripts/test-trilhas-pages-browser.cjs
       - run: node scripts/test-card-studio-browser.cjs
       - run: node scripts/test-collection-experience-browser.cjs
