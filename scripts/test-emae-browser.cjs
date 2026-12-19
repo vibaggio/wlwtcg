@@ -112,6 +112,20 @@ async function test(){
     await click('dialog [data-act=zoomCard]');
     await click('[data-act=returnCard]');
     await shot('sample');
+    // Um botão que sobe ao receber o ponteiro pode oscilar entre dois quadros.
+    await page.mouse.move(1,1);
+    const next=one('dialog [data-act=later]');
+    const rect=await next.boundingBox();
+    await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height-1);
+    const tops=await next.evaluate(async el=>{
+     const frames=[];
+     for(let frame=0;frame<8;frame++){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      frames.push(el.getBoundingClientRect().top);
+     }
+     return frames;
+    });
+    assert.equal(new Set(tops).size,1,'Próxima carta precisa permanecer estável até a borda');
    }
    if(i!==4)await click('dialog [data-act=later]');
   }

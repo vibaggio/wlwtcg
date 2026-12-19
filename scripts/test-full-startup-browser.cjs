@@ -21,6 +21,16 @@ async function verifyEntry(page,published=false){
  await page.locator('.auth input[type=email]').waitFor({timeout:10000});
  await page.locator('.auth input[type=password]').waitFor({timeout:10000});
  assert.equal(await page.locator('#emae-entrada').count(),0);
+ if(!published||await page.locator('script[src^="emae/acesso.js"]').count()){
+  assert.equal(await page.locator('#emae-acesso h1').textContent(),"Entrar no Ema'ẽ");
+  await page.getByRole('link',{name:'Cadastre-se'}).click();
+  await page.getByRole('button',{name:'Criar conta'}).waitFor({timeout:10000});
+  assert.equal(await page.locator('#emae-acesso input[type=password]').count(),2);
+  await page.getByRole('link',{name:'Entrar',exact:true}).click();
+  await page.getByRole('link',{name:'Esqueceu a senha?'}).click();
+  await page.getByRole('button',{name:'Enviar link de redefinição'}).waitFor({timeout:10000});
+  await page.getByRole('link',{name:'Voltar ao login'}).click();
+ }
  await page.getByRole('link',{name:/Voltar/}).click();
  await play.waitFor({timeout:10000});
 }
