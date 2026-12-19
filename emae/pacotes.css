@@ -40,6 +40,10 @@
   font:400 .92rem/1.3 var(--ea-sans); color:#d8e8d6;
 }
 #root .wl-book .wl-pack-details .wl-shop-balance strong { font:700 1.05rem/1.3 var(--ea-sans); color:#fffaf0; overflow-wrap:anywhere }
+#root .wl-book .wl-pack-details .ea-pack-wait {
+  display:grid; gap:3px; color:#d8e8d6; font:400 .92rem/1.35 var(--ea-sans);
+}
+#root .wl-book .ea-pack-wait time { color:#fffaf0; font-weight:700 }
 #root .wl-book .wl-pack-details input {
   background:#fffbef; font:700 1rem var(--ea-sans); color:#10372c; border-radius:10px; border:none; text-align:center;
 }
@@ -119,4 +123,11 @@
   #root .wl-book .pack-opening .wl-single { width:min(70%,27dvh) }
   #root .wl-book .pack-opening .pack-motion-choice { margin:0 }
   #root .wl-book .pack-opening .ea-reveal-name { margin:0 }
+}
+
+/* No resumo do pacote, preserve Voltar e as mensagens de erro mesmo
+   quando a conta só recebe pacotes grátis. */
+#root .wl-pack-shop[data-free-only] .pack-opening .panel > div > button.ghost:first-child + button:disabled:last-child,
+#root .wl-pack-shop[data-free-only] .pack-opening .panel > div:has(> button.ghost + button:disabled) + .muted.small {
+  display:none;
 }

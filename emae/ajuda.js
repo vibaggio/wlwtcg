@@ -290,8 +290,33 @@
    paragraph(t('O diamante de bioma fica disponível conforme os biomas crescem. Para a insígnia de família, complete uma família com pelo menos três espécies. Ela tem um único nível.',
     'The diamond tier becomes available as biomes grow. Complete a family with at least three species for the single-tier family insignia.')));
  }
+ // O botão de chances da coleção e o link do rodapé levam à mesma
+ // página. Apenas o primeiro pede para abrir a seção de probabilidades.
+ let openOdds=false;
+ if(typeof HomeTab==='function'){
+  const Collection=HomeTab;
+  HomeTab=function CollectionLinks(props){
+   const {onNavigate,lang}=props;
+   if(!onNavigate)return h(Collection,props);
+   function follow(view){
+    openOdds=view==='sobre';
+    onNavigate(view);
+   }
+   return h(React.Fragment,null,h(Collection,{...props,onNavigate:follow}),
+    action(tr(lang)('Ver pacotes','View packs'),()=>onNavigate('pacotes'),'ea-first-pack'));
+  };
+ }
  SobreTab=function About({lang}){
-  const t=tr(lang);
+  const t=tr(lang),about=useRef(null);
+  useEffect(()=>{
+   if(!openOdds)return;
+   openOdds=false;
+   const odds=about.current.querySelector('[data-topic="odds"]');
+   odds.open=true;
+   const title=odds.querySelector('summary');
+   title.focus({preventScroll:true});
+   title.scrollIntoView({block:'start',behavior:'instant'});
+  },[]);
   const section=(id,symbol,title,...body)=>h(Fold,{id,symbol,title},...body);
   return h(Page,{title:t("Sobre o Ema'ẽ","About Ema'ẽ")},
    h('div',{className:'ea-story'},
@@ -300,7 +325,7 @@
      'may everything we collect here keep living out in the wild')),
      paragraph(t("Cada carta do Ema'ẽ reúne uma fotografia da fauna brasileira e um pouco da história daquela espécie. No jogo, você conhece seus hábitos, descobre onde ela vive e encontra o nome de quem fez a foto.",
       "Each Ema'ẽ card pairs a photograph of Brazilian wildlife with a little of that species’ story. Discover its habits, find out where it lives and meet the photographer behind the image.")))),
-   h('div',{className:'ea-about'},
+   h('div',{className:'ea-about',ref:about},
     h('section',null,h('h2',null,t('Cartas e regras','Cards and rules')),
      section('cards','colecao',t('O que torna cada carta única?','What makes a card unique?'),
       paragraph(t('Massa, comprimento e longevidade são sorteados dentro da faixa da espécie. O jogo também sorteia um bioma e uma foto entre os disponíveis.',

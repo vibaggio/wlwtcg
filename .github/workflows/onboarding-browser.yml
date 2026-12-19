@@ -20,6 +20,7 @@ on:
       - scripts/test-emae-loja-browser.cjs
       - scripts/test-emae-perfil-browser.cjs
       - scripts/test-emae-ajuda-browser.cjs
+      - scripts/test-emae-jornada-browser.cjs
       - field-studio.js
       - field-studio.css
       - field-sprites.js
@@ -91,6 +92,7 @@ jobs:
       - run: node scripts/test-emae-loja-browser.cjs
       - run: node scripts/test-emae-perfil-browser.cjs
       - run: node scripts/test-emae-ajuda-browser.cjs
+      - run: node scripts/test-emae-jornada-browser.cjs
       - run: node scripts/test-field-studio-browser.cjs
       - run: node scripts/test-pantanal-browser.cjs
       - run: node scripts/test-trilhas-pages-browser.cjs

@@ -207,3 +207,15 @@
   height:auto; background:none; overflow:visible; border-radius:0;
 }
 #root .wl-book main .wl-species-thumb img { aspect-ratio:1; height:auto; border-radius:10px }
+
+/* A mensagem sem cartas vem logo após a legenda. Um filtro sem resultados
+   tem uma barra de ferramentas entre a legenda e a mensagem. */
+#root .wl-book .wl-collection-view .ea-first-pack { display:none }
+#root .wl-book .wl-collection-page:has(.wl-rarity-legend + p.muted) + .ea-first-pack {
+  display:inline-flex; justify-content:center; align-items:center; justify-self:start;
+  min-height:46px; padding:12px 22px; border-radius:14px; border:none; box-shadow:none;
+  background:var(--ea-ink); color:var(--ea-paper); font:700 1rem/1.25 var(--ea-sans);
+}
+#root .wl-book .wl-collection-view .ea-first-pack:focus-visible {
+  outline:3px solid var(--ea-focus); outline-offset:3px;
+}

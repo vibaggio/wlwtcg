@@ -12,8 +12,9 @@ const fieldAccountNav=(()=>{
    return ()=>{navigate=undefined};
   },[pick]);
   React.useLayoutEffect(()=>{
-   const personal=view=>['conta','conquistas','jogador'].includes(view);
-   if(current!==previous.current&&(personal(current)||personal(previous.current)))window.scrollTo(0,0);
+   // Reinicie só ao mudar de tela. Os atalhos para seções são tratados
+   // depois, pelos efeitos do álbum, do diário e das chances do pacote.
+   if(current!==previous.current)window.scrollTo({top:0,left:0,behavior:'instant'});
    previous.current=current;
    editNext=false;
   },[current]);
