@@ -1,0 +1,138 @@
+/* Instruções, Feedback e Sobre. Mantém as cores e as fontes da página Hoje. */
+#root .wl-book:has(main:is([data-view=instrucoes],[data-view=feedback],[data-view=sobre])),
+#root .wl-book main:is([data-view=instrucoes],[data-view=feedback],[data-view=sobre]) {
+  color:var(--ea-ink); background:var(--ea-paper);
+}
+#root .wl-book main:is([data-view=instrucoes],[data-view=feedback],[data-view=sobre])::before {content:none}
+#root .wl-book main .ea-help {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:24px; color:var(--ea-ink);
+  font:400 1rem/1.46 var(--ea-sans); overflow-wrap:anywhere; text-align:start; container:help / inline-size;
+  & * {min-width:0; box-sizing:border-box}
+  & :is(h1,h2,h3,p,figure,blockquote,dl,dd,article,form,details) {margin:0; color:inherit}
+  & :is(h1,h2,blockquote) {font:700 1.55rem/1.12 var(--ea-serif); letter-spacing:-.035em}
+  & h1 {font-size:clamp(2rem,4vw,3rem); letter-spacing:-.045em}
+  & :is(label,h3) {font:700 1rem/1.35 var(--ea-sans)}
+  & header {display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap}
+  & :is(p,small) {font:400 1rem/1.48 var(--ea-sans); color:var(--ea-soft)}
+  & small {font-size:.89rem}
+  & :is(button,input,select,textarea,summary) {
+    color:var(--ea-ink); text-transform:none; text-shadow:none; font:700 .96rem/1.3 var(--ea-sans);
+    background:var(--ea-panel); min-height:46px; margin:0; padding:10px 16px; border:1px solid var(--ea-line);
+    max-width:100%; border-radius:12px; white-space:normal; box-shadow:none; letter-spacing:normal;
+    overflow-wrap:anywhere; scroll-margin-block:78px;
+  }
+  & :is(input,textarea,select) {width:100%; font-weight:400; font-size:1rem; padding:12px; background:var(--ea-paper)}
+  & textarea {display:block; resize:vertical; min-height:100px; line-height:1.45}
+  & ::placeholder {color:var(--ea-soft); opacity:1}
+  & :is(button,summary) {cursor:pointer}
+  & :is(button:enabled,summary):hover {transform:none; border-color:var(--ea-focus); box-shadow:inset 0 0 0 1px var(--ea-focus)}
+  & :focus-visible {outline:3px solid var(--ea-focus); outline-offset:3px}
+  & button:disabled {opacity:.62; cursor:default}
+  & button:is(.ea-cta,[aria-pressed=true]) {background:var(--ea-ink); color:var(--ea-paper); border-color:var(--ea-ink)}
+  & button.ea-gold {background:#ffce77; color:#10372c; border-color:#ffce77}
+  & button.ea-danger {background:#8d3424; color:white; border-color:#8d3424}
+  & :is(.ea-guide,.ea-support,.ea-about,.ea-story) {display:grid; grid-template-columns:1.56fr 1fr; align-items:start; gap:clamp(18px,3cqw,38px)}
+  & :is(.ea-side,.ea-lookup,.ea-box,form,label,.ea-answer,.ea-answer section) {
+    display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start;
+  }
+  & label {gap:8px}
+  & .ea-search {
+    display:flex; align-items:center; padding:3px 12px 3px 16px; gap:10px; border-radius:16px; background:var(--ea-panel);
+    border:1px solid var(--ea-line);
+    & input {padding-inline:0; flex:1; background:none; border:0; border-radius:0; outline:0}
+    & input::-webkit-search-cancel-button {display:none}
+    &:focus-within {outline:3px solid var(--ea-focus); outline-offset:2px}
+    & button {padding:6px; background:none; border:0}
+  }
+  & .ea-options {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
+    & button {padding:10px 6px; border-radius:24px}
+  }
+  & :is(.ea-folds,.ea-box,:where(.ea-side)>.ea-fold,.ea-start,.ea-story) {
+    background:var(--ea-panel); border:1px solid var(--ea-line); border-radius:20px;
+  }
+  & .ea-box {padding:clamp(16px,2.3cqw,28px)}
+  & .ea-folds {padding:0 18px}
+  & details:where(:not(.ea-side>details)) {border:0; padding:0; background:none; box-shadow:none; border-radius:0}
+  & summary {
+    display:flex; align-items:center; gap:14px; padding:18px 2px; font-size:1rem;
+    text-align:start; border:0; border-radius:6px; list-style:none; background:none; min-height:60px;
+    &::-webkit-details-marker {display:none}
+    & .wl-nav-icon {width:22px; height:22px; flex:none; color:var(--ea-soft)}
+    &::after {content:'+'; margin-left:auto; font-size:1.35rem; line-height:1; font-weight:400; flex:none}
+    &:hover {box-shadow:none; color:var(--ea-ink); background:var(--ea-tint)}
+  }
+  & details[open]>summary::after {content:'−'}
+  & .ea-fold+.ea-fold {border-top:1px solid var(--ea-line)}
+  & .ea-answer {padding:0 2px 20px; gap:12px}
+  & .ea-answer>button {justify-self:start}
+  & .ea-start {background:#10372c; border:0; color:#f7f5ed; overflow:hidden}
+  & figure {display:grid; grid-template-columns:minmax(0,1fr); align-items:end; background:#10372c; isolation:isolate}
+  & figure>* {grid-area:1/1}
+  & figure img {display:block; width:100%; height:auto; aspect-ratio:1.48; object-fit:cover; object-position:62% 34%}
+  & figcaption {z-index:1; color:#fff; padding:40px 18px 12px; font-size:.8rem;
+    background:linear-gradient(transparent,#091813e6); text-shadow:0 1px 3px #071712}
+  & :is(.ea-story,.ea-start)>div {display:grid; gap:14px; padding:clamp(20px,2.3cqw,32px)}
+  & .ea-start p {color:#e4ebdc}
+  & .ea-start button {justify-self:start}
+  & .ea-support {grid-template-columns:1.18fr 1fr}
+  & form summary,& .ea-history summary {padding:8px 0; min-height:44px; font-size:.94rem; color:var(--ea-soft)}
+  & form details[open] label {margin-top:8px}
+  & .ea-side>.ea-fold {padding:0 clamp(16px,2.3cqw,28px)}
+  & .ea-history article {border-top:1px solid var(--ea-line); padding-top:14px}
+  & .ea-history article>div {display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap}
+  & .ea-history article p {margin:6px 0 0; white-space:pre-wrap; line-height:1.4; max-height:10em; overflow:auto}
+  & .ea-history details article {margin-bottom:14px}
+  & [data-status] {border-radius:20px; font-size:.83rem; font-weight:700; color:var(--ea-ink); background:var(--ea-tint); padding:4px 10px}
+  & [data-status=novo] {background:#ffdfaa; color:#453012}
+  & [data-status=resolvido] {background:#d5ecd1; color:#10372c}
+  & :is([role=alert],form [role=status],.ea-data [role=status]) {
+    color:var(--ea-ink); padding:12px; background:var(--ea-tint); border-left:4px solid var(--ea-focus); border-radius:8px;
+    & button {margin-top:12px}
+  }
+  & .ea-story {grid-template-columns:1.1fr 1fr; align-items:stretch; gap:0; overflow:hidden}
+  & .ea-story>div {align-content:center; padding:clamp(20px,3cqw,38px)}
+  & .ea-story>div:only-child {grid-column:1/-1}
+  & .ea-story figure {position:relative; min-height:300px}
+  & .ea-story img {position:absolute; inset:0; height:100%; object-position:49% 45%}
+  & blockquote {font-size:clamp(1.65rem,3.1cqw,2.26rem); padding:0; border:0; color:var(--ea-ink)}
+  & .ea-about {grid-template-columns:1fr 1fr}
+  & .ea-about>section>h2 {padding-bottom:14px; border-bottom:1px solid var(--ea-line)}
+  & .ea-odds {display:grid; grid-template-columns:minmax(0,1.5fr) 1fr 56px; gap:10px; align-items:center; font-size:.94rem}
+  & .ea-odds strong {text-align:right}
+  & .ea-odds span+span {height:8px; border-radius:6px; background:var(--ea-line)}
+  & .ea-odds i {display:block; height:100%; min-width:2px; border-radius:6px; background:var(--ea-ink)}
+  & :is(.ea-tiers,.ea-answer section) {background:var(--ea-panel); padding:14px; border-radius:12px}
+  & .ea-tiers dl {display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:10px}
+  & .ea-tiers dt {font-size:.82rem; color:var(--ea-soft)}
+  & .ea-tiers dd {font-weight:700}
+  & .ea-policy :is(div,li) {font:400 .97rem/1.5 var(--ea-sans);color:var(--ea-ink)!important}
+  & .ea-policy ul {padding-inline-start:20px; margin-block:6px 14px}
+  & .ea-policy>div:first-child {padding:10px; border-inline-start:3px solid var(--ea-focus); background:var(--ea-tint)}
+  & .ea-data {display:flex; flex-wrap:wrap; gap:10px}
+  & dialog {color:var(--ea-ink); background:var(--ea-panel); border-radius:18px; border:1px solid var(--ea-line);
+    margin:auto; width:min(430px,calc(100% - 28px)); padding:22px; max-height:88dvh; overflow:auto}
+  & dialog::backdrop {background:#061c15b8}
+  & dialog p {margin-block:16px 10px}
+  & dialog button {margin:6px 8px 0 0}
+}
+@container help (max-width:740px){
+  #root .wl-book main .ea-help {
+    & :is(.ea-guide,.ea-support,.ea-about,.ea-story) {grid-template-columns:minmax(0,1fr)}
+    & .ea-story figure {min-height:0; aspect-ratio:1.62}
+    & .ea-start figure img {aspect-ratio:2.05}
+    & .ea-about {gap:22px}
+  }
+}
+@container help (max-width:480px){
+  #root .wl-book main .ea-help {
+    & header {gap:8px}
+    & button.ea-replay {padding:9px 10px; font-size:.88rem}
+    & .ea-folds {padding:0 12px}
+    & summary {gap:10px; padding-block:15px; font-size:.95rem}
+    & .ea-options {gap:6px}
+    & .ea-options button {padding:9px 3px; font-size:.87rem}
+    & .ea-tiers dl {grid-template-columns:1fr 1fr}
+    & .ea-odds {grid-template-columns:1.38fr .7fr 52px; gap:6px}
+  }
+}
