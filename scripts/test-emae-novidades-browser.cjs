@@ -80,6 +80,19 @@ function bulletin(){
   assert.equal(await feed.evaluate(e=>e.open),false);
   await next.click();
   const headline=cover.locator('.wl-read');
+  for(const width of [320,390,701,768,850,851,1024,1366]){
+   await fit(width);
+   await cover.locator('.wl-plate img').evaluate(img=>img.decode());
+   assert.ok(await cover.evaluate(el=>{
+    const box=s=>el.querySelector(s).getBoundingClientRect();
+    const img=el.querySelector('.wl-plate img'),photo=img.getBoundingClientRect();
+    const title=box('.wl-title'),controls=box('.wl-slide-controls'),bounds=el.getBoundingClientRect();
+    const visible=getComputedStyle(img).maskImage!=='none'&&Math.abs(bounds.right-photo.right)<2;
+    const base=controls.bottom<=photo.bottom+1&&controls.top>photo.top+photo.height*.65;
+    return visible&&base&&(bounds.width<=650?title.top>=photo.bottom:title.right<=photo.left+photo.width*.12);
+   }),'título fora da foto e controles na base '+width);
+   if([320,851,1366].includes(width))await shot('highlight-'+width);
+  }
   await headline.focus();await key('Enter');await reader.waitFor();
   assert.equal(await reader.locator('figcaption').innerText(),'Felipe Peters');
   const first=await reader.innerText();

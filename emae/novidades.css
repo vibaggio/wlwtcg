@@ -26,7 +26,7 @@
     display:grid; place-items:center; grid-column:1/-1; height:clamp(115px,16cqi,175px); overflow:hidden;
     background:var(--ea-tint); color:var(--ea-soft);
   }
-  & .ea-news-photo img { display:block; width:100%; height:100%; min-height:0; object-fit:cover }
+  & .ea-news-photo img { display:block; width:100%; height:100%; min-height:0; object-fit:cover; object-position:50% 28% }
   & .ea-news-photo svg { width:30px; height:30px }
   & .ea-news-copy { display:grid; gap:7px; min-width:0; align-self:start; padding:13px 0 0 14px; overflow-wrap:anywhere }
   & .ea-news-copy strong { font:700 clamp(1.14rem,2.4cqi,1.48rem)/1.13 var(--ea-serif); letter-spacing:-.03em }
@@ -117,3 +117,41 @@ html:has(.ea-news-reader[open]) { overflow:hidden }
   & :focus-visible { outline:3px solid var(--ea-focus); outline-offset:2px }
   & article:focus-visible { outline-offset:-3px }
 }
+
+/* O texto e os controles não disputam o centro da fotografia. A leitura
+   completa conserva a imagem inteira, inclusive em formato vertical. */
+#root .wl-book .revista-page>.wl-highlights:has(.wl-plate[data-editorial=true]) {
+  container-type:inline-size; display:grid; grid-template-columns:minmax(0,1fr);
+  align-items:center; min-height:clamp(304px,27vw,440px);
+  & .wl-plate.field-photo { position:absolute; inset:0 0 0 auto; width:63%; height:100%; margin:0 }
+  & .wl-plate.field-photo img {
+    display:block; width:100%; height:100%; margin:0; object-fit:cover; object-position:50% 28%;
+    mask-image:linear-gradient(to right,transparent 12%,#0003 20%,#000b 32%,#000 42%);
+  }
+  & .wl-feature-copy {
+    width:43%; min-width:0; padding:32px 0 32px 5%; gap:0; display:block;
+  }
+  & .wl-feature-copy h1 { margin:16px 0 24px; min-width:0 }
+  & .wl-feature-copy button.wl-title {
+    width:100%; max-width:100%; white-space:normal; text-wrap:balance; overflow-wrap:anywhere;
+    font-size:clamp(1.8rem,4.15cqi,3.25rem); line-height:1.09; letter-spacing:-.035em;
+  }
+  & .wl-slide-controls { top:auto; left:auto; bottom:16px; right:16px }
+}
+@container (max-width:650px) {
+  #root .wl-book .revista-page>.wl-highlights:has(.wl-plate[data-editorial=true]) {
+    & .wl-plate.field-photo { position:relative; inset:auto; width:100%; height:clamp(184px,64cqi,312px) }
+    & .wl-plate.field-photo img {
+      mask-image:linear-gradient(to bottom,black 67%,#000c 78%,#0004 92%,transparent);
+    }
+    & .wl-slide-controls { top:calc(clamp(184px,64cqi,312px) - 50px); bottom:auto; right:12px }
+    & .wl-feature-copy { width:100%; padding:10px 6% 22px }
+    & .wl-feature-copy h1 { margin:10px 0 19px }
+    & .wl-feature-copy button.wl-title { font-size:clamp(1.75rem,8.5cqi,2.5rem); max-width:17ch }
+    & .wl-feature-copy .wl-eyebrow { min-height:0; padding-right:0 }
+    & .wl-feature-copy button.wl-feature-action { width:100%; justify-content:center }
+  }
+}
+#root .wl-book main[data-view=hoje] .today-news .ea-news-copy strong,
+#root .wl-book .ea-news-reader h2 { text-wrap:balance }
+#root .wl-book main[data-view=hoje] .today-news .ea-news-meta time { white-space:nowrap }
