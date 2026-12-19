@@ -35,7 +35,10 @@ function journey(){
    character:{body:'fem',outfit:'colete',cabeca:'none',olhos:'none',mao:'none'}}};
   if(name==='app_my_summary')return {data:[{total_cards:cards().length,distinct_species:pack().filter(c=>cards().some(r=>r.species_id===c.species_id)).length,total_species:55}]};
   if(name==='app_shop_offer')return {data:{eligible:true,product:id,version:'test',price:args.p_free?0:50}};
-  if(name==='app_free_pack_today')return {data:flow.opened};
+  if(name==='app_free_pack_today'){
+   if(flow.opened&&flow.holdRefresh)await flow.holdRefresh;
+   return {data:flow.opened};
+  }
   if(name==='app_next_free_pack')return {data:new Date(Date.now()+7200000).toISOString()};
   if(name==='app_shop_view')flow.events.push([name]);
   if(name==='app_public_profile')return {data:{ok:true,is_me:true,username:'Naturalista',account_level:3,
@@ -190,9 +193,17 @@ async function access(browser,mode){
   await login();await q('.wl-welcome-dialog').waitFor();await page.keyboard.press('Escape');
   if(mode==='free'){
    await go('colecao','Coleção','colecao');await q('.ea-first-pack').waitFor();await fit();
-   await q('.ea-first-pack').click();await btn.click();await q('.wl-envelope-trigger').waitFor();
+   await q('.ea-first-pack').click();
+   // O recibo já apareceu, mas a atualização das ofertas ainda não terminou.
+   await page.evaluate(()=>{flow.holdRefresh=new Promise(resolve=>{flow.releaseRefresh=resolve})});
+   await btn.click();await q('.wl-envelope-trigger').waitFor();
+   const receipt=q('.wl-pack-opening-dialog');
+   assert.ok(await receipt.locator('.wl-pack-pause').isDisabled());
+   await receipt.evaluate(el=>el.addEventListener('cancel',()=>{flow.cancelled=true},{once:true}));
    await page.keyboard.press('Escape');
-   await q('.wl-pack-opening-dialog').waitFor({state:'detached'});
+   await page.waitForFunction(()=>flow.cancelled);
+   await page.evaluate(()=>flow.releaseRefresh());
+   await receipt.waitFor({state:'detached'});
    await btn.filter({hasText:'Retomar abertura'}).waitFor();
    assert.equal(await q('.ea-pack-wait').count(),0);
    await btn.click();await q('.wl-envelope-trigger').waitFor();

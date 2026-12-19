@@ -102,6 +102,19 @@ function PackLockedPreviews({lang}){
 }
 function PackOpeningDialog({lang,busy,onPause,sourceRef,returnRef,panelRef,children}){
  const h=shopH,en=lang==='en',dialogRef=React.useRef(null),titleId=React.useId();
+ // A cena pode abrir enquanto a loja ainda atualiza as ofertas. Lembre o
+ // Escape só nesta janela, sem interromper a operação ou descartar o recibo.
+ const pauseRequested=React.useRef(false);
+ React.useLayoutEffect(()=>{
+   if(busy||!pauseRequested.current)return;
+   pauseRequested.current=false;
+   onPause();
+ },[busy,onPause]);
+ function cancel(event){
+   event.preventDefault();
+   if(busy)pauseRequested.current=true;
+   else onPause();
+ }
  React.useLayoutEffect(()=>{
    const dialog=dialogRef.current;
    if(!dialog)return;
@@ -145,7 +158,7 @@ function PackOpeningDialog({lang,busy,onPause,sourceRef,returnRef,panelRef,child
      requestAnimationFrame(()=>{const button=returnRef.current;if(button?.isConnected&&!button.disabled&&!document.querySelector('.wl-pack-opening-dialog[open]'))button.focus()});
    };
  },[sourceRef,returnRef]);
- return h('dialog',{ref:dialogRef,className:'wl-pack-opening-dialog','aria-labelledby':titleId,onCancel:e=>{e.preventDefault();if(!busy)onPause()}},
+ return h('dialog',{ref:dialogRef,className:'wl-pack-opening-dialog','aria-labelledby':titleId,onCancel:cancel},
    h('div',{className:'wl-pack-dialog-content'},
      h('header',{className:'wl-pack-dialog-top'},h('span',{id:titleId,className:'wl-pack-dialog-title'},en?'Pack opening':'Abertura de pacote'),
        h('button',{type:'button',className:'wl-pack-pause',disabled:busy,onClick:onPause},en?'Resume later':'Retomar depois')),
