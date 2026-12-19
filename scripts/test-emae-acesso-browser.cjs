@@ -1,0 +1,230 @@
+// Chromium, React 18.3.1. Sem acesso ao serviço de autenticação, contas ou e-mails reais.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'), path=require('node:path');
+const root=path.resolve(__dirname,'..'), origin='https://wildlens.test';
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const out=process.env.WL_ARTIFACTS;
+function fakeService(signedIn){
+  const session={user:{id:'test'}};
+  let current=signedIn?session:null;
+  const calls=window.calls=[];
+  const record=(name,args)=>calls.push({name,args});
+  const auth={
+    getSession:async()=>({data:{session:current}}),
+    onAuthStateChange(fn){window.emitSession=next=>{current=next;fn(next?'SIGNED_IN':'SIGNED_OUT',next)};return {data:{subscription:{unsubscribe(){}}}}},
+    async signInWithPassword(args){
+      record('login',args);
+      if(window.hold)await new Promise(r=>window.finish=r);
+      if(window.accept){window.emitSession(session);return {data:{session}}}
+      return {error:{message:'Falha de teste'}};
+    },
+    async signUp(args){record('signup',args);return {data:{session:null}}},
+    async resetPasswordForEmail(email,options){record('reset',{email,options});return {}},
+    async resend(args){record('resend',args);return {}},
+    async getUser(){record('getUser');return {data:{user:{id:'test',email_confirmed_at:'2026-01-01'}}}},
+    async signOut(args){record('signOut',args);window.emitSession(null);return {}},
+    async updateUser(args){record('update',args);return {}}
+  };
+  window.supabase={createClient:()=>({auth,rpc:name=>{record(name);return new Promise(()=>{})}})};
+}
+async function test(){
+  const browser=await chromium.launch({headless:true});
+  try {
+    const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+    page.setDefaultTimeout(6500);
+    const errors=[],writes=[];
+    let signedIn=false,missing='';
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.route('**/*',route=>{
+      const req=route.request(),url=new URL(req.url()),p=url.pathname;
+      if(req.method()!=='GET'){writes.push(req.method());return route.abort()}
+      if(url.origin==='https://unpkg.com'){
+        const name=p.split('/').at(-1);
+        if(['react.production.min.js','react-dom.production.min.js'].includes(name)){
+          return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'application/javascript',
+            path:path.join(root,'node_modules',name.split('.')[0],'umd',name)});
+        }
+      }
+      if(url.origin!==origin)return route.abort();
+      if(p==='/'){
+        const stub='<script>('+fakeService.toString()+')('+signedIn+')</script>';
+        return route.fulfill({contentType:'text/html',body:html.replace(/<script[^>]+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/[^"]+"[^>]*><\/script>/,()=>stub)});
+      }
+      if(p===missing||!/^\/[\w./-]+$/.test(p)||p.includes('..'))return route.abort();
+      const file=path.join(root,p);
+      return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
+    });
+    const q=s=>page.locator(s);
+    const button=name=>page.getByRole('button',{name,exact:true});
+    const link=name=>page.getByRole('link',{name,exact:true});
+    const open=async()=>{await page.goto(origin+'/');await button('Jogar agora').click();await q('.auth input[type=email]').waitFor()};
+    const calls=()=>page.evaluate(()=>window.calls);
+    const keys=async()=>(await calls()).map(x=>x.name);
+    const shot=async title=>{
+      if(out)await page.screenshot({path:path.join(out,title+'.png'),animations:'disabled',fullPage:true});
+    };
+    const check=async title=>{
+      await page.evaluate(()=>document.fonts.ready.then(()=>true));
+      const issues=await page.evaluate(()=>{
+        const findings=[];
+        if(document.documentElement.scrollWidth>innerWidth+1)findings.push('body');
+        for(const el of document.querySelectorAll('#emae-acesso :is(header,h1,h2,.ea-tools,.ea-control,button,label,.ea-panel,figcaption)')){
+          const r=el.getBoundingClientRect();
+          if(r.width&&(r.left< -1||r.right>innerWidth+1||el.scrollWidth>el.clientWidth+2))findings.push([el.tagName,el.className,el.clientWidth,el.scrollWidth]);
+        }
+        return findings;
+      });
+      await shot(title);
+      assert.deepEqual(issues,[],title+JSON.stringify(issues));
+    };
+    await open();
+    assert.equal(await q('#emae-acesso h1').textContent(),"Entrar no Ema'ẽ");
+    for(const [width,height] of [[1366,768],[390,844],[320,568],[768,1024],[844,390],[1024,768],[1440,900]]){
+      await page.setViewportSize({width,height});
+      await check('login-'+width);
+      await link('Cadastre-se').click();
+      await check('signup-'+width);
+      await link('Entrar').click();
+    }
+    await button('Ativar modo escuro').click();
+    await button('English').click();
+    await check('login-en-dark');
+    await link('Create an account').click();
+    await check('signup-en-dark');
+    await page.setViewportSize({width:320,height:568});
+    await check('signup-en-dark-mobile');
+    await link('Sign in').click();
+    await link('Forgot your password?').click();
+    await check('reset-en-dark-mobile');
+    await link('Back to sign in').click();
+    await button('Português').click();
+    await button('Ativar modo claro').click();
+    const bigger=await page.addStyleTag({content:':root {font-size:125% !important}'});
+    await check('mobile-large-text');
+    await bigger.evaluate(el=>el.remove());
+    await button('Termos de Uso e Política de Privacidade').click();
+    await q('dialog[open]').waitFor();
+    assert.match(await q('dialog').innerText(),/revisão jurídica/);
+    await shot('terms');
+    await page.keyboard.press('Escape');
+    assert.equal(await q('dialog[open]').count(),0);
+    assert.equal(await q('.ea-terms:focus').count(),1);
+    assert.deepEqual(await calls(),[]);
+    console.log('PASS PT/EN, light/dark, 7 viewports, legal document, keyboard focus');
+    await page.setViewportSize({width:1280,height:800});
+    const email='visitante@example.test',password='simulacao-local',player='naturalista_01';
+    const typeEmail=()=>q('#ea-email').fill(email);
+    await button('Entrar').click();
+    assert.deepEqual(await calls(),[]);
+    await typeEmail();
+    await q('#ea-password').fill(password);
+    await button('Mostrar senha').click();
+    assert.equal(await q('#ea-password').getAttribute('type'),'text');
+    await button('Ocultar senha').click();
+    assert.equal(await q('#ea-password').getAttribute('type'),'password');
+    await page.evaluate(()=>window.hold=true);
+    await q('#ea-password').press('Enter');
+    await q('button[type=submit]:disabled').waitFor();
+    await q('#ea-password').press('Enter');
+    assert.ok(await link('Cadastre-se').isDisabled());
+    await link('Cadastre-se').press('Enter');
+    assert.equal(await q('#emae-acesso').getAttribute('data-screen'),'login');
+    assert.deepEqual(await calls(),[{name:'login',args:{email,password}}]);
+    await page.evaluate(()=>window.finish());
+    await page.getByRole('alert').waitFor();
+    assert.equal(await page.getByRole('alert').textContent(),'Falha de teste');
+    await link('Cadastre-se').click();
+    assert.equal(await q('.err').count(),0);
+    assert.equal(await q('#ea-email').inputValue(),email);
+    assert.equal(await q('#ea-password').inputValue(),'');
+    await q('#ea-player').fill(player);
+    await q('#ea-password').fill(password);
+    await q('#ea-repeat').fill('diferente');
+    await button('Criar conta').click();
+    await page.getByText('As senhas não conferem.').waitFor();
+    assert.deepEqual(await keys(),['login']);
+    await q('#ea-repeat').fill(password);
+    await button('Mostrar confirmação de senha').click();
+    assert.equal(await q('#ea-password').getAttribute('type'),'password');
+    await button('Ocultar confirmação de senha').click();
+    await button('Criar conta').click();
+    await page.getByRole('status').waitFor();
+    assert.deepEqual((await calls()).at(-1),{name:'signup',args:{email,password,
+      options:{data:{username:player},emailRedirectTo:'https://wildlens.com.br/'}}});
+    assert.equal(await button('Criar conta').count(),0);
+    await shot('signup-result');
+    await link('Voltar ao login').click();
+    assert.equal(await q('#ea-password').inputValue(),'');
+    await link('Esqueceu a senha?').click();
+    assert.equal(await q('form input').count(),1);
+    await button('Enviar link de redefinição').click();
+    await page.getByRole('status').waitFor();
+    assert.deepEqual((await calls()).at(-1),{name:'reset',args:{email,options:{redirectTo:origin}}});
+    await shot('forgot-result');
+    await link('Usar outro e-mail').click();
+    assert.equal(await q('#ea-email').inputValue(),'');
+    await link('Voltar ao login').click();
+    assert.equal(await q('.ok').count(),0);
+    await link('Voltar').click();
+    await button('Jogar agora').waitFor();
+    assert.equal(page.url(),origin+'/');
+    assert.deepEqual(await keys(),['login','signup','reset']);
+    console.log('PASS login, double submit, mismatch, signup, recovery, redirects and messages');
+    await open();
+    await page.evaluate(()=>window.accept=true);
+    await typeEmail();
+    await q('#ea-password').fill(password);
+    await button('Entrar').click();
+    await page.waitForFunction(()=>window.calls.some(x=>x.name==='app_legal_status_v2'));
+    assert.equal(await q('#emae-acesso').count(),0);
+    assert.equal((await keys()).filter(k=>k==='login').length,1);
+    await page.goto(origin+'/?error=invalid_request&error_description=Teste');
+    await q('#emae-acesso[data-screen=callback]').waitFor();
+    await page.getByLabel('Seu email').fill(email);
+    await button('Enviar novo link').click();
+    await q('.ok').waitFor();
+    assert.deepEqual((await calls()).at(-1),{name:'resend',args:{type:'signup',email,options:{emailRedirectTo:origin}}});
+    assert.equal(page.url(),origin+'/');
+    await check('callback-error');
+    await link('Voltar ao login').click();
+    await button('Entrar').waitFor();
+    signedIn=true;
+    await page.goto(origin+'/?type=recovery');
+    await page.getByLabel('Nova senha').fill(password);
+    await page.getByLabel('Repita a senha').fill('diferente');
+    await button('Salvar senha').click();
+    await q('.err').waitFor();
+    assert.deepEqual(await calls(),[]);
+    await page.getByLabel('Repita a senha').fill(password);
+    await button('Salvar senha').click();
+    await button('Entrar no jogo').waitFor();
+    assert.deepEqual(await calls(),[{name:'update',args:{password}}]);
+    await check('callback-reset');
+    await button('Entrar no jogo').click();
+    await page.waitForFunction(()=>window.calls.some(x=>x.name==='app_legal_status_v2'));
+    await page.goto('about:blank');
+    await page.goto(origin+'/#type=signup&access_token=fixture');
+    await button('Ir para o login agora').waitFor();
+    assert.deepEqual(await keys(),['getUser','signOut']);
+    await button('Ir para o login agora').click();
+    await button('Entrar').waitFor();
+    assert.equal(page.url(),origin+'/');
+    console.log('PASS sign-in to consent, expired link, resend, password update and confirmation');
+    signedIn=false;
+    for(missing of ['/emae/acesso.css','/emae/acesso.js']){
+      await open();
+      assert.equal(await q('#emae-acesso').count(),0,missing);
+      await link('Cadastre-se').click();
+      await button('Criar conta').waitFor();
+    }
+    missing='/brand/naturalismo/rabo-branco.webp';
+    await open();
+    await q('.ea-no-photo').waitFor();
+    await button('Entrar').waitFor();
+    console.log('PASS original form on missing CSS/JS, photo fallback and no network writes');
+    assert.deepEqual(writes,[]);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close()}
+}
+test().catch(err=>{console.error(err);process.exitCode=1});
