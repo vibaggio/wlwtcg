@@ -2,11 +2,21 @@
 (() => {
   'use strict';
   const h = React.createElement;
-  const href = 'pantanal.html?v=021';
-  function Training({client, cards, failed, busy, lang}) {
+  const href = 'pantanal.html?v=031';
+  function Training({userId, client, cards, failed, busy, lang}) {
     const en = lang === 'en';
     const t = (pt, eng) => en ? eng : pt;
+    const cache='wildlens.field-duel.v3.'+userId;
+    const [saved,remember]=React.useState(()=>{
+      try{const code=localStorage.getItem(cache)||'';return /^P[A-F0-9]{11}$/.test(code)?code:''}catch{return ''}
+    });
+    const save=code=>{
+      try{if(code)localStorage.setItem(cache,code);else localStorage.removeItem(cache)}catch{}
+      remember(code);
+    };
     const [open, setOpen] = React.useState(false);
+    const online=!!open && open!=='local';
+    function launch(kind){setOpen(kind)}
     const [slow, setSlow] = React.useState(false);
     const [broken, setBroken] = React.useState(false);
     const [mounted, setMounted] = React.useState(null);
@@ -23,7 +33,9 @@
     React.useEffect(() => {
       if (didAutoOpen.current || busy || !supported || loading) return;
       didAutoOpen.current = true;
-      if (new URLSearchParams(location.search).get('treino') === 'pantanal') setOpen(true);
+      const query=new URLSearchParams(location.search);
+      if(query.get('duelo')==='pantanal')launch(saved?'resume':'menu');
+      else if(query.get('treino')==='pantanal')launch('local');
     }, [loading, busy, supported]);
     React.useEffect(() => {
       if (!open) return;
@@ -35,17 +47,20 @@
       return () => {
         clearTimeout(timer);
         document.body.style.overflow = overflow;
+        ctrl.current?.dispose?.();
         ctrl.current = null;
         modal.close();
       };
     }, [open]);
     function shutdown() {
+      ctrl.current?.dispose?.();
       ctrl.current = null;
       setMounted(null);
       setOpen(false);
       setBroken(false);
       const link = new URL(location.href);
-      if (link.searchParams.get('treino') === 'pantanal') {
+      if (link.searchParams.get('treino') === 'pantanal' || link.searchParams.get('duelo')==='pantanal') {
+        link.searchParams.delete('duelo');
         link.searchParams.delete('treino');
         history.replaceState(history.state,'',link);
       }
@@ -61,6 +76,18 @@
         const doc = frame.document;
         ctrl.current = frame.openPantanal({
           // Não passar o cliente, credenciais, perfil ou permissões para a mesa.
+          duel:online?{
+            mode:open, saved, save,
+            async call(action,code=null,step=null,data=null,signal) {
+              const request=client.rpc('app_field_duel',{p_action:action,p_code:code,p_step:step,p_data:data});
+              const result=await (request.abortSignal?request.abortSignal(signal):request);
+              if(result.error||!result.data){
+                const e=new Error(result.error?.message||'Sem resposta.');
+                e.rule=result.error?.code==='P0001';throw e;
+              }
+              return result.data;
+            }
+          }:null,
           cards: Array.isArray(cards) ? cards : [],
           unavailable: cards == null,
           close: shutdown,
@@ -69,8 +96,8 @@
             const {data,error} = await client.rpc('app_send_feedback', {
               p_category: topic === 'Erro' ? 'problema' : 'sugestao',
               p_area: 'Caderno de Campo',
-              p_message: ['[Pantanal 0.2]', score + '/5', topic, note].filter(Boolean).join(' · '),
-              p_context: {source:'caderno_pantanal_02',score,topic,...(summary ? {partida:summary} : {})}
+              p_message: [online?'[Pantanal 0.3 · sala]':'[Pantanal 0.3]', score + '/5', topic, note].filter(Boolean).join(' · '),
+              p_context: {source:online?'caderno_duelo_03':'caderno_pantanal_03',score,topic,...(summary ? {partida:summary} : {})}
             });
             return !!data && !error;
           }
@@ -96,23 +123,32 @@
       h('section',{className:'ptl-invite','aria-label':t('Treino do Pantanal','Pantanal practice')},
         h('div',null,
           h('h2',null,t('Treino local','Local practice')),
-          h('p',null,t('Sozinho ou em dupla neste aparelho.',
-            'Play against the computer or share a device. Practice is in Portuguese.')),
+          h('p',null,t('Sozinho ou em dupla neste aparelho.','Play alone or share a device. The game is in Portuguese.')),
           h('details',null,h('summary',null,t('Sobre o treino','About practice')),
-            h('small',null,t('Desafie o computador ou reveze com outra pessoa. Em cinco dias no Pantanal, escolha onde fotografar e poupe bateria. Use suas cartas ou empréstimos. Sem custo, recompensas ou ranking.',
-              'Plan your shots and save battery over five days in the Pantanal. Use your own cards or loan cards. No fees, rewards or ranking.')))),
-        h('div',null,h('button',{type:'button',disabled:loading||!supported||busy,onClick:()=>setOpen(true)},
+            h('small',null,t('Monte um baralho de 12 cartas com oito espécies, dois equipamentos e dois ambientes. Experimente o disparo especial em cinco dias no Pantanal. Use suas cartas ou empréstimos. Sem custo, recompensas ou ranking.',
+              'Play with eight species, two pieces of gear and two habitats. Try the special shot over five days in the Pantanal. Use your cards or loan cards. No fees, rewards or ranking.')))),
+        h('div',null,h('button',{type:'button',disabled:loading||!supported||busy,onClick:()=>launch('local')},
           loading?t('Carregando cartas…','Loading cards…'):t('Jogar treino','Play practice')),
           !supported && h('small',null,t('Atualize o navegador para jogar o treino.','Update your browser to play.')))),
+      h('section',{className:'ptl-online','aria-label':t('Duelos do Pantanal','Pantanal duels')},
+        h('div',null,h('span',null,t('Alfa · 2 jogadores · 12 cartas','Alpha · 2 players · 12 cards')),
+          h('h2',null,t('Sala por código','Private room')),
+          h('p',null,t('Escolham as fotos em segredo. Quando os dois confirmarem, a mesa revela os registros e o placar.',
+            'Choose in secret. Both photos and scores appear together. The game is in Portuguese.')),
+          h('small',null,t('Coleção ou empréstimos · Sem custo ou ranking','Collection or loan cards · Free, unranked'))),
+        h('div',{className:'ptl-choices'},
+          saved&&h('button',{disabled:loading||!supported||busy,onClick:()=>launch('resume')},t('Retomar sala · ','Resume room · ')+saved),
+          h('button',{disabled:loading||!supported||busy,onClick:()=>launch('create')},t('Criar sala','Create room')),
+          h('button',{disabled:loading||!supported||busy,onClick:()=>launch('join')},t('Entrar com código','Enter code')))),
       open && ReactDOM.createPortal(
-        h('dialog',{className:'ptl-player',ref:dialog,'aria-label':'Treino do Pantanal',
+        h('dialog',{className:'ptl-player',ref:dialog,'aria-label':online?'Duelo do Pantanal':'Treino do Pantanal',
           onCancel:e=>{e.preventDefault();exit();}},
           h('div',{className:'ptl-bar'},
-            h('strong',null,"Ema'ẽ · Treino"),
+            h('strong',null,online?"Ema'ẽ · Duelo":"Ema'ẽ · Treino"),
             h('button',{type:'button',disabled:!mounted||broken,onClick:()=>ctrl.current?.evaluate()},'Avaliar'),
             h('button',{type:'button',onClick:exit},'Sair')),
           broken ? h('div',{className:'ptl-failure',role:'alert'},
-            h('h2',null,'O treino não carregou.'),
+            h('h2',null,'A mesa não carregou.'),
             h('p',null,'Volte ao Caderno e tente novamente. Seu baralho da sala continua disponível.'),
             h('button',{type:'button',onClick:shutdown},'Voltar ao Caderno')) :
             h('iframe',{src:href,onLoad:ready,title:'Mesa do Pantanal',referrerPolicy:'no-referrer'}),
