@@ -23,6 +23,7 @@ on:
       - scripts/test-emae-jornada-browser.cjs
       - scripts/test-emae-apoiador-browser.cjs
       - scripts/test-emae-novidades-browser.cjs
+      - scripts/test-emae-cartas-browser.cjs
       - field-studio.js
       - field-studio.css
       - field-sprites.js
@@ -97,6 +98,7 @@ jobs:
       - run: node scripts/test-emae-jornada-browser.cjs
       - run: node scripts/test-emae-apoiador-browser.cjs
       - run: node scripts/test-emae-novidades-browser.cjs
+      - run: node scripts/test-emae-cartas-browser.cjs
       - run: node scripts/test-field-studio-browser.cjs
       - run: node scripts/test-pantanal-browser.cjs
       - run: node scripts/test-trilhas-pages-browser.cjs

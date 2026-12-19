@@ -1,0 +1,188 @@
+// A mesma carta em Hoje, Coleção, Álbuns e Pacotes. As operações pertencem à tela de origem.
+(()=>{
+  if(typeof CardModal!=='function'||typeof React==='undefined'||typeof HTMLDialogElement==='undefined'||
+     !HTMLDialogElement.prototype.showModal)return;
+  const {createElement:h,useRef,useState,useLayoutEffect}=React;
+  const previous=CardModal;
+  const symbols={
+    close:'M5 5l14 14M19 5 5 19',flip:'M4 8h15l-4-4M20 16H5l4 4',
+    photo:'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M16 8h.1',
+    zoom:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
+    book:'M12 6C8 3 5 3 2 4v15c3-1 6-1 10 2 4-3 7-3 10-2V4c-3-1-6-1-10 2Zm0 0v15',
+    star:'m12 2 3 6.5 7 1-5 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-5 7-1Z',
+    album:'M5 3h15v18H5zM3 8h4m-4 8h4m3-4h7m-3.5-3.5v7',
+    card:'M5 2h14v20H5zM8 5h8v8H8zM8 17h5',back:'M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3'
+  };
+  const icon=(name,filled=false)=>h('svg',{viewBox:'0 0 24 24',width:19,height:19,fill:filled?'currentColor':'none',
+    'aria-hidden':true,stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:symbols[name]}));
+
+  function useDialog(){
+    const ref=useRef(null);
+    useLayoutEffect(()=>{
+      const node=ref.current;
+      node.showModal();
+      return ()=>node.close();
+    },[]);
+    return ref;
+  }
+  function dismiss(event,close){
+    event.stopPropagation();
+    if(event.target!==event.currentTarget)return;
+    if(event.type==='cancel'){event.preventDefault();close();return}
+    const rect=event.currentTarget.getBoundingClientRect();
+    if(event.clientY<rect.top||event.clientY>rect.bottom||event.clientX<rect.left||event.clientX>rect.right)close();
+  }
+  function Confirm({card,kind,t,busy,cancel,run}){
+    const dialog=useDialog(),id=React.useId(),paste=kind==='paste';
+    const title=paste?t('Colar no álbum?','Paste into album?'):t('Devolver carta?','Return card?');
+    const coins=scrapOf(card.rarity_tier);
+    return h('dialog',{ref:dialog,className:'ea-spec-confirm','aria-labelledby':id,'aria-describedby':id+'-message',
+      onCancel:e=>dismiss(e,cancel),onClick:e=>dismiss(e,cancel)},
+      h('h3',{id},title),
+      h('p',{id:id+'-message'},h('b',null,card.common_name,card.serial_number?' · #'+card.serial_number:''),
+        paste?t(' sai da coleção e passa para o álbum.',' will move from your collection into the album.'):
+          t(' sai da coleção e você recebe '+coins+' moedas.',' will leave your collection and you will receive '+coins+' coins.')),
+      h('div',null,
+        h('button',{type:'button',disabled:busy,onClick:cancel},t('Cancelar','Cancel')),
+        h('button',{type:'button',disabled:busy,className:paste?'ea-spec-primary':'ea-spec-danger',onClick:()=>run(kind)},
+          busy?t('Aguarde…','Please wait…'):t('Confirmar','Confirm'))));
+  }
+  function Facts({card,lang,notebook,t}){
+    const en=lang==='en',values=card.attributes||{};
+    const labels={mass:t('Massa','Mass'),length:t('Comprimento','Length'),lifespan:t('Vida','Lifespan')};
+    const score=Number(card.float_score);
+    const author=cardAuthor(card.photographer);
+    const row=(key,value)=>value&&h('div',null,h('dt',null,key),h('dd',null,value));
+    return h(React.Fragment,null,
+      notebook?h('div',{className:'ea-spec-field'},notebookDetails(notebook,card)):
+      ATTR_ORDER.some(k=>values[k])&&h('dl',{className:'ea-spec-stats'},ATTR_ORDER.map(key=>{
+        const attr=values[key];
+        return attr&&h('div',{key},h('dt',null,h('span',null,h(AttrIcon,{attrKey:key,size:'1.2em'})),labels[key]),
+          h('dd',null,fmtCardValue(attr.value),' ',h('span',null,attrUnitLabel(key,attr.unit,en))));
+      })),
+      h('dl',{className:'ea-spec-data'},
+        row(t('Bioma','Biome'),card.primary_biome),
+        row(t('Família','Family'),card.family),
+        row(t('Status IUCN','IUCN status'),conservLabel(card.conservation_status,lang)),
+        author&&h('div',null,h('dt',null,t('Fotografia','Photo')),h('dd',{className:'photocred ea-author'},author))),
+      h('details',{className:'ea-spec-edition'},
+        h('summary',null,t('Detalhes da carta','Card details')),
+        h('dl',{className:'ea-spec-data'},
+          row(t('Estilo','Style'),card.art_style),
+          row(t('Número de série','Serial number'),card.serial_number?'#'+card.serial_number+(card.max_supply?' / '+card.max_supply:''):null),
+          !notebook&&ATTR_ORDER.map(key=>{
+            const attr=values[key];
+            if(!attr||String(attr.value)===fmtCardValue(attr.value))return null;
+            return h('div',{key},h('dt',null,labels[key]),h('dd',null,attr.value,' ',attrUnitLabel(key,attr.unit,en)));
+          }),
+          row('Float',card.float_score!=null&&Number.isFinite(score)?score.toLocaleString(en?'en-US':'pt-BR',
+            {style:'percent',minimumFractionDigits:1,maximumFractionDigits:1}):null)),
+        h('p',null,t('O float mostra a posição média dos três atributos entre os mínimos e máximos da espécie. As cartas mais raras estão nos extremos. As lendárias ficam perto do máximo e as lendárias reversas, perto do mínimo.',
+          'Float averages the position of the three attributes within the species’ ranges. The rarest cards are at the extremes, legendary at the top and reverse legendary at the bottom.'))));
+  }
+
+  function Specimen({c:card,lang,onClose,onNavigate,manage,showcase,onToggleShowcase,onPaste,onRelease}){
+    const notebook=React.useContext(NotebookView),dialog=useDialog(),scene=useRef(null),scroll=useRef(null);
+    const id=React.useId(),lock=useRef(false),zoomButton=useRef(null),closeButton=useRef(null);
+    const [back,flip]=useState(false),[photo,showPhoto]=useState(false),[broken,fail]=useState(false);
+    const [zoom,enlarge]=useState(false),[confirm,ask]=useState(null),[busy,wait]=useState(false),[error,report]=useState('');
+    const t=(pt,en)=>lang==='en'?en:pt;
+    const hasPhoto=card.image_url&&!broken,author=cardAuthor(card.photographer);
+    const stop=()=>{if(!lock.current)ask(null)};
+    const zoomChanged=useRef(false);
+    useLayoutEffect(()=>{
+      if(!zoomChanged.current)return;
+      zoomChanged.current=false;
+      const box=scroll.current;
+      box.scrollTo(zoom?(box.scrollWidth-box.clientWidth)/2:0,0);
+      (zoom?closeButton:zoomButton).current?.focus({preventScroll:true});
+    },[zoom]);
+    function changeZoom(next){
+      zoomChanged.current=true;
+      enlarge(next);
+    }
+    function close(){
+      if(confirm)stop();
+      else if(zoom)changeZoom(false);
+      else if(!lock.current)onClose();
+    }
+    function tilt(e){
+      const node=scene.current;
+      if(!node||e.pointerType!=='mouse'||node.closest('.cs-reduced')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      const r=e.currentTarget.getBoundingClientRect();
+      node.style.transform='rotateY('+((e.clientX-r.left)/r.width-.5)*14+'deg) rotateX('+(0.5-(e.clientY-r.top)/r.height)*14+'deg)';
+    }
+    const restore=useRef(null);
+    useLayoutEffect(()=>{
+      if(!busy&&restore.current){
+        restore.current.focus({preventScroll:true});
+        restore.current=null;
+      }
+    },[busy,confirm]);
+    async function run(kind){
+      if(lock.current||!manage)return;
+      lock.current=true;wait(true);report('');
+      restore.current=dialog.current.querySelector('[data-operation="'+kind+'"]');
+      try{
+        const key=card.card_id;
+        if(kind==='showcase'){await onToggleShowcase(key,!showcase);return}
+        if(kind==='paste'){
+          const result=await onPaste(key);
+          if(result?.ok){onClose();return}
+          report(result?.error==='ja_no_album'?t('Essa espécie neste bioma já está no seu álbum.','This species in this biome is already in your album.'):
+            result?.error==='no_mercado'?t('Cartas anunciadas no mercado não podem ser coladas.','Cards listed on the market cannot be pasted.'):
+            t('Não foi possível colar a carta.','Could not paste the card.'));
+        }else if(kind==='return'){
+          if(await onRelease(key))onClose();
+          else report(t('Não foi possível devolver a carta.','Could not return the card.'));
+        }
+      }catch(err){report(err?.message||t('Não foi possível concluir a ação.','Could not complete the action.'))}
+      finally{lock.current=false;wait(false);ask(null)}
+    }
+    const action=(name,label,click,options={})=>h('button',{type:'button',disabled:busy,onClick:click,...options},
+      icon(name,name==='star'&&showcase),label);
+    const minimize=t('Reduzir','Zoom out');
+    const magnify=photo?t('Ampliar foto','Enlarge photo'):t('Ampliar carta','Enlarge card');
+    return h('dialog',{ref:dialog,className:'modal ea-specimen','aria-labelledby':id,'data-zoom':zoom,
+      onClick:e=>dismiss(e,close),onCancel:e=>dismiss(e,close)},
+      h('div',{className:'ea-spec-bar'},
+        h('span',{className:'ea-spec-tier',style:{'--tier-color':rarityOf(card.rarity_tier).color}},rarityLabel(card.rarity_tier,lang==='en')),
+        card.serial_number&&h('span',null,'#',card.serial_number,card.max_supply?' / '+card.max_supply:''),
+        action('close',zoom?minimize:t('Fechar','Close'),close,{ref:closeButton})),
+      h('div',{className:'ea-spec-scroll',ref:scroll},
+        h('section',{className:'ea-spec-visual','aria-label':t('Visualização','View')},
+          photo?h('figure',{className:'ea-spec-photo'},
+            hasPhoto?h('img',{src:card.image_url,alt:card.common_name,referrerPolicy:'no-referrer',onError:()=>fail(true)}):
+              h('p',{role:'status'},t('Fotografia indisponível.','Photo unavailable.')),
+            hasPhoto&&author&&h('figcaption',{className:'photocred'},author)):
+          h('div',{className:'scene',onPointerMove:tilt,onPointerLeave:()=>{if(scene.current)scene.current.style.transform=''},
+            onErrorCapture:e=>{if(e.target.tagName==='IMG'&&e.target.getAttribute('src')===card.image_url)fail(true)}},
+            h('div',{className:'tiltwrap',ref:scene},
+              h('div',{className:'flip3d'+(back?' flipped':'')},
+                h('div',{className:'face front','aria-hidden':back},h(CardFace,{c:broken?{...card,image_url:null}:card,lang})),
+                h('div',{className:'face back','aria-hidden':!back},h(CardBack))))),
+          h('div',{className:'ea-spec-tools'},
+            !photo&&action('flip',back?t('Ver a frente','See front'):t('Ver o verso','See back'),()=>flip(!back)),
+            action(photo?'card':'photo',photo?t('Ver a carta','See card'):t('Ver a foto','See photo'),()=>showPhoto(!photo)),
+            (!photo||hasPhoto)&&action('zoom',null,()=>changeZoom(!zoom),{ref:zoomButton,'aria-label':zoom?minimize:magnify,title:zoom?minimize:magnify,'aria-pressed':zoom})),
+          !photo&&!back&&window.WildLensCards&&h(WildLensCards.Inspector,{card,scene,lang})),
+        h('section',{className:'ea-spec-info',hidden:zoom},
+          h('h2',{id},card.common_name),card.scientific_name&&h('em',null,card.scientific_name),
+          card.alt_art&&h('span',{className:'ea-spec-alt'},t('Arte alternativa','Alternate art')),
+          h(Facts,{card,notebook,lang,t}),
+          h('div',{className:'ea-spec-actions'},
+            onNavigate&&action('book',t('Ver na Enciclopédia','View in the Encyclopedia'),()=>{
+              window.__focusSpecies=card.common_name;onNavigate('especies');onClose();
+            },{className:'ea-spec-primary'}),
+            manage&&onToggleShowcase&&action('star',showcase?t('Tirar dos destaques','Remove from showcase'):t('Destacar carta','Showcase card'),()=>run('showcase'),{'data-operation':'showcase','aria-pressed':!!showcase}),
+            manage&&onPaste&&action('album',t('Colar no álbum','Paste into album'),()=>{report('');ask('paste')},{'data-operation':'paste','aria-haspopup':'dialog'}),
+            manage&&onRelease&&action('back',t('Devolver carta','Return card'),()=>{report('');ask('return')},{'data-operation':'return',className:'ea-spec-return','aria-haspopup':'dialog'})),
+          error&&h('p',{role:'alert'},error))),
+      confirm&&h(Confirm,{card,t,kind:confirm,busy,run,cancel:stop}));
+  }
+  CardModal=function CardDetail(props){
+    const root=document.querySelector('#root .wl-book');
+    if(!root)return h(previous,props);
+    return ReactDOM.createPortal(h(Specimen,{...props,key:props.c.card_id}),root);
+  };
+})();
