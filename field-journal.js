@@ -584,7 +584,7 @@ function calculateAlbumGoal(target,species,deposits){
    const missing=selected.filter(sp=>!deposited.has(String(sp.species_id)));
  return {selected,missing,key,group};
 }
-function AlbumGoalToday({target,setTarget,lang,onNavigate,userId}){
+function AlbumGoalToday({target,setTarget,lang,onNavigate,userId,focusRequested}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [state,setState]=React.useState(null),[error,fail]=React.useState(false),[revision,retry]=React.useReducer(n=>n+1,0);
  React.useEffect(()=>{
@@ -603,18 +603,48 @@ function AlbumGoalToday({target,setTarget,lang,onNavigate,userId}){
   return()=>{live=false};
  },[target,revision,userId]);
  React.useEffect(()=>{const update=()=>retry();window.addEventListener("focus",update);window.addEventListener("wl-album-updated",update);return()=>{window.removeEventListener("focus",update);window.removeEventListener("wl-album-updated",update)}},[]);
+ const heading=React.useRef(null),focusPending=React.useRef(focusRequested);
+ React.useEffect(()=>{
+   // O conteúdo de Hoje muda de tamanho na primeira leitura. Posicione a meta
+   // quando o resultado aparecer, sem mover o foco em futuras atualizações.
+   if(!focusPending.current||(!state&&!error))return;
+   focusPending.current=false;
+   heading.current.focus({preventScroll:true});
+   heading.current.scrollIntoView({block:"start",behavior:"instant"});
+ },[state,error]);
  const title=state?.group==="species"?state.selected[0]?.common_name:state?.key;
- return h("section",{className:"panel today-goal"},h("h3",null,t("Meu objetivo","My goal")),
- !target?h("p",null,t("Escolha uma espécie, bioma ou família no álbum.","Choose a species, biome or family in your album.")):
- error?h("p",{role:"alert"},t("Não foi possível carregar a meta.","Could not load goal.")," ",h("button",{onClick:retry},t("Tentar novamente","Retry"))):
- !state?h("p",null,t("Carregando…","Loading…")):
- !state.selected.length?h("p",null,t("Meta indisponível no catálogo.","Goal unavailable in catalog.")):
- h(React.Fragment,null,h("strong",null,title),h("p",null,(state.selected.length-state.missing.length)+" / "+state.selected.length+" "+t("espécies coladas","species pasted")),
- h("progress",{max:state.selected.length,value:state.selected.length-state.missing.length,style:{width:"100%"}}),
- !state.missing.length?h("p",null,t("Objetivo concluído!","Goal completed!")):h("details",{className:"today-goal-details"},h("summary",null,state.missing.length+" "+t("espécies pendentes","species remaining")),h("ul",{className:"today-goal-list"},state.missing.map(sp=>{
- const habitats=sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
- return h("li",{key:sp.species_id},h("strong",null,sp.common_name),h("div",{className:"muted small"},habitats.join(", ")),
-   h("button",{className:"ghost",onClick:()=>{window.__focusSpecies=sp.common_name;onNavigate("especies")}},t("Ver na Enciclopédia","View in encyclopedia")));
- })))),
- h("button",{className:"ghost",onClick:()=>onNavigate("albuns")},t("Ver álbum / alterar meta","View album / change goal")),target&&h("button",{className:"ghost",onClick:()=>setTarget("")},t("Remover meta","Clear goal")));
+ const showSpecies=sp=>{
+   window.__focusSpecies=sp.common_name;
+   onNavigate("especies");
+ };
+ const speciesButton=sp=>h("button",{type:"button",className:"ghost",onClick:()=>showSpecies(sp)},t("Ver na Enciclopédia","View in encyclopedia"));
+ const done=state?state.selected.length-state.missing.length:0;
+ const goalComplete=t("Objetivo concluído!","Goal completed!");
+ function progress(){
+   if(!target)return h("p",null,t("Escolha uma espécie, bioma ou família no álbum.","Choose a species, biome or family in your album."));
+   if(error)return h("p",{role:"alert"},t("Não foi possível carregar a meta.","Could not load goal.")," ",h("button",{onClick:retry},t("Tentar novamente","Retry")));
+   if(!state)return h("p",null,t("Carregando…","Loading…"));
+   if(!state.selected.length)return h("p",null,t("Meta indisponível no catálogo.","Goal unavailable in catalog."));
+   const missing=state.missing.length;
+   if(state.group==="species")return h(React.Fragment,null,
+     h("strong",null,title),
+     h("p",null,missing?t("Falta colar esta espécie no álbum.","Paste this species into your album."):goalComplete));
+   return h(React.Fragment,null,
+     h("strong",null,title),
+     h("p",null,done+" / "+state.selected.length+" "+t("no álbum","in your album")),
+     h("progress",{max:state.selected.length,value:done,"aria-label":t("Progresso no álbum","Album progress"),style:{width:"100%"}}),
+     !missing?h("p",null,goalComplete):h("details",{className:"today-goal-details"},
+       h("summary",null,missing+" "+t(missing===1?"espécie pendente":"espécies pendentes","species remaining")),
+       h("ul",{className:"today-goal-list"},state.missing.map(sp=>{
+         const habitats=sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
+         return h("li",{key:sp.species_id},h("strong",null,sp.common_name),
+           h("div",{className:"muted small"},habitats.join(", ")),speciesButton(sp));
+       }))));
+ }
+ return h("section",{className:"panel today-goal"},
+   h("h3",{ref:heading,tabIndex:-1},t("Meu objetivo","My goal")),progress(),
+   h("div",{className:"ea-goal-links"},
+     h("button",{type:"button",onClick:()=>onNavigate("albuns")},t("Ver álbum","View album")),
+     state?.group==="species"&&state.selected.length>0&&speciesButton(state.selected[0]),
+     target&&h("button",{type:"button",className:"ghost ea-goal-remove",onClick:()=>setTarget("")},t("Remover meta","Clear goal"))));
 }
