@@ -1,165 +1,131 @@
 'use strict';
-// Os números são índices locais de uma edição congelada. As espécies levam o UUID de origem.
+// Pantanal 0.3. O motor só conhece espécies. Nenhum acabamento entra no cálculo.
 const Campo = (() => {
   const fauna = typeof module === 'undefined' ? catalog : require('./dados.js').catalog;
-  const names = { R:'Rio', L:'Lagoa', C:'Campo', M:'Mata' };
+  const names = {R:'Rio', L:'Lagoa', C:'Campo', M:'Mata'};
   const cycle = ['CM','MR','RLCM','RL','LC'];
+  const series = ['Permanência','Trajeto','Transição'];
   const animals = [
-    [1,'Grupo na água','Quando o rival fotografa no mesmo local.'],
+    [1,'Grupo na água','Em disputa no mesmo local.'],
     [6,'Grupo na lagoa','Na Lagoa.'],
-    [9,'Margem sazonal','À tarde, se você mudar de local em relação à manhã.'],
+    [9,'Margem sazonal','À tarde, em local diferente da sua manhã.'],
     [13,'Bando no campo','À tarde no Campo.'],
-    [19,'Poleiro','À tarde no local usado pelo rival de manhã.'],
-    [25,'Travessia','Ligue o Rio e a Lagoa no mesmo dia.'],
-    [31,'Forrageio','À tarde, após uma manhã na Mata.'],
+    [19,'Poleiro','À tarde, no local da manhã do rival.'],
+    [25,'Travessia','À tarde, ligue Rio e Lagoa, em qualquer ordem.'],
+    [31,'Forrageio','Manhã sem disputa ou tarde após uma manhã na Mata.'],
     [32,'Grupo no campo','No Campo.'],
-    [33,'Água rasa','Quando os dois escolhem a Lagoa.'],
-    [38,'Tocaia','À tarde no local usado pelo rival de manhã.'],
+    [33,'Água rasa','Na Lagoa, em disputa ou após uma manhã no Campo.'],
+    [38,'Tocaia','À tarde, siga o local da manhã do rival ou passe da Mata para o Rio.'],
     [42,'Grupo na mata','Na Mata.']
-  ].map(([art,ability,when]) => {
-    const {id,name,sci,sites}=fauna[art];
-    return {id,name,sci,sites,art,ability,when};
-  });
-
-  // Um único espaço de preparação por foto. O identificador é estável em toda a partida.
+  ].map(([art,ability,when])=>({...fauna[art],art,ability,when}));
   const cards = {
-    bateria:{title:'Bateria reserva',kind:'Equipamento',cost:0,
-      text:'Com a câmera zerada, recupere 1 carga para a próxima foto.'},
-    tripe:{title:'Tripé',kind:'Equipamento',cost:0,
-      text:'Instale de manhã. Volte ao mesmo local à tarde e ganhe +1 se o rival estiver em outro local.'},
-    lente:{title:'Teleobjetiva',kind:'Equipamento',cost:0,
-      text:'Recupere uma luz ausente, até sob neblina ou com o rival no mesmo local. Máximo de uma luz por dia.'},
-    cheia:{title:'Cheia do Pantanal',kind:'Bioma',cost:1,
-      text:'No próximo período, mover um posto entre Rio e Lagoa custa zero para ambos. Ainda ocupa a preparação.'},
-    ipe:{title:'Ipê-amarelo',kind:'Árvore',cost:1,
-      text:'No próximo período, a Mata dá luz aos dois, mesmo se coincidirem.'},
-    capim:{title:'Capinzal',kind:'Vegetação',cost:1,
-      text:'No próximo período, o Campo dá luz aos dois, mesmo se coincidirem.'},
-    nevoa:{title:'Neblina',kind:'Clima',cost:1,
-      text:'No próximo período, Rio e Lagoa perdem a luz natural. Habilidades e teleobjetiva continuam disponíveis.'},
-    poeira:{title:'Poeira na lente',kind:'Clima',cost:1,
-      text:'Jogue de manhã. Na tarde de hoje, ninguém pode usar Detalhe no Campo. Contexto e registro seguem livres.'}
+    bateria:{title:'Bateria reserva',icon:'bateria',text:'Com 1 carga, ganhe outra. A manhã não rende luz.'},
+    tripe:{title:'Tripé',icon:'tripe',text:'À tarde, +1 no local da manhã se não houver disputa.'},
+    lente:{title:'Teleobjetiva',icon:'lente',text:'Garanta a luz à tarde se ainda não a marcou, mesmo em disputa.'},
+    R:{title:'Cheia',icon:'cheia'},L:{title:'Aguapé',icon:'aguape'},
+    C:{title:'Capinzal',icon:'capim'},M:{title:'Mata de ipês',icon:'ipe'}
   };
-  const terrain = x => !!cards[x] && cards[x].kind!=='Equipamento';
-  const labels = {foto:'Registro',mover:'Deslocamento',trocar:'Reserva',poder:'Habilidade',
-    detalhe:'Detalhe',contexto:'Contexto', ...Object.fromEntries(Object.entries(cards).map(([k,c])=>[k,c.title]))};
-  const preset = [
-    {deck:[3,1,0,4,7],team:[3,1,0],posts:['C','L'],kit:['bateria','tripe','capim']},
-    {deck:[10,5,9,6,2],team:[10,5,9],posts:['M','L'],kit:['bateria','lente','nevoa']},
-    {deck:[8,7,4,3,1],team:[8,7,4],posts:['L','C'],kit:['bateria','lente','cheia']},
-    {deck:[9,10,6,5,0],team:[9,10,6],posts:['R','M'],kit:['tripe','lente','poeira']}
+  const terrain=k=>Object.hasOwn(names,k);
+  for (const [k,c] of Object.entries(cards)) {
+    c.kind=terrain(k)?'Ambiente':'Equipamento';
+    if(terrain(k))c.text='À tarde, +1 para quem fotografar '+(k==='C'||k==='R'?'no ':'na ')+names[k]+'. Vale para ambos.';
+  }
+  const labels={foto:'Registro',detalhe:'Detalhe',contexto:'Contexto',...Object.fromEntries(Object.entries(cards).map(([k,v])=>[k,v.title]))};
+  const preset=[
+    {name:'Aves e bordas',deck:[3,4,7,8,2,6,0,10],kit:['bateria','lente','C','L']},
+    {name:'Margens',deck:[0,5,1,8,4,9,7,2],kit:['tripe','bateria','R','L']},
+    {name:'Mata',deck:[6,9,4,10,3,2,0,5],kit:['tripe','lente','M','C']},
+    {name:'Travessias',deck:[1,2,3,7,10,9,6,5],kit:['bateria','tripe','M','L']}
   ];
-  const distinct=(v,n)=>Array.isArray(v)&&v.length===n&&new Set(v).size===n;
-  function player({deck,team,posts,kit}) {
-    if (!distinct(deck,5)||!deck.every(i=>Number.isInteger(i)&&animals[i])||
-        !distinct(team,3)||!team.every(i=>deck.includes(i))||
-        !Array.isArray(posts)||posts.length!==2||!posts.every((h,i)=>Object.hasOwn(names,h)&&animals[team[i]].sites.includes(h))||
-        !distinct(kit,3)||!kit.every(k=>typeof k==='string'&&Object.hasOwn(cards,k))||kit.filter(terrain).length!==1)
-      throw Error('Baralho, equipe, postos ou apoios inválidos.');
-    return {ids:[...team],pos:[...posts,''],kit:[...kit],discard:[],bat:2,used:false,stay:false,
-      lit:false,am:-1,site:'',tripod:'',pairs:[],points:0};
+  const unique=(xs,n)=>Array.isArray(xs)&&xs.length===n&&new Set(xs).size===n;
+  function valid(v){
+    return !!v&&unique(v.deck,8)&&[...v.deck].every(i=>Number.isInteger(i)&&animals[i])&&
+      unique(v.kit,4)&&[...v.kit].every(k=>typeof k==='string'&&Object.hasOwn(cards,k))&&v.kit.filter(terrain).length===2;
   }
-  function start(a=preset[0],b=preset[1],rotation=0) {
-    if (!Number.isInteger(rotation)||rotation<0||rotation>=5) throw Error('Calendário inválido.');
-    return {players:[player(a),player(b)],h:0,sky:cycle.slice(rotation).concat(cycle.slice(0,rotation)),weather:''};
+  function rand(r,n){
+    const x=r();
+    if(!Number.isFinite(x)||x<0||x>=1)throw Error('Sorteio inválido');
+    return Math.floor(n*x);
   }
-  const pair=(a,b)=>a<b?a+''+b:b+''+a;
-  const lightSites = (sun,env) => {
-    if (env==='nevoa') return sun.replace(/[RL]/g,'');
-    const plus=env==='ipe'?'M':env==='capim'?'C':'';
-    return sun.includes(plus)?sun:sun+plus;
-  };
-  function trigger(p,r,m,clash) {
-    const h=m.h,pm=p.am>=0;
-    return [clash,h==='L',pm&&p.site!==h,pm,pm&&r.site===h,pm&&p.site!==h&&'RL'.includes(p.site),
-      pm&&p.site==='M',h==='C',clash&&h==='L',pm&&r.site===h,h==='M'][p.ids[m.i]];
+  function shuffle(a,r){
+    const v=[...a];
+    for(let i=v.length-1;i>0;i--){const j=rand(r,i+1);[v[i],v[j]]=[v[j],v[i]]}
+    return v;
   }
-  function award(g,u,m,clash) {
-    const p=g.players[u],r=g.players[1-u],pm=p.am>=0,env=g.weather;
-    const shared=env==='ipe'&&m.h==='M'||env==='capim'&&m.h==='C';
-    let light='';
-    if (!p.lit) {
-      if (shared) light=cards[env].title;
-      else if (!clash&&lightSites(g.sky[g.h>>1],env).includes(m.h)) light='Luz natural';
-      else if (pm&&!p.stay&&m.h===p.site) light='Permanência';
-      else if (m.t==='poder'&&trigger(p,r,m,clash)) light='Habilidade';
-      else if (m.t==='lente') light='Teleobjetiva';
-    }
-    const series=pm&&!p.pairs.includes(pair(p.am,m.i));
-    const why=[['Registro',1]];
-    if (light) why.push([light,1]);
-    if (series) why.push(['Nova série',1]);
-    if (m.t==='detalhe'&&!clash) why.push(['Detalhe',2]);
-    if (m.t==='contexto'&&clash) why.push(['Contexto',1]);
-    if (pm&&p.tripod===m.h&&!clash) why.push(['Tripé',1]);
-    return {why,light,series,total:why.reduce((s,x)=>s+x[1],0)};
+  function start(a=preset[0],b=preset[1],rotation=0,r=Math.random,allowRisk=true){
+    if(!valid(a)||!valid(b)||!Number.isInteger(rotation)||rotation<0||rotation>=5)throw Error('Baralho ou calendário inválido');
+    return {h:0,sky:cycle.slice(rotation).concat(cycle.slice(0,rotation)),allowRisk:!!allowRisk,players:[a,b].map(v=>({
+      deck:shuffle(v.deck,r),kit:shuffle(v.kit,r),discard:[],used:[],twice:[],series:[],points:0,
+      bat:2,lostRisk:false,am:null,site:null,active:null,lit:false,skill:false
+    }))};
   }
-  function options(g,u) {
+  const hand=p=>p.deck.slice(0,p.used.length+3).filter(i=>!p.used.includes(i));
+  const archived=p=>p.used.filter(i=>i!==p.am&&!p.twice.includes(i));
+  const ready=p=>hand(p).concat(p.twice.length<4?archived(p):[]);
+  const gear=(p,h)=>p.kit.slice(0,2+(h>>1)).filter(k=>!p.discard.includes(k));
+  const route=(a,b)=>a===b?0:'RL'.includes(a)==='RL'.includes(b)?1:2;
+  function trigger(p,q,i,h,clash){
+    const pm=p.am!==null;
+    return [clash,h==='L',pm&&p.site!==h,pm,pm&&q.site===h,pm&&'RL'.includes(p.site)&&p.site!==h,
+      pm?p.site==='M':!clash,h==='C',h==='L'&&(clash||p.site==='C'),
+      pm&&(q.site===h||p.site==='M'&&h==='R'),h==='M'][i];
+  }
+  function options(g,u){
     if(g.h>=10)return [];
-    const p=g.players[u],pm=p.am>=0,out=[];
-    p.ids.forEach((id,i)=>{
-      if(i===p.am)return;
-      const loc=p.pos[i];
-      for(const h of animals[id].sites) {
-        const add=(t,c=1,off=-1)=>{
-          if(c<=p.bat) out.push({key:[g.h,i,h,t,off].join('/'),i,h,t,c,off});
-        };
-        if(!loc) {
-          p.pos.forEach((z,j)=>{if(z)add('trocar',1,j)});
-        } else if(loc!==h) {
-          add('mover',g.weather==='cheia'&&'RL'.includes(loc)&&'RL'.includes(h)?0:1);
-        } else {
-          add('foto',0);
-          if(!p.used&&!p.lit&&[false,true].some(c=>award(g,u,{h,i,t:'poder'},c).light==='Habilidade'))add('poder');
-          if(pm) {
-            if(g.weather!=='poeira'||h!=='C')add('detalhe');
-            add('contexto');
-          }
-          for(const k of p.kit) {
-            if(p.discard.includes(k))continue;
-            if(k==='bateria'&&(g.h===9||p.bat>0))continue;
-            if(k==='lente'&&![true,false].some(c=>award(g,u,{h,i,t:k},c).light==='Teleobjetiva'))continue;
-            if((k==='tripe'||k==='poeira')&&pm)continue;
-            if(terrain(k)&&g.h===9)continue;
-            add(k,cards[k].cost);
-          }
-        }
-      }
-    });
+    const p=g.players[u],pm=!!(g.h%2),out=[];
+    const actions=pm?['foto',...(p.bat>=2?['detalhe']:[]),...(p.bat?['contexto']:[])]:
+      ['foto',...gear(p,g.h).filter(t=>t!=='bateria'||p.bat===1)];
+    for(const i of ready(p))for(const h of animals[i].sites)for(const t of actions){
+      const cost=t==='detalhe'?2:t==='contexto'?1:0;
+      const key=[g.h,i,h,t].join('/');
+      out.push({i,h,t,cost,key,risk:false});
+      if(cost&&g.allowRisk&&!p.lostRisk&&g.h<9)out.push({i,h,t,cost,key:key+'/especial',risk:true});
+    }
     return out;
   }
-  // Se dois ambientes diferentes forem propostos, devolvemos ambas as cartas e as cargas.
-  // Em caso de duplicata, os dois pagam e o efeito é aplicado uma única vez.
-  function resolve(g,first,second) {
+  // Sem face, a previsão usa o valor esperado do dado. Só a resolução consome o sorteio.
+  function award(g,u,m,clash,die=null){
+    const p=g.players[u],q=g.players[1-u],pm=!!(g.h%2),{i,h,t}=m,first=!p.used.includes(i);
+    const lit=!p.lit&&t!=='bateria'&&((!clash&&g.sky[g.h>>1].includes(h))||(pm&&p.active==='lente'));
+    const skill=first&&!p.skill&&trigger(p,q,i,h,clash);
+    const row=pm?route(p.site,h):null;
+    const line=pm&&first&&!p.series.includes(row);
+    const hit=t==='detalhe'&&!clash||t==='contexto'&&clash;
+    const gain=hit?(g.h===9?3:m.risk&&die!==null?[0,2,2,2,3,3][die-1]:2):0;
+    const why=[['Registro',1]];
+    if(lit)why.push([pm&&p.active==='lente'&&(clash||!g.sky[g.h>>1].includes(h))?'Teleobjetiva':'Luz',1]);
+    if(skill)why.push([animals[i].ability,1]);
+    if(line)why.push([series[row],1]);
+    if(pm&&p.active==='tripe'&&p.site===h&&!clash)why.push(['Tripé',1]);
+    if(pm&&(p.active===h||q.active===h))why.push([labels[h],1]);
+    if(m.cost)why.push([labels[t]+(g.h===9?' de capa':''),gain]);
+    return {why,lit,skill,line,row,hit,gain,die,first,total:why.reduce((sum,x)=>sum+x[1],0)};
+  }
+  function resolve(g,first,second,r=Math.random){
     const moves=[first,second].map((key,u)=>options(g,u).find(m=>m.key===key));
-    if(moves.some(m=>!m))throw Error('Escolha inválida, repetida ou fora do período.');
+    if(moves.some(m=>!m))throw Error('Escolha inválida ou fora do período.');
     const clash=moves[0].h===moves[1].h;
-    const proposals=new Set(moves.map(m=>m.t).filter(terrain));
-    const conflict=proposals.size>1;
-    const weather=conflict?'':([...proposals][0]||'');
     const results=moves.map((m,u)=>{
-      const p=g.players[u],q=structuredClone(p),score=award(g,u,m,clash);
-      const cost=conflict&&terrain(m.t)?0:m.c;
+      const p=g.players[u],q=structuredClone(p);
+      let score=award(g,u,m,clash);
+      if(m.risk&&score.hit)score=award(g,u,m,clash,1+rand(r,6));
+      if(m.risk)q.lostRisk=true;
       q.points+=score.total;
-      q.bat-=cost;
-      if(cards[m.t]&&!conflict)q.discard.push(m.t);
-      if(m.t==='bateria')q.bat++;
-      if(m.t==='poder')q.used=true;
-      if(m.t==='tripe')q.tripod=m.h;
-      if(m.off>=0)q.pos[m.off]='';
-      q.pos[m.i]=m.h;
-      if(score.light==='Permanência')q.stay=true;
-      if(p.am===-1){
-        q.am=m.i;q.site=m.h;q.lit=!!score.light;
-      } else {
-        if(score.series)q.pairs.push(pair(p.am,m.i));
-        q.am=-1;q.site='';q.lit=false;q.tripod='';
+      q.bat-=m.cost;
+      if(score.first)q.used.push(m.i);else q.twice.push(m.i);
+      if(score.line)q.series.push(score.row);
+      if(g.h%2===0){
+        q.am=m.i;q.site=m.h;q.active=m.t;q.lit=score.lit;q.skill=score.skill;
+        if(m.t!=='foto')q.discard.push(m.t);
+        if(m.t==='bateria')q.bat++;
+      }else{
+        q.am=q.site=q.active=null;q.lit=q.skill=false;
         if(g.h<9)q.bat=Math.min(3,q.bat+1);
       }
-      return {after:q,move:m,cost,score};
+      return {move:m,score,after:q};
     });
-    return {state:{h:g.h+1,players:results.map(x=>x.after),sky:g.sky,weather},conflict,clash,results};
+    return {state:{...g,h:g.h+1,players:results.map(x=>x.after)},clash,results};
   }
-  return {animals,names,labels,cycle,cards,preset,terrain,player,start,lightSites,options,award,resolve,pair};
+  return {animals,names,cycle,cards,labels,preset,series,terrain,valid,start,hand,archived,ready,gear,route,options,award,resolve};
 })();
 if(typeof module!=='undefined')module.exports=Campo;

@@ -1,26 +1,62 @@
-# Cinco dias no Pantanal · Treino do Caderno de Campo
+# Cinco dias no Pantanal · Caderno de Campo 0.3
 
-## Como testar no alfa
+[Abra o treino no WildLens](https://wildlens.com.br/?modo=caderno&treino=pantanal) após entrar na conta ou use **Jogar → Caderno de Campo → Jogar treino**. Se houver uma sala por código ativa, ela tem prioridade e mantém as próprias regras.
 
-Entre no [treino do Pantanal](https://wildlens.com.br/?modo=caderno&treino=pantanal) ou escolha **Jogar → Caderno de Campo → Jogar treino**. Uma sala por código em andamento tem prioridade. Volte à seleção da sala para acessar o treino.
+## Sua primeira partida
 
-1. A mesa começa contra o Planejador. Escolha uma espécie e uma foto. Compare a disputa pelo local com o custo em bateria. Complete as dez fotos em cinco dias.
-2. Em **Minha coleção**, confira as cópias e escolha a foto ou moldura que preferir. Entre as 11 espécies desta mesa, as que faltam podem ser emprestadas. A arte, o número, a raridade e o float não alteram os pontos. Os empréstimos ficam só na mesa.
-3. Em **Nova partida**, experimente outro adversário (Direto ou Marcador) ou escolha **Duas pessoas** para revezar o aparelho. Monte um baralho com cinco espécies, escolha o trio e selecione dois equipamentos e um ambiente. Experimente manter o trio e mudar um único apoio ou a ordem dos dias para comparar.
-4. Confira o histórico. Se alguma jogada parecer injusta, conte qual era o dia, o local e o apoio usado em **Avaliar → Equilíbrio**.
+1. A mesa começa contra o Planejador. Para personalizar, abra **Baralhos**. Escolha uma das quatro listas ou monte a sua. Para trocar uma carta, retire a que vai sair e inclua a nova.
+2. Escolha oito espécies diferentes entre as onze do piloto, dois equipamentos e dois ambientes. Em **Coleção**, escolha o exemplar pela foto ou pela moldura. Os empréstimos completam o baralho. Raridade, acabamento, número e float não dão pontos.
+3. Faça uma foto de manhã e outra à tarde por cinco dias. Observe os locais com sol e compare as previsões de pontos. A disputa acontece quando ambos escolhem o mesmo local. As escolhas são reveladas juntas.
+4. Veja **Histórico** para entender cada ponto. Em **Avaliar**, conte qual foi o dia, o local e a jogada que motivou sua avaliação.
 
-O treino roda em português e é local. Sair ou recarregar a página descarta o progresso. Não há cobrança, recompensas, efeitos sobre o ranking ou gravação do baralho na conta. As partidas por código continuam usando suas regras próprias.
+O treino roda localmente e em português. Oferece três adversários automáticos e duas pessoas no mesmo aparelho. Ao revezar, passe o aparelho na tela que oculta a mão. Essa proteção é visual. Os dois jogadores compartilham o mesmo navegador e o segundo usa empréstimos. Sair ou recarregar descarta a partida e a montagem. O treino não altera a coleção, o baralho das salas, as moedas ou o ranking.
 
-## Avaliações
+## Mão, arquivo e pontuação
 
-A avaliação é voluntária e vinculada à conta. A equipe recebe nota de 1 a 5, tema e comentário opcional pelo canal de feedback existente. Só no fim da partida o jogador pode marcar a opção de incluir perfil do adversário, trios, apoios e placares. Essa opção começa desmarcada. O resumo exclui IDs, números de série, fotos e floats. O treino não registra automaticamente resultados de partidas.
+- A mão inicial traz três espécies e dois apoios, de duas pilhas independentes. Cada estreia compra a próxima espécie se houver. Os dias 2 e 3 trazem um apoio adicional pela manhã.
+- Pelo **Arquivo**, cada espécie pode voltar uma vez em outro dia. O limite é de quatro revisitas por pessoa. A revisita não compra outra carta, não ativa a habilidade e não abre uma série se for a foto da tarde. Em dez fotos, cada jogador usa de seis a oito espécies.
+- Cada registro vale 1 ponto. A luz e a habilidade podem dar até 1 ponto cada por dia. Luz natural exige um local iluminado livre. Habilidade exige estreia e a condição indicada ao ampliar a carta.
+- As séries comparam os locais da manhã e da tarde. Permanência repete o local. Trajeto percorre Rio e Lagoa ou Campo e Mata. Transição muda de água para terra ou vice-versa. Cada série rende 1 ponto uma vez por partida, com estreia à tarde.
+- Comece com duas cargas. A partir do segundo dia, recupere uma por manhã, até três. Um apoio pode ser jogado por manhã e dura até o fim do dia. A Bateria reserva funciona com uma carga e sacrifica a luz da manhã. O Tripé favorece repetir o local sem disputa. A Teleobjetiva garante a luz que faltou à tarde. Cada ambiente dá +1 à tarde a qualquer lado que use aquele local. Duas cópias do mesmo ambiente não acumulam.
 
-Para analisar o retorno, filtre a área **Caderno de Campo** pelo campo `source` igual a `caderno_pantanal_02` no contexto. Separe os relatos de clareza e erros das queixas de equilíbrio. Para os resumos enviados, compare trios e apoios contra o mesmo perfil de adversário. As partidas enviadas são uma amostra voluntária e não representam a taxa de vitória de todos os jogadores.
+## O disparo é uma escolha
 
-## Integração e verificação
+À tarde, o Registro é grátis. Detalhe custa duas cargas e ganha +2 em local livre. Contexto custa uma carga e ganha +2 em disputa. A carga é paga mesmo se a previsão falhar. Na tarde do dia 5, a técnica correta ganha +3 fixos pela capa.
 
-O lobby usa a coleção já carregada por `app_field_notebook_cards`. Se ela falhar, a mesa avisa e disponibiliza empréstimos. O treino carrega sob demanda e usa os componentes de frente e verso do WildLens. Apenas o rodapé da frente recebe os campos de habitat e habilidade. A única escrita possível pelo treino é o envio solicitado pelo jogador via `app_send_feedback`.
+Nas tardes dos dias 1 a 4, cada pessoa pode arriscar uma única vez por partida. Depois de escolher uma técnica, ative **Disparo especial** antes de confirmar. O erro consome a tentativa sem rolar. No acerto, o dado substitui somente o bônus da técnica. A foto, a luz e os outros pontos permanecem.
 
-- Execute `node --test pantanal/campo.test.cjs` para conferir as regras, incluindo 165 trios × 5 rotações × 3 perfis. O teste verifica jogadas legais, simetria e limites. A percepção de equilíbrio precisa de avaliação humana.
-- Com Playwright, Chromium e os pacotes React e React DOM 18.3.1 instalados localmente, execute `node scripts/test-pantanal-browser.cjs`. A variável opcional `CHROME_BIN` aponta para o executável de Chromium. O teste simula a conta, as fotos e o servidor, inclusive falhas de envio e a retomada de sala.
-- Ao publicar, confira o link direto e a entrada pelo lobby. Para retirar o treino, reverta a integração no frontend. Não há migração de banco de dados.
+| Face | Bônus da técnica | Chance no acerto |
+| --- | ---: | ---: |
+| 1 | +0 | 1/6 |
+| 2, 3 ou 4 | +2 | 3/6 |
+| 5 ou 6 | +3 | 2/6 |
+
+A média no acerto é +2. O disparo aumenta a variação. Os adversários automáticos só o usam quando estão atrás. Para jogar toda a partida sem dado, desative a opção em **Baralhos** antes de iniciar. A igualdade final é empate.
+
+## O que observar no alfa
+
+Em duplas, joguem com as mesmas listas e o mesmo calendário, troquem de lado e comparem partidas com o especial permitido e desativado. Observem se guardar bateria muda a última escolha, se a previsão explica os pontos e se perder o bônus parece justo. Comparem em especial Travessias e Mata.
+
+As simulações usam três perfis de decisão e cinco ordens de calendário. Em 30.000 duelos com listas sorteadas, a média foi de 7,63 espécies por pessoa. Houve 40.257 tentativas, 25.790 rolagens e 4.326 empates. Recalculando as mesmas decisões com o bônus fixo, obtivemos 4.580 empates. Entre 25.420 resultados antes decisivos, 600 inverteram o vencedor (2,36%) e 1.392 viraram empates. O dado também desfez 1.646 empates. Essa comparação isola a pontuação e não prevê como uma pessoa mudaria de estratégia.
+
+Em outra bateria, cada par de listas prontas enfrentou os mesmos 1.500 cenários, totalizando 9.000 partidas. O aproveitamento inclui meia vitória por empate.
+
+| Baralho | Vitórias | Empates | Derrotas | Aproveitamento |
+| --- | ---: | ---: | ---: | ---: |
+| Aves e bordas | 1.959 | 628 | 1.913 | 50,51% |
+| Margens | 1.868 | 617 | 2.015 | 48,37% |
+| Mata | 1.853 | 583 | 2.064 | 47,66% |
+| Travessias | 2.112 | 588 | 1.800 | 53,47% |
+
+Esses números descrevem os perfis simulados. Para orientar ajustes, separe os resultados humanos por adversário, calendário e uso do especial. Compare derrotas, empates e vitórias. A avaliação é voluntária e pode favorecer relatos de partidas incomuns.
+
+## Dados e verificação
+
+O treino carrega sob demanda e reaproveita a leitura de `app_field_notebook_cards`. Se ela falhar, a mesa avisa e oferece empréstimos. A frente e o verso usam os componentes do WildLens. Só o rodapé da frente recebe habitat e habilidade.
+
+A única escrita é a avaliação solicitada via `app_send_feedback`, vinculada à conta. O campo `p_context.source` vale `caderno_pantanal_03`. Nota, tema e comentário opcional seguem com a avaliação. Só ao final, mediante seleção de uma caixa inicialmente desmarcada, segue o resumo com modo, calendário, regra do especial, listas, contagem de espécies, pontos após o dia 3 e ao final, dia e face de cada tentativa (nula no erro). O resumo exclui fotos, IDs de cartas, números de série e floats. Nenhuma partida é enviada automaticamente.
+
+- `node --test tests/treino-pantanal.test.cjs` verifica as regras, a integração e as 165 seleções de oito espécies em cinco calendários e três perfis (2.475 partidas).
+- `node scripts/balance-pantanal.cjs` reproduz as duas baterias acima em Node 20 ou superior. As sementes e os resultados esperados ficam no próprio script.
+- `node scripts/test-pantanal-browser.cjs` requer Playwright, Chromium, React e React DOM 18.3.1. A variável opcional `CHROME_BIN` aponta para o executável. A conta, as fotos e as respostas do servidor são simuladas. O teste inclui a mesa em telas pequenas, falhas, revezamento, link direto e retomada de sala.
+- A atualização afeta só o frontend do treino. Para voltar à versão anterior, reverta a alteração do treino no repositório. Não há migração de banco.
