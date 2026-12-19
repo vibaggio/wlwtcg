@@ -16,7 +16,7 @@ const out=process.env.WL_ARTIFACTS;
       const u=new URL(route.request().url());
       if(u.origin!=='https://field.test')return route.abort();
       if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<body[^>]*>[\s\S]*/i,'<body><div id="root"></div></body></html>')});
-      if(!/^\/(?:[\w.-]+\.css|brand\/[\w\/-]+\.(?:webp|woff|svg))$/.test(u.pathname))return route.abort();
+      if(!/^\/(?:[\w.-]+\.css|emae\/[\w-]+\.(?:css|woff|svg)|brand\/[\w\/-]+\.(?:webp|woff|svg))$/.test(u.pathname))return route.abort();
       return route.fulfill({path:path.join(root,u.pathname)});
     });
     await page.goto('https://field.test/');
@@ -71,6 +71,8 @@ const out=process.env.WL_ARTIFACTS;
       const noop=()=>{},userId='test';
       let round=0;
       window.openView=(view,lang='pt',canRanked=true,showRanked=true)=>{
+        // Keep the legacy skin assertions on other views. Albums also need the theme and photo layout.
+        document.querySelectorAll('link[rel=stylesheet][href^="emae/"]').forEach(link=>{link.disabled=view!=='albuns'});
         const props={lang,posts:[],session:{user:{id:userId}},userId,playerId:userId,client:db,profile:{username:'WildLens'},
           canRanked,showRanked,onChanged:noop,onNavigate:noop,onClaimed:noop,onReplay:noop,target:'',setTarget:noop};
         let content=h(pages[view],props);
