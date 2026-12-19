@@ -6,6 +6,7 @@ on:
       - expedition-naturalismo.css
       - brand/trilhas/**
       - app.min.js
+      - emae/perfil.js
       - app-experience.css
       - tests/explore-play-experience.test.cjs
       - field-journal.css
