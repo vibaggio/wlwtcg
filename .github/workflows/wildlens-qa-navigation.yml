@@ -92,8 +92,8 @@ jobs:
               console.log('Alpha reward dismissed without claim')
             }else if(claimed!==true)throw Error()
             const routes=[
-              ['colecao','Coleção','colecao'],['albuns','Álbuns','colecao'],['especies','Enciclopédia','explorar'],
-              ['quiz','Quiz','jogar'],['expedition','Expedição','explorar'],['jogar','Desafios','jogar'],
+              ['colecao','Coleção','colecao'],['albuns','Álbuns','colecao'],['especies','Enciclopédia','colecao'],
+              ['quiz','Quiz','jogar'],['trilhas','Trilhas','jogar'],['jogar','Desafios','jogar'],
               ['caderno','Caderno de Campo','jogar'],['pacotes','Pacotes','loja'],['mercado','Mercado','loja'],
               ['loja','Cosméticos','loja'],['trocas','Trocas','loja'],['apoiador','Apoiador','loja'],
               ['conquistas','Conquistas','mais'],['ranking','Ranking','mais'],['conta','Conta','mais'],['instrucoes','Instruções','mais'],['hoje','Hoje','hoje']]

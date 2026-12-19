@@ -76,9 +76,9 @@ const out=process.env.WL_ARTIFACTS;
         let content=h(pages[view],props);
         if(view==='hoje')content=h(React.Fragment,null,h(WildLensCards.Shortcut,{...props,loadCards:()=>db.from('v_card_full').select('*')}),content);
         if(view==='colecao')content=h(NotebookCollection,props,content);
-        const groups=[{key:'hoje'},{key:'explorar',items:[{key:'especies'}]},
+        const groups=[{key:'colecao',items:[{key:'colecao'},{key:'albuns'},{key:'especies'}]},{key:'hoje'},
           {key:'jogar',items:[{key:'quiz'},{key:'jogar'},{key:'caderno'}]},
-          {key:'colecao',items:[{key:'colecao'},{key:'albuns'}]},{key:'loja',items:[{key:'mercado'}]},
+          {key:'loja',items:[{key:'mercado'}]},
           {key:'mais',items:[{key:'instrucoes'}]}];
         mount.render(h(WildLensCards.Provider,{userId,key:++round},h('div',{className:'revista-shell wrap wl-book'},
           h('div',{className:'revista-layout'},h(AtlasNav,{items:groups,current:view,label:key=>tr(lang,key),badges:{},pick:noop,en:lang==='en'}),

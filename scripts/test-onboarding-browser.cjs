@@ -8,7 +8,7 @@ assert.ok(dialogSource.startsWith('function PackOpeningDialog('));
 // Test real inline styles (including startup/welcome CSS), not just isolated React.
 const inlineStyles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]);
 const journal=fs.readFileSync(path.join(__dirname,'..','field-journal.js'),'utf8');
-const diaries=['expedition-diary.js','species-field-diary.js'].map(p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8')).join('\n');
+const diaries=fs.readFileSync(path.join(__dirname,'..','expedition-diary.js'),'utf8');
 const goalSource=journal.slice(journal.indexOf('function calculateAlbumGoal('),journal.indexOf('function AlbumGoalToday('));
 const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.ok(a>=0&&b>a);return app.slice(a,b)};
 (async()=>{
@@ -54,7 +54,7 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
    root.render(h(Scene));
  }
  function feedback(lang){root.render(h(FeedbackTab,{key:lang,lang}))}
- function showDiaryHub(){root.render(h(DiscoveryDiaryHub,{userId:'test-user',lang:'pt',focusRequested:true,onHandled:()=>navigation='diary-focused'}))}
+ function showDiaryHub(){root.render(h(DiscoveryDiaryHub,{userId:'test-user',lang:'pt',onNavigate:key=>navigation=key,focusRequested:true,onHandled:()=>navigation='diary-focused'}))}
  `});
  // Exercise the real hinge inside the same modal that the shop uses.
  await page.emulateMedia({reducedMotion:'no-preference'});
@@ -284,11 +284,11 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.evaluate(()=>{openingReadError=false;showDiaryHub()});
  await page.getByRole('heading',{name:'Meu diário de descobertas'}).waitFor();
  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Meu diário de descobertas');
- await page.getByRole('button',{name:'Meu diário de expedições'}).click();
- await page.getByText('Registro fotográfico obtido · Capivara',{exact:true}).waitFor();
- await page.getByRole('button',{name:'Meus registros por espécie'}).click();
- await page.getByText('Ainda não depositada no álbum',{exact:true}).waitFor();
- await page.getByText('Primeiro registro: 01/12/2026',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Diário de campo'}).click();
+ await page.getByText('Capivara',{exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Meus registros por espécie'}).count(),0);
+ await page.getByRole('button',{name:'Meus álbuns'}).click();
+ assert.equal(await page.evaluate(()=>navigation),'albuns');
  await page.evaluate(()=>feedback('en'));
  await page.locator('form textarea').fill('Explore more');
  await page.evaluate(()=>{fail=true});

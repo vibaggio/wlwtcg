@@ -382,7 +382,7 @@ function NotebookCollection({client,userId,lang='pt',children}) {
   }
   return h('section',{className:'wl-collection-view','data-mode':mode},
     h('div',{className:'wl-collection-view-head'},
-      h('div',null,h('span',{className:'wl-eyebrow'},en?'WILDLENS • COLLECTION':'WILDLENS • ACERVO'),
+      h('div',null,
         h('h1',null,en?'Field collection':'Coleção de campo')),
       h('div',{className:'notebook-view-switch',role:'group','aria-label':en?'Card view':'Visualização das cartas'},
         [['super',en?'Super Trump':'Super Trunfo'],['campo',en?'Field Notebook':'Caderno de Campo']].map(([key,title])=>

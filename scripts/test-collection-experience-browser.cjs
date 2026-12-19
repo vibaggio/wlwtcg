@@ -75,9 +75,9 @@ const journey=from(read('field-journal.js'),'function calculateNaturalistJourney
   await page.getByText('Dados científicos e coleção',{exact:true}).click();
   await page.getByText('Distribuição de raridade do jogo · não é estado de conservação',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Quero encontrar'}).click();
-  await page.getByRole('button',{name:'Explorar o Pantanal'}).waitFor();
-  await page.getByRole('button',{name:'Explorar o Pantanal'}).click();
-  assert.equal(await page.locator('#species-route').textContent(),'expedition');
+  await page.getByRole('button',{name:'Ver minha meta'}).waitFor();
+  await page.getByRole('button',{name:'Ver minha meta'}).click();
+  assert.equal(await page.locator('#species-route').textContent(),'hoje');
   console.log('Collection browser: search species input is present.');
   await page.locator('input[type=search][aria-label="Buscar espécies"]').fill('Capivara');
   await page.getByRole('button',{name:'Abrir detalhes de Capivara'}).waitFor();

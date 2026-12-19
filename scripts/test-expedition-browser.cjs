@@ -20,7 +20,6 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  const db={rpc:async(name,args={})=>{
   calls.push({name,args});
   if(name==='app_expedition_history')return {data:{total:1,stats:{outings:1,registered:1,biomes:1},items:[{day:'2026-12-01',trail:'river',biome:'Pantanal',registered:true,species:'Capivara',source:'timed'}]}};
-  if(name==='app_species_field_history')return {data:{total:0,unresolved:0,items:[]}};
   if(name!=='app_timed_expedition')throw Error('unexpected RPC');
   const action=args.p_action||'status';
   if(action==='preview'){const [strategy,gear,weather]=args.p_tactic.split('/');return {data:{...status(),preview:{trail:args.p_trail,gear,strategy,weather,chance:45,minutes:15,hits:0,knowledge:0,strategy_bonus:5,gear_bonus:0}}}}
@@ -29,7 +28,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
   if(action==='reveal'){if(args.p_id!==active.id)throw Error('wrong id');active=null;finished++;last={card:'new-card',species:'Capivara'};return {data:status()}}
   return {data:status()};
  }};
- `+['expedition-planning.js','habitat-guidance.js','field-observation.js','expedition-diary.js','species-field-diary.js','field-journal.js'].map(read).join('\n')+`
+ `+['expedition-planning.js','habitat-guidance.js','field-observation.js','expedition-diary.js','field-journal.js'].map(read).join('\n')+`
  goalReadAll=async(table)=>({data:table==='v_species_catalog'?[{species_id:'1776dc0c-d52a-40ef-8fae-b006ff501371',common_name:'Capivara de nome extremamente comprido para testar a largura',biomes:['Pantanal']}]:[]});
  const root=ReactDOM.createRoot(document.getElementById('root'));
  root.render(h(FieldExpedition,{userId:'test-user',lang:'pt',openCollection:()=>{},onChanged:()=>{}}));
@@ -78,7 +77,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  await page.getByText('Capivara de nome extremamente comprido para testar a largura',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  await page.getByRole('button',{name:'Meu diário',exact:true}).click();
- await page.getByText('Registro fotográfico obtido · Capivara',{exact:true}).waitFor();
+ await page.getByText('Capivara',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Meu diário',exact:true}).click();
  await start.click();
  await page.getByText('Não foi possível confirmar a partida.',{exact:true}).waitFor();

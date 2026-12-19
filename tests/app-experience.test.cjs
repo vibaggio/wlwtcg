@@ -8,9 +8,11 @@ const app=read('app.min.js'),css=read('app-experience.css'),html=read('index.htm
 const mobile=app.slice(app.indexOf('function AtlasMobile('),app.indexOf('function AtlasNav('));
 const main=app.slice(app.indexOf('function Main('),app.indexOf('function AuthCallback('));
 test('app bundle parses',()=>new vm.Script(app));
-test('mobile navigation has exactly five primary destinations and a separate More menu',()=>{
- const expected=['hoje','explorar','jogar','colecao','loja'];let previous=-1;
+test('mobile navigation has exactly four primary destinations and a separate More menu',()=>{
+ const expected=['colecao','hoje','jogar','loja'];let previous=-1;
  for(const key of expected){const next=mobile.indexOf('["'+key+'"');assert.ok(next>previous,key);previous=next}
+ assert.doesNotMatch(mobile,/["']explorar["']|["']expedition["']/);
+ assert.match(mobile,/\["colecao","albuns","especies"\]/);
  assert.match(mobile,/menuGroups=\[\.\.\.groups,\["mais"/);
  assert.match(mobile,/className:"atlas-mobile-tools"/);
  assert.match(mobile,/moreKeys=\[\.\.\.destinations/);
@@ -21,7 +23,9 @@ test('mobile navigation has exactly five primary destinations and a separate Mor
 });
 test('desktop navigation preserves all secondary routes',()=>{
  const start=main.indexOf('p=['),end=main.indexOf('];return',start),nav=main.slice(start,end);
- for(const key of ['hoje','explorar','jogar','colecao','loja','mais','instrucoes','conquistas','ranking','conta','feedback','sobre','admin'])assert.ok(nav.includes('key:"'+key+'"'),key);
+ assert.ok(nav.startsWith('p=[{type:"group",key:"colecao",items:[{key:"colecao"},{key:"albuns"},{key:"especies"}]'));
+ assert.doesNotMatch(nav,/key:"explorar"|key:"expedition"/);
+ for(const key of ['colecao','hoje','jogar','loja','mais','instrucoes','conquistas','ranking','conta','feedback','sobre','admin'])assert.ok(nav.includes('key:"'+key+'"'),key);
 });
 test('first-access preference is scoped to the authenticated user and device',()=>{
  assert.match(main,/localStorage\.getItem\("wl_app_welcome_v1_"\+e\.user\.id\)/);
@@ -44,7 +48,7 @@ test('instructions are permanent, searchable and link to existing destinations',
  assert.match(main,/onReplay:\(\)=>setReplayWelcome\(true\)/);
 });
 test('homepage reduces first-visit copy and prioritizes activity, collection and check-in',()=>{
- assert.match(app,/Sua próxima descoberta/);
+ assert.match(app,/Jogar Trilhas/);
  assert.match(app,/wl-feature-action/);
  assert.match(app,/today-first-steps/);
  assert.match(app,/today-activities-panel/);
@@ -53,10 +57,10 @@ test('homepage reduces first-visit copy and prioritizes activity, collection and
  assert.doesNotMatch(app,/Em três passos você já entra no jogo|Three steps and you're in the game/);
 });
 test('responsive styles and cache version are present',()=>{
- assert.match(css,/repeat\(5,minmax\(0,1fr\)\)/);
+ assert.match(css,/repeat\(4,minmax\(0,1fr\)\)/);
  assert.match(css,/@media\(max-width:850px\)/);
  assert.match(css,/@media\(max-width:760px\)/);
  assert.match(css,/prefers-reduced-motion/);
- assert.match(html,/app-experience\.css\?v=5-shop-experience-1["']/);
+ assert.match(html,/app-experience\.css\?v=5-shop-experience-1-colecao-1["']/);
  assert.match(html,/app\.min\.js\?v=collection-experience-1/);
 });

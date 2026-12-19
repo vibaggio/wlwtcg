@@ -340,7 +340,7 @@ const trailPractice = (() => {
   return Object.freeze({visit,invite,current});
 })();
 
-function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,userId,target,onNavigate}) {
+function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,userId,target,onNavigate,resumeOnly=false}) {
   const h=React.createElement, en=lang==="en", t=(pt,eg)=>en?eg:pt, label=pair=>pair[en?1:0];
   const [state,setState]=React.useState(null),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false);
   const [trail,setTrail]=React.useState(initialTrail||"river"),[gear,setGear]=React.useState("basic"),[strategy,setStrategy]=React.useState("wait"),[weather,setWeather]=React.useState("detour"),[quote,setQuote]=React.useState(null),[retry,refresh]=React.useReducer(n=>n+1,0),[clock,setClock]=React.useState(Date.now);
@@ -352,7 +352,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
     try {
       let args={};
       if(action==="start"){
-        if(!preview||active||expired||error||state.used>=3||Date.now()+offset.current>=Date.parse(state.reset))return;
+        if(resumeOnly||!preview||active||expired||error||state.used>=3||Date.now()+offset.current>=Date.parse(state.reset))return;
         if(!request.current)request.current=expeditionRequestId();
         args={p_action:"start_v2",p_id:request.current,p_trail:route.id,p_tactic:[strategy,gear,weather].join('/')};
       } else if(action==="decide")args={p_action:action,p_id:state.active.id,p_tactic:choice};
@@ -385,9 +385,9 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
   const lens=state?.finished>=3;
   const key=[route?.id,strategy,gear,weather,state?.used,state?.finished,state?.reset,retry].join('/');
   const preview=expired?null:expeditionPreviewFor(quote,key,route,gear,strategy,weather);
-  React.useEffect(()=>{let live=true;setQuote(null);if(!route||active||expired||state.used>=3||error)return;
+  React.useEffect(()=>{let live=true;setQuote(null);if(resumeOnly||!route||active||expired||state.used>=3||error)return;
    const timer=setTimeout(()=>{db.rpc("app_timed_expedition",{p_action:"preview",p_trail:route.id,p_tactic:[strategy,gear,weather].join("/")}).then(r=>{if(!live)return;const candidate={key,data:r.data?.preview||null,error:!!r.error};setQuote(expeditionPreviewFor(candidate,key,route,gear,strategy,weather)?candidate:{key,error:true})}).catch(()=>{if(live)setQuote({key,error:true})})},180);return ()=>{live=false;clearTimeout(timer)}
-  },[key,active?.id,expired,error]);
+  },[key,active?.id,expired,error,resumeOnly]);
   const loaded=!!state;
   const pageRef=React.useRef(null),resultRef=React.useRef(null);
   React.useEffect(()=>{
@@ -415,12 +415,17 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
       h("select",{"aria-label":name,value,onChange:e=>change(e.target.value)},options));
   };
   const lastOuting=!active&&state?.last&&h("details",{className:"expedition-last",ref:resultRef},h("summary",null,trailIcon("basic"),t("Última saída","Last outing")),state.last.card?h(React.Fragment,null,h("p",null,t("Carta adicionada à coleção","Card added to collection")+" · "+state.last.species),h("button",{onClick:openCollection},t("Ver coleção","View collection"))):h("p",null,t("O animal escapou da foto.","The animal slipped away.")),h(FieldResultReflection,{registered:!!state.last.card,lang}));
+  // An outing started before the menu change still locks Trilhas until revealed.
+  // Leave no path back to the planner after reveal, including across tabs.
+  if(resumeOnly&&state&&!active)return h("section",{className:"panel field-page ea-outing-end",ref:pageRef},
+    lastOuting||h("p",{role:"status"},t("Nenhuma saída em andamento.","No outing in progress.")),
+    h("button",{type:"button",onClick:()=>onNavigate("trilhas")},t("Jogar Trilhas","Play Trilhas")));
   return h("section",{className:"panel field-page expedition-compact trail-page",ref:pageRef},
-    h("header",{className:"expedition-head"},h("h2",null,trailIcon("compass"),t("Expedição fotográfica","Photo expedition")),state&&h("span",{className:"expedition-quota"},Math.max(0,3-state.used)+"/3 "+t("saídas","outings"))),
+    h("header",{className:"expedition-head"},h("h2",null,trailIcon("compass"),t("Expedição fotográfica","Photo expedition")),!resumeOnly&&state&&h("span",{className:"expedition-quota"},Math.max(0,3-state.used)+"/3 "+t("saídas","outings"))),
     error&&h("div",{className:"expedition-error",role:"alert"},h("p",null,actionLabel),h("button",{type:"button",className:"ghost",disabled:busy,onClick:recover},t("Tentar novamente","Try again"))),
     !state&&!error&&h("p",{role:"status"},t("Consultando expedição…","Checking expedition…")),
     active&&h(FieldScene,{biome:activeRoute?.biome||t("Em campo","In the field"),trail:active.trail,title,gear:shownGear,character,active,departure:!!departure&&departure===active?.id,fog:active?.event==="fog",lang}),
-    trailPractice?.invite({h,t,state,userId,busy,error,expired,pending,offset}),
+    !resumeOnly&&trailPractice?.invite({h,t,state,userId,busy,error,expired,pending,offset}),
     diaryRevision>0&&lastOuting,
     state&&!active&&route&&state.used<3&&h("div",{className:"expedition-scene-preview"},
       h(FieldScene,{biome:route.biome,gear,character,active:null,departure:false,lang,trail:route.id,title,
@@ -449,7 +454,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
       shownRoute&&h("button",{type:"button",className:"trail-tool","aria-expanded":panel==="details",onClick:()=>toggle("details")},trailIcon("info"),t("Detalhes","Details"))),
     panel==="inhabitants"&&!active&&route&&h(HabitatTrailGuide,{key:route.id,userId,route,lang,target,defaultOpen:true}),
     panel==="equipment"&&!active&&h(EquipmentStore,{lang,onPurchase:(data,item)=>{setState(data);setGear(item);onChanged?.()}}),
-    panel==="diary"&&h("div",{className:"expedition-diary-panel"},h(ExpeditionDiary,{key:userId,userId,lang,defaultOpen:true,revision:diaryRevision+":"+(state?.finished??"")}),h(SpeciesFieldDiary,{key:"species:"+userId,userId,lang,revision:diaryRevision+":"+(state?.finished??"")})),
+    panel==="diary"&&h("div",{className:"expedition-diary-panel"},h(ExpeditionDiary,{key:userId,userId,lang,defaultOpen:true,revision:diaryRevision+":"+(state?.finished??"")})),
     panel==="details"&&shownRoute&&h("div",{className:"expedition-extra"},h("p",null,expeditionTrailNotes[shownRoute.id]&&label(expeditionTrailNotes[shownRoute.id])),h("p",null,label(expeditionGearNotes[shownGear]||expeditionGearNotes.basic)),h("p",null,label(expeditionStrategyNotes[shownStrategy]||expeditionStrategyNotes.wait)),h("p",{className:"small"},lens?t("Teleobjetiva equipada","Telephoto lens equipped"):t("Teleobjetiva após três saídas concluídas","Telephoto lens after three completed outings")+" · "+state.finished+"/3"),!active&&preview&&h("p",{className:"small"},t("Conhecimento regional","Regional knowledge")+" · "+preview.hits+" · +"+preview.knowledge+" p.p."),!active&&preview?.hint&&fieldStrategies[preview.hint]&&h("p",{className:"expedition-clue"},t("Pista dos binóculos","Binocular clue")+" · "+label(fieldStrategies[preview.hint])),target&&h(ExpeditionGoalGuide,{key:userId,userId,target,biome:shownRoute.biome,lang})),
     diaryRevision===0&&lastOuting,
     !trailPractice && window.WildLensTrailPages && onNavigate && userId && state?.active===null && !busy && !error && !expired &&
@@ -472,22 +477,21 @@ function calculateAlbumGoal(target,species,deposits){
    const missing=selected.filter(sp=>!deposited.has(String(sp.species_id)));
  return {selected,missing,key,group};
 }
-function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail,userId}){
+function AlbumGoalToday({target,setTarget,lang,onNavigate,userId}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [state,setState]=React.useState(null),[error,fail]=React.useState(false),[revision,retry]=React.useReducer(n=>n+1,0);
  React.useEffect(()=>{
   let live=true;setState(null);fail(false);
   if(!target)return;
   (async()=>{
-   const [catalog,entries,exp]=await Promise.all([
+   const [catalog,entries]=await Promise.all([
     goalReadAll("v_species_catalog","species_id,common_name,biomes,primary_biome,family",["species_id"]),
-    goalReadAll("album_entries","species_id,biome",["id"],userId),
-    Promise.resolve(db.rpc("app_timed_expedition",{})).catch(()=>({error:true}))
+    goalReadAll("album_entries","species_id,biome",["id"],userId)
    ]);
    if(catalog.error||entries.error)throw Error();
    const species=catalog.data||[],deposits=entries.data||[];
    const {selected,missing,key,group}=calculateAlbumGoal(target,species,deposits);
-   if(live)setState({selected,missing,key,group,routes:exp.error||!Array.isArray(exp.data?.routes)?[]:exp.data.routes,active:!!exp.data?.active,routeError:!!exp.error});
+   if(live)setState({selected,missing,key,group});
   })().catch(()=>{if(live)fail(true)});
   return()=>{live=false};
  },[target,revision,userId]);
@@ -502,8 +506,8 @@ function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail,userId}){
  h("progress",{max:state.selected.length,value:state.selected.length-state.missing.length,style:{width:"100%"}}),
  !state.missing.length?h("p",null,t("Objetivo concluído!","Goal completed!")):h("details",{className:"today-goal-details"},h("summary",null,state.missing.length+" "+t("espécies pendentes","species remaining")),h("ul",{className:"today-goal-list"},state.missing.map(sp=>{
  const habitats=sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
- const routes=state.routes.filter(r=>habitats.includes(r.biome)&&(state.group!=="biome"||r.biome===state.key));
- return h("li",{key:sp.species_id},h("strong",null,sp.common_name),h("div",{className:"muted small"},habitats.join(", ")),state.active?h("button",{className:"ghost",onClick:()=>onNavigate("expedition")},t("Ver expedição em andamento","View active expedition")):routes.length?h("div",{style:{display:"flex",flexWrap:"wrap",gap:6}},routes.map(r=>h("button",{key:r.id,className:"ghost",onClick:()=>goTrail(r.id)},(FIELD_TRAILS[r.id]?.[en?1:0]||r.id)))):h("small",null,state.routeError?t("Rotas indisponíveis no momento.","Routes unavailable right now."):t("Nenhuma rota correspondente disponível.","No matching route available.")));
- })),h("p",{className:"muted small"},t("As rotas indicam biomas compatíveis, não garantem encontros ou cartas.","Routes indicate matching biomes, not guaranteed encounters or cards.")))),
+ return h("li",{key:sp.species_id},h("strong",null,sp.common_name),h("div",{className:"muted small"},habitats.join(", ")),
+   h("button",{className:"ghost",onClick:()=>{window.__focusSpecies=sp.common_name;onNavigate("especies")}},t("Ver na Enciclopédia","View in encyclopedia")));
+ })))),
  h("button",{className:"ghost",onClick:()=>onNavigate("albuns")},t("Ver álbum / alterar meta","View album / change goal")),target&&h("button",{className:"ghost",onClick:()=>setTarget("")},t("Remover meta","Clear goal")));
 }

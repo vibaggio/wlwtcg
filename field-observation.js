@@ -39,9 +39,7 @@ function FieldHistoryObservation({trail,event,decision,registered,lang}){
  if(typeof registered!=="boolean")return null;
  const topics=fieldHistoryTopics(trail,event,decision);
  if(!topics.length)return null;
- return h("details",{className:"field-observation"},
- h("summary",null,t("Revisar observações ecológicas","Review ecological observations")),
- h("p",{className:"small muted"},t("Conteúdo educativo relacionado a esta saída concluída. Não comprova avistamentos nem leitura anterior das dicas.","Educational content related to this completed outing. It does not establish wildlife sightings or previous reading of tips.")),
- ...topics.map((p,i)=>h("div",{key:i},h("h4",null,p[0][en?1:0]),h("p",null,p[1][en?1:0]))),
- h(FieldResultReflection,{registered,lang}));
+ return h("aside",{className:"ea-observation"},
+  h("strong",null,t("O que observar","What to look for")),
+  ...topics.map((topic,i)=>h("p",{key:i},topic[1][en?1:0])));
 }
