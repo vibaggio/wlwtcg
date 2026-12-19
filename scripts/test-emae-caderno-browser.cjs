@@ -64,7 +64,9 @@ async function test(){
   }
   await open();
   const card=q('.field-card-grid .field-card-button');
-  await card.first().waitFor();
+  const classic=q('.ptl-legacy>summary');
+  await q('.ptl-online button').first().waitFor();
+  assert.equal(await q('.ptl-legacy').getAttribute('open'),null);
   await page.evaluate(()=>document.fonts.ready);
   const fit=async width=>{
    await page.setViewportSize({width,height:width<500?812:875});
@@ -88,11 +90,29 @@ async function test(){
     await fit(w);await shot(theme+w);
    }
   }
+  // Both paths open the 12-card table. Neither sends an invitation before confirmation.
+  const table=page.frameLocator('.ptl-player iframe');
+  const exit=q('.ptl-bar').getByRole('button',{name:'Sair',exact:true});
+  const online=q('.ptl-online');
+  await online.getByRole('button',{name:'Entrar com código'}).tap();
+  await table.locator('#code').fill('ABCDEF012345');
+  await table.getByRole('button',{name:'Consultar sala'}).click();
+  await table.getByText(/Confira o P inicial/).waitFor();
+  await exit.tap();
+  await q('.ptl-player').waitFor({state:'detached'});
+  await online.getByRole('button',{name:'Criar sala'}).tap();
+  await table.locator('[data-do=start]').waitFor();
+  await exit.tap();
+  await q('.ptl-player').waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>calls.some(([name])=>name==='app_field_duel')),false);
+  await classic.click();
+  await card.first().waitFor();
+  for(const width of widths)await fit(width);
   const fg=q('.field-filters input[type=search]'),pick=q('.ea-pick'),dlg=q('.field-dialog[open]');
   const stats=q('.field-deck-summary strong'),decks=q('.field-deck-selected button');
   const calls=()=>page.evaluate(()=>bookTest.calls);
   const top=()=>page.evaluate(()=>window.scrollTo(0,0));
-  const create=button('Criar sala');
+  const create=q('.field-lobby-actions').getByRole('button',{name:'Criar sala',exact:true});
   assert.equal(await pick.count(),9);
   assert.ok(await create.isDisabled());
   await q('.ptl-invite summary').tap();await q('.field-rules summary').tap();await fit(320);
@@ -148,7 +168,7 @@ async function test(){
    if(await more.getAttribute('aria-expanded')!=='true')await more.click();
    await q('.atlas-list .wl-prefs').getByText(choice,{exact:true}).click();
   };
-  await language('EN');await button('Create room').waitFor();
+  await language('EN');await q('.field-lobby-actions').getByRole('button',{name:'Create room',exact:true}).waitFor();
   await pick.first().click();await pick.nth(1).click();await pick.nth(2).click();
   await q('.field-lobby-actions summary').click();
   await invite.fill('ABCDEF012345');
@@ -193,7 +213,7 @@ async function test(){
   await page.evaluate(()=>bookTest.load='ok');
   await q('.atlas-list').getByRole('button',{name:'Hoje',exact:true}).click();
   await q('main[data-view=hoje]').waitFor();
-  await open();await card.first().waitFor();
+  await open();await classic.click();await card.first().waitFor();
   assert.equal(await decks.count(),0);
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   console.log('PASS Caderno PT/EN, two themes, eight widths, accessible filters and dialogs, exact copies, simulated create, join, match, offline, move, results, empty and retry');
