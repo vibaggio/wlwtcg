@@ -23,7 +23,7 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  await context.route('http://localhost:4173/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="pt"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div></html>'}));
  await context.route('http://localhost:4173/brand/packs/**',r=>{
    const name=new URL(r.request().url()).pathname.split('/').pop();
-   return ['arara-fechado-v1.webp','arara-aberto-v1.webp','pampa-fechado-v2.webp','felidae-fechado-v2.webp'].includes(name)?r.fulfill({contentType:'image/webp',body:fs.readFileSync(path.join(__dirname,'..','brand','packs',name))}):r.abort();
+   return (/^[a-z-]+-fechado-v[12]\.webp$/.test(name)||name==='arara-aberto-v1.webp')?r.fulfill({contentType:'image/webp',body:fs.readFileSync(path.join(__dirname,'..','brand','packs',name))}):r.abort();
  });
  await context.exposeFunction('qaSession',async()=>actor);
  await context.exposeFunction('qaRpc',async(name,args,sessionUser)=>{
@@ -63,10 +63,10 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
    const buyButton=page.getByRole('button',{name:lang==='en'?'Buy · 100 coins':'Comprar · 100 moedas'});
    await buyButton.waitFor();
    await page.waitForFunction(()=>{const img=document.querySelector('.wl-envelope-store img');return img?.complete&&img.naturalWidth===560});
-   await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.wl-pack-locked-art img')];return imgs.length===2&&imgs.every(img=>img.complete&&img.naturalWidth===560&&img.naturalHeight===909)});
-   assert.deepEqual(await page.locator('[data-pack-preview]').evaluateAll(els=>els.map(e=>e.dataset.packPreview)),['pampa','felidae']);
+   await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.wl-pack-upcoming .wl-pack-locked-art img')];return imgs.length===2&&imgs.every(img=>img.complete&&img.naturalWidth===560&&img.naturalHeight===909)});
+   assert.deepEqual(await page.locator('.wl-pack-upcoming [data-pack-preview]').evaluateAll(els=>els.map(e=>e.dataset.packPreview)),['pampa','felidae']);
    assert.equal(await page.locator('.wl-pack-locked :is(button,a,input,[tabindex])').count(),0);
-   assert.equal(await page.locator('.wl-pack-locked-state').filter({hasText:lang==='en'?'Coming soon':'Em breve'}).count(),2);
+   assert.equal(await page.locator('.wl-pack-upcoming .wl-pack-locked-state').filter({hasText:lang==='en'?'Coming soon':'Em breve'}).count(),2);
    assert.equal(await page.getByRole('heading',{name:lang==='en'?'Available now':'Disponível agora',exact:true}).count(),1);
    assert.equal(await page.getByRole('heading',{name:lang==='en'?'Coming soon':'Em breve',exact:true}).count(),1);
    for(const [name,kind] of Object.entries(lang==='en'?{pampa:'Biome pack',felidae:'Family pack'}:{pampa:'Pacote de bioma',felidae:'Pacote de família'})){
@@ -78,6 +78,41 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
      assert.equal(await page.locator('dialog[open]').count(),0);
      assert.equal(await page.evaluate(u=>shopPendingOrder(u),users[0]),null);
    }
+   const series={
+     fauna:['aves','canidae','ursidae','apidae','delphinidae','spheniscidae'],
+     world:['savana','taiga','tundra','deserto-australiano','recifes','florestas-temperadas'],
+     brasil:['amazonia','cerrado','pantanal','caatinga','mata-atlantica','manguezais']
+   };
+   const switcher=page.locator('.ea-series-switch button');
+   const grid=page.locator('.ea-series-grid');
+   assert.deepEqual(await switcher.allTextContents(),lang==='en'?['Wildlife','World','Brazil']:['Fauna','Mundo','Brasil']);
+   for(const [i,[key,names]] of Object.entries(series).entries()){
+     await switcher.nth(i).focus();
+     await page.keyboard.press('Enter');
+     await page.locator('.ea-series-grid[data-series="'+key+'"]').waitFor();
+     assert.equal(await page.locator('.ea-series-switch [aria-pressed=true]').count(),1);
+     assert.equal(await switcher.nth(i).getAttribute('aria-pressed'),'true');
+     assert.deepEqual(await grid.locator('[data-pack-preview]').evaluateAll(els=>els.map(e=>e.dataset.packPreview)),names);
+     assert.equal(await grid.locator(':is(button,input,a,[tabindex],[data-product])').count(),0);
+     assert.equal(await grid.locator('.wl-pack-locked-state').filter({hasText:lang==='en'?'Coming soon':'Em breve'}).count(),6);
+     assert.deepEqual(await grid.locator('img').evaluateAll(imgs=>imgs.map(e=>e.getAttribute('src'))),names.map(n=>'brand/packs/'+n+'-fechado-v1.webp'));
+     await grid.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(img=>{img.loading='eager';return img.decode()})));
+     assert.ok(await grid.locator('img').evaluateAll(imgs=>imgs.every(img=>img.naturalWidth===560&&img.naturalHeight===909)));
+     for(const tile of await grid.locator('article').all()){
+       await tile.locator('img').dispatchEvent('click');
+       await tile.locator('.wl-pack-locked-state').click();
+     }
+     assert.equal(await page.locator('dialog[open]').count(),0);
+     assert.equal(await page.evaluate(u=>shopPendingOrder(u),users[0]),null);
+   }
+   assert.equal(await grid.locator('h4').first().textContent(),lang==='en'?'Amazon':'Amazônia');
+   await grid.locator('img').first().dispatchEvent('error');
+   assert.ok(await grid.locator('.wl-pack-preview-fallback').first().isVisible());
+   assert.ok(!await grid.locator('.ea-pack-stamp').first().isVisible());
+   await switcher.first().click();
+   assert.equal(await grid.locator('h4').first().textContent(),lang==='en'?'Birds of the world':'Aves do mundo');
+   assert.deepEqual(await page.evaluate(()=>[null,'2099-02-28T03:00:00Z','2099-02-29T00:00:00Z','invalid',undefined].map(d=>packPreviewTime(d))),
+    [-Infinity,Date.UTC(2099,1,28,3),Infinity,Infinity,Infinity]);
    assert.equal(calls.length,0,'locked previews must never call checkout');
    assert.equal(receipts.size,0);
    assert.equal(chargeCount,0,'visual previews cannot invoke checkout');
@@ -93,7 +128,7 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
        assert.equal(metrics.columns,2,'editorial offer keeps art and details adjacent');
        assert.ok(metrics.buttonHeight>=44&&metrics.quantityHeight>=44);
        assert.ok(metrics.artWidth<=metrics.offerWidth);
-       const previews=await page.locator('.wl-pack-locked').evaluateAll(els=>els.map(el=>{
+       const previews=await page.locator('.wl-pack-upcoming .wl-pack-locked').evaluateAll(els=>els.map(el=>{
          const img=el.querySelector('img').getBoundingClientRect(),badge=el.querySelector('.wl-pack-locked-state').getBoundingClientRect(),card=el.getBoundingClientRect();
          return {inside:badge.left>=card.left&&badge.right<=card.right&&badge.top>=img.top&&badge.bottom<=img.bottom+1,overlap:badge.left<img.right&&badge.right>img.left&&badge.top<img.bottom,overflow:el.scrollWidth>el.clientWidth+1,visible:img.width>=58&&img.height>=94,background:getComputedStyle(el.querySelector('.wl-pack-locked-state')).backgroundColor};
        }));
@@ -105,7 +140,8 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
    await page.locator('.wl-pack-locked-art img').first().dispatchEvent('error');
    assert.equal(await page.locator('.wl-pack-preview-fallback').first().isVisible(),true);
    assert.equal(await page.locator('.wl-pack-locked-state').first().isVisible(),true);
-   await buyButton.focus();
+   await page.locator('.wl-pack-details input').focus();
+   await page.keyboard.press('Tab');
    assert.equal(await buyButton.evaluate(el=>document.activeElement===el),true);
    assert.ok(await buyButton.evaluate(el=>getComputedStyle(el).outlineStyle!=='none'));
  }
@@ -131,7 +167,7 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  assert.equal(await page.locator('.wl-pack-catalog h2').filter({hasText:'Loja de pacotes'}).count(),1,'shop heading remains during reveal');
  assert.equal(await page.locator('dialog.wl-pack-opening-dialog:modal .wl-envelope-receipt #receipt').count(),1,'receipt opens above the persistent shop');
  assert.equal(await page.locator('.wl-pack-catalog .wl-pack-offer').count(),1);
- assert.equal(await page.locator('.wl-pack-catalog .wl-pack-locked').count(),2);
+ assert.equal(await page.locator('.wl-pack-catalog .wl-pack-locked').count(),8);
  assert.equal(await page.locator('.wl-pack-catalog').evaluate(el=>el.inert),true);
  assert.equal(await page.evaluate(()=>document.body.style.overflow),'hidden');
  await page.getByRole('button',{name:'Retomar depois'}).focus();
@@ -230,6 +266,7 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  assert.ok(await buy(second).isDisabled());
  assert.equal(chargeCount,chargesBefore);
  assert.deepEqual(errors,[]);
- console.log('PASS approved WebP artwork, editorial shelf, overlaid coming-soon badges, blocked clicks, fallback, PT/EN and six responsive widths in both themes; persistent shelf, inert modal, focus trap, safe pause, locked previews; simulated transport: committed checkout response lost, reload, account isolation, incomplete card read (decline and acknowledge), unknown discoveries, exact receipt, acknowledge, concurrent tabs without Web Locks, stale clear, legacy import, unavailable storage, session change');
+ console.log('PASS 18 international and Brazilian previews, approved WebP artwork, editorial shelf, overlaid coming-soon badges, blocked clicks, fallback, PT/EN and six responsive widths in both themes; persistent shelf, inert modal, focus trap, safe pause, locked previews; simulated transport: committed checkout response lost, reload, account isolation, incomplete card read (decline and acknowledge), unknown discoveries, exact receipt, acknowledge, concurrent tabs without Web Locks, stale clear, legacy import, unavailable storage, session change');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
+

@@ -81,24 +81,85 @@ function shopReceiptCards(ids,cards,userId){
  return ids.map(id=>byId.get(id));
 }
 
-// Static design previews only. Deliberately no SKU, price, eligibility or purchase callback.
+// Editorial previews have no product ID, price, purchase handler or access to the player's collection.
 const PACK_LOCKED_PREVIEWS=Object.freeze([
- Object.freeze({key:'pampa',title:'Pampa',kind:['Pacote de bioma','Biome pack'],art:'brand/packs/pampa-fechado-v2.webp'}),
- Object.freeze({key:'felidae',title:'Felidae',kind:['Pacote de família','Family pack'],art:'brand/packs/felidae-fechado-v2.webp'})
+ Object.freeze({key:'pampa',title:['Pampa','Pampa'],kind:['Pacote de bioma','Biome pack'],art:'brand/packs/pampa-fechado-v2.webp'}),
+ Object.freeze({key:'felidae',title:['Felidae','Felidae'],kind:['Pacote de família','Family pack'],art:'brand/packs/felidae-fechado-v2.webp'})
 ]);
+function plannedPack(key,title,stamp,kind,cover){
+ return Object.freeze({key,title,stamp,kind,cover,art:'brand/packs/'+key+'-fechado-v1.webp'});
+}
+const PACK_PREVIEW_SERIES=Object.freeze([
+ {key:'fauna',label:['Fauna','Wildlife'],previewFrom:null,packs:[
+  plannedPack('aves',['Aves do mundo','Birds of the world'],['Aves','Birds'],['Classe · Aves','Class · Aves'],['Martim-pescador','Common kingfisher']),
+  plannedPack('canidae',['Canídeos','Canids'],['Canidae','Canidae'],['Família · Canidae','Family · Canidae'],['Raposa-vermelha','Red fox']),
+  plannedPack('ursidae',['Ursos','Bears'],['Ursidae','Ursidae'],['Família · Ursidae','Family · Ursidae'],['Panda-gigante','Giant panda']),
+  plannedPack('apidae',['Abelhas','Bees'],['Apidae','Apidae'],['Família · Apidae','Family · Apidae'],['Mamangava','Bumblebee']),
+  plannedPack('delphinidae',['Golfinhos e orcas','Dolphins and orcas'],['Delphinidae','Delphinidae'],['Família · Delphinidae','Family · Delphinidae'],['Orca','Orca']),
+  plannedPack('spheniscidae',['Pinguins','Penguins'],['Spheniscidae','Spheniscidae'],['Família · Spheniscidae','Family · Spheniscidae'],['Pinguim-imperador','Emperor penguin'])
+ ]},
+ {key:'world',label:['Mundo','World'],previewFrom:null,packs:[
+  plannedPack('savana',['Savana africana','African savanna'],['Savana','Savanna'],['Bioma · África','Biome · Africa'],['Elefante-da-savana','African bush elephant']),
+  plannedPack('taiga',['Taiga','Taiga'],['Taiga','Taiga'],['Bioma · Canadá','Biome · Canada'],['Alce','Moose']),
+  plannedPack('tundra',['Tundra ártica','Arctic tundra'],['Tundra','Tundra'],['Bioma · Ártico','Biome · Arctic'],['Boi-almiscarado','Musk ox']),
+  plannedPack('deserto-australiano',['Desertos da Austrália','Australian deserts'],['Deserto','Desert'],['Bioma · Oceania','Biome · Oceania'],['Canguru-vermelho','Red kangaroo']),
+  plannedPack('recifes',['Recifes de coral','Coral reefs'],['Recifes','Reefs'],['Ecossistema · Indo-Pacífico','Ecosystem · Indo-Pacific'],['Peixe-palhaço','Clownfish']),
+  plannedPack('florestas-temperadas',['Florestas temperadas','Temperate forests'],['Floresta','Forest'],['Bioma · Europa','Biome · Europe'],['Esquilo-vermelho','Eurasian red squirrel'])
+ ]},
+ {key:'brasil',label:['Brasil','Brazil'],previewFrom:null,packs:[
+  plannedPack('amazonia',['Amazônia','Amazon'],['Amazônia','Amazon'],['Pacote de bioma','Biome pack'],['Tucano-toco','Toco toucan']),
+  plannedPack('cerrado',['Cerrado','Cerrado'],['Cerrado','Cerrado'],['Pacote de bioma','Biome pack'],['Lobo-guará','Maned wolf']),
+  plannedPack('pantanal',['Pantanal','Pantanal'],['Pantanal','Pantanal'],['Pacote de bioma','Biome pack'],['Capivara','Capybara']),
+  plannedPack('caatinga',['Caatinga','Caatinga'],['Caatinga','Caatinga'],['Pacote de bioma','Biome pack'],['Tatu-bola','Three-banded armadillo']),
+  plannedPack('mata-atlantica',['Mata Atlântica','Atlantic Forest'],['Mata Atlântica','Atlantic Forest'],['Pacote de bioma','Biome pack'],['Mico-leão-dourado','Golden lion tamarin']),
+  plannedPack('manguezais',['Manguezais','Mangroves'],['Manguezais','Mangroves'],['Pacote de ecossistema','Ecosystem pack'],['Guará','Scarlet ibis'])
+ ]}
+]);
+// A date can reveal artwork only. Null means the preview is always visible.
+function packPreviewTime(value){
+ if(value===null)return -Infinity;
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(value))return Infinity;
+ const ms=Date.parse(value);
+ return Number.isFinite(ms)&&new Date(ms).toISOString()===value.slice(0,-1)+'.000Z'?ms:Infinity;
+}
+function PackLockedTile({model,l}){
+ const h=shopH,title=model.title[l],stamp=model.stamp?.[l];
+ return h('article',{className:'wl-pack-locked','data-pack-preview':model.key},
+   h('div',{className:'wl-pack-locked-art'},
+     h('div',{className:'ea-pack-print','aria-hidden':true},
+       h('img',{src:model.art,alt:'',width:560,height:909,loading:stamp?'lazy':undefined,decoding:'async',draggable:false,onError:e=>{e.currentTarget.hidden=true}}),
+       h('span',{className:'wl-pack-preview-fallback'},"Ema'ẽ",h('strong',null,title)),
+       typeof JournalMark==='function'&&h(JournalMark,{className:'ea-pack-band'}),
+       stamp&&h('span',{className:'ea-pack-stamp',style:{fontSize:Math.min(8.6,94/stamp.length)+'cqw'}},stamp)),
+     h('span',{className:'wl-pack-locked-state'},h('svg',{viewBox:'0 0 20 20',width:16,height:16,fill:'none',stroke:'currentColor',strokeWidth:1.7,'aria-hidden':true},h('rect',{x:4,y:9,width:12,height:8,rx:2}),h('path',{d:'M7 9V6a3 3 0 0 1 6 0v3'})),h('span',{className:'wl-pack-sr-only'},l?'Locked: ':'Bloqueado: '),l?'Coming soon':'Em breve')),
+   h('div',{className:'wl-pack-locked-details'},h('h4',null,title),h('p',null,model.kind[l]),
+     model.cover&&h('span',{className:'wl-pack-sr-only'},(l?'Cover illustration: ':'Ilustração da capa: ')+model.cover[l])));
+}
 function PackLockedPreviews({lang}){
  const h=shopH,l=lang==='en'?1:0;
  return h('section',{className:'wl-pack-upcoming','aria-labelledby':'wl-pack-upcoming-title'},
    h('h3',{id:'wl-pack-upcoming-title',className:'wl-pack-shelf-label'},l?'Coming soon':'Em breve'),
-   h('div',{className:'wl-pack-upcoming-grid'},PACK_LOCKED_PREVIEWS.map(model=>
-     h('article',{key:model.key,className:'wl-pack-locked','data-pack-preview':model.key},
-       h('div',{className:'wl-pack-locked-art'},
-         h('div',{className:'ea-pack-print','aria-hidden':true},
-         h('img',{src:model.art,alt:'',width:560,height:909,decoding:'async',draggable:false,onError:e=>{e.currentTarget.hidden=true}}),
-         h('span',{className:'wl-pack-preview-fallback','aria-hidden':true},"Ema'ẽ",h('strong',null,model.title)),
-         typeof JournalMark==='function'&&h(JournalMark,{className:'ea-pack-band'})),
-         h('span',{className:'wl-pack-locked-state'},h('svg',{viewBox:'0 0 20 20',width:16,height:16,fill:'none',stroke:'currentColor',strokeWidth:1.7,'aria-hidden':true},h('rect',{x:4,y:9,width:12,height:8,rx:2}),h('path',{d:'M7 9V6a3 3 0 0 1 6 0v3'})),h('span',{className:'wl-pack-sr-only'},l?'Locked: ':'Bloqueado: '),l?'Coming soon':'Em breve')),
-       h('div',{className:'wl-pack-locked-details'},h('h4',null,model.title),h('p',null,model.kind[l]))))));
+   h('div',{className:'wl-pack-upcoming-grid'},PACK_LOCKED_PREVIEWS.map(model=>h(PackLockedTile,{key:model.key,model,l}))));
+}
+function PackPreviewSeries({lang}){
+ const h=shopH,l=lang==='en'?1:0;
+ const [choice,choose]=React.useState(null),[now,refresh]=React.useState(Date.now);
+ const series=PACK_PREVIEW_SERIES.filter(s=>packPreviewTime(s.previewFrom)<=now);
+ const next=Math.min(...PACK_PREVIEW_SERIES.map(s=>packPreviewTime(s.previewFrom)).filter(at=>at>now));
+ React.useEffect(()=>{
+   if(!Number.isFinite(next))return;
+   const timer=setTimeout(()=>refresh(Date.now()),Math.max(0,Math.min(next-Date.now(),2147483647)));
+   return ()=>clearTimeout(timer);
+ },[now,next]);
+ const current=series.find(s=>s.key===choice)||series[0];
+ if(!current)return null;
+ return h('section',{className:'ea-pack-series','aria-labelledby':'ea-series-title'},
+   h('div',{className:'ea-series-head'},
+     h('h3',{id:'ea-series-title'},l?'Upcoming collections':'Próximas coleções'),
+     series.length>1&&h('div',{className:'ea-series-switch',role:'group','aria-label':l?'Collection theme':'Tema da coleção'},
+       series.map(s=>h('button',{key:s.key,type:'button','aria-pressed':s===current,'aria-controls':'ea-series-grid',onClick:()=>choose(s.key)},s.label[l])))),
+   h('div',{id:'ea-series-grid',className:'ea-series-grid','data-series':current.key,'aria-live':'polite'},
+     current.packs.map(model=>h(PackLockedTile,{key:model.key,model,l}))));
 }
 function PackOpeningDialog({lang,busy,onPause,sourceRef,returnRef,panelRef,children}){
  const h=shopH,en=lang==='en',dialogRef=React.useRef(null),titleId=React.useId();
@@ -315,7 +376,7 @@ function PackShopAccount({lang,coins,onChanged,onNavigate:navigate,allowBuy,user
     nextTime&&h('time',{dateTime:nextTime.toISOString()},nextTime.toLocaleString(en?'en-US':'pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))),
    onNavigate&&h('button',{ref:buyButton,type:'button',disabled:busy,onClick:()=>onNavigate('colecao')},t('Ver coleção','View collection'))):
  h('button',{ref:buyButton,disabled:busy||!storageReady||(!pending&&(!offer||(free?!offer.basic.eligible:(!offer.paid.eligible||!allowBuy||max<1)))),onClick:()=>open()},buyLabel),error&&h('p',{role:'alert',className:'wl-shop-error'},error)))),
- h(PackLockedPreviews,{lang}))),
+ h(PackLockedPreviews,{lang})),h(PackPreviewSeries,{lang})),
  reveal&&h(PackOpeningDialog,{lang,busy,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{lang,coins,onNavigate,userId,target,showExchange,goTrail,onOpenDiary,extraPrice:offer?.price??0,onOpenAnother:allowBuy&&offer?.paid.eligible?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
 }
 

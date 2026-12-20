@@ -77,6 +77,28 @@ async function test(){
      }
     }
     assert.equal(await q('.wl-pack-locked :is(input,button,a)').count(),0);
+    const series=async(en)=>{
+     const switches=q('.ea-series-switch button');
+     const widths=[320,360,390,768,850,851,1024,1366];
+     for(const theme of ['light','dark']){
+      await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+      for(const [i,label] of (en?['Birds of the world','African savanna','Amazon']:['Aves do mundo','Savana africana','Amazônia']).entries()){
+       await switches.nth(i).click();
+       assert.equal(await q('.ea-series-grid h4').first().textContent(),label);
+       for(const w of widths){
+        await fit(w);
+        const bad=await page.evaluate(()=>[...document.querySelectorAll('.ea-series-switch button,.ea-series-grid .wl-pack-locked,.ea-pack-stamp,.ea-series-grid h4,.ea-series-grid p')].filter(el=>
+         el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1||
+         (el.matches('button')&&(el.offsetHeight<44||el.offsetHeight>50))||
+         (el.matches('.ea-pack-stamp')&&el.getBoundingClientRect().top<el.parentElement.querySelector('.ea-pack-band').getBoundingClientRect().bottom)
+        ).map(el=>el.textContent));
+        assert.deepEqual(bad,[],[label,theme,w,bad].join(' '));
+       }
+      }
+     }
+     assert.deepEqual(await page.evaluate(()=>window.orders),[]);
+    };
+    await series(false);
     async function language(choice){
      const more=q('.atlas-list [data-group=mais]');
      if(await more.getAttribute('aria-expanded')!=='true')await more.click();
@@ -86,6 +108,7 @@ async function test(){
     await q('.atlas-list').getByRole('button',{name:'Hoje',exact:true}).click();
     await store();await language('EN');
     await q('.wl-shop-header h2').filter({hasText:'Pack shop'}).waitFor();
+    await series(true);
     await q('.wl-pack-details input').fill('2');
     assert.match(await q('.wl-pack-details>button').textContent(),/100 coins/);
     for(const w of [320,390,850,851,1366]){await fit(w);await shot('paid-en'+w)}
@@ -97,6 +120,7 @@ async function test(){
     await q('.atlas-list').getByRole('button',{name:'Hoje',exact:true}).click();
     await store();
    }
+   if(login)await q('.ea-series-switch button').nth(1).click();
    await open();
    const seal=q('.wl-envelope-trigger'),scene=q('.wl-envelope-scene');
    for(const w of [1366,851,850,768,390,360,320]){
@@ -109,7 +133,10 @@ async function test(){
    // Cancelar com a aba em movimento deve liberar a cena e preservar o pedido.
    await seal.tap();await q('.wl-envelope-trigger.is-opening').waitFor();
    await page.keyboard.press('Escape');await seal.waitFor({state:'detached'});
-   if(login)assert.match(await q('.wl-pack-details>button').textContent(),/Retomar/);
+   if(login){
+    assert.match(await q('.wl-pack-details>button').textContent(),/Retomar/);
+    assert.equal(await q('.ea-series-grid').getAttribute('data-series'),'world');
+   }
    await open();
    if(out)await page.waitForTimeout(430);
    if(login){await seal.focus();await page.keyboard.press('Enter')}
