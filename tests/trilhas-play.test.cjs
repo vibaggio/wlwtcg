@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {webcrypto,createHash}=require('node:crypto');
 const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
 const app=read('app.min.js'),index=read('index.html'),play=read('trilhas/play.js');
-const asset=read('trilhas/campo-v2.json');
+const asset=read('trilhas/campo-v3.json');
 
 test('Trilhas is a separate destination in both Play menus',()=>{
   assert.match(app,/\["jogar",en\?"Play":"Jogar",\["trilhas","quiz","jogar","caderno"\]\]/);
@@ -13,13 +13,13 @@ test('Trilhas is a separate destination in both Play menus',()=>{
   assert.ok(app.includes('a==="trilhas"&&React.createElement(window.WildLensTrilhas||TrilhasUnavailable,{key:e.user.id,userId:e.user.id,client:db'));
   assert.ok(index.includes('trilhas/play.js?v=') && index.indexOf('trilhas/play.js?v=')<index.indexOf('app.min.js?v='));
   assert.ok(index.includes('trilhas/play.css?v='));
-  assert.doesNotMatch(index,/campo-v2\.json/);
+  assert.doesNotMatch(index,/campo-v3\.json/);
   new vm.Script(play);
 });
 
 test('The standalone data file carries the sandboxed game with intact script hashes',()=>{
   const {document:doc,version}=JSON.parse(asset);
-  assert.equal(version,2);
+  assert.equal(version,3);
   assert.ok(play.includes(createHash('sha256').update(asset).digest('hex')));
   assert.ok(doc.includes("connect-src 'none'"));
   assert.match(doc,/const peloSite=\(\)=>true/);

@@ -1,0 +1,245 @@
+
+#trilhas-atlas {
+  --paper:#fcfaf2;
+  --ink:#173e34;
+  --muted:#405f55;
+  --ocean:#d4e7e5;
+  --bank:#c2d7d6;
+  --grid:#8daea9;
+  --land:#c3c5c1;
+  --edge:#f6f6ed;
+  --etch:#6e7772;
+  --focus:#164b3b;
+  --reverse:#fffceb;
+  --line:#d9ddd1;
+  --anchor:#214737;
+  --outline:#fffbea;
+  --c0:#459458;
+  --c1:#dc7b48;
+  --c2:#e6b854;
+  --c3:#176c4c;
+  --c4:#9cb354;
+  --c5:#1689a4;
+  container-type:inline-size;position:relative;isolation:isolate;width:100%;
+  background:var(--paper);color:var(--ink);font: 14px/1.4 Nunito,system-ui,sans-serif;
+  overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;
+}
+#trilhas-atlas * {box-sizing:border-box}
+#trilhas-atlas [hidden] {display:none!important}
+#trilhas-atlas button {margin:0;border:0;padding:0;appearance:none;background:none;font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;transition:background-color .12s;gap:5px}
+#trilhas-atlas .tl-panorama {object-fit:fill;position:absolute;inset:0;z-index:-2;width:100%;height:100%;image-rendering:pixelated}
+#trilhas-atlas .tl-brand {color:#f1e8be;text-shadow:0 1px 3px #142e25}
+#trilhas-atlas .tl-title {font:500 clamp(26px,5cqw,41px)/1 Georgia,serif;letter-spacing:-.035em;margin-top:6px;text-shadow:0 2px 8px #13291966}
+#trilhas-atlas .tl-map {position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden}
+#trilhas-atlas .tl-map path {vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+#trilhas-atlas .tl-wire {stroke:var(--grid);stroke-width:.65;opacity:.52}
+#trilhas-atlas .tl-shelf {stroke:var(--bank);stroke-width:7}
+#trilhas-atlas .tl-earth {fill:var(--land);stroke:var(--edge);stroke-width:1.25}
+#trilhas-atlas .tl-regions path {cursor:pointer;touch-action:manipulation;fill:var(--paint);stroke:var(--outline);stroke-width:.58;transition:opacity .24s,filter .24s,stroke-width .18s}
+#trilhas-atlas .is-close .tl-regions path {stroke-width:1.45}
+#trilhas-atlas .tl-regions path.tl-soft {opacity:.64}
+#trilhas-atlas .tl-regions path.tl-hot {filter:brightness(1.08) saturate(1.2);stroke-width:2.6}
+#trilhas-atlas .tl-anchors path {fill:none;stroke:var(--anchor);stroke-width:1.25}
+#trilhas-atlas .tl-anchors circle {fill:var(--anchor);stroke:var(--paper);stroke-width:1.8}
+#trilhas-atlas .tl-back,#trilhas-atlas .tl-brazil,#trilhas-atlas .tl-pin {position:absolute;display:flex;align-items:center;justify-content:center;min-height:44px;font-size:13px;font-weight:700}
+#trilhas-atlas .tl-brazil,#trilhas-atlas .tl-pin {transform:translate(-50%,-50%)}
+#trilhas-atlas .tl-back,#trilhas-atlas .tl-pin span,#trilhas-atlas .tl-brazil {border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);color:var(--ink);background:var(--paper);box-shadow:0 2px 6px #142f2719;border-radius:8px}
+#trilhas-atlas .tl-back {left:12px;top:12px;padding:0 12px;gap:6px}
+#trilhas-atlas .tl-brazil {display:flex;align-items:stretch;flex-direction:column;background:var(--focus);color:var(--reverse);border:1.5px solid var(--paper);padding:9px 12px;border-radius:10px;gap:1px;box-shadow:0 3px 9px #112c2429}
+#trilhas-atlas .tl-brazil span {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:17px;line-height:1.1;letter-spacing:-.02em}
+#trilhas-atlas .tl-brazil small {font-weight:700;font-size:12px}
+#trilhas-atlas .tl-pin {padding:0 3px}
+#trilhas-atlas .tl-pin span {display:flex;align-items:center;justify-content:center;gap:7px;padding:7px 11px;line-height:1.2;white-space:nowrap}
+#trilhas-atlas .tl-pin span:before {content:"";width:9px;height:9px;background:var(--paint);border-radius:50%;box-shadow:0 0 0 1px #061e2218}
+#trilhas-atlas .tl-pin[aria-pressed="true"] span,#trilhas-atlas .tl-pin:focus-visible span {background:var(--focus);color:var(--reverse);border-color:var(--paper)}
+#trilhas-atlas .tl-pin[aria-pressed="true"] span:before {box-shadow:0 0 0 1px var(--reverse)}
+#trilhas-atlas .tl-yes {background:linear-gradient(120deg,var(--c0) 38%,var(--c2) 38% 68%,var(--c1) 68%)}
+#trilhas-atlas .tl-no {background:repeating-linear-gradient(45deg,var(--land) 0 3px,var(--etch) 3px 4px)}
+#trilhas-atlas .tl-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%);white-space:nowrap}
+@container (max-width:550px) {
+ #trilhas-atlas .tl-back {left:9px;top:7px}
+ #trilhas-atlas .tl-pin {font-size:12px}
+ #trilhas-atlas .tl-pin span {padding:7px 8px;gap:5px}
+ #trilhas-atlas .tl-brazil {padding:7px 9px}
+ #trilhas-atlas .tl-brazil span {font-size:15px;gap:6px}
+ #trilhas-atlas .tl-brand {font-size:11px;letter-spacing:.09em;gap:5px}
+}
+@container (max-width:390px) {
+ #trilhas-atlas .tl-pin[data-n="3"] span {white-space:normal;width:89px;text-align:left}
+ #trilhas-atlas .tl-pin[data-n="3"] span:before {flex-shrink:0}
+}
+@media (prefers-reduced-motion: reduce) {
+ #trilhas-atlas * {transition:none!important}
+}
+/* Atlas in the existing native game dialog. Leave the field map untouched. */
+#modal:has(#trilhas-atlas) {
+  --w:min(860px,97vw);--h:min(712px,96dvh);
+  width:var(--w);max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 8px);
+  height:var(--h);max-height:calc(100dvh - env(safe-area-inset-bottom) - 6px);
+  padding:0;overflow:auto;overflow-anchor:none;overscroll-behavior:contain;
+  color:#183e35;background:#fcfaf2;border:0;border-radius:16px;
+  box-shadow:0 9px 40px #061c2073,0 0 0 1px #e6eec35c;
+}
+#modal:has(#trilhas-atlas)>.between {position:absolute;inset:0 0 auto;z-index:3;margin:0;pointer-events:none}
+#modal:has(#trilhas-atlas) #title {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#modal:has(#trilhas-atlas) #close {pointer-events:auto;position:absolute;right:10px;top:9px;transform:none;width:44px;height:44px;background:#092e28d9;border-radius:50%;border:1px solid #deefcf6b}
+#trilhas-atlas .tl-head {
+  isolation:isolate;position:relative;background:#123c30;color:#fffce9;
+  display:flex;flex-direction:column;justify-content:center;padding:0 58px 0 clamp(15px,3.4cqw,30px);
+  height:clamp(70px,13dvh,106px);
+}
+#trilhas-atlas .tl-head:before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#082f29ef,#0b322ac9 26%,#10302a42 55%,transparent 72%)}
+#trilhas-atlas .tl-brand {font:700 11px/1.3 Nunito,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+#trilhas-atlas .tl-stage {position:relative;min-height:245px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 40% 52%,var(--ocean) 45%,var(--bank))}
+#trilhas-atlas .tl-lands {stroke:var(--edge);opacity:.79;stroke-width:.8}
+#trilhas-atlas .tl-etch {fill:url(#tl-stipple);color:var(--etch);opacity:.20}
+#trilhas-atlas .tl-credit {position:absolute;bottom:6px;right:7px;color:#25483d;background:#d4e7e5dc;border-radius:4px;font:700 11px/1.2 Nunito,sans-serif;padding:2px 4px;pointer-events:none}
+#trilhas-atlas .tl-brazil b {font-size:20px}
+#trilhas-atlas .tl-brazil small {color:inherit;line-height:1.3}
+#trilhas-atlas .tl-back b {font:18px/1 system-ui,sans-serif}
+#trilhas-atlas .tl-brazil:active,#trilhas-atlas .tl-pin:active {transform:translate(-50%,-50%)}
+#trilhas-atlas button:focus-visible {outline:3px solid #82530f;outline-offset:1px;box-shadow:0 0 0 1.5px #fffceb}
+#trilhas-atlas .tl-foot {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px clamp(12px,3cqw,27px);
+  background:var(--paper);min-height:90px;border-top:1px solid var(--line);
+}
+#trilhas-atlas .tl-where {font:500 23px/1.12 Georgia,serif;letter-spacing:-.025em}
+#trilhas-atlas #p-abrir,#trilhas-atlas .tl-swap {font:700 13px/1.22 Nunito,sans-serif;min-height:44px;text-decoration:underline;text-underline-offset:3px;color:var(--muted)}
+#trilhas-atlas .tl-swap {margin-left:12px}
+#trilhas-atlas .tl-place:has(.tl-swap) #p-abrir {display:none}
+#trilhas-atlas .tl-key,#trilhas-atlas .tl-key span {display:flex;align-items:center;gap:16px;color:var(--muted);font-weight:700}
+#trilhas-atlas .tl-key span {gap:7px;font-size:13px}
+#trilhas-atlas .tl-key b {display:block;width:13px;height:13px;border-radius:4px}
+#trilhas-atlas .tl-actions,#trilhas-atlas .tl-tracks {display:flex;gap:8px}
+#trilhas-atlas :is(.tl-actions,.tl-tracks) button {min-height:46px;justify-content:center;border:1px solid #9fb7ab;border-radius:10px;font:700 15px/1.18 Nunito,sans-serif;padding:7px 13px}
+#trilhas-atlas .tl-actions .tl-ready {background:var(--focus);color:var(--reverse);border-color:var(--focus)}
+#trilhas-atlas .tl-ready b {font:17px/1 system-ui,sans-serif}
+#trilhas-atlas .tl-tracks button:after {content:"›";font:20px Georgia,serif}
+#trilhas-atlas .tl-anchors,#trilhas-atlas .tl-pin,#trilhas-atlas .tl-brazil {animation:tlReveal .2s ease-out both}
+#trilhas-atlas[aria-busy] .tl-regions {pointer-events:none}
+@keyframes tlReveal {from{opacity:.15}to{opacity:1}}
+@media (hover:hover){
+  #trilhas-atlas .tl-pin:hover span,#trilhas-atlas .tl-tracks button:hover,#trilhas-atlas .tl-apply:hover {box-shadow:0 0 0 2px var(--focus)}
+}
+@container(max-width:590px){
+  #trilhas-atlas .tl-foot {flex-direction:column;align-items:stretch;gap:0;padding:4px 12px 10px;min-height:106px;justify-content:flex-start}
+  #trilhas-atlas .tl-place>div,#trilhas-atlas .tl-where {display:flex;align-items:center;min-height:44px;justify-content:space-between}
+  #trilhas-atlas .tl-where {font-size:19px;flex:1}
+  #trilhas-atlas .tl-key {min-height:46px;justify-content:center;border-top:1px solid var(--line)}
+  #trilhas-atlas .tl-key span {font-size:13px}
+  #trilhas-atlas :is(.tl-actions,.tl-tracks) button {padding:6px;font-size:14px;flex:1 0 0}
+  #trilhas-atlas .tl-actions .tl-ready {flex:1.28}
+  #trilhas-atlas #p-abrir {font-size:12px}
+  #trilhas-atlas .tl-head:before {background:linear-gradient(90deg,#082f29ee,#0a322a99 46%,transparent 76%)}
+}
+@container(max-width:430px){
+  #trilhas-atlas .tl-brazil small {font-size:11px}
+  #trilhas-atlas .tl-brazil {max-width:98px}
+  #trilhas-atlas .tl-key {gap:14px}
+  #trilhas-atlas .tl-where {font-size:18px;letter-spacing:-.045em}
+  #trilhas-atlas .tl-credit {font-size:10.5px}
+}
+@media(max-height:560px){
+  #trilhas-atlas .tl-head {height:54px}
+  #trilhas-atlas .tl-brand {display:none}
+  #trilhas-atlas .tl-title {margin-top:0;font-size:25px}
+  #modal:has(#trilhas-atlas) #close {top:5px;right:6px}
+}
+@media (min-width:540px) and (max-height:490px) {
+  #modal:has(#trilhas-atlas) {width:99vw;height:98dvh;border-radius:10px}
+  #trilhas-atlas {grid-template-columns:minmax(0,1fr) clamp(168px,28vw,218px);grid-template-rows:auto minmax(0,1fr);min-height:258px}
+  #trilhas-atlas .tl-head {grid-column:2;grid-row:1;padding:0 47px 0 10px;height:66px}
+  #trilhas-atlas .tl-title {font-size:21px;line-height:1.03}
+  #trilhas-atlas .tl-stage {grid-column:1;grid-row:1/3;min-height:258px}
+  #trilhas-atlas .tl-foot {grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:6px;padding:6px 10px;min-height:0}
+  #trilhas-atlas .tl-place>div,#trilhas-atlas .tl-where {display:block;min-height:0}
+  #trilhas-atlas .tl-where {font-size:20px}
+  #trilhas-atlas .tl-swap {display:block;margin:0}
+  #trilhas-atlas .tl-actions,#trilhas-atlas .tl-tracks,#trilhas-atlas .tl-key {flex-direction:column;gap:6px;align-items:stretch}
+  #trilhas-atlas .tl-key {border:0}
+  #trilhas-atlas :is(.tl-actions,.tl-tracks) button {font-size:14px;padding:5px 8px;min-height:44px;flex:auto}
+  #trilhas-atlas .tl-pin {font-size:12px}
+  #trilhas-atlas .tl-pin span {padding:6px}
+  #trilhas-atlas .tl-back {top:4px;left:6px}
+  #trilhas-atlas .tl-brazil {padding:6px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+  #trilhas-atlas * {animation:none!important;transition:none!important}
+}
+/* The compact field map occupies the old six-tile slot. */
+#scene[data-mode=camp] #dock #bioBox {position:static;align-self:stretch;display:flex;align-items:stretch;min-width:0}
+#scene[data-mode=camp] #dock #allTrails {
+  --c0:#57b367;--c1:#f99459;--c2:#ffd05d;--c3:#248858;--c4:#bac965;--c5:#3eb9d3;
+  margin:0;width:100%;min-width:0;min-height:86px;flex:1;
+  padding:10px 14px;gap:12px;display:flex;position:relative;isolation:isolate;
+  background:linear-gradient(110deg,#1a443e,#1b4743 65%,#24534c);color:#fff9db;
+  text-decoration:none;border:1px solid #789d80;border-radius:11px;
+  box-shadow:inset 0 0 0 2px #173531,0 3px #0a2523;overflow:hidden;
+}
+#allTrails .tl-mini {flex:1 1 52%;min-width:0;height:auto;max-height:148px;display:block}
+#allTrails .tl-word {text-align:left;min-width:0;flex:0 1 auto}
+#allTrails .tl-word b {font:700 1.12rem/1.2 Nunito,sans-serif;display:block}
+#allTrails .tl-word small {display:block;font:700 .9rem/1.2 Nunito,sans-serif;color:#c1ebc7;margin-top:4px}
+#allTrails .tl-word span {display:block;font:700 .72rem/1.2 Nunito,sans-serif;color:#ffdc84;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+#allTrails .tl-arrow {font:26px/1 Georgia,serif;color:#ffdc84}
+#modal #mapaMochila {min-height:44px;font-weight:700;display:inline-flex;color:#ffe38e;text-decoration:underline;text-underline-offset:3px;min-width:0}
+@media(max-width:759px){
+ #scene[data-mode=camp] #dock #allTrails {min-height:70px;padding:6px 10px;gap:9px}
+ #allTrails .tl-mini {max-height:68px;flex-basis:42%;max-width:150px}
+ #allTrails .tl-word b {font-size:1rem}
+ #allTrails .tl-word span {display:none}
+ #allTrails .tl-word small {font-size:.8125rem}
+}
+@media(max-width:759px) and (max-height:720px), (min-width:760px) and (max-width:900px){
+ #scene[data-mode=camp] #dock #allTrails {min-height:50px;padding:7px 5px;gap:4px}
+ #allTrails .tl-word b {font-size:.9rem}
+ #allTrails .tl-word small,#allTrails .tl-word span,#allTrails .tl-arrow {display:none}
+ #allTrails .tl-mini {max-width:50%;flex-basis:46%}
+}
+@media(min-width:760px) and (max-width:975px){
+ #scene[data-mode=camp] #dock #allTrails {flex-direction:column}
+ #allTrails .tl-mini {max-width:90%;height:76px;flex:none}
+ #allTrails .tl-word {text-align:center;flex:none}
+ #allTrails .tl-arrow {display:none}
+}
+#trilhas-atlas #p-abrir {width:auto;flex:none}
+#trilhas-atlas .tl-pin:focus-visible span {box-shadow:0 0 0 2px var(--paper),0 0 0 4px #835014}
+#trilhas-atlas button.tl-pin:focus-visible {outline:0;box-shadow:none}
+#trilhas-atlas .tl-pin:not([aria-pressed="true"]):focus-visible span {color:var(--ink);background:var(--paper)}
+#trilhas-atlas .tl-place:has(#p-abrir:not([hidden])) .tl-where {min-width:0;overflow-wrap:break-word}
+#trilhas-atlas .tl-brand {margin:0}
+#trilhas-atlas .tl-brazil small {text-align:left}
+#trilhas-atlas .tl-title {overflow-wrap:normal}
+@media (max-width:600px) and (min-height:491px){
+ #modal:has(#trilhas-atlas) {height:min(96dvh,clamp(454px,142vw,620px))}
+ #trilhas-atlas .tl-head {height:clamp(64px,20cqw,95px)}
+}
+@container(max-width:465px){
+ #trilhas-atlas .tl-brazil small {font-size:12px}
+ #trilhas-atlas .tl-brazil small i {display:none}
+ #trilhas-atlas .tl-brazil {min-width:80px}
+}
+@media(max-height:560px) and (max-width:539px){
+ #trilhas-atlas .tl-head {height:54px}
+}
+@media (min-width:760px) {
+ #scene[data-mode=camp] #dock #allTrails {background-image:radial-gradient(ellipse at 34% 35%,#34665888,transparent 57%),linear-gradient(110deg,#163f3d,#1d4742)}
+ #allTrails .tl-mini {max-height:206px}
+}
+@media(min-width:760px) and (max-height:490px) {
+ #scene[data-mode=camp] #dock #bioBox {position:sticky;top:0;align-self:start}
+ #scene[data-mode=camp] #dock #allTrails {min-height:99px;flex-direction:row}
+ #allTrails .tl-mini {height:auto;max-width:57%}
+ #allTrails .tl-word {text-align:left}
+ #allTrails .tl-word span {display:none}
+}
+@media (min-width:540px) and (max-height:298px){
+ #trilhas-atlas .tl-head {height:56px}
+ #trilhas-atlas .tl-place {min-width:0}
+ #trilhas-atlas .tl-where {font-size:17px}
+ #trilhas-atlas .tl-foot {padding:4px 8px;gap:3px}
+ #trilhas-atlas .tl-credit {font-size:10px;bottom:2px}
+ #trilhas-atlas .tl-tracks button,#trilhas-atlas .tl-actions button {padding:4px}
+}
+#trilhas-atlas .tl-zoom {position:absolute;inset:0;transform-origin:0 0}
+#trilhas-atlas[aria-busy] .tl-zoom {will-change:transform;pointer-events:none}

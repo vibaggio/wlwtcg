@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  // The captions mirror "Ver 7 trilhas" and "Saída guiada" in the Portuguese game.
+  // The captions mirror "Mapa de trilhas" and "Saída guiada" in the Portuguese game.
   const places = [
     ['river','Pantanal','Margens do rio',[
       ['Pegadas na margem','Espere uma capivara entrar na água.','Watch for a capybara entering the water.'],
@@ -81,11 +81,11 @@
             h('p',null,t('Na base, escolha o roteiro. Vá até a marca dourada e use Vasculhar.',
               'Choose a route at camp under Saída guiada. Go to the gold marker and select Vasculhar.')),
             h('ul',null,trips.map(([name,pt,en])=>h('li',{key:name},h('strong',{lang:'pt-BR'},name),' ',t(pt,en))))):
-            h('p',null,t('Na base, abra Ver 7 trilhas e escolha Mata ciliar. Inicie uma saída livre, abra o mapa e procure marcas perto da mata.',
-              'At base camp, open Ver 7 trilhas and choose Mata ciliar. Pick Saída livre, open the map and look for tracks near the forest.')))),
+            h('p',null,t('Abra o Mapa de trilhas na base. No Brasil, escolha Pantanal e depois Mata ciliar. Toque em Planejar saída. Já na trilha, abra o mapa e procure marcas perto da mata.',
+              'At base camp, open Mapa de trilhas. In Brazil, pick Pantanal, then Mata ciliar. Tap Planejar saída. Once on the trail, open the map and look for tracks near the forest.')))),
       h('details',null,h('summary',null,t('Como fotografar em uma saída livre','How to take a photo on a free outing')),
-        h('p',null,t('Na base, abra Ver 7 trilhas e escolha a paisagem. Em Saída livre, toque para andar ou use as setas. Perto de uma marca, use Esconder, espere três segundos e toque em Vasculhar.',
-          'At base camp, open Ver 7 trilhas and choose a landscape. In Saída livre, tap to walk or use the arrow keys. Near a track, select Esconder, wait three seconds and select Vasculhar.')),
+        h('p',null,t('Na base, abra Mapa de trilhas e escolha um bioma no Brasil. Toque em Planejar saída. Na trilha, toque para andar ou use as setas. Perto de uma marca, use Esconder, espere três segundos e toque em Vasculhar.',
+          'At base camp, open Mapa de trilhas and choose a biome in Brazil. Tap Planejar saída. On the trail, tap to walk or use the arrow keys. Near a track, select Esconder, wait three seconds and select Vasculhar.')),
         h('p',null,t('No visor, alinhe a mira com o animal. Quando a mira ficar verde, toque em Fotografar ou pressione Espaço.',
           'Line up the animal in the viewfinder. When the reticle turns green, tap Fotografar or press Space.'))),
       h('details',null,h('summary',null,t('Revelação, Minhas fotos e Revista','Revealing photos, Minhas fotos and Revista')),
