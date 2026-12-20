@@ -259,6 +259,54 @@
     action(t('Cancelar','Cancel'),()=>ask(''),'',{disabled:busy}),
     action(busy?t('Enviando…','Sending…'):t('Confirmar pedido','Confirm request'),confirm,pending==='exclusao'?'ea-danger':'ea-cta',{disabled:busy})));
  }
+ function SpeciesOdds({lang,t}){
+  const [result,setResult]=useState(null),[name,setName]=useState(''),[busy,setBusy]=useState(false);
+  const [error,setError]=useState(false),request=useRef(0);
+  useEffect(()=>()=>{request.current++},[]);
+  const percent=v=>(100*v).toLocaleString(lang==='en'?'en-US':'pt-BR',
+    {minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+  async function load(){
+   const current=++request.current;
+   setBusy(true);setError(false);
+   try{
+    const {data,error}=await db.rpc('app_encounter_odds');
+    if(current!==request.current)return;
+    if(error||typeof data?.ecological!=='boolean'||!Number.isSafeInteger(data.size)||data.size<1||
+      !Array.isArray(data.species)||!data.species.length||
+      !data.species.every(row=>typeof row?.name==='string'&&row.name&&
+       [row.card,row.pack].every(x=>Number.isFinite(x)&&x>=0&&x<=1)&&row.pack>=row.card))throw Error('odds');
+    const list=data.species.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+    setResult({...data,species:list});
+    setName(old=>list.some(r=>r.name===old)?old:list[0].name);
+   }catch{
+    if(current===request.current){setResult(null);setError(true)}
+   }finally{if(current===request.current)setBusy(false)}
+  }
+  const row=result?.species.find(r=>r.name===name);
+  const label=busy?t('Consultando…','Loading…'):error?t('Tentar novamente','Try again'):
+   row?t('Atualizar chances','Refresh odds'):t('Consultar por espécie','Look up a species');
+  return h('section',{className:'ea-encounters','aria-busy':busy},
+   h('h3',null,t('Chances por espécie','Species odds')),
+   row?h(React.Fragment,null,
+    paragraph(result.ecological?
+      t('O jogo combina conservação, distribuição, habitat e facilidade de fotografia. Densidade e época do ano entram quando há dados locais. São chances do jogo.',
+        'The game combines conservation, range, habitat and ease of photography. Density and season are used where local data is available. These are in-game odds.'):
+      t('Nesta rodada, a chance de cada espécie depende do estado de conservação cadastrado.',
+        'The current odds for each species depend on its conservation status in the catalog.')),
+    h('label',null,t('Escolha a espécie','Choose a species'),
+     h('select',{value:name,onChange:e=>setName(e.target.value)},
+      result.species.map(r=>h('option',{key:r.name,value:r.name},r.name)))),
+    h('div',{className:'ea-species-values','aria-live':'polite','aria-atomic':true},
+     h('b',null,row.name),
+     h('span',null,t('Por carta','Per card'),h('strong',null,percent(row.card))),
+     h('span',null,t('Por pacote','Per pack'),h('strong',null,percent(row.pack)))),
+    h('small',null,t('Por pacote indica a chance de encontrar a espécie ao menos uma vez entre '+result.size+' cartas. Pode haver repetidas.',
+      'Per pack means the chance of at least one copy in '+result.size+' draws. Repeats are possible.'))):
+    paragraph(t('O pacote básico e o extra têm as mesmas chances por espécie. A raridade de cada exemplar depende dos atributos sorteados.',
+      'The free and extra packs have the same species odds. Each card’s rarity depends on the attributes rolled.')),
+   error&&h('p',{role:'alert'},t('Não foi possível consultar as chances agora.','Could not retrieve the latest odds.')),
+   action(label,load,'',{disabled:busy}));
+ }
  function Odds({lang,t}){
   function chart(title,rows){
    return h('section',null,h('h3',null,title),rows.map(([key,label,p])=>
@@ -268,6 +316,7 @@
   }
   return h(React.Fragment,null,
    paragraph(t('Médias por carta. Um pacote básico tem cinco cartas.','Averages per card. A basic pack contains five cards.')),
+   h(SpeciesOdds,{lang,t}),
    chart(t('Raridade','Rarity'),[['comum',t('Comum','Common'),80.7],['incomum',t('Incomum','Uncommon'),16.7],
     ['rara',t('Rara','Rare'),2.5],['lendaria',t('Lendária','Legendary'),0.1]]),
    chart(t('Estilo de arte','Art style'),[['base',t('Enquadramento comum','Standard frame'),92],['holo',t('Holográfica','Holographic'),4.5],

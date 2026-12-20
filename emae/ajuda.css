@@ -136,3 +136,16 @@
     & .ea-odds {grid-template-columns:1.38fr .7fr 52px; gap:6px}
   }
 }
+
+#root .wl-book main .ea-help {
+  & .ea-encounters {gap:12px}
+  & .ea-encounters button {justify-self:start}
+  & .ea-encounters select {max-width:100%; text-overflow:ellipsis}
+  & .ea-species-values {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px 12px; padding:12px;
+    background:var(--ea-paper); border:1px solid var(--ea-line); border-radius:12px;
+  }
+  & .ea-species-values b {grid-column:1/-1; font:700 1.1rem/1.2 var(--ea-serif)}
+  & .ea-species-values span {color:var(--ea-soft); font-size:.85rem}
+  & .ea-species-values strong {display:block; font-size:1.15rem; font-variant-numeric:tabular-nums; color:var(--ea-ink)}
+}

@@ -61,11 +61,7 @@ for(const [i,s] of after.entries()){
   change("'sha256-"+hash(before[i],'base64')+"'","'sha256-"+hash(s,'base64')+"'");
 }
 const next=JSON.stringify({version:3,document:doc})+'\n';
-const play=read('trilhas/play.js');
-const launcher=play.replace(/const digest = '[a-f0-9]{64}'/,"const digest = '"+hash(next)+"'");
-assert(launcher.includes(hash(next)) && launcher.includes('campo-v3.json') && launcher.includes('payload.version !== 3'));
-for(const [p,data] of [['trilhas/campo-v3.json',next],['trilhas/play.js',launcher]]){
-  if(mode)assert.ok(read(p)===data,'Regenerate '+p);
-  else fs.writeFileSync(file(p),data);
-}
+if(mode)assert.equal(read('trilhas/campo-v3.json'),next,'Regenerate v3');
+else fs.writeFileSync(file('trilhas/campo-v3.json'),next);
 console.log('Trilhas v3',Buffer.byteLength(next),'bytes',hash(next));
+require('./encounters.cjs');
