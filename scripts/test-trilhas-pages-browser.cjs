@@ -18,8 +18,8 @@ const out=process.env.WL_ARTIFACTS;
       const u=new URL(route.request().url());
       if(u.origin!==origin)return route.abort();
       if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')});
-      if(u.pathname==='/trilhas/campo-v4.json')games++;
-      if(!/^\/(?:[\w.-]+\.css|brand\/[\w/-]+\.(?:webp|woff|svg)|trilhas\/(?:play\.css|campo-v4\.json))$/.test(u.pathname))
+      if(u.pathname==='/trilhas/campo-v5.json')games++;
+      if(!/^\/(?:[\w.-]+\.css|brand\/[\w/-]+\.(?:webp|woff|svg)|trilhas\/(?:play\.css|campo-v5\.json))$/.test(u.pathname))
         return route.abort();
       return route.fulfill({path:path.join(root,u.pathname)});
     });
@@ -164,7 +164,8 @@ const out=process.env.WL_ARTIFACTS;
     await one('.trails-start').click();
     const game=page.frameLocator('.trails-player iframe');
     await game.locator('#trips').waitFor({timeout:18000});
-    await game.getByRole('button',{name:'Jogar sem objetivos'}).click();
+    assert.equal(await game.locator('dialog[open]').count(),0);
+    await require("./atlas/camp/check.cjs")(page,game);
     await require("./atlas/check.cjs")(page,game);
     await game.locator('#trips').click();
     assert.equal(await game.locator('[data-trip]').count(),12);
@@ -226,6 +227,7 @@ const out=process.env.WL_ARTIFACTS;
     await page.waitForFunction(()=>!document.querySelector('.trails-player') && document.activeElement?.matches('.trails-start'));
     await one('.trails-start').click();
     await game.locator('#begin').waitFor();
+    await game.locator('#caderno').click();
     await game.locator('#aceitarCampo').click();
     assert.equal(await one('.trails-balance').textContent(),'120 moedas');
     assert.deepEqual(await page.evaluate(()=>window.calls.filter(([n,op])=>n==='app_trilhas_wallet'&&op!=='status')),[]);

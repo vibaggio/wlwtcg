@@ -40,7 +40,7 @@ module.exports=async function atlas(page,game){
   }
   await page.setViewportSize({width:390,height:844});
   await click('#close');assert.deepEqual(await route(),initial);
-  await click('#place');
+  await click('#allTrails');
   await click('.tl-brazil');
   const catalog=await f.evaluate(()=>routes.map(r=>[r.id,r.biome,trailNames[r.id]]));
   assert.equal(catalog.length,7);
@@ -55,7 +55,7 @@ module.exports=async function atlas(page,game){
   }
   await pick('Pantanal');await click('[data-route=river]');await click('.tl-apply');
   assert.deepEqual(await route(),initial);
-  await click('#begin');await click('#tenda');await click('#variar');
+  await click('#begin');await click('#v5-more summary');await click('#tenda');await click('#v5-config summary');await click('#variar');
   await click('#mapaMochila');await pick('Cerrado');await click('.tl-ready');
   assert.deepEqual(await route(),['Cerrado','savanna','camp',true]);
   assert.ok(await el('#tenda').isChecked());assert.ok(await el('#variar').isChecked());

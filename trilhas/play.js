@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const asset = 'trilhas/campo-v4.json';
-  const digest = '9e3eb75ee1bbef292d846c93665ad41ae020d5b71a39dbfd256baec2af125d72';
+  const asset = 'trilhas/campo-v5.json';
+  const digest = '7b0ca6df021f3c0a1395c81d32f70ab70627db6c34fbd4a5288703cc98add692';
   const available = ['tripod','monopod','binoculars'];
   const endKey = 'wl.trilhas.fim40';
 
@@ -27,7 +27,7 @@
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     if (Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') !== digest) throw Error('load');
     const payload = JSON.parse(new TextDecoder().decode(bytes));
-    if (payload.version !== 4 || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_ECO__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
+    if (payload.version !== 5 || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_ECO__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
     return payload.document;
   }
 
@@ -259,7 +259,7 @@
         watchdog = setTimeout(()=>stop('load'),30000);
         try {
           const html = await readGame(life.signal);
-          if (!closed) setSource(html.replace('__WL_ECO__',encodeURIComponent(JSON.stringify(factors))).replace('__WL_EQUIPMENT__',kit).replace('__WL_WALLET__',encodeURIComponent(JSON.stringify(account))));
+          if (!closed) setSource(html.replace('__WL_THEME__',document.documentElement.dataset.theme==='dark'?'dark':'light').replace('__WL_ECO__',encodeURIComponent(JSON.stringify(factors))).replace('__WL_EQUIPMENT__',kit).replace('__WL_WALLET__',encodeURIComponent(JSON.stringify(account))));
         } catch { if (!closed) stop('load'); }
       }
       const onVisibility = () => document.hidden ? conceal() : start();
@@ -328,8 +328,8 @@
         h('div',{className:'trails-copy'},
           h('div',null,
             h('h2',null,t('Sua primeira foto','Your first shot')),
-            h('p',null,t('No Caderno de campo, aceite os objetivos ou jogue sem eles. Na base, abra Saída guiada e escolha Frutos na mata. Siga a marca dourada e use Vasculhar.',
-              'The game is in Portuguese. Choose Aceitar objetivos or Jogar sem objetivos. At camp, open Saída guiada and pick Frutos na mata. Go to the gold marker and select Vasculhar.'))),
+            h('p',null,t('Para aprender, escolha Saída guiada e toque em Frutos na mata. Para explorar por conta própria, abra Saída livre. Você pode comparar os equipamentos na base e ativar objetivos no Caderno.',
+              'The game is in Portuguese. Learn with Saída guiada → Frutos na mata or explore on your own with Saída livre. At camp, compare gear in Equipamentos or turn on optional goals in Caderno.'))),
           h('div',{className:'trails-action'},
             h('button',{type:'button',className:'trails-start',ref:trigger,disabled:!supported||playing,
               'aria-haspopup':'dialog','aria-describedby':'trails-notice',onClick:()=>{setIssue('');setPlaying(true);}},
@@ -340,9 +340,9 @@
           issue && h('div',{className:'trails-alert',role:'alert'},h('p',null,labels[issue]),
             issue==='outing' && h('button',{type:'button',onClick:()=>onNavigate('expedition')},t('Ver expedição','View expedition'))),
           h('p',{id:'trails-notice'},
-            h('strong',null,t('As fotos são apagadas ao sair ou recarregar.','Photos disappear on exit or reload.')),' ',
-            t('O saldo e os equipamentos ficam na conta WildLens. A saída guiada é um treino. Na saída livre, use a câmera básica ou itens próprios. Na Revista, cada espécie nova na semana rende 5 moedas, até 25. Jogar não gasta saídas diárias nem dá cartas ou pontos no ranking.',
-              'Gear and coins stay in your WildLens account. Guided outings are for practice. On a free outing, use the basic camera or your own gear. Revista pays 5 coins per new species each week, up to 25. Playing uses no daily outings and awards no cards or ranking points.'))),
+            h('strong',null,t('Fotos e cartas de teste somem ao sair ou recarregar.','Photos and practice cards disappear on exit or reload.')),' ',
+            t('Compras usam moedas da conta. Na saída livre sem empréstimos, publicar uma espécie nova na Revista rende 5 moedas, até 25 por semana. Trilhas não consome saídas diárias da conta nem dá cartas para a coleção ou pontos no ranking.',
+              'Purchases use your account balance. On free outings without borrowed gear, Revista pays 5 coins per new species, up to 25 per week. Trilhas uses no daily account outings and awards no collectible cards or ranking points.'))),
         window.WildLensTrailPages && h(window.WildLensTrailPages.Guide,{lang,onNavigate})),
       playing && ReactDOM.createPortal(h(React.Fragment,null,
         h('dialog',{ref:player,className:'trails-player','aria-label':'Trilhas'},
