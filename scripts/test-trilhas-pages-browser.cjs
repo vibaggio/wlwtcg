@@ -99,9 +99,9 @@ const out=process.env.WL_ARTIFACTS;
         await fit('.trails-intro');
         await shot('.trails-intro','play-'+width+'-'+lang);
         await show('hoje',lang);
-        await fit('.trails-link');
-        await shot('.trails-link','today-'+width+'-'+lang);
-        await one('.trails-link button').click();
+        await fit('.wl-feature-action');
+        await shot('.wl-highlights','today-'+width+'-'+lang);
+        await one('.wl-feature-action').click();
         await one('.trails-start').waitFor();
         await show('expedition',lang);
         await fit('.trail-page .trails-link');
@@ -141,12 +141,14 @@ const out=process.env.WL_ARTIFACTS;
     assert.equal(titles.length,12);
     await page.locator('.trails-guide summary').last().click();
     await one('.trails-guide button').click();
+    await one('main[data-view=hoje] .wl-feature-action').waitFor();
+    await show('expedition');
     await one('.trail-page .trails-link').waitFor();
     assert.match(await one('.trail-page .trails-link').textContent(),/ainda pode jogar/);
     await page.evaluate(()=>window.statusFixture.active={id:'busy',trail:'river',ready:new Date(Date.now()+60000).toISOString()});
     await show('hoje');
-    await page.getByRole('button',{name:'Ver expedição',exact:true}).waitFor();
-    await one('.trails-link button').click();
+    await page.getByRole('button',{name:'Retomar expedição',exact:true}).waitFor();
+    await one('.wl-feature-action').click();
     await one('.expedition-active').waitFor();
     assert.equal(await page.locator('.trails-link').count(),0);
     await show('trilhas');
@@ -176,9 +178,18 @@ const out=process.env.WL_ARTIFACTS;
     await page.waitForFunction(()=>document.activeElement?.matches('.trails-player iframe'));
     await game.locator('[data-trip]').filter({hasText:'Frutos na mata'}).click();
     const field=page.frames().find(f=>f.parentFrame()===page.mainFrame());
-    await field.waitForFunction(()=>mode==='walk'||document.querySelector('#pularViagem:not(:disabled)'));
+    // Poll from Node. Playwright's in-frame waitForFunction needs eval, forbidden by the game CSP.
+    const waitForGame=async predicate=>{
+      const deadline=Date.now()+15000;
+      while(Date.now()<deadline){
+        if(await field.evaluate(predicate))return;
+        await field.waitForTimeout(50);
+      }
+      throw Error('Timed out waiting for '+predicate);
+    };
+    await waitForGame(()=>mode==='walk'||!!document.querySelector('#pularViagem:not(:disabled)'));
     if(await game.locator('#pularViagem').isVisible())await game.locator('#pularViagem').click();
-    await field.waitForFunction(()=>mode==='walk'&&session&&!modal.open);
+    await waitForGame(()=>mode==='walk'&&session&&!modal.open);
     // Accelerate only walking in the local fixture. Keep real camera timing and scoring.
     await field.evaluate(()=>{
       const walk=()=>{
@@ -196,11 +207,11 @@ const out=process.env.WL_ARTIFACTS;
     });
     await field.waitForTimeout(3200);
     await field.evaluate(()=>{tick();updateHint(now());draw(now());$('search').click()});
-    await field.waitForFunction(()=>mode==='cam');
+    await waitForGame(()=>mode==='cam');
     await game.locator('#g-assistir').click();
-    await field.waitForFunction(()=>now()-focus.start>=4.6);
+    await waitForGame(()=>now()-focus.start>=4.6);
     await game.locator('#click').click();
-    await field.waitForFunction(()=>!!focus?.shot);
+    await waitForGame(()=>!!focus?.shot);
     await game.locator('#pass').click();
     await game.locator('#end').click();
     await game.locator('#leave').click();

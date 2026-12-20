@@ -437,10 +437,10 @@ const FieldStudio = (() => {
           'p',
           null,
           gear
-            ? expeditionGearNotes[item.key][+en]
+            ? expeditionGearNotes[item.key][+en] + t(' Sem efeito em Trilhas.', ' No effect in Trilhas.')
             : t(
-                'Peça visual. Não altera as chances da expedição.',
-                'Cosmetic only. Does not affect expedition odds.',
+                'Esta peça muda apenas o visual do personagem.',
+                'This item only changes how your character looks.',
               ),
         ),
         h('b', null, fmt(item.price, en)),
@@ -822,12 +822,10 @@ const FieldStudio = (() => {
           h(
             'small',
             null,
-            picked?.owned
-              ? t('Disponível ao planejar a saída.', 'Available when planning an outing.')
-              : t(
-                  'Escolha um equipamento por saída ao planejar a expedição.',
-                  'Choose one item per outing when planning your expedition.',
-                ),
+            t(
+              'Uso exclusivo das antigas expedições. Sem efeito em Trilhas.',
+              'For the original expeditions only. No effect in Trilhas.',
+            ),
           ),
         !isGear &&
           absent.length > 0 &&
@@ -986,13 +984,13 @@ const FieldStudio = (() => {
           h(
             'div',
             null,
-            h('h2', null, t('Cosméticos e equipamentos', 'Cosmetics and equipment')),
+            h('h1', null, t('Cosméticos', 'Cosmetics')),
             h(
               'p',
               null,
               t(
-                'Experimente à vontade. Cada compra é confirmada separadamente.',
-                'Try items on freely. Confirm each purchase separately.',
+                'Experimente as peças e confirme cada compra separadamente.',
+                'Try items on and confirm each purchase separately.',
               ),
             ),
           ),

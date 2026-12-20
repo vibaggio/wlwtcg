@@ -1,0 +1,355 @@
+// Telas de ajuda do aplicativo autenticado. Use os mesmos destinos do menu.
+(()=>{
+ if(typeof React==='undefined'||typeof InstructionsTab!=='function')return;
+ const {createElement:h,useState,useRef,useEffect}=React;
+ const tr=lang=>(pt,en)=>lang==='en'?en:pt;
+ const icon=name=>h(CleanNavIcon,{name});
+ const paragraph=text=>h('p',null,text);
+ const action=(text,onClick,style='',props={})=>h('button',{type:'button',className:style,onClick,...props},text);
+ function Page({title,extra,children}){
+  React.useLayoutEffect(()=>{window.scrollTo(0,0);return ()=>window.scrollTo(0,0)},[]);
+  return h('section',{className:'ea-help'},h('header',null,h('h1',null,title),extra),children);
+ }
+ function Photo({bird=false,t}){
+  const [failed,fail]=useState(false);
+  const species=bird?t('Rabo-branco-de-garganta-rajada','Scale-throated hermit'):'Jaguarundi';
+  if(failed)return null;
+  return h('figure',null,
+   h('img',{src:'brand/naturalismo/'+(bird?'rabo-branco':'jaguarundi')+'.webp',alt:species,
+    width:1000,height:bird?667:640,onError:()=>fail(true)}),
+   h('figcaption',null,species,' · ',bird?'Alan da Costa':'Felipe Peters'));
+ }
+ function Fold({title,symbol,id,children}){
+  return h('details',{'data-topic':id,className:'ea-fold'},
+   h('summary',null,symbol&&icon(symbol),h('span',null,title)),
+   h('div',{className:'ea-answer'},children));
+ }
+ const normalize=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ function questions(t){
+  return [
+   ['collection','colecao',0,t('Onde vejo minhas cartas?','Where are my cards?'),
+    t('Em Coleção, abra uma carta para ver a foto, os atributos e o nome de quem fotografou. Alterne entre Super Trunfo e Caderno de Campo para ver como usar o mesmo exemplar em cada modo.',
+      'Open a card in Collection to see the photo, attributes and photographer. Switch between Super Trump and Field Notebook to see how the same card works in each mode.'),
+    t('Abrir coleção','Open collection')],
+   ['packs','pacotes',0,t('Como abro um pacote?','How do I open a pack?'),
+    t('Vá a Loja → Pacotes. O pacote básico gratuito traz cinco cartas. Confira quando o próximo fica disponível e revele as cartas para ver quais espécies chegaram.',
+      'Go to Shop → Packs. The free basic pack contains five cards. Check when the next one is available and reveal the cards to see which species you found.'),
+    t('Abrir pacotes','Open packs'),'gratis free primeiros passos getting started inicio comecar first cards'],
+   ['albums','albuns',0,t('Como completo um álbum?','How do I finish an album?'),
+    t('Abra Coleção → Álbuns e escolha um bioma. Confira as espécies que faltam. Antes de colar uma carta, confira qual exemplar vai para o álbum.',
+      'Open Collection → Albums and pick a biome. Look for missing species. Before placing a card, check which copy you will add to your album.'),
+    t('Ver álbuns','View albums'),'colar repetidas duplicates'],
+   ['nature','especies',0,t('Uma carta rara indica uma espécie ameaçada?','Does a rare card mean a threatened species?'),
+    t('A raridade depende dos atributos do exemplar no jogo. Na Enciclopédia, consulte a ficha da espécie para ver o estado de conservação, quando disponível, e o crédito da fotografia.',
+      'Rarity depends on the attributes of this card. Check the species page in the Encyclopedia for conservation status when available and the photo credit.'),
+    t('Abrir Enciclopédia','Open Encyclopedia'),'fotografos photographers extincao'],
+   ['trade','loja',0,t('Onde posso trocar ou vender cartas?','Where can I trade or sell cards?'),
+    t('Quando sua conta tem acesso, Loja → Trocas permite negociar com outro jogador. Em Mercado, você pode comprar ou anunciar cartas por moedas. Confira os exemplares e os valores antes de confirmar.',
+      'If your account has access, go to Shop → Trades to swap with another player. In Market you can buy or list cards for coins. Check the cards and amounts before confirming.'),
+    null,'vitrine duplicates repetidas'],
+   ['trilhas','trilhas',1,t('Como fotografo em Trilhas?','How do I take photos in Trilhas?'),
+    t('Em Jogar → Trilhas, siga a marca dourada na saída guiada para treinar. Cada saída dura até três minutos. Escolha e revele até três fotos.',
+      'Open Play → Trilhas. Follow the gold marker in Saída guiada to practise. Each outing lasts up to three minutes. Pick and reveal up to three photos. Trilhas is in Portuguese.'),
+    t('Abrir Trilhas','Open Trilhas'),'expedições camera',
+    t('Na saída livre, use a câmera básica ou seu equipamento para ganhar moedas com a Revista. As fotos somem ao sair. As moedas e o equipamento ficam na conta.',
+      'In Saída livre, use the basic camera or your own gear to earn coins through Revista. Photos disappear when you leave. Coins and gear stay in your account.')],
+   ['trunfo','jogar',1,t('Como escolho uma carta nos Desafios?','Which card should I play in Challenges?'),
+    t('Escolha cinco cartas para cinco rodadas de Super Trunfo. Leia o desafio antes de jogar. Se a rodada pede o animal mais leve, por exemplo, procure a menor massa.',
+      'Pick five cards for five rounds of Super Trump. Read the challenge first. If the round asks for the lightest animal, look for the lowest mass.'),
+    t('Abrir Desafios','Open Challenges'),'partida arena'],
+   ['field','caderno',1,t('Como jogo o Caderno de Campo?','How do I play Field Notebook?'),
+    t('No Pantanal, monte 12 cartas com oito espécies, dois equipamentos e dois ambientes. Combine as espécies com o habitat e procure oportunidades de usar o disparo especial.',
+      'In Pantanal, build a 12-card deck with eight species, two pieces of gear and two habitats. Match species to habitats and look for chances to use the special shot.'),
+    t('Abrir Caderno de Campo','Open Field Notebook'),'baralho deck',
+    t('Treine neste aparelho ou use uma sala por código para jogar em dupla. Há cartas emprestadas. Para códigos antigos, procure Salas clássicas.',
+      'Practise on this device or play with a friend in a private room. Loan cards are available. For older codes, look under Classic rooms. Pantanal is in Portuguese.')],
+   ['quiz','quiz',1,t('Como ganho pontos de conhecimento?','How do I earn knowledge points?'),
+    t('Em Jogar → Quiz, responda às perguntas sobre a fauna e leia a explicação de cada resposta. Há um limite diário de sessões.',
+      'Go to Play → Quiz, answer wildlife questions and read the explanation after each answer. There is a daily session limit.'),
+    t('Jogar quiz','Play quiz')],
+   ['diary','hoje',1,t('Onde está meu diário de campo?','Where is my field diary?'),
+    t('Abra o diário em Hoje para rever os registros de saídas anteriores. As fotos das partidas de Trilhas ficam disponíveis só durante a partida.',
+      'Open the diary in Today to revisit past outings. Photos from Trilhas are only available during that game.'),
+    t('Abrir Hoje','Open Today'),'expedições histórico history'],
+   ['prizes','conquistas',2,t('Como resgato meus prêmios?','How do I claim rewards?'),
+    t('Abra Mais → Conquistas e escolha Para resgatar. Você pode resgatar uma recompensa ou todas de uma vez. Em progresso mostra quanto falta para cada meta.',
+      'Open More → Achievements and pick Ready to claim. Claim one reward or all at once. In progress shows how far you are from each goal.'),
+    t('Ver conquistas','View achievements'),'moedas avatar coins'],
+   ['profile','conta',2,t('Como personalizo meu perfil?','How do I customise my profile?'),
+    t('Em Mais → Conta → Perfil, toque em Personalizar para escolher o personagem e o avatar. Você também pode ver as insígnias e escolher até três selos.',
+      'In More → Account → Profile, select Customize to change your character and avatar. You can also view insignias and choose up to three seals.'),
+    t('Abrir conta','Open account')],
+   ['privacy','conta',2,t('Quem pode ver minha coleção?','Who can see my collection?'),
+    t('Em Conta → Perfil, desative Mostrar minha coleção para outros para manter a coleção completa privada. As cartas em destaque continuam no perfil público.',
+      'In Account → Profile, turn off Show my collection to others to keep the full collection private. Featured cards stay on your public profile.'),
+    t('Ver perfil','View profile'),'privacidade privacy'],
+   ['access','conta',2,t('Onde altero meus dados ou permissões?','Where can I change my details or permissions?'),
+    t('Em Conta → Acesso, edite o nome, o e-mail e a senha. A aba Família reúne convites, vínculos e permissões do responsável.',
+      'In Account → Sign-in, edit your name, email or password. Family contains invites, linked accounts and guardian permissions.'),
+    t('Abrir conta','Open account'),'login'],
+   ['support','feedback',2,t('Como aviso sobre um problema?','How do I report a problem?'),
+    t('Em Feedback, conte o que fez e o que aconteceu. Em Seus envios, acompanhe as mensagens recentes.',
+      'In Feedback, describe what you did and what happened. Track recent messages under Your submissions.'),
+    t('Abrir Feedback','Open Feedback'),'bug ajuda suporte help']
+  ];
+ }
+ InstructionsTab=function Instructions({lang,onNavigate,onReplay}){
+  const t=tr(lang),[group,setGroup]=useState(0),[query,search]=useState(''),input=useRef(null);
+  const words=normalize(query).split(/\s+/).filter(Boolean);
+  const groups=[t('Coleção','Collection'),t('Jogar','Play'),t('Conta','Account')];
+  const matches=questions(t).filter(([id,key,g,...info])=>{
+   if(!words.length)return g===group;
+   const context=normalize([key,groups[g],...info].join(' '));
+   return words.every(word=>context.includes(word));
+  });
+  const clear=()=>{search('');input.current.focus()};
+  const go=key=>{onNavigate(key);window.scrollTo(0,0)};
+  return h(Page,{title:t('Instruções','Instructions'),extra:action(t('Ver apresentação','Show welcome'),onReplay,'ea-replay')},
+   h('div',{className:'ea-guide'},
+    h('div',{className:'ea-lookup'},
+     h('div',{className:'ea-search'},
+      h('svg',{width:22,height:22,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,'aria-hidden':true},
+       h('circle',{cx:10,cy:10,r:7}),h('path',{d:'m15 15 6 6'})),
+      h('input',{type:'search',ref:input,value:query,onChange:e=>search(e.target.value),
+       placeholder:t('Busque uma dúvida','Search for a topic'),'aria-label':t('Buscar instruções','Search instructions')}),
+      query&&action(t('Limpar','Clear'),clear)),
+     words.length?h('p',{role:'status'},matches.length===1?t('1 resultado','1 result'):matches.length+t(' resultados',' results')):
+      h('div',{className:'ea-options',role:'group','aria-label':t('Assuntos','Topics')},groups.map((label,i)=>
+       action(label,()=>setGroup(i),'',{key:i,'aria-pressed':group===i}))),
+     matches.length?h('div',{className:'ea-folds'},matches.map(([id,key,g,title,body,link,tags,detail])=>
+      h(Fold,{key:id,title,id,symbol:key},paragraph(body),detail&&paragraph(detail),link&&action(link,()=>go(key),'ea-cta')))):
+      h('div',{className:'ea-box'},paragraph(t('Nenhum assunto encontrado. Tente outra palavra.','No matching topic. Try another word.')),
+       action(t('Ver assuntos','Browse topics'),clear))),
+    h('aside',{className:'ea-start'},
+     h(Photo,{t}),h('div',null,h('h2',null,t('Primeiros passos','Getting started')),
+      paragraph(t('Abra um pacote e escolha uma carta. O que chama sua atenção na foto? Explore a ficha para conhecer a espécie.',
+       'Open a pack and pick a card. What catches your eye in the photo? Explore the species page to learn more.')),
+      action(t('Ver pacotes','View packs'),()=>go('pacotes'),'ea-gold')))));
+ };
+
+ const categories={problema:['Problema','Problem'],sugestao:['Sugestão','Suggestion'],outro:['Outro','Other']};
+ const states={novo:['Novo','New'],visto:['Visto','Seen'],resolvido:['Resolvido','Resolved']};
+ const areas=[['Coleção','Collection'],['Enciclopédia','Encyclopedia'],['Desafios de Campo','Field Challenges'],
+  ['Ranqueada','Ranked'],['Mercado','Market'],['Quiz','Quiz'],['Conquistas','Achievements'],['Álbuns','Albums'],
+  ['Pacotes','Packs'],['Cartas','Cards'],['Conta e login','Account and login'],['Trilhas','Trilhas'],
+  ['Caderno de Campo','Field Notebook'],['Trocas','Trades'],['Outro','Other']];
+ function History({lang,revision}){
+  const t=tr(lang),[result,set]=useState(null),[attempt,retry]=useState(0);
+  useEffect(()=>{
+   let live=true;
+   set(null);
+   (async()=>{
+    try{
+     const {data,error}=await db.from('feedback').select('category, area, message, status, created_at')
+      .order('created_at',{ascending:false}).limit(10);
+     if(error||!Array.isArray(data))throw Error();
+     if(live)set(data);
+    }catch{if(live)set(false)}
+   })();
+   return ()=>{live=false};
+  },[revision,attempt]);
+  function row(item,index){
+   const label=(dict,key)=>Object.hasOwn(dict,key)?t(...dict[key]):key;
+   const area=areas.find(pair=>pair.includes(item.area));
+   const date=new Date(item.created_at);
+   return h('article',{key:index},
+    h('div',null,h('strong',null,label(categories,item.category)),
+     h('span',{'data-status':item.status},label(states,item.status))),
+    h('small',null,[area?t(...area):item.area,Number.isFinite(+date)&&date.toLocaleDateString(lang==='en'?'en-US':'pt-BR')].filter(Boolean).join(' · ')),
+    h('p',null,item.message));
+  }
+  return h('section',{className:'ea-box ea-history'},h('h2',null,t('Seus envios','Your submissions')),
+   result===null?h('p',{role:'status'},t('Carregando…','Loading…')):
+   result===false?h('div',{role:'alert'},paragraph(t('Não foi possível carregar seus envios.','Could not load your submissions.')),
+    action(t('Tentar de novo','Try again'),()=>retry(n=>n+1))):
+   !result.length?paragraph(t('Quando você enviar uma mensagem, acompanhe o andamento aqui.','Track your messages here after you send them.')):
+   h(React.Fragment,null,result.slice(0,3).map(row),result.length>3&&h('details',null,
+    h('summary',null,t('Ver anteriores','View older messages'),' (',result.length-3,')'),result.slice(3).map(row))));
+ }
+ function Composer({lang,question=false,onSent}){
+  const t=tr(lang),[category,choose]=useState('problema'),[area,where]=useState(''),[layout,hand]=useState('');
+  const [text,write]=useState(''),[state,set]=useState(''),lock=useRef(false),input=useRef(null);
+  const sending=state==='busy',done=state==='sent';
+  async function send(event){
+   event.preventDefault();
+   if(lock.current||done)return;
+   const message=text.trim();
+   if(message.length<3){set('short');input.current.focus();return}
+   lock.current=true;set('busy');
+   try{
+    // O endereço de diagnóstico não deve levar parâmetros de acesso ou fragmentos.
+    const context=question?{question:'return_intent_v1'}:{hand_layout:layout||null,ua:navigator.userAgent,
+     url:location.origin+location.pathname,screen:innerWidth+'x'+innerHeight,ts:new Date().toISOString()};
+    const {error,data}=await db.rpc('app_send_feedback',{p_category:question?'outro':category,
+     p_area:question?'Outro':area===''?null:t(...areas[area]),p_message:message,p_context:context});
+    if(error||data?.ok===false)throw Error();
+    set('sent');write('');where('');onSent();
+   }catch{set('error')}
+   finally{lock.current=false}
+  }
+  if(question&&done)return h('p',{role:'status'},t('Resposta recebida. Obrigado!','Answer received. Thank you!'));
+  const label=question?t('O que você gostaria de fazer na próxima vez que entrar?','What would you like to do next time you play?'):
+   category==='problema'?t('O que aconteceu?','What happened?'):category==='sugestao'?t('Qual é a sua ideia?','What is your idea?'):t('Sua mensagem','Your message');
+  const reset=()=>{if(!sending)set('')};
+  return h('form',{onSubmit:send,className:question?'ea-return':'ea-box ea-composer'},
+   !question&&h('div',{className:'ea-options',role:'group','aria-label':t('Tipo de mensagem','Message type')},
+    Object.entries(categories).map(([key,pair])=>action(t(...pair),()=>{choose(key);reset()},'',{key,disabled:sending,'aria-pressed':category===key}))),
+   h('label',null,label,h('textarea',{rows:question?3:5,value:text,disabled:sending,maxLength:question?1000:undefined,
+    ref:input,onChange:e=>{write(e.target.value);reset()},'aria-invalid':state==='short',
+    placeholder:question?'':category==='problema'?t('O que você tentou fazer? Em que momento algo deu errado?','What did you try to do? When did something go wrong?'):
+     t('Conte um pouco mais.','Tell us a little more.')})),
+   !question&&h('label',null,t('Onde foi? (opcional)','Where? (optional)'),
+    h('select',{value:area,disabled:sending,onChange:e=>{where(e.target.value);reset()}},
+     h('option',{value:''},t('Escolha uma área','Choose an area')),areas.map((pair,i)=>h('option',{value:i,key:i},t(...pair))))),
+   !question&&h('details',null,h('summary',null,t('Formato da mão de cartas (opcional)','Card hand layout (optional)')),
+    h('label',null,t('Qual você mais usou?','Which did you use most?'),
+     h('select',{value:layout,disabled:sending,onChange:e=>{hand(e.target.value);reset()}},
+      [['',t('Não informar','Skip')],['Lista',t('Lista','List')],['Deck','Deck'],['Ambos',t('Ambos por igual','Both equally')]]
+       .map(([value,name])=>h('option',{value,key:value},name))))),
+   !question&&h('small',null,t('Não inclua senhas. O envio inclui navegador, página, tamanho da tela e horário.',
+    'Leave out passwords. The browser, page, screen size and time are included.')),
+   state==='short'&&h('p',{role:'alert'},t('Escreva pelo menos 3 caracteres.','Enter at least 3 characters.')),
+   state==='error'&&h('p',{role:'alert'},t('Não foi possível confirmar o envio. Sua mensagem continua aqui.','Could not confirm delivery. Your message is still here.')),
+   done&&h('p',{role:'status'},t('Mensagem recebida. Obrigado!','Message received. Thank you!')),
+   h('button',{className:'ea-cta',disabled:sending||done||(question&&text.trim().length<3),type:'submit'},
+    sending?t('Enviando…','Sending…'):question?t('Enviar resposta','Send answer'):t('Enviar feedback','Send feedback')));
+ }
+ function FeedbackPage({lang}){
+  const t=tr(lang),[version,reload]=useState(0),onSent=()=>reload(n=>n+1);
+  return h(Page,{title:'Feedback'},h('div',{className:'ea-support'},
+   h(Composer,{lang,onSent}),h('div',{className:'ea-side'},
+    h(History,{lang,revision:version}),
+    h(Fold,{id:'future',symbol:'jogar',title:t('Na próxima partida (opcional)','Next time you play (optional)')},h(Composer,{lang,onSent,question:true})))));
+ }
+ FeedbackTab=function Feedback({session,lang}){
+  return h(FeedbackPage,{key:session?.user?.id,lang});
+ };
+
+ function Privacy({t}){
+  const [pending,ask]=useState(''),[notice,tell]=useState(''),[busy,wait]=useState(false);
+  const dialog=useRef(null),lock=useRef(false);
+  const labels={exportacao:t('Solicitar meus dados','Request my data'),exclusao:t('Solicitar exclusão da conta','Request account deletion')};
+  React.useLayoutEffect(()=>{
+   if(!pending)return;
+   const modal=dialog.current,trigger=document.activeElement;
+   modal.showModal();
+   return ()=>{modal.close();if(trigger?.isConnected)trigger.focus({preventScroll:true})};
+  },[pending]);
+  async function confirm(){
+   if(lock.current||!pending)return;
+   lock.current=true;wait(true);
+   try{
+    const {data,error}=await db.rpc('app_request_data_action',{p_kind:pending});
+    tell(error?'error':data?.ok?pending:data?.error==='muitos_pedidos'?'limit':'error');
+   }catch{tell('error')}
+   finally{ask('');lock.current=false;wait(false)}
+  }
+  const messages={exportacao:t('Pedido de cópia registrado.','Data request registered.'),
+   exclusao:t('Pedido de exclusão registrado.','Deletion request registered.'),
+   limit:t('Muitos pedidos. Tente mais tarde.','Too many requests. Try again later.'),
+   error:t('Não foi possível confirmar o pedido.','Could not confirm the request.')};
+  return h('div',{className:'ea-data'},
+   Object.entries(labels).map(([kind,title])=>action(title,()=>{tell('');ask(kind)},kind==='exclusao'?'ea-danger':'',
+    {key:kind,'aria-haspopup':'dialog',disabled:busy})),
+   notice&&h('p',{role:['error','limit'].includes(notice)?'alert':'status'},messages[notice]),
+   pending&&h('dialog',{ref:dialog,'aria-labelledby':'ea-request-title',onCancel:e=>{e.preventDefault();if(!lock.current)ask('')}},
+    h('h2',{id:'ea-request-title'},labels[pending]+'?'),
+    paragraph(pending==='exclusao'?t('A equipe receberá um pedido para excluir sua conta.','The team will receive a request to delete your account.'):
+     t('A equipe receberá um pedido de cópia dos seus dados.','The team will receive a request for a copy of your data.')),
+    action(t('Cancelar','Cancel'),()=>ask(''),'',{disabled:busy}),
+    action(busy?t('Enviando…','Sending…'):t('Confirmar pedido','Confirm request'),confirm,pending==='exclusao'?'ea-danger':'ea-cta',{disabled:busy})));
+ }
+ function Odds({lang,t}){
+  function chart(title,rows){
+   return h('section',null,h('h3',null,title),rows.map(([key,label,p])=>
+    h('div',{key,className:'ea-odds'},h('span',null,label),
+     h('span',{'aria-hidden':true},h('i',{style:{width:p+'%'}})),
+     h('strong',null,p.toLocaleString(lang==='en'?'en-US':'pt-BR')+'%'))));
+  }
+  return h(React.Fragment,null,
+   paragraph(t('Médias por carta. Um pacote básico tem cinco cartas.','Averages per card. A basic pack contains five cards.')),
+   chart(t('Raridade','Rarity'),[['comum',t('Comum','Common'),80.7],['incomum',t('Incomum','Uncommon'),16.7],
+    ['rara',t('Rara','Rare'),2.5],['lendaria',t('Lendária','Legendary'),0.1]]),
+   chart(t('Estilo de arte','Art style'),[['base',t('Enquadramento comum','Standard frame'),92],['holo',t('Holográfica','Holographic'),4.5],
+    ['full',t('Arte plena','Full art'),2.5],['both',t('Holo arte plena','Holo full art'),1]]),
+   paragraph(t('Se a espécie tiver foto alternativa, a chance de ela aparecer é de cerca de 6%, independente do estilo de arte. Os estilos especiais dependem da oferta restante.',
+    'If the species has an alternate photo, it has about a 6% chance of appearing, independently of the art style. Special styles depend on remaining supply.')));
+ }
+ function Badges({t}){
+  const rows=[
+   [t('Conhecimento · pontos do quiz','Knowledge · quiz points'),'150','450','1000','2000'],
+   [t('Espécies na coleção','Species collected'),'25%','50%','75%','100%'],
+   [t('Espécies com todas as raridades','Species with all rarities'),'1','3','6',t('Todas','All')],
+   [t('Espécies de um bioma','Species in one biome'),'3','5','7',t('Todas','All')],
+   [t('Arena · pontuação ranqueada','Arena · ranked rating'),'1100','1200','1300','1450']];
+  const tiers=['Bronze',t('Prata','Silver'),t('Ouro','Gold'),t('Diamante','Diamond')];
+  return h(React.Fragment,null,paragraph(t('As insígnias aparecem no perfil. Veja o que cada nível exige.',
+   'Insignias appear on your profile. Check the requirements for each tier.')),
+   rows.map(([title,...values])=>h('div',{className:'ea-tiers',key:title},h('h3',null,title),
+    h('dl',null,tiers.map((tier,i)=>h('div',{key:tier},h('dt',null,tier),h('dd',null,values[i])))))),
+   paragraph(t('O diamante de bioma fica disponível conforme os biomas crescem. Para a insígnia de família, complete uma família com pelo menos três espécies. Ela tem um único nível.',
+    'The diamond tier becomes available as biomes grow. Complete a family with at least three species for the single-tier family insignia.')));
+ }
+ // O botão de chances da coleção e o link do rodapé levam à mesma
+ // página. Apenas o primeiro pede para abrir a seção de probabilidades.
+ let openOdds=false;
+ if(typeof HomeTab==='function'){
+  const Collection=HomeTab;
+  HomeTab=function CollectionLinks(props){
+   const {onNavigate,lang}=props;
+   if(!onNavigate)return h(Collection,props);
+   function follow(view){
+    openOdds=view==='sobre';
+    onNavigate(view);
+   }
+   return h(React.Fragment,null,h(Collection,{...props,onNavigate:follow}),
+    action(tr(lang)('Ver pacotes','View packs'),()=>onNavigate('pacotes'),'ea-first-pack'));
+  };
+ }
+ SobreTab=function About({lang}){
+  const t=tr(lang),about=useRef(null);
+  useEffect(()=>{
+   if(!openOdds)return;
+   openOdds=false;
+   const odds=about.current.querySelector('[data-topic="odds"]');
+   odds.open=true;
+   const title=odds.querySelector('summary');
+   title.focus({preventScroll:true});
+   title.scrollIntoView({block:'start',behavior:'instant'});
+  },[]);
+  const section=(id,symbol,title,...body)=>h(Fold,{id,symbol,title},...body);
+  return h(Page,{title:t("Sobre o Ema'ẽ","About Ema'ẽ")},
+   h('div',{className:'ea-story'},
+    h(Photo,{bird:true,t}),
+    h('div',null,h('blockquote',null,t('que tudo aquilo que a gente coleciona aqui, continue vivo lá fora',
+     'may everything we collect here keep living out in the wild')),
+     paragraph(t("Cada carta do Ema'ẽ reúne uma fotografia da fauna brasileira e um pouco da história daquela espécie. No jogo, você conhece seus hábitos, descobre onde ela vive e encontra o nome de quem fez a foto.",
+      "Each Ema'ẽ card pairs a photograph of Brazilian wildlife with a little of that species’ story. Discover its habits, find out where it lives and meet the photographer behind the image.")))),
+   h('div',{className:'ea-about',ref:about},
+    h('section',null,h('h2',null,t('Cartas e regras','Cards and rules')),
+     section('cards','colecao',t('O que torna cada carta única?','What makes a card unique?'),
+      paragraph(t('Massa, comprimento e longevidade são sorteados dentro da faixa da espécie. O jogo também sorteia um bioma e uma foto entre os disponíveis.',
+       'Mass, length and lifespan are drawn from the species’ ranges. The game also draws one of the available biomes and photos.')),
+      paragraph(t('A combinação dos atributos define a raridade. Perto dos valores máximos, a carta pode ser lendária. Perto dos mínimos, pode ser lendária reversa. As duas pontas são mais raras.',
+       'The combination of attributes determines rarity. High values can yield a legendary card and low values a reverse legendary. Both extremes are rarer.'))),
+     section('odds','pacotes',t('Chances do pacote','Pack odds'),h(Odds,{lang,t})),
+     section('badges','conquistas',t('Insígnias e níveis','Insignias and tiers'),h(Badges,{t})),
+     section('coins','mercado',t('Moedas e recompensas','Coins and rewards'),
+      paragraph(t('Há um pacote básico gratuito por dia. Conforme o acesso da sua conta, você pode usar moedas em pacotes extras ou no Mercado. Devolver uma carta rende moedas e retira o exemplar da coleção.',
+       'One basic pack is free each day. Depending on your access, you can spend coins on extra packs or in Market. Returning a card gives you coins and removes that copy from your collection.')),
+      paragraph(t('As moedas são de uso interno e não podem ser convertidas em dinheiro. No Quiz, você ganha pontos de conhecimento e há um limite diário de sessões.',
+       'Coins are for use in the game and cannot be converted to cash. Quiz sessions earn knowledge points and have a daily limit.')))),
+    h('section',null,h('h2',null,t('Transparência','Transparency')),
+     section('nature','especies',t('Fotografia e conservação','Photography and conservation'),
+      paragraph(t('A gente protege aquilo que ama. E só pode amar aquilo que tem a oportunidade de conhecer.',
+       'We protect what we love. And we can only love what we have the chance to know.')),
+      paragraph(t('As fotos passam por aprovação e confirmação dos direitos de uso. O crédito acompanha cada carta e a ficha na Enciclopédia. Revisamos os dados biológicos e sinalizamos incertezas.',
+       'Photographs go through approval and rights clearance. Credits appear on each card and in the Encyclopedia. We review biological data and flag uncertainty.')),
+      paragraph(t('A raridade de uma carta e o estado de conservação da espécie são informações distintas.',
+       'Card rarity and species conservation status measure different things.'))),
+     section('terms','sobre',t('Privacidade e Termos','Privacy and Terms'),h('div',{className:'ea-policy'},h(LegalContent,{lang}))),
+     section('data','conta',t('Seus dados','Your data'),
+      paragraph(t('Pela LGPD, você pode pedir uma cópia dos seus dados ou solicitar a exclusão da conta.','Under the LGPD, you can request a copy of your data or ask to have your account deleted.')),
+      h(Privacy,{t})))));
+ };
+})();

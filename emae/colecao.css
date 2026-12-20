@@ -1,0 +1,245 @@
+/* O resumo usa o mesmo papel, tipos e foco de Hoje. */
+#root .wl-book main .discovery-diary-hub {
+  padding:clamp(16px,2.3vw,30px); scroll-margin-block:5rem;
+}
+#root .wl-book .discovery-diary-hub > h3 {
+  margin:0 0 18px; font-size:clamp(1.5rem,2.2vw,2rem); line-height:1.13;
+}
+#root .wl-book main .expedition-diary {
+  container-type:inline-size; border:0; margin:0; padding:0; min-width:0;
+  font:400 1rem/1.45 var(--ea-sans); color:var(--ea-ink);
+}
+#root .wl-book main .expedition-diary .diary-content {
+  border:0; background:none; padding:0; margin:16px 0 0; color:inherit;
+}
+#root .wl-book .expedition-diary .ea-diary-actions,
+#root .wl-book .expedition-diary .diary-filters {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:0;
+}
+#root .wl-book .expedition-diary .ea-diary-actions:has(> :only-child) { grid-template-columns:1fr }
+#root .wl-book main .expedition-diary :is(button,select,summary) {
+  font:700 .95rem/1.3 var(--ea-sans); text-transform:none; letter-spacing:0; min-height:44px;
+  color:var(--ea-ink); background:none; border:0; border-radius:10px; box-shadow:none;
+  cursor:pointer; text-align:start; margin:0; max-width:100%; overflow-wrap:anywhere;
+}
+#root .wl-book main .expedition-diary .ea-diary-actions button {
+  display:flex; align-items:center; justify-content:flex-start; gap:12px; min-height:64px;
+  padding:14px 18px; border:1px solid var(--ea-line); border-radius:14px;
+  font-size:1rem; background:var(--ea-tint); color:var(--ea-ink);
+}
+#root .wl-book .expedition-diary svg { flex:none; color:inherit }
+#root .wl-book .expedition-diary :is(.ea-diary-actions button,summary)>svg:last-child {
+  width:18px; height:18px; margin-left:auto;
+}
+#root .wl-book main .expedition-diary button.diary-toggle[aria-expanded=true] {
+  color:#10372c; background:#ffce77; border-color:transparent;
+}
+#root .wl-book .expedition-diary :is([aria-expanded=true],details[open]>summary)>svg:last-child { transform:rotate(180deg) }
+#root .wl-book .expedition-diary .diary-stats {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border:0; gap:0;
+  padding:18px 0; margin:0; background:var(--ea-paper); border-radius:14px;
+}
+#root .wl-book .expedition-diary .diary-stats div {
+  display:grid; grid-template-columns:auto auto; align-items:center; justify-content:center;
+  gap:3px 12px; min-width:0; text-align:center; padding:0 4px; overflow-wrap:anywhere;
+}
+#root .wl-book .expedition-diary .diary-stats div+div { border-inline-start:1px solid var(--ea-line) }
+#root .wl-book .expedition-diary .diary-stats svg { grid-row:span 2; color:var(--ea-focus); width:26px; height:26px }
+#root .wl-book .expedition-diary .diary-stats strong {
+  color:var(--ea-ink); font:700 1.85rem/1 var(--ea-serif); font-variant-numeric:tabular-nums;
+}
+#root .wl-book .expedition-diary :is(small,time) { display:block; font:400 .875rem/1.45 var(--ea-sans); color:var(--ea-soft) }
+#root .wl-book .expedition-diary details { margin:0; padding:0; border:0; background:none; box-shadow:none }
+#root .wl-book .expedition-diary summary { display:flex; gap:9px; align-items:center; list-style:none; padding:0 6px }
+#root .wl-book .expedition-diary summary::-webkit-details-marker { display:none }
+#root .wl-book .expedition-diary summary::after { content:none }
+#root .wl-book .expedition-diary .ea-filters { margin:6px 0 }
+#root .wl-book .expedition-diary .ea-filters summary { width:max-content; margin-left:auto; font-size:.875rem }
+#root .wl-book .expedition-diary .diary-filters label { display:grid; gap:6px; font-size:.875rem; min-width:0 }
+#root .wl-book .expedition-diary .diary-filters select {
+  width:100%; min-width:0; padding:8px; border:1px solid var(--ea-line); background:var(--ea-panel);
+}
+#root .wl-book .expedition-diary ul.diary-records { margin:0; padding:0; list-style:none }
+#root .wl-book .expedition-diary .diary-records li {
+  padding:0; margin:0; border:0; border-top:1px solid var(--ea-line); overflow-wrap:anywhere;
+}
+#root .wl-book .expedition-diary .ea-entry summary {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:14px; padding:14px 6px;
+}
+#root .wl-book .expedition-diary .ea-entry summary strong { display:block; margin-bottom:3px; font-size:1.05rem; color:var(--ea-ink) }
+#root .wl-book .expedition-diary .ea-outcome {
+  display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--ea-tint); color:var(--ea-soft);
+}
+#root .wl-book .expedition-diary .ea-outcome[data-photo=true] { color:var(--ea-paper); background:var(--ea-ink) }
+#root .wl-book .expedition-diary .ea-notes { margin:0 6px 16px 62px }
+#root .wl-book .expedition-diary .ea-observation {
+  margin:10px 0 0; padding:14px 18px; background:var(--ea-tint); border-radius:12px; font-size:.95rem;
+}
+#root .wl-book .expedition-diary .ea-observation p { margin:4px 0 0; max-width:68ch; font:inherit }
+#root .wl-book .expedition-diary :is(.ea-diary-footer,.diary-pagination) {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px; justify-content:space-between;
+}
+#root .wl-book .expedition-diary .ea-diary-footer { padding-top:10px; border-top:1px solid var(--ea-line) }
+#root .wl-book .expedition-diary .diary-content button { padding:8px 12px; font-size:.875rem; background:var(--ea-tint) }
+#root .wl-book main[data-view] .expedition-diary .ea-diary-footer>button:last-child { color:var(--ea-ink); background:none; text-decoration:underline; text-underline-offset:4px }
+#root .wl-book .expedition-diary .diary-content button:disabled { opacity:.55; cursor:default }
+#root .wl-book main .expedition-diary :is(button:enabled,summary):hover { box-shadow:inset 0 0 0 1px var(--ea-focus); filter:none }
+#root .wl-book main .expedition-diary :is(button,summary,select):focus-visible { outline:3px solid var(--ea-focus); outline-offset:2px }
+@container(max-width:34rem) {
+  #root .wl-book .expedition-diary :is(.ea-diary-actions,.diary-filters) { grid-template-columns:1fr; gap:9px }
+  #root .wl-book main .expedition-diary .ea-diary-actions button { padding:12px; min-height:54px; gap:10px }
+  #root .wl-book .expedition-diary .diary-stats div { grid-template-columns:1fr; justify-items:center; gap:6px }
+  #root .wl-book .expedition-diary .diary-stats svg { width:20px; height:20px }
+  #root .wl-book .expedition-diary .diary-stats strong { font-size:1.5rem }
+  #root .wl-book .expedition-diary .ea-entry summary { grid-template-columns:auto minmax(0,1fr) auto; gap:3px 10px; padding:12px 0 }
+  #root .wl-book .expedition-diary .ea-entry time { grid-column:2; font-size:.8rem }
+  #root .wl-book .expedition-diary .ea-entry summary>svg { grid-row:1/3; grid-column:3 }
+  #root .wl-book .expedition-diary .ea-outcome { width:34px; height:34px; grid-row:1/3 }
+  #root .wl-book .expedition-diary .ea-notes { margin-inline:0 }
+}
+
+/* Acervo. As molduras e o conteúdo das cartas mantêm os estilos próprios. */
+#root .wl-book:has(main:is([data-view=colecao],[data-view=especies])),
+#root .wl-book main:is([data-view=colecao],[data-view=especies]) {
+  background:var(--ea-paper); color:var(--ea-ink);
+}
+#root .wl-book main:is([data-view=colecao],[data-view=especies]) {
+  --sheet:var(--ea-panel); --tint:var(--ea-tint); --rule:var(--ea-line);
+  --ink:var(--ea-ink); --secondary:var(--ea-soft); --stamp:var(--ea-focus);
+  --serif:var(--ea-serif); --clean-ink:var(--ea-ink); --clean-muted:var(--ea-soft);
+  --clean-line:var(--ea-line); --clean-paper:var(--ea-paper); --clean-surface:var(--ea-panel);
+  --clean-hover:var(--ea-tint); --clean-focus:var(--ea-focus);
+}
+#root .wl-book main :is(.wl-collection-view-head,.wl-collection-filters,.cs-profile>summary,.wl-species-page,.wl-collection-goal) {
+  font-family:var(--ea-sans);
+}
+#root .wl-book main :is(.wl-collection-view-head,.wl-species-heading) h1 {
+  margin:0; font:700 clamp(1.65rem,3.4vw,2.85rem)/1.1 var(--ea-serif); letter-spacing:-.04em;
+}
+#root .wl-book main .wl-collection-view-head { border:0; padding-bottom:0; flex-wrap:wrap }
+#root .wl-book main .wl-collection-view .notebook-view-switch {
+  background:var(--ea-tint); border:1px solid var(--ea-line); border-radius:16px; padding:4px;
+}
+#root .wl-book main .wl-collection-view .notebook-view-switch button {
+  color:var(--ea-ink); background:none; border:0; border-radius:12px; box-shadow:none;
+  font:700 .9rem/1.2 var(--ea-sans); min-height:44px;
+}
+#root .wl-book main .wl-collection-view .notebook-view-switch button[aria-pressed=true] {
+  color:var(--ea-paper); background:var(--ea-ink);
+}
+#root .wl-book .atlas-list section>button[data-active=true][aria-expanded=true] {
+  background:var(--ea-tint); color:var(--ea-ink);
+}
+#root .wl-book .atlas-list section>div button[aria-current] { background:var(--ea-ink); color:var(--ea-paper) }
+#root .wl-book main .wl-collection-view .cs-profile > summary { min-height:48px }
+#root .wl-book .wl-collection-panel .wl-collection-filters,
+#root .wl-book .wl-collection-view .wl-collection-goal,
+#root .wl-book .wl-species-page .wl-species-filters {
+  --panel2:var(--ea-paper); --text:var(--ea-ink); --line:var(--ea-line);
+  border:1px solid var(--ea-line); color:var(--ea-ink); border-radius:14px; background:var(--ea-panel); box-shadow:none;
+}
+#root .wl-book main .wl-collection-panel .wl-collection-filters { padding:0 14px }
+#root .wl-book main .wl-collection-panel .wl-collection-filters > div { padding:0 0 14px }
+#root .wl-book main :is(.wl-collection-filters,.wl-species-filters) summary { min-height:46px; align-items:center }
+#root .wl-book main :is(.wl-collection-filters,.wl-species-page) :is(input,select) {
+  min-width:0; max-width:100%; min-height:44px; color:var(--ea-ink); background-color:var(--ea-panel);
+  border-color:var(--ea-line); font:400 .95rem/1.3 var(--ea-sans);
+}
+#root .wl-book main :is(.wl-collection-filters,.wl-species-page) input::placeholder { color:var(--ea-soft) }
+#root .wl-book main .wl-collection-view .wl-collection-goal { background:var(--ea-tint); padding:8px 14px; gap:8px; flex-flow:row wrap }
+#root .wl-book main .wl-collection-view .wl-collection-goal strong { color:inherit; font-size:1rem }
+#root .wl-book main :is(.wl-collection-panel .wl-collection-toolbar,.wl-collection-goal,.wl-collection-filters,.wl-species-actions,.wl-species-filters) button,
+#root .wl-book .revista-page .ea-showcase > div > button {
+  color:var(--ea-ink); background:var(--ea-tint); border:1px solid var(--ea-line); border-radius:12px;
+  box-shadow:none; min-height:44px; width:auto; font:700 .92rem/1.25 var(--ea-sans); text-transform:none;
+}
+#root .wl-book main .wl-collection-goal button,
+#root .wl-book main .wl-collection-toolbar button:not(.ghost),
+#root .wl-book main .wl-species-actions button[aria-pressed=true],
+#root .wl-book .revista-page .ea-showcase > div > button[aria-pressed=true] {
+  background:var(--ea-ink); color:var(--ea-paper); border-color:transparent;
+}
+#root .wl-book .revista-page .ea-showcase { align-items:stretch }
+#root .wl-book .revista-page .ea-showcase > div { display:flex; flex-direction:column; gap:6px; min-width:0 }
+#root .wl-book .revista-page .ea-showcase > div > button { margin-top:auto; width:100%; padding:8px 6px; overflow-wrap:anywhere }
+#root .wl-book main .wl-species-page {
+  padding:0; background:none; border:0; box-shadow:none; container-type:inline-size;
+}
+#root .wl-book main .wl-species-heading { border:0; padding:0 0 8px; align-items:center }
+#root .wl-book main .wl-species-page .wl-species-list { gap:12px; align-items:start }
+#root .wl-book main .wl-species-card { border:1px solid var(--ea-line); box-shadow:none; border-radius:16px }
+#root .wl-book main .wl-species-card .wl-species-thumb { border-radius:10px; background:var(--ea-tint); color:var(--ea-soft) }
+#root .wl-book main .wl-species-thumb figcaption {
+  position:static; background:none; color:var(--ea-soft); text-align:center; font:400 10px/1.2 var(--ea-sans);
+  white-space:normal; overflow-wrap:anywhere; padding:4px 0 0;
+}
+#root .wl-book main .wl-species-card .wl-species-name { font-size:clamp(1.1rem,1.5vw,1.4rem) }
+#root .wl-book main .wl-species-card .wl-species-owned { color:var(--ea-soft); font-size:.8rem }
+#root .wl-book main .wl-species-card .wl-species-badges > span { padding:4px 7px; font:700 .74rem/1.2 var(--ea-sans) }
+#root .wl-book main .wl-species-card .wl-species-detail { background:var(--ea-panel); color:var(--ea-ink); padding:16px }
+#root .wl-book main .wl-species-card,
+#root .wl-book main .today-goal h3 { scroll-margin-block-start:24px }
+#root .wl-book main .wl-species-card .wl-species-summary:focus-visible { outline-offset:-4px }
+#root .wl-book main :is(.wl-collection-view-head,.wl-collection-toolbar,.wl-collection-filters,.wl-species-page,.ea-showcase) :is(button,input,select,summary):focus-visible {
+  outline:3px solid var(--ea-focus);
+}
+#root .wl-book main :is(.wl-collection-toolbar,.wl-collection-goal,.wl-collection-filters,.wl-species-actions,.wl-species-filters,.ea-showcase>div)>button:enabled:hover {
+  box-shadow:inset 0 0 0 2px var(--ea-focus);
+}
+@container(min-width:45rem) {
+  #root .wl-book main .wl-species-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #root .wl-book main .wl-species-list .is-open { grid-column:1/-1 }
+}
+@media(max-width:760px) {
+  #root .wl-book .wl-collection-filters > div > :is(input,button) { flex-basis:100% !important; width:100% }
+  #root .wl-book .wl-collection-filters > div > select { flex:1 1 9rem }
+  #root .wl-book .wl-collection-view .notebook-view-switch { width:100% }
+  #root .wl-book main .wl-collection-view .notebook-view-switch button { font-size:.84rem; padding-inline:5px }
+}
+#root .wl-book main .wl-species-thumb img[hidden],
+#root .wl-book main .wl-species-thumb img:not([hidden])+span,
+#root .wl-book main .wl-species-thumb img[hidden]~figcaption { display:none }
+#root .wl-book main .wl-species-card .wl-species-badges .badge {
+  display:inline-flex; gap:5px; align-items:center; color:var(--ea-ink); background:var(--ea-tint);
+}
+#root .wl-book main .wl-species-card .wl-species-badges .badge::before {
+  content:""; width:8px; height:8px; border-radius:50%; background:var(--biome);
+}
+#root .wl-book main .wl-species-card .wl-species-thumb:has(img:not([hidden])) {
+  height:auto; background:none; overflow:visible; border-radius:0;
+}
+#root .wl-book main .wl-species-thumb img { aspect-ratio:1; height:auto; border-radius:10px }
+
+/* A mensagem sem cartas vem logo após a legenda. Um filtro sem resultados
+   tem uma barra de ferramentas entre a legenda e a mensagem. */
+#root .wl-book .wl-collection-view .ea-first-pack { display:none }
+#root .wl-book .wl-collection-page:has(.wl-rarity-legend + p.muted) + .ea-first-pack {
+  display:inline-flex; justify-content:center; align-items:center; justify-self:start;
+  min-height:46px; padding:12px 22px; border-radius:14px; border:none; box-shadow:none;
+  background:var(--ea-ink); color:var(--ea-paper); font:700 1rem/1.25 var(--ea-sans);
+}
+#root .wl-book .wl-collection-view .ea-first-pack:focus-visible {
+  outline:3px solid var(--ea-focus); outline-offset:3px;
+}
+
+/* Atalhos do objetivo em Hoje */
+#root .wl-book .wl-entries .today-goal {
+  & h3:focus-visible { outline:2px solid currentColor; outline-offset:4px }
+  & .ea-goal-links {
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px;
+  }
+  & :is(.ea-goal-links,.today-goal-list) button {
+    min-height:44px; margin:0; padding:10px 14px; border:1px solid var(--ea-line);
+    border-radius:12px; background:var(--ea-tint); color:var(--ea-ink);
+    font:700 .93rem/1.3 var(--ea-sans); white-space:normal; box-shadow:none;
+  }
+  & .ea-goal-links button:first-child {
+    background:var(--ea-ink); color:var(--ea-panel); border-color:transparent;
+  }
+  & .ea-goal-links button.ea-goal-remove { background:none; border-color:transparent }
+  & .today-goal-list button { margin-top:8px }
+  & button:focus-visible { outline:3px solid currentColor; outline-offset:-5px }
+}
+@media(max-width:520px) {
+  #root .wl-book .wl-entries .today-goal .ea-goal-links button { width:100% }
+}

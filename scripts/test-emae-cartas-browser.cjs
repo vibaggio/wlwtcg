@@ -1,0 +1,144 @@
+// Abertura no HTML real. Leituras, exemplares, álbuns e operações de conta simulados.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+function specimens(){
+ const client=window.supabase.createClient(),rpc=client.rpc,from=client.from;
+ const state=window.specimens={ops:[],fail:'',held:false};
+ const frames=['atlas','jade','kraft','water','film','sun',null];
+ const rows=()=>frames.map((frame_key,i)=>({
+   ...landingGalleryCards[0],card_id:'copy'+i,species_id:'s0',serial_number:i+24,max_supply:500,frame_key,
+   primary_biome:'Pampa',family:'Mephitidae',conservation_status:'Vulneravel',
+   common_name:i===2?'Rabo-branco-de-garganta-rajada':'Zorrilho',scientific_name:i===2?'Phaethornis eurynome':'Conepatus chinga',
+   image_url:i===3?'missing-photo.webp':'brand/naturalismo/'+(i===2?'rabo-branco':'zorrilho')+'.webp',
+   photographer:i===2?'Photographer - © Alan da Costa':i===6?'© Joares May':'Fotógrafo - Felipe Peters',
+   alt_art:i===2,rarity_tier:i===2?'lendaria_reversa':'rara'
+ }));
+ client.from=table=>{
+   const query=from(table);
+   if(table==='v_card_full')query.then=(res,rej)=>Promise.resolve({data:rows()}).then(res,rej);
+   return query;
+ };
+ client.rpc=async(name,args)=>{
+   if(name==='app_field_notebook_cards')return {data:[{card_id:'copy0',habitats:['Rio','Lagoa'],ability:'search'}]};
+   if(!['app_burn_card','app_paste_card','app_set_showcase'].includes(name))return rpc(name,args);
+   state.ops.push([name,args]);
+   if(state.held)await new Promise(done=>state.resume=done);
+   if(state.fail)return name==='app_paste_card'?{data:{ok:false,error:state.fail}}:{error:{message:'Erro simulado'}};
+   return {data:name==='app_paste_card'?{ok:true}:12};
+ };
+}
+(async()=>{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage({viewport:{width:1366,height:840},hasTouch:true,reducedMotion:'reduce'});
+  const writes=[],errors=[],out=process.env.WL_ARTIFACTS;
+  page.setDefaultTimeout(6000);
+  page.on('pageerror',e=>errors.push(e.message));
+  await routeApp(page,writes,specimens);
+  const q=s=>page.locator(s),dialog=q('dialog.ea-specimen[open]'),confirm=dialog.locator('.ea-spec-confirm[open]');
+  const cards=q('.wl-collection-cards [role=button]'),info=dialog.locator('.ea-spec-info');
+  const btn=name=>dialog.getByRole('button',{name,exact:true});
+  const esc=()=>page.keyboard.press('Escape'),ops=()=>page.evaluate(()=>specimens.ops);
+  const focus=async el=>assert.ok(await el.evaluate(e=>e===document.activeElement),'focus '+el);
+  const shot=async name=>{if(out){await page.waitForTimeout(125);await page.screenshot({path:path.join(out,'card-'+name+'.png')})}};
+  const fit=async width=>{
+   await page.setViewportSize({width,height:840});
+   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+   assert.ok(await dialog.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    const fits=e=>e.scrollWidth<=e.clientWidth+1;
+    return r.x>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&fits(el)&&
+     [...el.querySelectorAll('.ea-spec-scroll,.ea-spec-info,.ea-spec-stats,.ea-spec-tools,.ea-spec-actions')].every(fits);
+   }),'layout '+width);
+   for(const label of await dialog.locator('.ea-spec-stats dt').all()){
+    assert.ok(await label.evaluate(e=>e.offsetHeight<parseFloat(getComputedStyle(e).lineHeight)*1.6),'attribute line '+width);
+   }
+  };
+  const collection=async()=>{
+   if(!await q('#atlas-colecao').isVisible())await q('.atlas-list [data-group=colecao]').click();
+   await q('#atlas-colecao').getByText('Coleção',{exact:true}).click();await cards.first().waitFor();
+  };
+  const open=async i=>{await cards.nth(i).focus();await page.keyboard.press('Enter');await dialog.waitFor()};
+  await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await esc();await page.evaluate(()=>document.fonts.ready);
+  const last=q('.wl-entry-link').first();await last.click();await dialog.waitFor();
+  assert.equal(await dialog.locator('.ea-spec-actions button').count(),1);
+  await esc();await focus(last);await collection();
+  await open(0);
+  await focus(btn('Fechar'));
+  assert.equal(await dialog.locator('.ea-author').innerText(),'Felipe Peters');
+  assert.match(await dialog.locator('.ea-author a').getAttribute('href'),/peters.felipe/);
+  assert.equal(await dialog.locator('.cs-author').innerText(),'Felipe Peters');
+  assert.equal(await dialog.locator('.ea-spec-tier').innerText(),'Rara');
+  assert.match(await info.innerText(),/Vulnerável/);
+  assert.equal(await info.locator('.ea-spec-stats dd').first().textContent(),'317 kg');
+  for(const theme of ['light','dark']){
+   await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+   for(const width of [1366,1024,850,851,768,390,360,320]){
+    await fit(width);
+    if([1366,768,390,320].includes(width))await shot(theme+width);
+   }
+  }
+  await btn('Ver o verso').tap();await dialog.locator('.flipped .ea-back-word').waitFor();
+  await shot('back');await btn('Ver a frente').tap();
+  await btn('Ver a foto').tap();await dialog.locator('figure img').evaluate(e=>e.decode());await fit(320);
+  await btn('Ampliar foto').tap();await focus(btn('Reduzir'));await shot('zoom');
+  await esc();await focus(btn('Ampliar foto'));await btn('Ver a carta').tap();
+  await btn('Ampliar carta').tap();await q('dialog.ea-specimen[data-zoom=true] .scene').waitFor();
+  await btn('Reduzir').tap();await focus(btn('Ampliar carta'));
+  await dialog.locator('.ea-spec-edition summary').click();await dialog.getByText('Float',{exact:true}).waitFor();
+  await fit(320);await shot('details');await esc();await focus(cards.first());
+  assert.deepEqual(await ops(),[]);
+  for(const [i,frame] of ['atlas','jade','kraft','water','film','sun','legacy'].entries()){
+   await open(i);await dialog.locator(frame==='legacy'?'[data-frame=legacy]':'.cs-'+frame).waitFor();
+   await fit(320);await fit(1366);
+   if(i===2){
+    assert.equal(await dialog.locator('.ea-author').innerText(),'Alan da Costa');
+    await fit(320);await shot('long');
+   }
+   if(i===3){
+    await btn('Ver a foto').click();await dialog.getByText('Fotografia indisponível.').waitFor();
+    assert.equal(await dialog.locator('figure img').count(),0);
+   }
+   if(i===6)assert.equal(await dialog.locator('.ea-author').innerText(),'Joares May');
+   await esc();await focus(cards.nth(i));
+  }
+  await q('.notebook-view-switch button').last().click();await open(0);
+  await dialog.locator('.ea-spec-field').getByText('Habitats',{exact:true}).waitFor();
+  assert.match(await info.innerText(),/Rio/);assert.equal(await dialog.locator('.ea-spec-stats').count(),0);
+  await shot('field');await esc();await q('.notebook-view-switch button').first().click();
+  await q('.wl-fold').click();await open(0);await fit(1024);await fit(1366);
+  await btn('Devolver carta').click();await focus(btn('Cancelar'));
+  assert.match(await confirm.innerText(),/12 moedas/);await esc();await focus(btn('Devolver carta'));
+  await btn('Colar no álbum').click();await btn('Cancelar').click();
+  assert.deepEqual(await ops(),[]);
+  await btn('Destacar carta').click();await btn('Tirar dos destaques').waitFor();await focus(btn('Tirar dos destaques'));await btn('Tirar dos destaques').click();await btn('Destacar carta').waitFor();
+  assert.deepEqual(await ops(),[['app_set_showcase',{p_card:'copy0',p_on:true}],['app_set_showcase',{p_card:'copy0',p_on:false}]]);
+  await page.evaluate(()=>specimens.fail='ja_no_album');
+  await btn('Colar no álbum').click();await btn('Confirmar').click();
+  await dialog.getByRole('alert').waitFor();
+  await focus(btn('Colar no álbum'));
+  assert.match(await dialog.getByRole('alert').innerText(),/já está no seu álbum/);
+  await page.evaluate(()=>{specimens.fail='';specimens.held=true});
+  await btn('Colar no álbum').click();await shot('paste');
+  await btn('Confirmar').evaluate(el=>{el.click();el.click()});
+  await page.waitForFunction(()=>!!specimens.resume);
+  await esc();assert.ok(await confirm.isVisible());
+  await page.evaluate(()=>{specimens.held=false;specimens.resume()});
+  await dialog.waitFor({state:'detached'});
+  assert.deepEqual((await ops()).slice(2),Array(2).fill(['app_paste_card',{p_card:'copy0'}]));
+  await open(1);await btn('Devolver carta').click();await btn('Confirmar').evaluate(el=>{el.click();el.click()});
+  await dialog.waitFor({state:'detached'});assert.equal((await ops()).length,5);
+  assert.deepEqual((await ops()).at(-1),['app_burn_card',{p_card:'copy1'}]);
+  await q('.wl-fold').click();await open(0);await btn('Ver na Enciclopédia').click();
+  await q('.wl-species-detail').waitFor();assert.equal(await dialog.count(),0);
+  await collection();await q('.atlas-list [data-group=mais]').click();
+  await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();
+  await open(0);await btn('See photo').click();await btn('See card').click();
+  await btn('Paste into album').click();await btn('Cancel').click();
+  await fit(320);await shot('english');await page.mouse.click(1,1);await dialog.waitFor({state:'detached'});
+  assert.equal((await ops()).length,5);assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
+  console.log('PASS cartas • sete molduras, álbum, devolução, destaques, Caderno, foto, teclado, largura, foco, PT/EN');
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

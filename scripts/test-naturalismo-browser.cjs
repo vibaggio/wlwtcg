@@ -16,7 +16,7 @@ const out=process.env.WL_ARTIFACTS;
       const u=new URL(route.request().url());
       if(u.origin!=='https://field.test')return route.abort();
       if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<body[^>]*>[\s\S]*/i,'<body><div id="root"></div></body></html>')});
-      if(!/^\/(?:[\w.-]+\.css|brand\/[\w\/-]+\.(?:webp|woff|svg))$/.test(u.pathname))return route.abort();
+      if(!/^\/(?:[\w.-]+\.css|emae\/[\w-]+\.(?:css|woff|svg)|brand\/[\w\/-]+\.(?:webp|woff|svg))$/.test(u.pathname))return route.abort();
       return route.fulfill({path:path.join(root,u.pathname)});
     });
     await page.goto('https://field.test/');
@@ -71,14 +71,16 @@ const out=process.env.WL_ARTIFACTS;
       const noop=()=>{},userId='test';
       let round=0;
       window.openView=(view,lang='pt',canRanked=true,showRanked=true)=>{
+        // Keep the legacy skin assertions on other views. Albums and the notebook use the current theme.
+        document.querySelectorAll('link[rel=stylesheet][href^="emae/"]').forEach(link=>{link.disabled=!['albuns','caderno'].includes(view)});
         const props={lang,posts:[],session:{user:{id:userId}},userId,playerId:userId,client:db,profile:{username:'WildLens'},
           canRanked,showRanked,onChanged:noop,onNavigate:noop,onClaimed:noop,onReplay:noop,target:'',setTarget:noop};
         let content=h(pages[view],props);
         if(view==='hoje')content=h(React.Fragment,null,h(WildLensCards.Shortcut,{...props,loadCards:()=>db.from('v_card_full').select('*')}),content);
         if(view==='colecao')content=h(NotebookCollection,props,content);
-        const groups=[{key:'hoje'},{key:'explorar',items:[{key:'especies'}]},
+        const groups=[{key:'colecao',items:[{key:'colecao'},{key:'albuns'},{key:'especies'}]},{key:'hoje'},
           {key:'jogar',items:[{key:'quiz'},{key:'jogar'},{key:'caderno'}]},
-          {key:'colecao',items:[{key:'colecao'},{key:'albuns'}]},{key:'loja',items:[{key:'mercado'}]},
+          {key:'loja',items:[{key:'mercado'}]},
           {key:'mais',items:[{key:'instrucoes'}]}];
         mount.render(h(WildLensCards.Provider,{userId,key:++round},h('div',{className:'revista-shell wrap wl-book'},
           h('div',{className:'revista-layout'},h(AtlasNav,{items:groups,current:view,label:key=>tr(lang,key),badges:{},pick:noop,en:lang==='en'}),

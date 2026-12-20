@@ -9,10 +9,12 @@ test('protected production QA uses the current mobile destinations and welcome',
   const script=workflow.split("node <<'JS'\n")[1].split('\n          JS')[0];
   assert.doesNotThrow(()=>new Function(script));
   const routes=script.match(/const routes=(\[[\s\S]*?\])\s+let failures/)[1];
-  const groups=app.match(/const groups=(\[\["hoje"[\s\S]*?\]\]);/)[1];
+  const groups=app.match(/const groups=(\[\s*\["colecao"[\s\S]*?\n \]);/)[1];
   const routeList=Function('return '+routes)();
   const groupMap=new Map(Function('en','return '+groups)(false).flatMap(([group,label,keys])=>keys.map(key=>[key,group])));
   for(const [key,label,group] of routeList)assert.equal(group,groupMap.get(key)||'mais',key);
+  assert.ok(routeList.some(([key])=>key==='trilhas'));
+  assert.ok(!routeList.some(([key,,group])=>key==='expedition'||group==='explorar'));
   assert.ok(routeList.some(([key])=>key==='instrucoes'));
   assert.match(script,/Fechar apresentação/);
   assert.ok(script.includes("await find(page.locator('.atlas-flyout')).click()"));

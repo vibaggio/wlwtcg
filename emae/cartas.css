@@ -1,0 +1,142 @@
+/* Ficha de um exemplar. As molduras vêm da mesma CardFace da coleção. */
+html:has(.ea-specimen[open]) { overflow:hidden }
+#root .wl-book dialog.ea-specimen {
+  --danger:#993426;
+  width:min(910px,96vw); max-width:none; max-height:94dvh; overflow:hidden;
+  padding:0; margin:auto; color:var(--ea-ink); background:var(--ea-panel);
+  border:1px solid var(--ea-line); border-radius:22px; box-shadow:0 18px 80px #05130c52;
+  font:400 1rem/1.42 var(--ea-sans); text-align:left;
+  &[open] { display:flex; flex-direction:column }
+  &::backdrop { background:#041710bf }
+  & :is(.ea-spec-bar,.ea-spec-tools,.ea-spec-actions,.ea-spec-confirm,.cs-inspector) button {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; min-width:44px;
+    padding:9px 14px; font:700 .92rem/1.25 var(--ea-sans); white-space:normal; text-transform:none;
+    color:var(--ea-ink); background:var(--ea-panel); border:1px solid var(--ea-line);
+    border-radius:14px; box-shadow:none; letter-spacing:normal; cursor:pointer;
+    &:hover { background:var(--ea-tint); border-color:var(--ea-soft) }
+    &:disabled { opacity:.62; cursor:wait }
+    & svg { flex:none }
+    &.ea-spec-primary { background:var(--ea-ink); color:var(--ea-paper); border-color:transparent }
+    &.ea-spec-danger { background:#993426; color:white; border-color:transparent }
+    &.ea-spec-return { border:0; background:none; color:var(--danger) }
+    &.ea-spec-return:hover { text-decoration:underline; text-underline-offset:4px }
+    &[aria-pressed=true] { background:var(--ea-tint); border-color:var(--ea-soft) }
+  }
+  & :focus-visible { outline:3px solid var(--ea-focus); outline-offset:2px }
+  & .ea-spec-bar {
+    flex:none; display:flex; align-items:center; gap:12px; padding:10px 20px;
+    border-bottom:1px solid var(--ea-line); font-size:.92rem; color:var(--ea-soft);
+    & button { margin-left:auto; border-radius:28px }
+  }
+  & .ea-spec-tier { display:flex; align-items:center; gap:9px; color:var(--ea-ink); font-weight:700 }
+  & .ea-spec-tier::before {
+    content:""; width:11px; height:11px; transform:rotate(45deg); background:var(--tier-color);
+    box-shadow:inset 0 0 0 1px #11231847; border-radius:2px; flex:none;
+  }
+  & .ea-spec-scroll {
+    overflow:auto; overscroll-behavior:contain; display:grid; grid-template-columns:47% minmax(0,1fr);
+    min-height:0; align-items:stretch; scrollbar-width:thin;
+  }
+  & .ea-spec-visual {
+    min-width:0; background:var(--ea-paper); padding:22px 18px 16px; display:flex;
+    flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  }
+  & .scene { width:min(100%,max(270px,40dvh),344px); flex:none }
+  & .ea-spec-tools { display:flex; gap:7px; flex-wrap:wrap; align-items:stretch; justify-content:center; width:100% }
+  & .ea-spec-tools button { padding:9px 11px }
+  & .cs-inspector {
+    width:auto; max-width:100%; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:9px;
+    align-items:center; justify-content:center; color:var(--ea-soft); background:none; border:0; box-shadow:none;
+  }
+  & .cs-inspector .cs-pack-label { color:var(--ea-soft); font:400 .86rem/1.4 var(--ea-sans); background:none }
+  & .ea-spec-photo { width:100%; margin:0; text-align:center; overflow-wrap:anywhere }
+  & .ea-spec-photo img { display:block; width:100%; max-height:56dvh; object-fit:contain; border-radius:14px }
+  & .ea-spec-photo figcaption { color:var(--ea-soft); font:700 .92rem/1.4 var(--ea-sans); padding-top:10px }
+  & .ea-spec-info { padding:22px 26px 16px; overflow-wrap:anywhere; min-width:0 }
+  & .ea-spec-info h2 {
+    color:var(--ea-ink); font:700 clamp(1.65rem,3vw,2.3rem)/1.08 var(--ea-serif);
+    margin:0 0 4px; letter-spacing:-.04em; text-wrap:balance;
+  }
+  & .ea-spec-info em { color:var(--ea-soft); font:italic 1rem/1.3 var(--ea-serif) }
+  & .ea-spec-alt { display:inline-block; margin-left:9px; padding:3px 9px; border-radius:16px; background:var(--ea-tint); font-size:.8rem }
+  & .ea-spec-stats {
+    display:grid; grid-template-columns:1fr 1.32fr 1fr; gap:7px; margin:16px 0 10px;
+    &>div { padding:11px 6px; text-align:center; background:var(--ea-tint); border-radius:12px }
+    & dt span { line-height:1 }
+    & dt { display:flex; align-items:center; gap:4px; justify-content:center; color:var(--ea-soft); font-size:.8rem }
+    & dd span { font-size:.85em }
+    & dd { font-weight:700; font-size:1.12rem; margin:3px 0 0 }
+  }
+  & .ea-spec-field { background:var(--ea-tint); padding:12px; margin:14px 0; border-radius:12px; font-size:.93rem }
+  & .ea-spec-field p { margin:3px 0 8px; color:var(--ea-soft) }
+  & .ea-spec-data {
+    display:grid; gap:0; margin:8px 0; font-size:.93rem;
+    &>div { display:flex; gap:12px; justify-content:space-between; align-items:baseline; padding:5px 0 }
+    & dt { color:var(--ea-soft); flex-shrink:0; max-width:45% }
+    & dd, & dd.photocred.ea-author {
+      margin:0; border:0; padding:0; color:var(--ea-ink); font:700 .93rem/1.4 var(--ea-sans); text-align:right;
+    }
+  }
+  & .ea-spec-edition {
+    margin:0; border-block:1px solid var(--ea-line);
+    & summary { display:flex; align-items:center; justify-content:space-between; cursor:pointer; min-height:44px; font-weight:700; font-size:.93rem }
+    & summary::-webkit-details-marker { display:none }
+    & summary::after { content:"+"; font-size:1.22rem }
+    &[open] summary::after { content:"−" }
+    & p { color:var(--ea-soft); font-size:.91rem; margin:0 0 14px }
+  }
+  & .ea-spec-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:16px }
+  & .ea-spec-actions :is(.ea-spec-primary,.ea-spec-return,:only-child) { grid-column:1/-1 }
+  & .ea-spec-info [role=alert] { margin:10px 0; font-weight:700; color:var(--danger) }
+  & .ea-spec-confirm {
+    padding:22px; border:1px solid var(--ea-line); border-radius:18px; margin:auto;
+    background:var(--ea-panel); color:var(--ea-ink); width:min(420px,94vw); max-width:none; overflow-wrap:anywhere;
+    &::backdrop { background:#041710ba }
+    & h3 { margin:0; font:700 1.45rem/1.15 var(--ea-serif) }
+    & p { margin:14px 0 20px }
+    &>div { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+  }
+  &[data-zoom=true] {
+    width:min(1200px,98vw); max-height:98dvh;
+    & .ea-spec-scroll { display:block }
+    & .ea-spec-visual { padding:12px }
+    & .scene { width:min(100%,clamp(438px,55dvh,650px)) }
+    & .ea-spec-photo img { max-height:73dvh }
+    & .ea-spec-tools { display:none }
+  }
+}
+[data-theme=dark] #root .wl-book dialog.ea-specimen { --danger:#ffad9e }
+@media(max-width:850px) {
+  #root .wl-book dialog.ea-specimen {
+    & .ea-spec-visual { padding-inline:12px }
+    & .ea-spec-tools button { padding-inline:9px; font-size:.87rem }
+    & .ea-spec-tools button:not([aria-label]) svg, & .ea-spec-stats dt span { display:none }
+    & .ea-spec-info { padding:18px }
+    & .ea-spec-actions button { padding-inline:8px }
+  }
+}
+@media(max-width:710px) {
+  #root .wl-book dialog.ea-specimen {
+    width:min(480px,96vw); max-height:94dvh; border-radius:18px;
+    & .ea-spec-scroll { display:block }
+    & .ea-spec-bar { font-size:.84rem; padding:7px 12px; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 10px }
+    & .ea-spec-bar>span+span { grid-column:1; padding-left:20px; overflow-wrap:anywhere }
+    & .ea-spec-bar button { grid-column:2; grid-row:1/3; font-size:.86rem; padding:8px 10px; flex:none }
+    & .ea-spec-visual { padding:15px 8px 12px; gap:10px }
+    & .scene { width:min(76vw,34dvh,310px); min-width:min(220px,100%) }
+    & .ea-spec-info { padding:17px 14px }
+    & .ea-spec-stats { gap:5px; grid-template-columns:1fr 1.34fr 1fr }
+    & .ea-spec-stats dt { font-size:.76rem }
+    & .ea-spec-stats dd { font-size:clamp(.9rem,4.3vw,1rem) }
+    & .ea-spec-stats>div { padding:9px 3px }
+    & .ea-spec-confirm { padding:18px 14px }
+    &[data-zoom=true] {
+      & .ea-spec-visual { display:block; padding:10px; width:max-content; min-width:100% }
+      & .scene { width:min(132vw,490px); margin:0 auto 12px }
+      & .ea-spec-photo img { width:auto; min-width:100%; max-width:150vw; max-height:73dvh }
+    }
+  }
+}
+@media(max-width:400px) {
+  #root .wl-book dialog.ea-specimen .ea-spec-actions { grid-template-columns:1fr }
+}

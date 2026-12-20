@@ -35,7 +35,7 @@
 #root .wl-book .atlas-nav .atlas-list :is(.wl-nav-icon,.wl-caret) { color:inherit }
 #root .wl-book .atlas-nav .wl-player { color:var(--ea-ink) }
 #root .wl-book .atlas-nav .atlas-list section>div { border-color:var(--ea-line) }
-#root .wl-book .atlas-nav .atlas-list button:not(:disabled):hover { background:var(--ea-tint) }
+#root .wl-book .atlas-nav .atlas-list button:where(:enabled:hover) { background:var(--ea-tint) }
 #root .wl-book .atlas-nav :is(.atlas-list,.atlas-strip,.atlas-mobile-tools) button:is([aria-current=page],[aria-expanded=true],[data-active=true],[aria-pressed=true]) {
   background:var(--ea-ink); color:var(--ea-paper);
 }

@@ -95,10 +95,10 @@
           'To publish, take a free outing with the basic camera or your own gear. If Revista makes an offer, confirm one photo before returning to camp. Guided outings and loaned gear do not earn coins.')),
         h('p',null,t('A primeira publicação de cada espécie na semana rende 5 moedas, até 25 no total. Melhorar uma foto da mesma espécie não paga de novo. O saldo e as compras ficam na conta mesmo depois que as fotos da visita são apagadas.',
           'The first publication of each species each week earns 5 coins, up to 25 in total. Improving a photo of the same species does not pay again. Your balance and purchases remain in your account after this visit’s photos disappear.'))),
-      h('details',null,h('summary',null,t('Qual a diferença para a expedição automática?','How does an automatic expedition differ?')),
-        h('p',null,t('Em Trilhas, você caminha e fotografa. Na expedição automática, você escolhe o percurso e o equipamento, confirma uma saída diária e volta para revelar o resultado. Conclua a expedição antes de jogar Trilhas.',
-          'In Trilhas you walk and take photos. In an automatic expedition you choose a route and gear, confirm a daily outing and return to reveal the result. Finish the expedition before playing Trilhas.')),
-        h('button',{type:'button',onClick:()=>onNavigate('expedition')},t('Ver expedições','View expeditions'))));
+      h('details',null,h('summary',null,t('As fotos ficam no meu diário?','Are photos saved to my diary?')),
+        h('p',null,t('As fotos ficam disponíveis até você sair de Trilhas. Para rever saídas antigas, abra o Diário de campo em Hoje.',
+          'Photos are available until you leave Trilhas. To revisit past outings, open your field diary on Today.')),
+        h('button',{type:'button',onClick:()=>onNavigate('hoje')},t('Voltar a Hoje','Back to Today'))));
   }
   window.WildLensTrailPages=Object.freeze({Invitation,Shortcut,Guide});
 })();

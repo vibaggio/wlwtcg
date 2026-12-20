@@ -34,12 +34,52 @@ function NaturalistJourney({species,deposits,target,onGoal,lang}){
     complete?h("span",{className:"wl-naturalist-complete"},t("Completo no catálogo atual","Current catalog complete")):onGoal&&h("button",{type:"button",className:"ghost","aria-pressed":target===key,"aria-label":t("Definir meta de ","Set goal for ")+row.biome,onClick:()=>onGoal(key)},target===key?t("Meta ativa","Active goal"):t("Definir meta","Set goal")));
   })));
 }
+// A filter changes which slots are visible, never the denominators or the underlying book.
+function albumSections(book,group,query,readyOnly){
+ const fold=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const needle=fold(query.trim()),pages=new Map(),catalog=new Set(),collected=new Set();
+ let readyCount=0;
+ for(const sp of book?.species||[]){
+  if(sp?.species_id==null||sp.species_id===""||catalog.has(sp.species_id))continue;
+  catalog.add(sp.species_id);
+  const pasted=book.bySpecies.get(sp.species_id);
+  if(pasted)collected.add(sp.species_id);
+  const biomes=Array.isArray(sp.biomes)?sp.biomes.filter(b=>typeof b==="string"&&b.trim()):[];
+  const keys=group==="family"?[sp.family||"—"]:(biomes.length?biomes:[sp.primary_biome||"—"]);
+  for(const key of new Set(keys)){
+   if(!pages.has(key))pages.set(key,{key,total:0,count:0,items:[]});
+   const page=pages.get(key),id=sp.species_id+"|"+key;
+   const deposit=group==="family"?pasted:book.deposits.get(id);
+   const available=group==="biome"&&!deposit&&book.ready.has(id);
+   page.total++;
+   if(deposit)page.count++;
+   if(available)readyCount++;
+   if(readyOnly&&!available)continue;
+   if(needle&&![sp.common_name,sp.family,key].some(value=>fold(value).includes(needle)))continue;
+   page.items.push({sp,deposit,available});
+  }
+ }
+ return {total:catalog.size,count:collected.size,readyCount,pages:[...pages.values()].filter(page=>page.items.length)};
+}
+function albumIcon(name){
+ const paths={
+  visit:"M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 21v-2a7 6 0 0 1 12-4m4-3v8m-4-4h8",
+  search:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
+  flag:"M5 21V4c5-4 8 3 15 0v10c-7 3-10-4-15 0",
+  leaf:"M5 19Q1 3 21 3q0 20-16 16ZM2 22 16 8m-6 6v-4m0 4h4",
+  plus:"M5 12h14M12 5v14",check:"m4 12 5 5L20 6",
+  card:"M8 3h12v16H8zM4 6v16h12"
+ };
+ return React.createElement("svg",{"aria-hidden":true,width:20,height:20,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round"},React.createElement("path",{d:paths[name]}));
+}
 function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [input,write]=React.useState(""),[owner,visit]=React.useState(""),[revision,refresh]=React.useReducer(n=>n+1,0);
- const [book,setBook]=React.useState(null),[error,fail]=React.useState(""),[group,groupBy]=React.useState("biome");
+ const [loaded,setBook]=React.useState(null),[error,fail]=React.useState(""),[group,groupBy]=React.useState("biome");
+ const book=loaded?.owner===owner&&loaded.userId===userId?loaded:null;
  const [picker,choose]=React.useState(null),[saving,lock]=React.useState(false),[message,notify]=React.useState("");
- const guard=React.useRef(false);
+ const [query,setQuery]=React.useState(""),[onlyReady,setOnlyReady]=React.useState(false);
+ const guard=React.useRef(false),focusAfterPaste=React.useRef(null);
  React.useEffect(()=>{
   let live=true;setBook(null);fail("");choose(null);notify("");
   (async()=>{
@@ -55,60 +95,127 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
     deposits.set(key,entry);
     if(!bySpecies.has(entry.species_id))bySpecies.set(entry.species_id,[]);bySpecies.get(entry.species_id).push(entry);
    }
-   setBook({species:catalog.data,deposits,bySpecies,ready,title:owner?entries.data.username:null,ownAlbumUser:owner?null:userId});
+   setBook({owner,userId,species:catalog.data,deposits,bySpecies,ready,title:owner?entries.data.username:null,ownAlbumUser:owner?null:userId});
   })().catch(()=>{if(live)fail(t("Não foi possível carregar o álbum.","Could not load the album."))});
   return ()=>{live=false};
  },[owner,revision,lang,userId]);
  React.useEffect(()=>{if(book&&window.__albumBiome){document.getElementById("album-"+window.__albumBiome)?.scrollIntoView();delete window.__albumBiome}},[book]);
+ React.useEffect(()=>{
+  const pending=focusAfterPaste.current;
+  if(!book||!pending||book===pending.book)return;
+  focusAfterPaste.current=null;
+  if(owner||pending.book.userId!==userId)return;
+  const card=document.getElementById("album-copy-"+pending.id)?.querySelector(".deposit-face");
+  const next=card||document.querySelector(".wl-album-page .ea-ready-only");
+  next?.focus({preventScroll:true});
+  next?.scrollIntoView({block:"nearest"});
+ },[book,owner,userId]);
  async function options(sp,biome,previous=null){
-  const request={sp,cards:null,previous};notify("");choose(request);
+  const request={sp,cards:null,previous,biome};notify("");choose(request);
   try{const r=await db.from("v_card_full").select("*").eq("species_id",sp.species_id).eq("primary_biome",biome);
    if(r.error)throw r.error;let cards=r.data;
    if(cards.length){const listed=await db.from("market_listings").select("card_instance_id").eq("status","ativo").in("card_instance_id",cards.map(c=>c.card_id));if(listed.error)throw listed.error;const ids=new Set(listed.data.map(x=>x.card_instance_id));cards=cards.filter(c=>!ids.has(c.card_id))}
    choose(current=>current===request?{...request,cards}:current);
-  }catch{choose(null);fail(t("Não foi possível carregar as cartas.","Could not load cards."))}
+  }catch{choose(current=>current===request?{...request,failed:true}:current)}
  }
  async function paste(card){
-  if(owner||guard.current)return;guard.current=true;lock(true);
+  if(owner||!book||book.ownAlbumUser!==userId||guard.current)return;guard.current=true;lock(true);
   try{const previous=picker.previous;
    const r=previous?await db.rpc("app_replace_album_card",{p_card:card.card_id,p_previous:previous}):await db.rpc("app_paste_card",{p_card:card.card_id});if(r.error||!r.data?.ok)throw Error();
+   focusAfterPaste.current={book,id:card.card_id};
    choose(null);refresh();window.dispatchEvent(new Event("wl-album-updated"));
   }catch{notify(t("Não foi possível colar esta carta. Confira se ela continua disponível.","Could not paste this card. Check its availability."))}finally{guard.current=false;lock(false)}
  }
- const pages=new Map();
- for(const sp of book?.species||[]){
-  const keys=group==="family"?[sp.family||"—"]:(sp.biomes?.length?sp.biomes:[sp.primary_biome||"—"]);
-  for(const key of keys){if(!pages.has(key))pages.set(key,[]);pages.get(key).push(sp)}
+ const readyOnly=!owner&&group==="biome"&&onlyReady;
+ const {pages,total,count,readyCount}=albumSections(book,group,query,readyOnly);
+ const percent=total?Math.round(count/total*100):0;
+ const goalSpecies=book?.species.find(sp=>String(sp.species_id)===target);
+ const resetFilters=()=>{setQuery("");setOnlyReady(false)};
+ function changeAlbum(next){
+  resetFilters();groupBy("biome");visit(next);refresh();notify("");
+  if(!next)write("");
  }
- const albumCount=book?.bySpecies.size||0,albumTotal=book?.species.length||0,albumProgress=albumTotal?Math.round(albumCount/albumTotal*100):0;
- function entry(sp,key){return group==="family"?book.bySpecies.get(sp.species_id):book.deposits.get(sp.species_id+"|"+key)}
- function slot(sp,key){
-  const row=entry(sp,key),bookCards=row?(Array.isArray(row)?row:[row]):[],canPaste=!owner&&!row&&group==="biome"&&book.ready.has(sp.species_id+"|"+key);
-  return h("div",{className:"albent "+(row?"has":canPaste?"ready":"dim"),"data-state":row?"deposited":canPaste?"ready":"empty",key:sp.species_id},
-   row?bookCards.map(sticker=>{
+ function goalButton(id,name,compact=false){
+  if(owner||!setTarget)return null;
+  const active=target===id;
+  const title=(active?t("Remover meta de ","Clear goal for "):t("Definir meta de ","Set goal for "))+name;
+  return h("button",{type:"button",className:"ghost ea-goal"+(compact?" ea-pin":""),title,"aria-label":title,
+   "aria-pressed":active,onClick:()=>setTarget(active?"":id)},
+   albumIcon(active?"check":"flag"),!compact&&(active?t("Meta ativa","Active goal"):t("Definir meta","Set goal")));
+ }
+ function slot({sp,deposit,available},key){
+  const stickers=deposit?(Array.isArray(deposit)?deposit:[deposit]):[];
+  const canPaste=!owner&&available;
+  const state=deposit?"deposited":canPaste?"ready":"empty";
+  return h("div",{className:"albent "+(deposit?"has":canPaste?"ready":"dim"),"data-state":state,key:sp.species_id},
+   deposit?stickers.map(sticker=>{
     const original=sticker.card||sticker.deposited_card;
-    return original?.card_id?h(React.Fragment,{key:original.card_id},h(DepositedCard,{card:original,lang}),!owner&&h("button",{className:"pastebtn",onClick:()=>options(sp,sticker.biome,original.card_id)},t("Trocar carta","Replace card"))):h("div",{key:sticker.biome,className:"album-archive-mark",title:t("Registro antigo · exemplar não preservado","Legacy entry · original unavailable"),style:{position:"relative",boxSizing:"border-box",width:"100%",aspectRatio:"63/88",border:"1px solid #a89968",borderRadius:10,background:"linear-gradient(145deg,#284e40,#173b32 70%)",color:"#e5d6a4",display:"grid",placeItems:"center",alignContent:"center",gap:8}},h("span",{"aria-hidden":true,style:{position:"absolute",inset:5,border:"1px solid #bba97166",borderRadius:6,pointerEvents:"none"}}),h("svg",{viewBox:"0 0 40 40",width:"32%",style:{maxWidth:48},fill:"none",stroke:"currentColor",strokeWidth:1.6,strokeLinejoin:"round","aria-hidden":true},h("path",{d:"M7 25c-2-10 6-17 25-19 0 15-7 24-18 22M6 34 26 13m-11 12-1-7m7 1 6-1"})),h("small",{style:{fontSize:11,letterSpacing:".04em",fontWeight:600}},t("Registro alfa","Alpha record")));
-   }):
-    h("div",{className:"miss","aria-label":t("Espaço vazio","Empty slot")},"?"),
-   h("div",{className:"nm"},sp.common_name),!owner&&!row&&setTarget&&h("button",{type:"button",className:"ghost", "aria-pressed":target===sp.species_id,onClick:()=>setTarget(sp.species_id)},t("Definir meta","Set goal")),canPaste&&h("button",{className:"pastebtn",onClick:()=>options(sp,key)},t("Colar","Paste")));
+    return original?.card_id?h("div",{className:"ea-deposit",key:original.card_id,id:"album-copy-"+original.card_id},
+      h(DepositedCard,{card:original,lang}),
+      !owner&&h("button",{type:"button",className:"pastebtn","aria-label":t("Trocar carta de ","Replace card for ")+sp.common_name+" · "+sticker.biome,
+       onClick:()=>options(sp,sticker.biome,original.card_id)},t("Trocar carta","Replace card"))):
+      h("div",{key:sticker.biome,className:"album-archive-mark",title:t("Registro antigo · exemplar não preservado","Legacy entry · original unavailable")},
+       albumIcon("leaf"),h("small",null,t("Registro alfa","Alpha record")));
+   }):h("div",{className:"miss"},
+     goalButton(String(sp.species_id),sp.common_name,true),
+     canPaste?h("button",{type:"button",className:"pastebtn","aria-label":t("Colar carta de ","Paste card for ")+sp.common_name+" · "+key,
+       onClick:()=>options(sp,key)},albumIcon("plus"),t("Colar","Paste")):
+       h("span",{className:"ea-absent",role:"img","aria-label":t("Espaço vazio","Empty slot")},albumIcon("leaf"))),
+   h("div",{className:"nm"},sp.common_name));
  }
  return h("section",{className:"sticker-book wl-album-page"},
- h("header",{className:"wl-album-hero"},
-  h("div",null,h("span",{className:"wl-eyebrow"},t("CADERNO DE DESCOBERTAS","FIELD STICKER ALBUM")),h("h1",null,owner?t("Álbum de ","Album · ")+(book?.title||owner):t("Meu álbum","My album")),h("p",null,t("Cada espaço guarda uma espécie e uma lembrança da sua jornada.","Each space holds a species and a memory from your journey."))),
-  book&&h("div",{className:"wl-album-progress"},h("strong",null,albumCount+" / "+albumTotal),h("span",null,t("espécies coladas","species pasted")),h("div",{className:"wl-album-progress-track",role:"progressbar","aria-valuenow":albumProgress,"aria-valuemin":0,"aria-valuemax":100,"aria-label":t("Progresso do álbum","Album progress")},h("span",{style:{width:albumProgress+"%"}})))),
- !owner&&!error&&book?.ownAlbumUser===userId&&h(NaturalistJourney,{species:book.species,deposits:Array.from(book.deposits.values()),target,onGoal:setTarget,lang}),
- h("div",{className:"panel wl-album-controls"},
- h("form",{className:"field-row",onSubmit:e=>{e.preventDefault();if(input.trim()){visit(input.trim());refresh()}}},h("label",null,t("Visitar jogador","Visit a player"),h("input",{value:input,onChange:e=>write(e.target.value),maxLength:100})),h("button",{disabled:!input.trim()},t("Visitar","Visit")),owner&&h("button",{type:"button",className:"ghost",onClick:()=>{visit("");write("")}},t("Voltar ao meu álbum","Back to my album"))),
- 
- h("div",{className:"seg wl-album-group-switch"},[["biome","Por bioma","By biome"],["family","Por família","By family"]].map(([id,pt,eg])=>h("button",{key:id,className:id===group?"on":"",onClick:()=>groupBy(id)},t(pt,eg)))),
- !owner&&target&&book?.species.some(sp=>sp.species_id===target)&&h("button",{className:"ghost",onClick:()=>{window.__focusSpecies=book.species.find(sp=>sp.species_id===target).common_name;onNavigate("especies")}},t("Ver minha meta","View my goal"))),
- error?h("p",{role:"alert"},error," ",h("button",{onClick:refresh},t("Atualizar","Retry"))):!book&&h("p",{role:"status"},t("Carregando álbum…","Loading album…")),
- Array.from(pages).sort(([a],[b])=>a.localeCompare(b,lang)).map(([key,items])=>h("section",{key,id:"album-"+key,className:"panel wl-album-group"},h("h3",{className:"wl-album-group-title"},key+" · "+items.filter(sp=>entry(sp,key)).length+"/"+items.length),!owner&&setTarget&&key!=="—"&&h("button",{className:"ghost","aria-pressed":target===group+":"+key,onClick:()=>setTarget(group+":"+key)},t("Definir meta deste grupo","Set group goal")),h("div",{className:"albumgrid wl-album-grid"},items.map(sp=>slot(sp,key))))),
- picker&&h(SealPopup,{title:picker.sp.common_name,onDismiss:()=>choose(null),locked:saving},
-  picker.previous&&h("p",{className:"wl-permanent-note"},t("A troca é definitiva. A carta que já está no álbum não volta para a sua coleção. O novo exemplar sai da coleção e ocupa este espaço.","Replacement is permanent. The card already in your album will not return to your collection. The new copy leaves your collection and takes its place.")),
+  h("header",{className:"wl-album-hero"},
+   h("figure",null,h("img",{src:"brand/naturalismo/rabo-branco.webp",
+    alt:t("Rabo-branco-de-garganta-rajada pousado em um galho","Scale-throated hermit perched on a branch"),
+    onError:event=>{event.currentTarget.parentElement.hidden=true}}),h("figcaption",null,"© Alan da Costa")),
+   h("div",{className:"ea-album-title"},
+    h("h1",null,owner?t("Álbum de ","Album · ")+ (book?.title||owner):t("Meu álbum","My album")),
+    book&&h("div",{className:"wl-album-progress"},
+     h("div",null,h("strong",null,count+" / "+total)," ",t("espécies coladas","species pasted")),
+     h("div",{className:"wl-album-progress-track",role:"progressbar","aria-valuenow":percent,"aria-valuemin":0,"aria-valuemax":100,
+      "aria-label":t("Progresso do álbum","Album progress")},h("span",{style:{width:percent+"%"}}))))),
+  h("div",{className:"ea-album-links"},
+   !owner&&!error&&book?.ownAlbumUser===userId&&h(NaturalistJourney,{species:book.species,deposits:Array.from(book.deposits.values()),target,onGoal:setTarget,lang}),
+   h("details",{className:"ea-visit",key:"visit"},
+    h("summary",null,albumIcon("visit"),t("Visitar álbum","Visit album")),
+    h("form",{className:"field-row",onSubmit:e=>{e.preventDefault();if(input.trim())changeAlbum(input.trim())}},
+     h("label",null,t("Nome do jogador","Player name"),h("input",{value:input,onChange:e=>write(e.target.value),maxLength:100,autoComplete:"off"})),
+     h("button",{disabled:!input.trim()},t("Visitar","Visit")))),
+   owner&&h("button",{type:"button",className:"ghost ea-return",onClick:()=>changeAlbum("")},t("Voltar ao meu álbum","Back to my album"))),
+  error?h("p",{role:"alert"},error," ",h("button",{type:"button",onClick:refresh},t("Atualizar","Retry"))):
+   !book?h("p",{role:"status"},t("Carregando álbum…","Loading album…")):
+   h(React.Fragment,null,
+    h("div",{className:"wl-album-controls"},
+     h("div",{className:"wl-album-group-switch",role:"group","aria-label":t("Agrupar por","Group by")},
+      [["biome","Por bioma","By biome"],["family","Por família","By family"]].map(([id,pt,eg])=>
+       h("button",{type:"button",key:id,"aria-pressed":group===id,onClick:()=>{groupBy(id);setOnlyReady(false)}},t(pt,eg)))),
+     h("label",{className:"ea-album-search"},albumIcon("search"),
+      h("input",{type:"search",value:query,onChange:e=>setQuery(e.target.value),
+       "aria-label":t("Buscar no álbum","Search album"),placeholder:t("Buscar","Search")})),
+     !owner&&group==="biome"&&h("button",{type:"button",className:"ea-ready-only",title:t("Espaços vazios com cartas na coleção","Empty slots with cards in your collection"),"aria-pressed":readyOnly,onClick:()=>setOnlyReady(v=>!v)},
+      albumIcon("card"),t("Na coleção","In collection"),h("b",null,readyCount))),
+    !owner&&target&&h("div",{className:"ea-album-goal"},
+     albumIcon("flag"),h("strong",null,t("Meta","Goal")," · ",goalSpecies?.common_name||(/^(biome|family):/.test(target)?target.slice(target.indexOf(":")+1):t("Espécie fora do catálogo","Species outside the catalog"))),
+     goalSpecies&&h("button",{type:"button",onClick:()=>{window.__focusSpecies=goalSpecies.common_name;onNavigate("especies")}},
+      t("Enciclopédia","Encyclopedia")),
+     setTarget&&h("button",{type:"button",onClick:()=>setTarget("")},t("Remover meta","Clear goal"))),
+    !pages.length&&h("div",{className:"ea-album-empty",role:"status"},
+     h("p",null,!total?t("O catálogo está vazio.","The catalog is empty."):readyOnly&&!readyCount?
+      t("Nenhuma carta da coleção preenche um espaço vazio.","No cards in your collection match an empty slot."):t("Nenhum resultado no álbum.","No matching entries.")),
+     (query||readyOnly)&&h("button",{type:"button",onClick:resetFilters},t("Ver tudo","Show all"))),
+    pages.sort((a,b)=>a.key.localeCompare(b.key,lang)).map(({key,items,count,total})=>
+     h("section",{key,id:"album-"+key,className:"wl-album-group"},
+      h("header",null,h("h2",{className:"wl-album-group-title"},key,h("span",null,count+"/"+total)),
+       key!=="—"&&goalButton(group+":"+key,key)),
+      h("div",{className:"albumgrid wl-album-grid"},items.map(item=>slot(item,key)))))),
+ !owner&&book&&picker&&h(SealPopup,{title:picker.sp.common_name,onDismiss:()=>choose(null),locked:saving},
+  h("div",{className:"ea-album-context"},picker.biome),
+  picker.previous&&h("p",{className:"wl-permanent-note"},t("A troca é definitiva. A carta atual não volta para a coleção. A nova sai da coleção e fica no álbum.","This is permanent. The old card will not return to your collection. The new card moves from your collection to this album.")),
   picker.selected?h("div",{className:"wl-replacement"},h(CardFace,{c:picker.selected,lang}),h("button",{disabled:saving,onClick:()=>paste(picker.selected)},t("Confirmar troca definitiva","Confirm permanent replacement"))):
   h(React.Fragment,null,h("p",null,picker.previous?t("Escolha o exemplar que quer ver no álbum.","Choose the copy to display in your album."):t("Escolha o exemplar. Ao colar, ele sai da coleção e fica neste espaço.","Choose a copy. Pasting moves it from your collection into this slot.")),
-   picker.cards===null?h("p",{role:"status"},t("Carregando exemplares…","Loading copies…")):!picker.cards.length?h("p",{role:"status"},t("Nenhum exemplar disponível.","No available copies.")):h("div",{className:"choosegrid"},picker.cards.map(c=>h("div",{key:c.card_id},h(CardFace,{c,lang}),h("button",{disabled:saving,onClick:()=>picker.previous?choose({...picker,selected:c}):paste(c)},picker.previous?t("Selecionar esta carta","Select this card"):t("Colar esta carta","Paste this card")))))),
+   picker.failed?h("div",{role:"alert"},t("Não foi possível carregar as cartas.","Could not load cards.")," ",
+    h("button",{type:"button",onClick:()=>options(picker.sp,picker.biome,picker.previous)},t("Tentar novamente","Retry"))):
+   picker.cards===null?h("p",{role:"status"},t("Carregando exemplares…","Loading copies…")):!picker.cards.length?h("p",{role:"status"},t("Nenhum exemplar disponível. Cartas à venda não podem ser coladas.","No available copies. Cards listed for sale cannot be pasted.")):h("div",{className:"choosegrid"},picker.cards.map(c=>h("div",{key:c.card_id},h(CardFace,{c,lang}),h("button",{disabled:saving,onClick:()=>picker.previous?choose({...picker,selected:c}):paste(c)},picker.previous?t("Selecionar esta carta","Select this card"):t("Colar esta carta","Paste this card")))))),
   saving&&h("p",{role:"status"},t("Salvando no álbum…","Saving to your album…")),
   message&&h("p",{role:"alert"},message),h("button",{className:"ghost",disabled:saving,onClick:()=>choose(null)},t("Cancelar","Cancel"))));
 }
@@ -340,7 +447,7 @@ const trailPractice = (() => {
   return Object.freeze({visit,invite,current});
 })();
 
-function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,userId,target,onNavigate}) {
+function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,userId,target,onNavigate,resumeOnly=false}) {
   const h=React.createElement, en=lang==="en", t=(pt,eg)=>en?eg:pt, label=pair=>pair[en?1:0];
   const [state,setState]=React.useState(null),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false);
   const [trail,setTrail]=React.useState(initialTrail||"river"),[gear,setGear]=React.useState("basic"),[strategy,setStrategy]=React.useState("wait"),[weather,setWeather]=React.useState("detour"),[quote,setQuote]=React.useState(null),[retry,refresh]=React.useReducer(n=>n+1,0),[clock,setClock]=React.useState(Date.now);
@@ -352,7 +459,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
     try {
       let args={};
       if(action==="start"){
-        if(!preview||active||expired||error||state.used>=3||Date.now()+offset.current>=Date.parse(state.reset))return;
+        if(resumeOnly||!preview||active||expired||error||state.used>=3||Date.now()+offset.current>=Date.parse(state.reset))return;
         if(!request.current)request.current=expeditionRequestId();
         args={p_action:"start_v2",p_id:request.current,p_trail:route.id,p_tactic:[strategy,gear,weather].join('/')};
       } else if(action==="decide")args={p_action:action,p_id:state.active.id,p_tactic:choice};
@@ -385,9 +492,9 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
   const lens=state?.finished>=3;
   const key=[route?.id,strategy,gear,weather,state?.used,state?.finished,state?.reset,retry].join('/');
   const preview=expired?null:expeditionPreviewFor(quote,key,route,gear,strategy,weather);
-  React.useEffect(()=>{let live=true;setQuote(null);if(!route||active||expired||state.used>=3||error)return;
+  React.useEffect(()=>{let live=true;setQuote(null);if(resumeOnly||!route||active||expired||state.used>=3||error)return;
    const timer=setTimeout(()=>{db.rpc("app_timed_expedition",{p_action:"preview",p_trail:route.id,p_tactic:[strategy,gear,weather].join("/")}).then(r=>{if(!live)return;const candidate={key,data:r.data?.preview||null,error:!!r.error};setQuote(expeditionPreviewFor(candidate,key,route,gear,strategy,weather)?candidate:{key,error:true})}).catch(()=>{if(live)setQuote({key,error:true})})},180);return ()=>{live=false;clearTimeout(timer)}
-  },[key,active?.id,expired,error]);
+  },[key,active?.id,expired,error,resumeOnly]);
   const loaded=!!state;
   const pageRef=React.useRef(null),resultRef=React.useRef(null);
   React.useEffect(()=>{
@@ -415,12 +522,17 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
       h("select",{"aria-label":name,value,onChange:e=>change(e.target.value)},options));
   };
   const lastOuting=!active&&state?.last&&h("details",{className:"expedition-last",ref:resultRef},h("summary",null,trailIcon("basic"),t("Última saída","Last outing")),state.last.card?h(React.Fragment,null,h("p",null,t("Carta adicionada à coleção","Card added to collection")+" · "+state.last.species),h("button",{onClick:openCollection},t("Ver coleção","View collection"))):h("p",null,t("O animal escapou da foto.","The animal slipped away.")),h(FieldResultReflection,{registered:!!state.last.card,lang}));
+  // An outing started before the menu change still locks Trilhas until revealed.
+  // Leave no path back to the planner after reveal, including across tabs.
+  if(resumeOnly&&state&&!active)return h("section",{className:"panel field-page ea-outing-end",ref:pageRef},
+    lastOuting||h("p",{role:"status"},t("Nenhuma saída em andamento.","No outing in progress.")),
+    h("button",{type:"button",onClick:()=>onNavigate("trilhas")},t("Jogar Trilhas","Play Trilhas")));
   return h("section",{className:"panel field-page expedition-compact trail-page",ref:pageRef},
-    h("header",{className:"expedition-head"},h("h2",null,trailIcon("compass"),t("Expedição fotográfica","Photo expedition")),state&&h("span",{className:"expedition-quota"},Math.max(0,3-state.used)+"/3 "+t("saídas","outings"))),
+    h("header",{className:"expedition-head"},h("h2",null,trailIcon("compass"),t("Expedição fotográfica","Photo expedition")),!resumeOnly&&state&&h("span",{className:"expedition-quota"},Math.max(0,3-state.used)+"/3 "+t("saídas","outings"))),
     error&&h("div",{className:"expedition-error",role:"alert"},h("p",null,actionLabel),h("button",{type:"button",className:"ghost",disabled:busy,onClick:recover},t("Tentar novamente","Try again"))),
     !state&&!error&&h("p",{role:"status"},t("Consultando expedição…","Checking expedition…")),
     active&&h(FieldScene,{biome:activeRoute?.biome||t("Em campo","In the field"),trail:active.trail,title,gear:shownGear,character,active,departure:!!departure&&departure===active?.id,fog:active?.event==="fog",lang}),
-    trailPractice?.invite({h,t,state,userId,busy,error,expired,pending,offset}),
+    !resumeOnly&&trailPractice?.invite({h,t,state,userId,busy,error,expired,pending,offset}),
     diaryRevision>0&&lastOuting,
     state&&!active&&route&&state.used<3&&h("div",{className:"expedition-scene-preview"},
       h(FieldScene,{biome:route.biome,gear,character,active:null,departure:false,lang,trail:route.id,title,
@@ -449,7 +561,7 @@ function FieldExpedition({lang,openCollection,onChanged,character,initialTrail,u
       shownRoute&&h("button",{type:"button",className:"trail-tool","aria-expanded":panel==="details",onClick:()=>toggle("details")},trailIcon("info"),t("Detalhes","Details"))),
     panel==="inhabitants"&&!active&&route&&h(HabitatTrailGuide,{key:route.id,userId,route,lang,target,defaultOpen:true}),
     panel==="equipment"&&!active&&h(EquipmentStore,{lang,onPurchase:(data,item)=>{setState(data);setGear(item);onChanged?.()}}),
-    panel==="diary"&&h("div",{className:"expedition-diary-panel"},h(ExpeditionDiary,{key:userId,userId,lang,defaultOpen:true,revision:diaryRevision+":"+(state?.finished??"")}),h(SpeciesFieldDiary,{key:"species:"+userId,userId,lang,revision:diaryRevision+":"+(state?.finished??"")})),
+    panel==="diary"&&h("div",{className:"expedition-diary-panel"},h(ExpeditionDiary,{key:userId,userId,lang,defaultOpen:true,revision:diaryRevision+":"+(state?.finished??"")})),
     panel==="details"&&shownRoute&&h("div",{className:"expedition-extra"},h("p",null,expeditionTrailNotes[shownRoute.id]&&label(expeditionTrailNotes[shownRoute.id])),h("p",null,label(expeditionGearNotes[shownGear]||expeditionGearNotes.basic)),h("p",null,label(expeditionStrategyNotes[shownStrategy]||expeditionStrategyNotes.wait)),h("p",{className:"small"},lens?t("Teleobjetiva equipada","Telephoto lens equipped"):t("Teleobjetiva após três saídas concluídas","Telephoto lens after three completed outings")+" · "+state.finished+"/3"),!active&&preview&&h("p",{className:"small"},t("Conhecimento regional","Regional knowledge")+" · "+preview.hits+" · +"+preview.knowledge+" p.p."),!active&&preview?.hint&&fieldStrategies[preview.hint]&&h("p",{className:"expedition-clue"},t("Pista dos binóculos","Binocular clue")+" · "+label(fieldStrategies[preview.hint])),target&&h(ExpeditionGoalGuide,{key:userId,userId,target,biome:shownRoute.biome,lang})),
     diaryRevision===0&&lastOuting,
     !trailPractice && window.WildLensTrailPages && onNavigate && userId && state?.active===null && !busy && !error && !expired &&
@@ -472,38 +584,67 @@ function calculateAlbumGoal(target,species,deposits){
    const missing=selected.filter(sp=>!deposited.has(String(sp.species_id)));
  return {selected,missing,key,group};
 }
-function AlbumGoalToday({target,setTarget,lang,onNavigate,goTrail,userId}){
+function AlbumGoalToday({target,setTarget,lang,onNavigate,userId,focusRequested}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [state,setState]=React.useState(null),[error,fail]=React.useState(false),[revision,retry]=React.useReducer(n=>n+1,0);
  React.useEffect(()=>{
   let live=true;setState(null);fail(false);
   if(!target)return;
   (async()=>{
-   const [catalog,entries,exp]=await Promise.all([
+   const [catalog,entries]=await Promise.all([
     goalReadAll("v_species_catalog","species_id,common_name,biomes,primary_biome,family",["species_id"]),
-    goalReadAll("album_entries","species_id,biome",["id"],userId),
-    Promise.resolve(db.rpc("app_timed_expedition",{})).catch(()=>({error:true}))
+    goalReadAll("album_entries","species_id,biome",["id"],userId)
    ]);
    if(catalog.error||entries.error)throw Error();
    const species=catalog.data||[],deposits=entries.data||[];
    const {selected,missing,key,group}=calculateAlbumGoal(target,species,deposits);
-   if(live)setState({selected,missing,key,group,routes:exp.error||!Array.isArray(exp.data?.routes)?[]:exp.data.routes,active:!!exp.data?.active,routeError:!!exp.error});
+   if(live)setState({selected,missing,key,group});
   })().catch(()=>{if(live)fail(true)});
   return()=>{live=false};
  },[target,revision,userId]);
  React.useEffect(()=>{const update=()=>retry();window.addEventListener("focus",update);window.addEventListener("wl-album-updated",update);return()=>{window.removeEventListener("focus",update);window.removeEventListener("wl-album-updated",update)}},[]);
+ const heading=React.useRef(null),focusPending=React.useRef(focusRequested);
+ React.useEffect(()=>{
+   // O conteúdo de Hoje muda de tamanho na primeira leitura. Posicione a meta
+   // quando o resultado aparecer, sem mover o foco em futuras atualizações.
+   if(!focusPending.current||(!state&&!error))return;
+   focusPending.current=false;
+   heading.current.focus({preventScroll:true});
+   heading.current.scrollIntoView({block:"start",behavior:"instant"});
+ },[state,error]);
  const title=state?.group==="species"?state.selected[0]?.common_name:state?.key;
- return h("section",{className:"panel today-goal"},h("h3",null,t("Meu objetivo","My goal")),
- !target?h("p",null,t("Escolha uma espécie, bioma ou família no álbum.","Choose a species, biome or family in your album.")):
- error?h("p",{role:"alert"},t("Não foi possível carregar a meta.","Could not load goal.")," ",h("button",{onClick:retry},t("Tentar novamente","Retry"))):
- !state?h("p",null,t("Carregando…","Loading…")):
- !state.selected.length?h("p",null,t("Meta indisponível no catálogo.","Goal unavailable in catalog.")):
- h(React.Fragment,null,h("strong",null,title),h("p",null,(state.selected.length-state.missing.length)+" / "+state.selected.length+" "+t("espécies coladas","species pasted")),
- h("progress",{max:state.selected.length,value:state.selected.length-state.missing.length,style:{width:"100%"}}),
- !state.missing.length?h("p",null,t("Objetivo concluído!","Goal completed!")):h("details",{className:"today-goal-details"},h("summary",null,state.missing.length+" "+t("espécies pendentes","species remaining")),h("ul",{className:"today-goal-list"},state.missing.map(sp=>{
- const habitats=sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
- const routes=state.routes.filter(r=>habitats.includes(r.biome)&&(state.group!=="biome"||r.biome===state.key));
- return h("li",{key:sp.species_id},h("strong",null,sp.common_name),h("div",{className:"muted small"},habitats.join(", ")),state.active?h("button",{className:"ghost",onClick:()=>onNavigate("expedition")},t("Ver expedição em andamento","View active expedition")):routes.length?h("div",{style:{display:"flex",flexWrap:"wrap",gap:6}},routes.map(r=>h("button",{key:r.id,className:"ghost",onClick:()=>goTrail(r.id)},(FIELD_TRAILS[r.id]?.[en?1:0]||r.id)))):h("small",null,state.routeError?t("Rotas indisponíveis no momento.","Routes unavailable right now."):t("Nenhuma rota correspondente disponível.","No matching route available.")));
- })),h("p",{className:"muted small"},t("As rotas indicam biomas compatíveis, não garantem encontros ou cartas.","Routes indicate matching biomes, not guaranteed encounters or cards.")))),
- h("button",{className:"ghost",onClick:()=>onNavigate("albuns")},t("Ver álbum / alterar meta","View album / change goal")),target&&h("button",{className:"ghost",onClick:()=>setTarget("")},t("Remover meta","Clear goal")));
+ const showSpecies=sp=>{
+   window.__focusSpecies=sp.common_name;
+   onNavigate("especies");
+ };
+ const speciesButton=sp=>h("button",{type:"button",className:"ghost",onClick:()=>showSpecies(sp)},t("Ver na Enciclopédia","View in encyclopedia"));
+ const done=state?state.selected.length-state.missing.length:0;
+ const goalComplete=t("Objetivo concluído!","Goal completed!");
+ function progress(){
+   if(!target)return h("p",null,t("Escolha uma espécie, bioma ou família no álbum.","Choose a species, biome or family in your album."));
+   if(error)return h("p",{role:"alert"},t("Não foi possível carregar a meta.","Could not load goal.")," ",h("button",{onClick:retry},t("Tentar novamente","Retry")));
+   if(!state)return h("p",null,t("Carregando…","Loading…"));
+   if(!state.selected.length)return h("p",null,t("Meta indisponível no catálogo.","Goal unavailable in catalog."));
+   const missing=state.missing.length;
+   if(state.group==="species")return h(React.Fragment,null,
+     h("strong",null,title),
+     h("p",null,missing?t("Falta colar esta espécie no álbum.","Paste this species into your album."):goalComplete));
+   return h(React.Fragment,null,
+     h("strong",null,title),
+     h("p",null,done+" / "+state.selected.length+" "+t("no álbum","in your album")),
+     h("progress",{max:state.selected.length,value:done,"aria-label":t("Progresso no álbum","Album progress"),style:{width:"100%"}}),
+     !missing?h("p",null,goalComplete):h("details",{className:"today-goal-details"},
+       h("summary",null,missing+" "+t(missing===1?"espécie pendente":"espécies pendentes","species remaining")),
+       h("ul",{className:"today-goal-list"},state.missing.map(sp=>{
+         const habitats=sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
+         return h("li",{key:sp.species_id},h("strong",null,sp.common_name),
+           h("div",{className:"muted small"},habitats.join(", ")),speciesButton(sp));
+       }))));
+ }
+ return h("section",{className:"panel today-goal"},
+   h("h3",{ref:heading,tabIndex:-1},t("Meu objetivo","My goal")),progress(),
+   h("div",{className:"ea-goal-links"},
+     h("button",{type:"button",onClick:()=>onNavigate("albuns")},t("Ver álbum","View album")),
+     state?.group==="species"&&state.selected.length>0&&speciesButton(state.selected[0]),
+     target&&h("button",{type:"button",className:"ghost ea-goal-remove",onClick:()=>setTarget("")},t("Remover meta","Clear goal"))));
 }

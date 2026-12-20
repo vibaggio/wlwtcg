@@ -52,19 +52,19 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
    function FieldGuide(){return h('div',{id:'friendly-mode'},'Amistoso')}
    function RankedTab(){return h('div',{id:'ranked-mode'},'Ranqueada')}
    function GameDemo(){return h('div',{className:'revista-shell'},h('main',{className:'revista-page','data-view':'jogar'},h(JogarTab,{playerId:'qa',lang:'pt',onChanged:()=>{},canRanked:true,showRanked:true})))}
-   const labels={tab_expedition:'Expedição',tab_especies:'Espécies',tab_quiz:'Quiz',tab_jogar:'Desafios',tab_caderno:'Caderno de Campo',tab_colecao:'Coleção',tab_albuns:'Álbuns',tab_pacotes:'Pacotes',tab_loja:'Cosméticos',tab_mercado:'Mercado',tab_trocas:'Trocas',tab_apoiador:'Apoiador',tab_instrucoes:'Instruções',tab_conquistas:'Conquistas',tab_ranking:'Ranking',tab_conta:'Conta',tab_feedback:'Feedback',tab_sobre:'Sobre',tab_admin:'Admin'};
-   const items=[{type:'tab',key:'hoje'},{type:'group',key:'explorar',items:[{key:'expedition'},{key:'especies'}]},{type:'group',key:'jogar',items:[{key:'quiz'},{key:'jogar'},{key:'caderno'}]},{type:'group',key:'colecao',items:[{key:'colecao'},{key:'albuns'}]},{type:'group',key:'loja',items:[{key:'pacotes'},{key:'mercado'},{key:'loja'},{key:'trocas'},{key:'apoiador'}]},{type:'group',key:'mais',items:[{key:'instrucoes'},{key:'conquistas'},{key:'ranking'},{key:'conta'},{key:'feedback'},{key:'sobre'}]}];
+   const labels={tab_trilhas:'Trilhas',tab_especies:'Enciclopédia',tab_quiz:'Quiz',tab_jogar:'Desafios',tab_caderno:'Caderno de Campo',tab_colecao:'Coleção',tab_albuns:'Álbuns',tab_pacotes:'Pacotes',tab_loja:'Cosméticos',tab_mercado:'Mercado',tab_trocas:'Trocas',tab_apoiador:'Apoiador',tab_instrucoes:'Instruções',tab_conquistas:'Conquistas',tab_ranking:'Ranking',tab_conta:'Conta',tab_feedback:'Feedback',tab_sobre:'Sobre',tab_admin:'Admin'};
+   const items=[{type:'group',key:'colecao',items:[{key:'colecao'},{key:'albuns'},{key:'especies'}]},{type:'tab',key:'hoje'},{type:'group',key:'jogar',items:[{key:'trilhas'},{key:'quiz'},{key:'jogar'},{key:'caderno'}]},{type:'group',key:'loja',items:[{key:'pacotes'},{key:'mercado'},{key:'loja'},{key:'trocas'},{key:'apoiador'}]},{type:'group',key:'mais',items:[{key:'instrucoes'},{key:'conquistas'},{key:'ranking'},{key:'conta'},{key:'feedback'},{key:'sobre'}]}];
    function NavDemo(){const [current,setCurrent]=useState('hoje');return h(AtlasMobile,{items,current,pick:setCurrent,label:key=>labels[key]||key,badges:{},en:false})}
    function WelcomeDemo(){const [open,setOpen]=useState(false),[route,setRoute]=useState('');return h(React.Fragment,null,h('button',{id:'welcome-launch',onClick:()=>setOpen(true)},'Abrir apresentação'),h('span',{id:'welcome-route'},route),open&&h(WelcomeDialog,{lang:'pt',onClose:()=>setOpen(false),onInstructions:()=>{setRoute('instrucoes');setOpen(false)}}))}
   `;
   await page.addScriptTag({content:harness});
   await page.evaluate(()=>{window.testRoot=ReactDOM.createRoot(document.getElementById('root'));window.testRoot.render(React.createElement(NavDemo))});
   const primary=await page.locator('.atlas-strip button').allTextContents();
-  assert.deepEqual(primary,['Hoje','Explorar','Jogar','Coleção','Loja']);
-  assert.equal(await page.locator('.atlas-strip button').count(),5);
+  assert.deepEqual(primary,['Coleção','Hoje','Jogar','Loja']);
+  assert.equal(await page.locator('.atlas-strip button').count(),4);
   assert.equal(await page.locator('.atlas-mobile-tools button').count(),1);
   const columns=await page.locator('.atlas-strip').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
-  assert.equal(columns,5);
+  assert.equal(columns,4);
   await page.getByRole('button',{name:'Coleção'}).click();
   await page.locator('.atlas-flyout').getByRole('button',{name:'Álbuns'}).waitFor();
   await page.locator('.atlas-flyout').getByRole('button',{name:'Coleção'}).click();
@@ -153,11 +153,11 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     ${read('field-sprites.js')}
     ${from('function Avatar(props)','function PixelCharacter(props)')}
     ${from('function LangToggle(','function NavGroup(')}
-    const FieldAlbums=()=>h('h1',{style:{minHeight:'200vh'}},'Meu álbum'),FieldExpedition=()=>h('h1',null,'Expedição');
+    const FieldAlbums=()=>h('h1',{style:{minHeight:'200vh'}},'Meu álbum'),SpeciesTab=()=>h('h1',null,'Enciclopédia');
     const NotebookCollection=({children})=>children,HomeTab=()=>h('h1',null,'Acervo');
     const QuizTab=()=>h('h1',null,'Quiz'),PackShop=()=>h('h1',null,'Pacotes');
     const HojeTab=({posts})=>h(NewsTab,{posts,lang:"pt"});
-    const tr=(lang,k)=>({tab_hoje:"Hoje",hi:"Olá, ",coins:"Moedas",knowledge:"Conhecimento",signout:"Sair",nav_explorar:"Explorar",nav_jogar:"Jogar",nav_colecao:"Coleção",nav_loja:"Loja",nav_mais:"Mais"})[k]||labels[k]||k;
+    const tr=(lang,k)=>({tab_hoje:"Hoje",hi:"Olá, ",coins:"Moedas",knowledge:"Conhecimento",signout:"Sair",nav_jogar:"Jogar",nav_colecao:"Coleção",nav_loja:"Loja",nav_mais:"Mais"})[k]||labels[k]||k;
     // Include the optional studio destination in mobile width checks.
     window.WildLensCards={Shortcut:()=>h('button',{className:'cs-shortcut'},'Estúdio de cartas')};
     window.feedReads=0;
@@ -263,7 +263,8 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   await page.keyboard.press('Escape');
   await sheet.waitFor({state:'hidden'});
   await page.setViewportSize({width:1440,height:844});
-  await nav.locator('[data-group=explorar]').click();
+  assert.equal(await nav.locator('[data-group=explorar]').count(),0);
+  await nav.locator('[data-group=colecao]').click();
   await nav.locator('[data-group=loja]').click();
   assert.equal(await nav.locator('section>div:visible').count(),1);
   assert.equal(await nav.getByRole('button',{name:'Mercado'}).count(),0);
@@ -313,7 +314,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
       await page.locator('main[data-view='+view+']').waitFor();
     }
     for(const [group,label,view] of [
-      ['colecao','Álbuns','albuns'],['colecao','Coleção','colecao'],['explorar','Expedição','expedition'],
+      ['colecao','Álbuns','albuns'],['colecao','Coleção','colecao'],['colecao','Enciclopédia','especies'],
       ['jogar','Quiz','quiz'],['loja','Pacotes','pacotes']
     ]){
       if(mobile&&view==='albuns'){
@@ -344,6 +345,6 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   assert.equal(await feed.locator('img').count(),1);
   console.log('Chromium: authenticated shell fixture, editorial highlights, access restrictions, desktop disclosure, PT/EN and both themes');
   assert.deepEqual(errors,[]);
-  console.log('Chromium: five mobile destinations, More menu, welcome accessibility, and Play mode selector passed.');
+  console.log('Chromium: four mobile destinations, More menu, welcome accessibility, and Play mode selector passed.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

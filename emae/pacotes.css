@@ -1,0 +1,133 @@
+/* Vitrine */
+#root .wl-book:has(main[data-view=pacotes]),#root .wl-book main[data-view=pacotes] {
+  background:var(--ea-paper); color:var(--ea-ink);
+}
+#root .wl-book main[data-view=pacotes]::before { content:none }
+#root .wl-book .wl-pack-shop {
+  background:none; box-shadow:none; border:0; padding:0; color:var(--ea-ink);
+  font:400 1rem/1.4 var(--ea-sans);
+}
+#root .wl-book .wl-pack-catalog { gap:clamp(18px,3vw,32px) }
+#root .wl-book .wl-pack-catalog .wl-shop-header {
+  padding:0 0 20px; background:none; border:0; border-bottom:1px solid var(--ea-line); border-radius:0;
+  color:var(--ea-ink); flex-wrap:wrap;
+}
+#root .wl-book .wl-shop-header h2 {
+  font:700 clamp(2rem,4vw,3.35rem)/1.06 var(--ea-serif); letter-spacing:-.05em; color:inherit; margin:0;
+}
+#root .wl-book .wl-pack-catalog .wl-shop-route {
+  font:700 .93rem var(--ea-sans); padding:10px 16px; background:var(--ea-panel);
+  color:var(--ea-ink); border:1px solid var(--ea-line); border-radius:14px;
+}
+#root .wl-book .wl-pack-catalog .wl-shop-route:hover { background:var(--ea-tint) }
+#root .wl-book .wl-pack-catalog .wl-shop-route:focus-visible { outline-color:var(--ea-focus) }
+#root .wl-book .wl-pack-catalog .wl-pack-shelf-label { font:700 1.06rem/1.3 var(--ea-sans); color:var(--ea-ink) }
+#root .wl-book .wl-pack-available,#root .wl-book .wl-pack-upcoming { gap:14px }
+#root .wl-book .wl-pack-catalog .wl-pack-offer {
+  border-radius:22px; background:radial-gradient(ellipse at 16% 40%,#34674d,#10372c 64%);
+  border:1px solid #315749; box-shadow:none; color:#fffbef;
+}
+#root .wl-book .wl-pack-catalog .wl-pack-details { gap:12px; font:400 1rem/1.35 var(--ea-sans) }
+#root .wl-book .wl-pack-catalog .wl-pack-details h3 {
+  margin:0; color:inherit; font:700 clamp(1.46rem,3cqw,2.25rem)/1.08 var(--ea-serif); letter-spacing:-.04em;
+}
+#root .wl-book .wl-pack-details .wl-pack-kicker { color:#ffce77; font:700 .74rem/1.3 var(--ea-sans); letter-spacing:.11em }
+#root .wl-book .wl-pack-details .wl-shop-balance {
+  background:transparent; border:0; border-block:1px solid #477262; border-radius:0; padding:10px 0;
+  display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; justify-content:space-between;
+}
+#root .wl-book .wl-pack-details .wl-shop-balance span,#root .wl-book .wl-pack-details label {
+  font:400 .92rem/1.3 var(--ea-sans); color:#d8e8d6;
+}
+#root .wl-book .wl-pack-details .wl-shop-balance strong { font:700 1.05rem/1.3 var(--ea-sans); color:#fffaf0; overflow-wrap:anywhere }
+#root .wl-book .wl-pack-details .ea-pack-wait {
+  display:grid; gap:3px; color:#d8e8d6; font:400 .92rem/1.35 var(--ea-sans);
+}
+#root .wl-book .ea-pack-wait time { color:#fffaf0; font-weight:700 }
+#root .wl-book .wl-pack-details input {
+  background:#fffbef; font:700 1rem var(--ea-sans); color:#10372c; border-radius:10px; border:none; text-align:center;
+}
+#root .wl-book .wl-pack-details>button:not([class]),#root .wl-book .pack-opening button.wl-reveal-next {
+  background:#ffce77; color:#102f26; border:0; border-radius:14px; padding:12px 14px; min-height:48px;
+  font:700 1rem/1.25 var(--ea-sans); box-shadow:none; overflow-wrap:anywhere;
+}
+#root .wl-book .wl-pack-details>button:not([class]):disabled { opacity:.65; cursor:not-allowed }
+#root .wl-book .wl-pack-details>button:not([class]):enabled:hover,#root .wl-book .pack-opening button.wl-reveal-next:hover {
+  background:#ffdd9d;
+}
+#root .wl-book .wl-pack-locked { border:1px solid var(--ea-line); background:var(--ea-panel); border-radius:18px }
+#root .wl-book .wl-pack-locked-art { background:var(--ea-tint) }
+#root .wl-book .wl-pack-locked-details { padding:14px 6px; gap:4px }
+#root .wl-book .wl-pack-locked-details h4 { font:700 1.3rem/1.1 var(--ea-serif); color:var(--ea-ink) }
+#root .wl-book .wl-pack-locked-details p { font:400 .88rem/1.3 var(--ea-sans); color:var(--ea-soft) }
+@container wl-shelf (max-width:490px) {
+  #root .wl-book .wl-pack-catalog .wl-shop-header h2 { font-size:clamp(1.75rem,7cqw,2.1rem) }
+  #root .wl-book .wl-pack-catalog .wl-shop-header { gap:14px }
+  #root .wl-book .wl-pack-catalog .wl-pack-details { gap:8px }
+  #root .wl-book .wl-pack-details>button:not([class]) { padding:10px 6px; font-size:.92rem }
+  #root .wl-book .wl-pack-details .wl-shop-balance { padding:7px 0 }
+}
+
+/* Uma carta de cada vez. O resumo e as ações da coleção continuam acessíveis. */
+#root .wl-book .wl-pack-opening-dialog::backdrop { background:radial-gradient(ellipse at 50% 38%,#244c3b,#0a211b 74%) }
+#root .wl-book .wl-pack-dialog-top .wl-pack-dialog-title { font:700 .8rem/1.3 var(--ea-sans); color:#ffce77 }
+#root .wl-book .wl-pack-dialog-top .wl-pack-pause { font:700 .9rem/1.3 var(--ea-sans); border-radius:14px }
+#root .wl-book .pack-opening .section-title { font:700 clamp(1.7rem,3vw,2.5rem)/1.12 var(--ea-serif); letter-spacing:-.035em }
+#root .wl-book .wl-pack-opening-dialog .section-title:has(~.ea-pack-controls) { display:none }
+#root .wl-book .ea-open-progress {
+  appearance:none; display:block; margin:0; flex:1; min-width:44px; max-width:230px; height:5px;
+  accent-color:#ffce77; background:#507463; border:none; overflow:hidden; border-radius:10px;
+}
+#root .wl-book .ea-open-progress::-webkit-progress-bar { background:transparent }
+#root .wl-book .ea-open-progress::-webkit-progress-value { background:#ffce77 }
+#root .wl-book .ea-open-progress::-moz-progress-bar { background:#ffce77 }
+#root .wl-book .pack-opening .pack-motion-choice { font:400 .9rem var(--ea-sans); accent-color:#ffce77 }
+#root .wl-book .pack-opening .wl-opening-stage { font-family:var(--ea-sans) }
+#root .wl-book .pack-opening .ea-reveal-name {
+  font:700 clamp(1.18rem,2.4vw,1.7rem)/1.2 var(--ea-serif); letter-spacing:-.02em; margin:0 0 5px;
+}
+#root .wl-book .pack-opening .wl-single { border-radius:12px; width:min(276px,76%,35dvh); min-width:min(100%,168px) }
+#root .wl-book .pack-opening .wl-single.pack-discovery { outline-offset:3px; box-shadow:0 0 34px #efbb583d }
+#root .wl-book .pack-opening .pack-new { background:#ffdc94; color:#10372c; font-weight:700; padding:5px 10px; border-radius:10px }
+#root .wl-book .pack-opening .pack-extra { background:#d6e6d7; color:#18372b; border-radius:10px; padding:5px 10px }
+#root .wl-book .pack-opening .wl-opening-stage :is(.pack-new,.pack-extra,.pack-card-identity) { margin-top:0 }
+#root .wl-book .pack-opening .discovery-field-note {
+  max-width:380px; border:1px solid #658976; border-radius:14px; padding:0 12px; margin:auto;
+}
+#root .wl-book .pack-opening .discovery-field-note summary { display:list-item; padding:11px 0; min-height:44px; font:700 .94rem/1.4 var(--ea-sans) }
+#root .wl-book .pack-opening .wl-opening-stage .discovery-field-note>p { margin-bottom:12px }
+#root .wl-book .wl-pack-opening-dialog .pack-opening .ghost { border-radius:14px; font:700 .94rem var(--ea-sans) }
+#root .wl-book .pack-opening .pack-reward-counts>div { padding:12px 6px; border-radius:14px }
+#root .wl-book .pack-opening .pack-reward-counts strong { font:700 1.9rem/1 var(--ea-serif); margin-bottom:6px }
+#root .wl-book .wl-pack-opening-dialog .pack-reward-counts strong { color:#ffce77 }
+#root .wl-book .wl-pack-opening-dialog :is(button,summary,input):focus-visible { outline:3px solid #ffce77; outline-offset:3px }
+@media(max-height:760px) {
+  #root .wl-book .pack-opening .wl-opening-stage { gap:6px }
+  #root .wl-book .pack-opening .wl-single { width:min(70%,30dvh) }
+}
+
+#root .wl-book .pack-opening .ea-pack-controls {
+  display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; max-width:420px; margin:auto;
+}
+#root .wl-book .pack-opening .section-title { text-transform:none }
+#root .wl-book .wl-pack-opening-dialog button.wl-envelope-trigger { box-shadow:none; transform:none }
+#root .wl-book .wl-pack-opening-dialog button.wl-envelope-trigger::before,
+#root .wl-book .wl-pack-opening-dialog button.wl-envelope-trigger::after { content:none }
+#root .wl-book .wl-pack-opening-dialog .wl-opening-stage .wl-envelope-hint { max-width:100% }
+@media(max-width:360px) {
+  #root .wl-book .wl-pack-dialog-top .wl-pack-dialog-title { font-size:.68rem }
+  #root .wl-book .wl-pack-dialog-top .wl-pack-pause { font-size:.8rem; padding:6px 8px }
+}
+@media(max-height:680px) {
+  #root .wl-book .wl-pack-opening-dialog .wl-pack-dialog-content { gap:0 }
+  #root .wl-book .pack-opening .wl-single { width:min(70%,27dvh) }
+  #root .wl-book .pack-opening .pack-motion-choice { margin:0 }
+  #root .wl-book .pack-opening .ea-reveal-name { margin:0 }
+}
+
+/* No resumo do pacote, preserve Voltar e as mensagens de erro mesmo
+   quando a conta só recebe pacotes grátis. */
+#root .wl-pack-shop[data-free-only] .pack-opening .panel > div > button.ghost:first-child + button:disabled:last-child,
+#root .wl-pack-shop[data-free-only] .pack-opening .panel > div:has(> button.ghost + button:disabled) + .muted.small {
+  display:none;
+}
