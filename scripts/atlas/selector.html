@@ -1,0 +1,47 @@
+<div id="trilhas-atlas" lang="pt-BR">
+  <div class="tl-head">
+    <canvas class="tl-panorama" width="400" height="48" aria-hidden="true"></canvas>
+    <div class="tl-brand"> Base de campo</div>
+    <div class="tl-title">Mapa de trilhas</div>
+  </div>
+  <div class="tl-stage">
+    <div class="tl-zoom">
+    <svg class="tl-map" role="img" aria-label="Mapa-múndi com os seis biomas do Brasil em cores. As regiões em cinza ainda não têm trilhas disponíveis.">
+      <defs>
+        <pattern id="tl-stipple" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="4" stroke="currentColor" stroke-width="1"/></pattern>
+      </defs>
+      <g class="tl-layer">
+        <path class="tl-wire" fill="none"/>
+        <path class="tl-shelf" fill="none"/>
+        <path class="tl-earth"/><path class="tl-etch"/>
+        <path class="tl-lands" fill="none"/>
+        <g class="tl-regions"></g>
+      </g>
+
+      <g class="tl-anchors" pointer-events="none"></g>
+    </svg>
+    </div>
+    <button type="button" class="tl-back" hidden><b aria-hidden="true">←</b> Mundo</button>
+    <button type="button" class="tl-brazil" aria-label="Explorar o Brasil, seis biomas e sete trilhas">
+      <span>Brasil <b aria-hidden="true">›</b></span>
+      <small>6 biomas<i style="font-style:normal"> · 7 trilhas</i></small>
+    </button>
+    <div class="tl-pins" role="group" aria-label="Biomas do Brasil" hidden></div>
+    <div class="tl-credit">IBGE 2025 · Natural Earth</div>
+  </div>
+  <div class="tl-foot">
+    <div class="tl-place">
+      <div><div class="tl-where">Mapa-múndi</div><button type="button" id="p-abrir">Comparar paisagens</button></div>
+    </div>
+    <div class="tl-key">
+      <span><b class="tl-yes"></b>Com trilhas</span>
+      <span><b class="tl-no"></b>Sem trilhas</span>
+    </div>
+    <div class="tl-tracks" role="group" aria-label="Trilhas disponíveis" hidden></div>
+    <div class="tl-actions" hidden>
+      <button class="tl-apply" type="button">Usar na base</button>
+      <button class="tl-ready" type="button">Planejar saída <b aria-hidden="true">→</b></button>
+    </div>
+  </div>
+  <div class="tl-sr" aria-live="polite" aria-atomic="true"></div>
+</div>

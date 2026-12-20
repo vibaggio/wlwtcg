@@ -3,7 +3,7 @@ const test=require('node:test'), assert=require('node:assert/strict');
 const vm=require('node:vm'),path=require('node:path'),fs=require('node:fs');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 const js=read('trilhas/guia.js'), app=read('app.min.js'), html=read('index.html');
-const doc=JSON.parse(read('trilhas/campo-v2.json')).document;
+const doc=JSON.parse(read('trilhas/campo-v3.json')).document;
 function pages(index){
   const window={WildLensTrilhas:()=>{}};
   const React={createElement:(tag,props,...children)=>({tag,props,children}),useState:()=>[index,()=>{}]};

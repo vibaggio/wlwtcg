@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const asset = 'trilhas/campo-v2.json';
-  const digest = '800a9ee43bf145eba14076786da27ae07d01f5ae4bf7d7466b116dc2e8eeacbf';
+  const asset = 'trilhas/campo-v3.json';
+  const digest = 'be4277975ff0b8e2990c7b35e4bf03789ce74985702bc8ab9314ab9305f7c57e';
   const available = ['tripod','monopod','binoculars'];
   const endKey = 'wl.trilhas.fim40';
 
@@ -26,7 +26,7 @@
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     if (Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') !== digest) throw Error('load');
     const payload = JSON.parse(new TextDecoder().decode(bytes));
-    if (payload.version !== 2 || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
+    if (payload.version !== 3 || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
     return payload.document;
   }
 
