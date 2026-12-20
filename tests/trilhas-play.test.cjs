@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {webcrypto,createHash}=require('node:crypto');
 const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
 const app=read('app.min.js'),index=read('index.html'),play=read('trilhas/play.js');
-const asset=read('trilhas/campo-v3.json');
+const asset=read('trilhas/campo-v4.json');
 
 test('Trilhas is a separate destination in both Play menus',()=>{
   assert.match(app,/\["jogar",en\?"Play":"Jogar",\["trilhas","quiz","jogar","caderno"\]\]/);
@@ -13,13 +13,13 @@ test('Trilhas is a separate destination in both Play menus',()=>{
   assert.ok(app.includes('a==="trilhas"&&React.createElement(window.WildLensTrilhas||TrilhasUnavailable,{key:e.user.id,userId:e.user.id,client:db'));
   assert.ok(index.includes('trilhas/play.js?v=') && index.indexOf('trilhas/play.js?v=')<index.indexOf('app.min.js?v='));
   assert.ok(index.includes('trilhas/play.css?v='));
-  assert.doesNotMatch(index,/campo-v3\.json/);
+  assert.doesNotMatch(index,/campo-v4\.json/);
   new vm.Script(play);
 });
 
 test('The standalone data file carries the sandboxed game with intact script hashes',()=>{
   const {document:doc,version}=JSON.parse(asset);
-  assert.equal(version,3);
+  assert.equal(version,4);
   assert.ok(play.includes(createHash('sha256').update(asset).digest('hex')));
   assert.ok(doc.includes("connect-src 'none'"));
   assert.match(doc,/const peloSite=\(\)=>true/);
@@ -79,4 +79,18 @@ test('Missing or modified content fails before display',async()=>{
   await assert.rejects(mount({bytes:asset+' '}).load(),/load/);
   await assert.rejects(mount({fail:true}).load(),/load/);
   assert.equal(await mount().load(),JSON.parse(asset).document);
+});
+
+test('Regional factors apply only to free outings and leave guided visits intact',()=>{
+  const doc=JSON.parse(asset).document;
+  const program=doc.slice(doc.indexOf('const fieldFactors='),doc.indexOf('function optionsAt('));
+  const run=value=>vm.runInNewContext(program+";fieldFactor('Pantanal','sp')",
+    {document:{querySelector:()=>({content:encodeURIComponent(JSON.stringify({Pantanal:{sp:value}}))})}});
+  for(const x of [null,'1.2',0,1.5,-1])assert.equal(run(x),1);
+  assert.equal(run(.875),.875);
+  assert.equal(run(1.12),1.12);
+  assert.match(doc,/if\(tune==='final'\)weight\*=fieldFactor\(biomes\[bio\],sp.key\)/);
+  assert.ok(doc.includes("resources,trail,trip?'guided':'final'"));
+  assert.equal(doc.split('__WL_ECO__').length,2);
+  require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/atlas/encounters.cjs'),'--check']);
 });

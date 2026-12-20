@@ -1,21 +1,22 @@
 (() => {
   'use strict';
-  const asset = 'trilhas/campo-v3.json';
-  const digest = 'be4277975ff0b8e2990c7b35e4bf03789ce74985702bc8ab9314ab9305f7c57e';
+  const asset = 'trilhas/campo-v4.json';
+  const digest = '9e3eb75ee1bbef292d846c93665ad41ae020d5b71a39dbfd256baec2af125d72';
   const available = ['tripod','monopod','binoculars'];
   const endKey = 'wl.trilhas.fim40';
 
   // A partida é local. O cliente da conta fica exclusivamente nesta página.
-  async function check(client,userId,signal) {
+  async function check(client,userId,signal,receive) {
     const {data:identity,error:authError} = await client.auth.getUser();
     if (signal.aborted || !userId || authError || identity?.user?.id !== userId) throw Error('session');
-    const pending = client.rpc('app_timed_expedition',{p_action:'status'});
+    const pending = client.rpc('app_timed_expedition',receive ? {p_action:'status',p_tactic:'field_ecology'} : {p_action:'status'});
     const {data,error} = await (pending.abortSignal ? pending.abortSignal(signal) : pending);
     if (signal.aborted || error || !data || !Array.isArray(data.owned) ||
         !Number.isSafeInteger(data.used) || data.used < 0 ||
         !Number.isSafeInteger(data.finished) || data.finished < 0 ||
         !(Date.parse(data.now) < Date.parse(data.reset))) throw Error('status');
     if (data.active !== null) throw Error(data.active ? 'outing' : 'status');
+    if (receive) receive(data.fieldFactors || {});
     return available.filter(item => data.owned.includes(item)).join(',');
   }
 
@@ -26,7 +27,7 @@
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     if (Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') !== digest) throw Error('load');
     const payload = JSON.parse(new TextDecoder().decode(bytes));
-    if (payload.version !== 3 || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
+    if (payload.version !== 4 || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_ECO__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
     return payload.document;
   }
 
@@ -121,7 +122,7 @@
       const modal = player.current, dismiss = leave.current;
       const previous = document.body.style.overflow;
       const life = new AbortController();
-      let closed = false, validating = false, kit, channel, subscription;
+      let closed = false, validating = false, kit, channel, subscription, factors = {};
       let request, timer, watchdog, loaded = false;
       let account, writing=false, generation=0;
       const send=(seq,data,error)=>frame.current?.contentWindow?.postMessage({type:'wl:wallet:reply',seq,data,error},'*');
@@ -232,7 +233,7 @@
         control.signal.addEventListener('abort',()=>clearTimeout(timeout),{once:true});
         try {
           const prior=generation;
-          const current = await check(client,userId,control.signal);
+          const current = await check(client,userId,control.signal,kit===undefined ? value=>{factors=value} : undefined);
           const snapshot = await wallet(client,userId,control.signal);
           if (closed || control.signal.aborted) return;
           if (!writing && prior===generation) sync(snapshot);
@@ -258,7 +259,7 @@
         watchdog = setTimeout(()=>stop('load'),30000);
         try {
           const html = await readGame(life.signal);
-          if (!closed) setSource(html.replace('__WL_EQUIPMENT__',kit).replace('__WL_WALLET__',encodeURIComponent(JSON.stringify(account))));
+          if (!closed) setSource(html.replace('__WL_ECO__',encodeURIComponent(JSON.stringify(factors))).replace('__WL_EQUIPMENT__',kit).replace('__WL_WALLET__',encodeURIComponent(JSON.stringify(account))));
         } catch { if (!closed) stop('load'); }
       }
       const onVisibility = () => document.hidden ? conceal() : start();

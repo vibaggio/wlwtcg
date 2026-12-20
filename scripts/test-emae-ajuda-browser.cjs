@@ -13,6 +13,9 @@ function service(){
   return q;
  };
  db.rpc=async(name,args)=>{
+  if(name==='app_encounter_odds')return data.failOdds?{error:{message:'offline'}}:
+   {data:{size:5,ecological:true,species:[{name:'Capivara',card:.02,pack:.0960792032},
+    {name:'Macaco-prego-de-papo-amarelo',card:.01,pack:.0490099501}]}};
   if(!['app_send_feedback','app_request_data_action'].includes(name))return rpc(name,args);
   data.writes.push([name,args]);
   await new Promise(resolve=>setTimeout(resolve,75));
@@ -115,6 +118,14 @@ async function test(){
   assert.match(await help.locator('figcaption').innerText(),/Alan da Costa/);
   await topic('odds').click();
   assert.deepEqual(await q('.ea-odds strong').allInnerTexts(),['80,7%','16,7%','2,5%','0,1%','92%','4,5%','2,5%','1%']);
+  await update({failOdds:true});await btn('Consultar por espécie').click();
+  await q('.ea-encounters [role=alert]').waitFor();
+  await update({failOdds:false});await btn('Tentar novamente').click();
+  const odds=q('.ea-species-values strong');
+  await odds.first().waitFor();
+  assert.deepEqual(await odds.allInnerTexts(),['2,00%','9,61%']);
+  await q('.ea-encounters select').selectOption({label:'Macaco-prego-de-papo-amarelo'});
+  assert.deepEqual(await odds.allInnerTexts(),['1,00%','4,90%']);
   await topic('badges').click();assert.equal(await q('.ea-tiers').count(),5);
   await topic('terms').click();await q('.ea-policy').getByText('Política de Privacidade',{exact:true}).waitFor();
   await q('.ea-policy').getByText('Termos de Uso',{exact:true}).waitFor();
