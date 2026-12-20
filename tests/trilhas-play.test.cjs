@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {webcrypto,createHash}=require('node:crypto');
 const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
 const app=read('app.min.js'),index=read('index.html'),play=read('trilhas/play.js');
-const asset=read('trilhas/campo-v4.json');
+const asset=read('trilhas/campo-v5.json');
 
 test('Trilhas is a separate destination in both Play menus',()=>{
   assert.match(app,/\["jogar",en\?"Play":"Jogar",\["trilhas","quiz","jogar","caderno"\]\]/);
@@ -13,18 +13,19 @@ test('Trilhas is a separate destination in both Play menus',()=>{
   assert.ok(app.includes('a==="trilhas"&&React.createElement(window.WildLensTrilhas||TrilhasUnavailable,{key:e.user.id,userId:e.user.id,client:db'));
   assert.ok(index.includes('trilhas/play.js?v=') && index.indexOf('trilhas/play.js?v=')<index.indexOf('app.min.js?v='));
   assert.ok(index.includes('trilhas/play.css?v='));
-  assert.doesNotMatch(index,/campo-v4\.json/);
+  assert.doesNotMatch(index,/campo-v5\.json/);
   new vm.Script(play);
 });
 
 test('The standalone data file carries the sandboxed game with intact script hashes',()=>{
   const {document:doc,version}=JSON.parse(asset);
-  assert.equal(version,4);
+  assert.equal(version,5);
   assert.ok(play.includes(createHash('sha256').update(asset).digest('hex')));
   assert.ok(doc.includes("connect-src 'none'"));
   assert.match(doc,/const peloSite=\(\)=>true/);
   assert.equal(doc.split('__WL_EQUIPMENT__').length,2);
   assert.equal(doc.split('__WL_WALLET__').length,2);
+  assert.equal(doc.split('__WL_THEME__').length,2);
   assert.doesNotMatch(doc,/saldo:150|s.saldo\+=5|saldo de teste/i);
   assert.match(play,/app_trilhas_wallet/);
   assert.match(play,/e.isTrusted/);
@@ -93,4 +94,8 @@ test('Regional factors apply only to free outings and leave guided visits intact
   assert.ok(doc.includes("resources,trail,trip?'guided':'final'"));
   assert.equal(doc.split('__WL_ECO__').length,2);
   require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/atlas/encounters.cjs'),'--check']);
+});
+
+test('The camp, controls, script hashes and launcher rebuild from the preserved v4',()=>{
+  require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/atlas/camp/build.cjs'),'--check']);
 });

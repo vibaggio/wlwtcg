@@ -39,10 +39,6 @@ function optionsAt(bio,zone,period,wet,prev,resources={},trail=defaultTrails[bio
 const base=read('trilhas/campo-v3.json');
 if(hash(base)!=='be4277975ff0b8e2990c7b35e4bf03789ce74985702bc8ab9314ab9305f7c57e')throw Error('Revisar nova base');
 const doc=transform(JSON.parse(base),hash);
-const launch=read('trilhas/play.js').replace(/const digest = '[a-f0-9]{64}'/,"const digest = '"+hash(doc)+"'");
-if(!launch.includes('campo-v4.json')||!launch.includes(hash(doc)))throw Error('Revisar lançador');
-for(const [p,value] of [['trilhas/campo-v4.json',doc],['trilhas/play.js',launch]]){
- if(process.argv.includes('--check')){
-   if(read(p)!==value)throw Error('Regenerar '+p);
- }else fs.writeFileSync(path.join(root,p),value);
-}
+if(process.argv.includes('--check')){
+  if(read('trilhas/campo-v4.json')!==doc)throw Error('Regenerar v4');
+}else fs.writeFileSync(path.join(root,'trilhas/campo-v4.json'),doc);
