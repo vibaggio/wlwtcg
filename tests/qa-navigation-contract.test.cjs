@@ -9,10 +9,13 @@ test('protected production QA uses the current mobile destinations and welcome',
   const script=workflow.split("node <<'JS'\n")[1].split('\n          JS')[0];
   assert.doesNotThrow(()=>new Function(script));
   const routes=script.match(/const routes=(\[[\s\S]*?\])\s+let failures/)[1];
-  const groups=app.match(/const groups=(\[\s*\["colecao"[\s\S]*?\n \]);/)[1];
+  const main=app.slice(app.indexOf('function Main('),app.indexOf('function AuthCallback('));
+  const source=main.slice(main.indexOf('p=[')+2,main.indexOf('];return',main.indexOf('p=['))+1);
+  const groups=Function('F','u','return '+source)(true,true);
   const routeList=Function('return '+routes)();
-  const groupMap=new Map(Function('en','return '+groups)(false).flatMap(([group,label,keys])=>keys.map(key=>[key,group])));
-  for(const [key,label,group] of routeList)assert.equal(group,groupMap.get(key)||'mais',key);
+  const groupMap=new Map(groups.flatMap(group=>(group.items||[group]).map(item=>[item.key,group.key])));
+  assert.deepEqual(groups.map(group=>group.key),['hoje','colecao','jogar','loja','mais']);
+  for(const [key,label,group] of routeList)assert.equal(group,groupMap.get(key),key);
   assert.ok(routeList.some(([key])=>key==='trilhas'));
   assert.ok(!routeList.some(([key,,group])=>key==='expedition'||group==='explorar'));
   assert.ok(routeList.some(([key])=>key==='instrucoes'));

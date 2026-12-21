@@ -78,12 +78,12 @@ const out=process.env.WL_ARTIFACTS;
         let content=h(pages[view],props);
         if(view==='hoje')content=h(React.Fragment,null,h(WildLensCards.Shortcut,{...props,loadCards:()=>db.from('v_card_full').select('*')}),content);
         if(view==='colecao')content=h(NotebookCollection,props,content);
-        const groups=[{key:'colecao',items:[{key:'colecao'},{key:'albuns'},{key:'especies'}]},{key:'hoje'},
+        const groups=[{key:'hoje'},{key:'colecao',items:[{key:'colecao'},{key:'albuns'},{key:'especies'}]},
           {key:'jogar',items:[{key:'quiz'},{key:'jogar'},{key:'caderno'}]},
           {key:'loja',items:[{key:'mercado'}]},
           {key:'mais',items:[{key:'instrucoes'}]}];
         mount.render(h(WildLensCards.Provider,{userId,key:++round},h('div',{className:'revista-shell wrap wl-book'},
-          h('div',{className:'revista-layout'},h(AtlasNav,{items:groups,current:view,label:key=>tr(lang,key),badges:{},pick:noop,en:lang==='en'}),
+          h('div',{className:'revista-layout'},h(AtlasNav,{player:{profile:props.profile,open:noop},items:groups,current:view,label:key=>tr(lang,key),badges:{},pick:noop,en:lang==='en'}),
           h('main',{className:'revista-page','data-view':view},content,h(GameFooter,props))))));
       };
     });

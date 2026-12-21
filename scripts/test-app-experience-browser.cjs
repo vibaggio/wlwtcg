@@ -39,6 +39,8 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
   const harness=`
    const {useState,useEffect,useRef}=React;const h=React.createElement;
+    ${read('field-sprites.js')}
+    ${from('function Avatar(props)','function PixelCharacter(props)')}
    ${icons}
    ${welcome}
    ${footer}
@@ -52,19 +54,20 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
    function FieldGuide(){return h('div',{id:'friendly-mode'},'Amistoso')}
    function RankedTab(){return h('div',{id:'ranked-mode'},'Ranqueada')}
    function GameDemo(){return h('div',{className:'revista-shell'},h('main',{className:'revista-page','data-view':'jogar'},h(JogarTab,{playerId:'qa',lang:'pt',onChanged:()=>{},canRanked:true,showRanked:true})))}
-   const labels={tab_trilhas:'Trilhas',tab_especies:'Enciclopédia',tab_quiz:'Quiz',tab_jogar:'Desafios',tab_caderno:'Caderno de Campo',tab_colecao:'Coleção',tab_albuns:'Álbuns',tab_pacotes:'Pacotes',tab_loja:'Cosméticos',tab_mercado:'Mercado',tab_trocas:'Trocas',tab_apoiador:'Apoiador',tab_instrucoes:'Instruções',tab_conquistas:'Conquistas',tab_ranking:'Ranking',tab_conta:'Conta',tab_feedback:'Feedback',tab_sobre:'Sobre',tab_admin:'Admin'};
-   const items=[{type:'group',key:'colecao',items:[{key:'colecao'},{key:'albuns'},{key:'especies'}]},{type:'tab',key:'hoje'},{type:'group',key:'jogar',items:[{key:'trilhas'},{key:'quiz'},{key:'jogar'},{key:'caderno'}]},{type:'group',key:'loja',items:[{key:'pacotes'},{key:'mercado'},{key:'loja'},{key:'trocas'},{key:'apoiador'}]},{type:'group',key:'mais',items:[{key:'instrucoes'},{key:'conquistas'},{key:'ranking'},{key:'conta'},{key:'feedback'},{key:'sobre'}]}];
-   function NavDemo(){const [current,setCurrent]=useState('hoje');return h(AtlasMobile,{items,current,pick:setCurrent,label:key=>labels[key]||key,badges:{},en:false})}
+   const labels={tab_hoje:'Hoje',nav_colecao:'Coleção',nav_jogar:'Jogar',nav_loja:'Loja',nav_mais:'Mais',tab_trilhas:'Trilhas',tab_especies:'Enciclopédia',tab_quiz:'Quiz',tab_jogar:'Desafios',tab_caderno:'Caderno de Campo',tab_colecao:'Coleção',tab_albuns:'Álbuns',tab_pacotes:'Pacotes',tab_loja:'Cosméticos',tab_mercado:'Mercado',tab_trocas:'Trocas',tab_apoiador:'Apoiador',tab_instrucoes:'Instruções',tab_conquistas:'Conquistas',tab_ranking:'Ranking',tab_conta:'Conta',tab_feedback:'Feedback',tab_sobre:'Sobre',tab_admin:'Admin'};
+   const items=[{type:'tab',key:'hoje'},{type:'group',key:'colecao',items:[{key:'colecao'},{key:'albuns'},{key:'especies'}]},{type:'group',key:'jogar',items:[{key:'trilhas'},{key:'quiz'},{key:'jogar'},{key:'caderno'}]},{type:'group',key:'loja',items:[{key:'pacotes'},{key:'mercado'},{key:'loja'},{key:'trocas'},{key:'apoiador'}]},{type:'group',key:'mais',items:[{key:'instrucoes'},{key:'conquistas'},{key:'ranking'},{key:'conta'},{key:'feedback'},{key:'sobre'}]}];
+   function NavDemo(){const [current,setCurrent]=useState('hoje');return h('div',{className:'revista-shell wl-book'},h('nav',{className:'atlas-nav'},h(AtlasMobile,{items,current,pick:setCurrent,label:key=>labels[key]||key,badges:{},en:false})))}
    function WelcomeDemo(){const [open,setOpen]=useState(false),[route,setRoute]=useState('');return h(React.Fragment,null,h('button',{id:'welcome-launch',onClick:()=>setOpen(true)},'Abrir apresentação'),h('span',{id:'welcome-route'},route),open&&h(WelcomeDialog,{lang:'pt',onClose:()=>setOpen(false),onInstructions:()=>{setRoute('instrucoes');setOpen(false)}}))}
   `;
   await page.addScriptTag({content:harness});
   await page.evaluate(()=>{window.testRoot=ReactDOM.createRoot(document.getElementById('root'));window.testRoot.render(React.createElement(NavDemo))});
+  await page.locator('.atlas-strip button').first().waitFor({timeout:4000});
   const primary=await page.locator('.atlas-strip button').allTextContents();
-  assert.deepEqual(primary,['Coleção','Hoje','Jogar','Loja']);
-  assert.equal(await page.locator('.atlas-strip button').count(),4);
-  assert.equal(await page.locator('.atlas-mobile-tools button').count(),1);
+  assert.deepEqual(primary,['Hoje','Coleção','Jogar','Loja','Mais']);
+  assert.equal(await page.locator('.atlas-strip button').count(),5);
+  assert.equal(await page.locator('.atlas-mobile-tools button').count(),0);
   const columns=await page.locator('.atlas-strip').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
-  assert.equal(columns,4);
+  assert.equal(columns,5);
   await page.getByRole('button',{name:'Coleção'}).click();
   await page.locator('.atlas-flyout').getByRole('button',{name:'Álbuns'}).waitFor();
   await page.locator('.atlas-flyout').getByRole('button',{name:'Coleção'}).click();
@@ -150,8 +153,6 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     const MOTTO="Conhecer para conservar";
     const useFieldWeather=()=>null;
     const AccessPending=()=>null,AlphaWelcome=()=>null,AlbumGoalToday=()=>h('section',{className:'panel today-goal'},h('h3',null,'Meu objetivo'),h('strong',null,'Fauna do Pantanal'),h('progress',{max:10,value:6}),h('button',{className:'ghost'},'Ver álbum / alterar meta')),DiscoveryDiaryHub=()=>null;
-    ${read('field-sprites.js')}
-    ${from('function Avatar(props)','function PixelCharacter(props)')}
     ${from('function LangToggle(','function NavGroup(')}
     const FieldAlbums=()=>h('h1',{style:{minHeight:'200vh'}},'Meu álbum'),SpeciesTab=()=>h('h1',null,'Enciclopédia');
     const NotebookCollection=({children})=>children,HomeTab=()=>h('h1',null,'Acervo');
@@ -248,16 +249,17 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   }
   await nav.locator('[data-group=mais]').click();
   async function checkPlayer(menu){
-    const player=menu.locator('.wl-player');
+    const player=page.locator('.ea-nav-head .ea-player');
+    assert.equal(await menu.locator('.ea-player, .fs-avatar').count(),0);
     await player.waitFor();
     const portrait=await player.locator('canvas').boundingBox();
     assert.ok(portrait.width>=36 && portrait.width===portrait.height,'undistorted avatar');
     assert.ok(await player.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-    assert.equal(await player.locator('.wl-prefs button:visible').count(),3);
+    assert.equal(await menu.locator('.wl-prefs button:visible').count(),3);
   }
   await checkPlayer(nav);
   await page.setViewportSize({width:320,height:680});
-  await page.locator('.atlas-mobile-tools [data-group=mais]').click();
+  await page.locator('.atlas-strip [data-group=mais]').click();
   const sheet=page.locator('dialog.atlas-flyout[open]');
   await checkPlayer(sheet);
   await page.keyboard.press('Escape');
@@ -269,6 +271,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   assert.equal(await nav.locator('section>div:visible').count(),1);
   assert.equal(await nav.getByRole('button',{name:'Mercado'}).count(),0);
   await nav.locator('.wl-fold').click();
+  assert.ok(await page.locator('.ea-player canvas').isVisible());
   assert.equal(await nav.locator('section>div:visible').count(),0);
   await nav.locator('[data-group=colecao]').click();
   await nav.getByRole('button',{name:'Álbuns'}).waitFor();
@@ -345,6 +348,6 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   assert.equal(await feed.locator('img').count(),1);
   console.log('Chromium: authenticated shell fixture, editorial highlights, access restrictions, desktop disclosure, PT/EN and both themes');
   assert.deepEqual(errors,[]);
-  console.log('Chromium: four mobile destinations, More menu, welcome accessibility, and Play mode selector passed.');
+  console.log('Chromium: five mobile destinations, More menu, welcome accessibility, and Play mode selector passed.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -118,7 +118,11 @@ async function test(){
   const toggle=q('.ea-privacy [role=switch]');
   await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await page.keyboard.press('Escape');
   await page.evaluate(()=>document.fonts.ready);
-  await account();await toggle.waitFor();
+  await q('.ea-player .fs-avatar').tap();await toggle.waitFor();
+  await button('Acesso').click();await fit(390);
+  await q('.ea-player bdi').tap();
+  await q('.ea-account [data-page=profile][aria-pressed=true]').waitFor();
+  await toggle.waitFor();await fit(1366);
   await sizes('profile');
   await button('Recolher menu').click();await fit(851);await fit(1366);await button('Expandir menu').click();
   await button('Personalizar').click();await q('.fs-item').first().waitFor();await sizes('character');
