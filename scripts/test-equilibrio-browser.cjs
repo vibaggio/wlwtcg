@@ -13,7 +13,8 @@ module.exports=async function testEquilibrio(browser){
     const q=from(table);
     if(table==='pack_openings'||table==='v_card_full')q.range=async()=>({data:table==='pack_openings'?
      Array.from({length:15},(_,i)=>({id:'row'+i,source:'purchased',user_id:'fixture',opened_at:'order'+i})):
-     [{owner_id:'fixture',scientific_name:'Nasua nasua'},{owner_id:'other',scientific_name:'Panthera onca'}]});
+     [{owner_id:'fixture',scientific_name:'Nasua nasua',frame_key:'jade',art_style_key:'holo_full_art'},
+      {owner_id:'other',scientific_name:'Panthera onca'}]});
     return q;
    };
   });
@@ -36,6 +37,13 @@ module.exports=async function testEquilibrio(browser){
   await q('#area').selectOption('flores');
   assert.equal(await q('#pool .eq-have').count(),31);
   assert.equal(await q('#pool [data-id="43"]').count(),1);
+  const owned='#pool [data-id="43"] .eq-print[data-frame=jade][data-style=holo_full_art]';
+  assert.equal(await q(owned+' .eq-glint').count(),1);
+  assert.equal(await q(owned+' .eq-bleed').count(),1);
+  await q('#mineOnly').uncheck();
+  assert.equal(await q('#pool [data-id="43"] .eq-print[data-frame=atlas][data-style=common_frame]').count(),1);
+  await q('#mineOnly').check();
+  assert.equal(await q(owned).count(),1);
   await q('#area').selectOption('cerrado');
   assert.equal(await q('#pool [data-id="84"]').count(),0);
   assert.equal(await q('#pool [data-id="91"] .card-factors .coin').count(),1);
@@ -54,6 +62,7 @@ module.exports=async function testEquilibrio(browser){
   await q('#setup').tap();await q('#mineOnly').uncheck();await q('#cancel').tap();
   await q('#demoHospital').tap();
   await q('#lockHand').tap();
+  assert.equal(await q('#hand [data-id="43"] .eq-print[data-frame=atlas][data-style=common_frame]').count(),1);
   for(const [j,id] of [43,91,78,43,68,93].entries()){
    await q('#hand [data-id="'+id+'"]').tap();
    assert.equal(await q('#special .eq-effect').innerText(),await q('#hand [data-id="'+id+'"] .eq-effect').innerText());

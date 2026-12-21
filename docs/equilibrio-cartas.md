@@ -6,11 +6,17 @@ A frente mostra nome, identificação, Água, Refúgio, Conexão e Teia, inclusi
 
 Na mesa, o custo vem de `actualPrice`. O rodapé sinaliza a oportunidade da rodada ou a defesa direta quando aplicável. Um reforço selecionado usa o seu próprio preço e não recebe o bônus de oportunidade da principal. A ampliação copia a frente já calculada. O total, os recursos disponíveis e a previsão da jogada são informações da partida.
 
+## Molduras e acabamentos
+
+Legado, Atlas, Caderneta, Reserva, Fotograma, Várzea e Jubileu conservam seus motivos próprios. O acervo respeita a moldura e o acabamento de cada exemplar. A arte completa estende a foto sob a área de leitura com contraste reduzido. O acabamento holográfico acrescenta o brilho. As duas características podem coexistir.
+
+Ao selecionar “Minha coleção”, a mesa recebe uma vaga por espécie. Se houver cópias diferentes, a primeira em ordem de `card_id` define a moldura e o acabamento na partida. A mesa usa a miniatura autorizada da espécie. Os baralhos livres e a partida guiada usam Atlas. A aparência não altera o custo nem o efeito da carta.
+
 ## Como manter
 
 1. Use o ID de catálogo estável. Em `equilibrio/cartas.js`, confira se a habilidade descreve cada condição, bônus, duração e exceção do motor. Há um único construtor em `equilibrio/frente.js` para o React do acervo e os elementos da mesa isolada.
 2. Para uma espécie, confira a grafia do nome científico, sinônimos em `emae/acervo-equilibrio.js` e correspondência com a ficha. A coleção usa foto, ponto focal, autoria, família, bioma, estado de conservação e número do exemplar quando disponíveis.
-3. Na mesa, use apenas miniaturas de fotografias autorizadas em `equilibrio/fauna/ID.webp`. Registre autoria, ponto focal e metadados em `equilibrio/fauna.js`. Na ausência de autorização, mantenha a ficha com a marca de fauna, sem associar outra espécie. Em caso de retirada de autorização, remova também a miniatura e a referência. A mesa recebe apenas os números de catálogo da coleção.
+3. Na mesa, use apenas miniaturas de fotografias autorizadas em `equilibrio/fauna/ID.webp`. Registre autoria, ponto focal e metadados em `equilibrio/fauna.js`. Na ausência de autorização, mantenha a ficha com a marca de fauna, sem associar outra espécie. Em caso de retirada de autorização, remova também a miniatura e a referência. A mesa recebe somente números de catálogo e índices validados de moldura e acabamento, sem identificadores da conta ou links externos.
 4. Para um apoio, use uma ilustração 3:2 em `equilibrio/pixel/ID.webp`, com a ação principal no centro e uma alternativa textual em `description`. A série atual usa pixel art provisória gerada por IA, indicada no rodapé. Ao substituir artes, atualize também os créditos e o texto alternativo. Preserve a sequência das séries de pacotes já abertas.
 5. Mantenha a proporção externa de 63 × 88 em todas as molduras. Em `equilibrio/frente.css`, a imagem ocupa a largura e tem altura de 71% da largura. O nome começa no bloco seguinte. A faixa dos fatores começa em 87,15% e as regras em 102,55% da largura. Uma carta de 300 px tem altura de 419,05 px e janela de 300 × 213 px. O conteúdo precisa caber até o rodapé, sem reticências, rolagem interna ou encobrimento da foto.
 6. Atualize as versões de cache dos arquivos afetados nos dois HTML e, ao mudar a mesa, em `emae/equilibrio.js`. Preserve o isolamento do iframe. Confira as sete molduras, os quatro formatos, a troca com Super Trunfo e a ampliação.

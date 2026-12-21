@@ -60,14 +60,23 @@
    .eq('user_id',owner).in('source',['free','purchased']).order('opened_at').order('id'));
   return collection(list,owner);
  }
- async function playable(client,owner){
+ async function loadDeck(client,owner){
   if(!owner)throw Error('session');
   const [support,animals]=await Promise.all([inventory(client,owner),pages(()=>client.from('v_card_full')
-    .select('card_id,owner_id,scientific_name').eq('owner_id',owner).order('card_id'))]);
+    .select('card_id,owner_id,scientific_name,frame_key,art_style_key').eq('owner_id',owner).order('card_id'))]);
   const ids=new Set(support.counts.keys());
-  for(const c of animals)if(c.owner_id===owner&&animal(c))ids.add(animal(c).id);
-  return Array.from(ids).sort((a,b)=>a-b);
+  const designs=[];
+  for(const card of animals){
+   if(card.owner_id!==owner)continue;
+   const c=animal(card);
+   // Uma vaga por espécie. Respeitar o primeiro exemplar na ordem estável da consulta.
+   if(!c||ids.has(c.id))continue;
+   ids.add(c.id);
+   designs.push([c.id,EmaeFrenteEQ.frameIndex(card.frame_key),EmaeFrenteEQ.formatIndex(card.art_style_key)]);
+  }
+  return {ids:Array.from(ids).sort((a,b)=>a-b),designs};
  }
+ async function playable(client,owner){return (await loadDeck(client,owner)).ids}
  function forReceipt(data,animals,free){
   if(!animals.length||animals.length%5!==0||!animals[0].minted_at||animals.some(c=>c.minted_at!==animals[0].minted_at))return null;
   const matched=data.items.filter(item=>item.when===animals[0].minted_at&&item.source===(free?'free':'purchased'));
@@ -93,7 +102,7 @@
   return c?EmaeFrenteEQ.face(h,c,en):en?'No Equilíbrio profile yet':'Ainda sem ficha do Equilíbrio';
  }
  function imageError(event){event.currentTarget.hidden=true}
- function Fauna({card,lang,frame='legacy',props,foil}){
+ function Fauna({card,lang,frame='legacy',props,foil,engraving,emblem}){
   const c=animal(card);
   if(!c)return null;
   const meta={
@@ -103,7 +112,7 @@
    supply:card.max_supply,format:card.art_style_key,src:card.image_url,
    position:(card.focal_x??50)+'% '+(card.focal_y??50)+'%'
   };
-  return EmaeFrenteEQ.print(h,c,{meta,en:lang==='en',frame,props,foil,imageError});
+  return EmaeFrenteEQ.print(h,c,{meta,en:lang==='en',frame,props,foil,engraving,emblem,imageError});
  }
  function Support({id,copy,en,enlarge}){
   return EmaeFrenteEQ.print(h,byId.get(id),{copy,en,enlarge,imageError});
@@ -148,5 +157,5 @@
     filtered.length?h(SupportList,{items:filtered,en}):h('p',null,en?'No cards of this type yet.':'Você ainda não tem cartas desse tipo.')):
     h('p',null,en?'Open a pack to start.':'Abra um pacote para começar.'));
  }
- globalThis.EmaeAcervo=Object.freeze({animal,stats,Fauna,details,Support,Shelf,Receipt,inventory,playable,forReceipt,collection,sequence});
+ globalThis.EmaeAcervo=Object.freeze({animal,stats,Fauna,details,Support,Shelf,Receipt,inventory,loadDeck,playable,forReceipt,collection,sequence});
 })();

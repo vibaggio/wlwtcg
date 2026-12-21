@@ -103,3 +103,5 @@ dialog.eq-lens>button{flex:none}
  .planBox:has(.eq-plan-front){display:flow-root}
  .eq-plan-front{float:left;width:min(33%,320px);margin:12px 24px 12px 0}
 }
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url("../brand/type/barlow-condensed-700.woff") format("woff")}
+@font-face{font-family:Caveat;font-weight:700;font-display:swap;src:url("../brand/type/caveat-700.woff") format("woff")}

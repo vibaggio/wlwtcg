@@ -236,12 +236,15 @@ function element(tag,props,...children){
  return node
 }
 const prints=new Map()
-function printTile(id,cost,signal){
- const key=[id,cost,signal].join('|')
+const ownedDesigns=new Map()
+let useOwnedDesigns=false
+function printTile(id,cost,signal,editing=false){
+ const design=(editing?onlyMine():useOwnedDesigns)?ownedDesigns.get(id):null
+ const key=[id,cost,signal,design?.frame,design?.format].join('|')
  if(!prints.has(key)){
   const species=EmaeFaunaEQ[id]
-  const meta=species?{...species,src:species.credit?'fauna/'+id+'.webp':null}:{}
-  const front=EmaeFrenteEQ.print(element,EmaeFrenteEQ.get(id),{board:true,meta,cost,signal})
+  const meta=species?{...species,format:design?.format,src:species.credit?'fauna/'+id+'.webp':null}:{}
+  const front=EmaeFrenteEQ.print(element,EmaeFrenteEQ.get(id),{board:true,frame:design?.frame,meta,cost,signal})
   prints.set(key,front.outerHTML)
  }
  return prints.get(key)
@@ -253,7 +256,7 @@ function eventBonus(id,event,main=true){
 }
 function tile(id,on=false,event=null,bought=false,energy=gamePower(),editing=false){
  const state=!editing&&networkGame()?g.players[sideId]:null
- const c=art[id],face=printTile(id,energy?actualPrice(state,id):null,eventBonus(id,event))
+ const c=art[id],face=printTile(id,energy?actualPrice(state,id):null,eventBonus(id,event),editing)
  const owned=editing&&mine?.has(id)?'<span class="eq-have">Na coleção</span>':''
  const extra=state?patientTag(state,id):editing&&modern()?linksUI(id,deck):''
  return '<div class="eq-slot"><button type="button" data-id="'+id+'" data-use="main" aria-pressed="'+on+'" class="card '+(on?'chosen':'')+'">'+
@@ -279,7 +282,7 @@ document.addEventListener('click',event=>{
 },true)
 document.addEventListener('error',event=>{
  const img=event.target
- if(img.matches?.('.eq-photo img'))img.hidden=true
+ if(img.matches?.('.eq-print img'))img.hidden=true
 },true)
 let available=lists
 function resetDecks(){
@@ -344,6 +347,15 @@ if(window.parent!==window)window.addEventListener('message',event=>{
   return
  }
  mine=new Set(ids)
+ const designs=event.data.designs
+ if(Array.isArray(designs)&&designs.length<=mine.size){
+  for(const row of designs){
+   if(!Array.isArray(row)||row.length!==3)continue
+   const [id,frame,format]=row
+   const design=EmaeFrenteEQ.design(frame,format)
+   if(design&&mine.has(id)&&art[id].kind==='fauna')ownedDesigns.set(id,design)
+  }
+ }
  pool()
 })
 function pool(){
@@ -403,6 +415,7 @@ el('begin').onclick=()=>{
  const bot=presetFor(false)
  style=el('bot').value
  config={...(modern()?{rehab:true}:{}),...(usesPower()?{energy:true}:{}),perRound:Number(el('perRound').value)||1,cadence:el('cadence').value||'equilibrada',decks:[deck.slice(),bot],seed,area:el('area').value,mode:m}
+ useOwnedDesigns=onlyMine()
  guided=false;el('picker').close();beginGame()
 }
 let marked=new Set(),incoming=[],guided=false
@@ -628,6 +641,7 @@ el('mesa').onclick=e=>{
   return
  }
  if(g.phase==='exchange'&&b.id==='demoHospital'){
+  useOwnedDesigns=false
   guided='hospital';seed=40;sideId=0;style='previsor'
   config={decks:[rehabLists.pantanal.Rede.slice(),rehabLists.pantanal.Arrancada.slice()],energy:true,rehab:true,seed,area:'pantanal',mode:'duelo',cadence:'equilibrada',perRound:1}
   return beginGame()

@@ -597,11 +597,14 @@
       const props = {
         className: [holo && "cs-specular", reveal && "reveal", !motion && "cs-static"].filter(Boolean).join(" "),
         "data-tier": c.rarity_tier,
+        style: { "--eq-rarity": rarityOf(c.rarity_tier).color },
         onPointerMove: holo && motion ? trace : undefined,
         onPointerLeave: holo && motion ? reset : undefined,
         onPointerDown: holo && motion ? touch : undefined,
       };
       return h(EmaeAcervo.Fauna, { card: c, lang, frame: styles[index]?.id || "legacy", props,
+        engraving: index > 0 ? symbol("engrave", "art", index) : null,
+        emblem: index > 0 ? symbol("seal", "seal", index) : null,
         foil: holo ? foil(Math.max(0, index)) : null });
     }
     const field = notebookView?.equilibrio ? EmaeAcervo.stats(c,lang) : notebookView && !notebookView.rules?.has(c.card_id) ? missing(notebookView, lang) : fieldInfo;

@@ -22,6 +22,32 @@ test('Cada ficha espelha a mesa, inclusive nomes anteriores, áreas, energia, po
  assert.equal(api.animal({scientific_name:'Anas versicolor'}).id,35);
  assert.equal(api.animal({scientific_name:'Indeterminada',common_name:'Quati'}),undefined);
 });
+test('Minha coleção preserva os 28 visuais, filtra o dono e envia apenas códigos numéricos da primeira cópia',async()=>{
+ const display=vm.runInContext('EmaeFrenteEQ',context);
+ const frames=['legacy','atlas','kraft','jade','film','water','sun'];
+ const formats=['common_frame','holographic','full_art','holo_full_art'];
+ const animals=cards.filter(c=>c.kind==='fauna');
+ const rows=[],expected=[];
+ for(const frame of frames)for(const format of formats){
+  const {id,latin}=animals[expected.length];
+  const row={owner_id:'p',card_id:'privado-'+id,scientific_name:latin,frame_key:frame,art_style_key:format};
+  rows.push({...row,owner_id:'outro',frame_key:'water'},row,{...row,card_id:'duplicado-'+id,frame_key:'sun'});
+  expected.push([id,frames.indexOf(frame),formats.indexOf(format)]);
+ }
+ rows.push({owner_id:'outro',scientific_name:animals.at(-1).latin});
+ const client={from(table){return {select(){return this},order(){return this},in(){return this},eq(){return this},
+  async range(){return {data:table==='pack_openings'?[]:rows}}}}};
+ const result=await api.loadDeck(client,'p');
+ assert.deepEqual(JSON.parse(JSON.stringify(result)),{ids:expected.map(r=>r[0]).sort((a,b)=>a-b),designs:expected});
+ for(const [,frame,format] of result.designs)
+  assert.deepEqual({...display.design(frame,format)},{frame:frames[frame],format:formats[format]});
+ assert.equal(display.frameIndex('desconhecida'),0);
+ assert.equal(display.formatIndex(null),0);
+ for(const bad of [-1,99,1.5,'1',null,{}]){
+  assert.equal(display.design(bad,0),null);
+  assert.equal(display.design(0,bad),null);
+ }
+});
 test('Apoios sem repetição nas 30 primeiras posições, com estrutura e equipe nas duas primeiras',()=>{
  for(let n=0;n<1000;n++){
   const order=api.sequence('seed-'+n);

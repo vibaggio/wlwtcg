@@ -64,17 +64,108 @@
 :is(#root,body) .eq-print .eq-placeholder svg{width:23cqw;height:23cqw}
 :is(#root,body) .eq-print .eq-photo img[hidden]{display:none}
 :is(#root,body) .eq-print .eq-signal{font:700 3.55cqw/1 DM,sans-serif;letter-spacing:-.03em;color:#ffec96}
-:is(#root,body) .eq-print[data-frame=legacy]{--deep:#193c35;--sheet:#fdf9ee;--rule:#c8c8ac}
-:is(#root,body) .eq-print[data-frame=kraft]{--deep:#56381d;--sheet:#fcf1db;--rule:#cbb68e}
-:is(#root,body) .eq-print[data-frame=jade]{--deep:#064e45;--sheet:#f1fbf3;--rule:#86b6a2}
-:is(#root,body) .eq-print[data-frame=film]{--deep:#22272d;--sheet:#fcfaf1;--rule:#bbbbb5}
-:is(#root,body) .eq-print[data-frame=water]{--deep:#134463;--sheet:#f3fcff;--rule:#a0c3ce}
-:is(#root,body) .eq-print[data-frame=sun]{--deep:#793411;--sheet:#fff8e0;--rule:#dfb976}
-:is(#root,body) .eq-print[data-frame=kraft] .eq-stamp{background:repeating-linear-gradient(95deg,#ffffff0b 0 1px,transparent 1px 4px),var(--deep)}
-:is(#root,body) .eq-print[data-frame=jade] .eq-stamp{box-shadow:inset 0 .55cqw #c2a661}
-:is(#root,body) .eq-print[data-frame=film] .eq-stamp{border-block:.61cqw dashed #f3e7c4ab}
+
+/* Atlas conserva o desenho de campo. As outras molduras recuperam o papel,
+   o metal e os motivos do Estúdio, sem deslocar os blocos de leitura. */
+:is(#root,body) .eq-print{
+ --foil:linear-gradient(125deg,#a0fff3,#4a89cf,#eac6ff,#f6e9a0,#94f8ed,#cdf,#f99ee0,#fbffaf,#3ae4d2);
+ --eq-foot:#113e32;--eq-foot-ink:#fffdf1;--eq-edge:transparent;
+ background:var(--sheet)
+}
+:is(#root,body) .eq-print .eq-stamp{background:var(--eq-foot);color:var(--eq-foot-ink)}
+:is(#root,body) .eq-print .eq-trim{position:absolute;inset:0;pointer-events:none;overflow:hidden;
+ border-radius:inherit;box-shadow:inset 0 0 0 .55cqw var(--eq-edge);color:var(--metal)}
+:is(#root,body) .eq-print .eq-trim .cs-engrave{position:absolute;inset:0;width:100%;height:100%;color:var(--metal)}
+:is(#root,body) .eq-print .eq-emblem{position:absolute;bottom:70.1cqw;right:3.8cqw;width:11.8cqw;
+ color:var(--stamp);filter:drop-shadow(0 .48cqw .6cqw #0006)}
+:is(#root,body) .eq-print .eq-emblem svg{width:100%;height:auto;aspect-ratio:1}
+:is(#root,body) .eq-print .eq-glint{position:absolute;inset:0;background:var(--foil);mix-blend-mode:screen;
+ mask-image:radial-gradient(ellipse 55% 55% at center,transparent 44%,#000);opacity:.64}
+:is(#root,body) .eq-print .cs-foil{pointer-events:none;opacity:.86}
+:is(#root,body) .eq-print .eq-bleed{position:absolute;inset:0;width:100%;height:100%;max-width:none;
+ object-fit:cover;opacity:.15;mask-image:linear-gradient(#000 49%,#000b 64%,#0004 76%,#000b);pointer-events:none}
+:is(#root,body) .eq-print .eq-bleed[hidden]{display:none}
+:is(#root,body) .eq-print:has(.eq-bleed) .eq-photo{mask-image:linear-gradient(#000 94%,#000b)}
+:is(#root,body) .eq-print:has(.eq-bleed) .eq-identity{background:linear-gradient(to right,transparent,var(--rule),transparent) 50% 0/100% .55cqw no-repeat}
+:is(#root,body) .eq-print:is([data-style=holographic],[data-style=holo_full_art])::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:var(--foil) top/100% .7cqw no-repeat,var(--foil) bottom/100% .7cqw no-repeat,
+ var(--foil) left/.7cqw 100% no-repeat,var(--foil) right/.7cqw 100% no-repeat;opacity:.86
+}
+:is(#root,body) .eq-print:is([data-frame=legacy],[data-frame=jade],[data-frame=film],[data-frame=water],[data-frame=sun]){
+ --eq-foot-ink:var(--metal);--text:#fffdf1
+}
+:is(#root,body) .eq-print:not([data-frame=atlas],[data-frame=kraft]) .eq-factor[data-factor="0"]{--ink:#83ddff}
+:is(#root,body) .eq-print:not([data-frame=atlas],[data-frame=kraft]) .eq-factor[data-factor="1"]{--ink:#a7ebac}
+:is(#root,body) .eq-print:not([data-frame=atlas],[data-frame=kraft]) .eq-factor[data-factor="2"]{--ink:#d9c3ff}
+:is(#root,body) .eq-print:not([data-frame=atlas],[data-frame=kraft]) .eq-factor[data-factor="3"]{--ink:#ffba87}
+:is(#root,body) .eq-print:not([data-frame=atlas],[data-frame=kraft]) .eq-effect .eq-warn{color:#ffc297}
+
+/* Legado usa o filete da raridade emitida e as células arredondadas. */
+:is(#root,body) .eq-print[data-frame=legacy]{
+ --deep:#fffdec;--text:#f6faf6;--muted:#ceddd6;--rule:#ffffff30;--eq-foot:#0b201b;
+ --metal:#d4ebe0;--sheet:linear-gradient(142deg,#245345,#102a23);--eq-edge:var(--eq-rarity,#78a793)
+}
+:is(#root,body) .eq-print[data-frame=legacy] .eq-title{font-family:DM,Arial,sans-serif}
+:is(#root,body) .eq-print[data-frame=legacy] .stat{background:#06120f66;border-radius:1.9cqw;box-shadow:none;margin:0 .35cqw;padding:.6cqw 0}
+:is(#root,body) .eq-print[data-frame=legacy] .eq-stats{box-shadow:none}
+:is(#root,body) .eq-print[data-frame=legacy] .eq-photo::after{box-shadow:inset 0 0 0 .9cqw var(--eq-edge),inset 0 0 0 1.4cqw #152c26}
+
+/* Caderneta usa papel kraft, costura, fita de fixação e assinatura manuscrita. */
+:is(#root,body) .eq-print[data-frame=kraft]{
+ --deep:#49260d;--text:#302015;--muted:#573918;--eq-foot:#633d23;--rule:#93633e85;
+ --metal:#623d20;--badge:#f1d49c;--stamp:#6c3217;--eq-edge:#966634;
+ --sheet:repeating-linear-gradient(2deg,#873c1309 0 .18cqw,transparent .18cqw .83cqw),linear-gradient(125deg,#d1ab75,#faeac5 49%,#f3dba8 79%,#dab678)
+}
+:is(#root,body) .eq-print[data-frame=kraft] .eq-trim{outline:.28cqw dashed #66431a88;outline-offset:-1.65cqw}
+:is(#root,body) .eq-print[data-frame=kraft] .eq-photo::after{box-shadow:inset 0 0 0 1.15cqw #fff2d7}
+:is(#root,body) .eq-print[data-frame=kraft] .eq-emblem{transform:rotate(18deg)}
+:is(#root,body) .eq-print[data-frame=kraft]:not(:has(.eq-bleed)) .eq-trim::before,
+:is(#root,body) .eq-print[data-frame=kraft]:not(:has(.eq-bleed)) .eq-trim::after{
+ content:"";position:absolute;left:-4cqw;top:4cqw;width:21cqw;height:5cqw;transform:rotate(-33deg);
+ background:repeating-linear-gradient(90deg,#fbefbd22 0 .5cqw,#9a7c4a15 .5cqw .68cqw),#f0dfa8df
+}
+:is(#root,body) .eq-print[data-frame=kraft] .eq-trim::after{left:auto;right:-4cqw;transform:rotate(33deg)}
+:is(#root,body) .eq-print[data-frame=kraft] .eq-word{font:700 5.7cqw/1 Caveat,cursive}
+:is(#root,body) .eq-print[data-frame=kraft] .eq-word svg{display:none}
+
+/* Reserva e Jubileu usam os cunhos e cantos gravados originais do Estúdio. */
+:is(#root,body) .eq-print[data-frame=jade]{
+ --deep:#ffe5a4;--muted:#c4dfce;--metal:#f4cd81;--rule:#cfba7c80;--eq-foot:#031b18;
+ --badge:#0a3530;--stamp:#f4d790;--eq-edge:#d9bd77;
+ --sheet:radial-gradient(ellipse at 15% 85%,#23715a75,transparent 55%),repeating-linear-gradient(-45deg,#f6eeac08 0 .15cqw,transparent .15cqw .84cqw),linear-gradient(145deg,#102e26,#032a28 50%,#021d1d)
+}
+:is(#root,body) .eq-print[data-frame=jade]:not(:has(.eq-bleed)) .eq-photo{clip-path:polygon(0 9%,7% 0,93% 0,100% 9%,100% 92%,94% 100%,6% 100%,0 92%)}
+:is(#root,body) .eq-print:is([data-frame=jade],[data-frame=sun]) .eq-photo::after{
+ box-shadow:inset 0 0 0 .5cqw var(--metal),inset 0 0 6cqw #150b1370;border-radius:inherit
+}
+:is(#root,body) .eq-print:is([data-frame=jade],[data-frame=sun]) .eq-stamp{box-shadow:inset 0 .42cqw var(--metal)}
+:is(#root,body) .eq-print[data-frame=sun]{
+ --deep:#ffdaac;--muted:#ffe6cf;--metal:#f9cc8e;--rule:#ffc99580;--eq-foot:#3c0f1a;
+ --badge:#651e23;--stamp:#ffd199;--eq-edge:#e8b36b;
+ --sheet:repeating-conic-gradient(at 50% 41%,#ffe3ab0d 0deg .9deg,transparent .9deg 5deg),radial-gradient(ellipse at 70% 20%,#973b29,#531a29 52%,#340f1d 90%)
+}
+:is(#root,body) .eq-print[data-frame=sun]:not(:has(.eq-bleed)) .eq-photo{border-radius:48% 48% 1% 1% / 31% 31% 1% 1%}
+
+/* Fotograma tem bordas perfuradas, letras condensadas e identificador de filme. */
+:is(#root,body) .eq-print[data-frame=film]{
+ --deep:#ffca85;--muted:#dedbd4;--metal:#e5c192;--rule:#aca69975;--eq-foot:#101011;
+ --badge:#1c1b17;--stamp:#ffb357;--eq-edge:#121414;
+ --sheet:linear-gradient(110deg,#0e0f10,#232428 60%,#171717)
+}
+:is(#root,body) .eq-print[data-frame=film] .eq-photo::after{box-shadow:inset 4.3cqw 0 #161717,inset -4.3cqw 0 #161717,inset 0 -.42cqw #ffad51}
+:is(#root,body) .eq-print[data-frame=film] .eq-trim .cs-engrave{clip-path:inset(0 0 50% 0)}
+:is(#root,body) .eq-print[data-frame=film] .eq-title{font-family:Barlow,DM,sans-serif;letter-spacing:.005em;text-transform:uppercase}
+:is(#root,body) .eq-print[data-frame=film] .eq-word{font:400 4.1cqw/1 Mono,monospace;letter-spacing:-.04em;text-transform:uppercase}
+:is(#root,body) .eq-print[data-frame=film] .eq-word svg{display:none}
+:is(#root,body) .eq-print[data-frame=film] .eq-word::before{content:"";border-left:2.1cqw solid var(--stamp);border-block:1.35cqw solid transparent}
+
+/* Várzea conserva a lâmina curva e as linhas d'água. */
+:is(#root,body) .eq-print[data-frame=water]{
+ --deep:#e6ffff;--muted:#c7eeee;--metal:#8aedff;--rule:#90deff75;--eq-foot:#052c49;
+ --badge:#053252;--stamp:#99f0fc;--eq-edge:#2c8296;
+ --sheet:linear-gradient(145deg,#052343,#145572 39%,#04253e 89%,#06375c)
+}
+:is(#root,body) .eq-print[data-frame=water] .eq-photo{clip-path:ellipse(123% 100% at 50% 0)}
+:is(#root,body) .eq-print[data-frame=water] .eq-trim .cs-engrave{opacity:.56}
 :is(#root,body) .eq-print[data-frame=water] .eq-stamp{background:linear-gradient(120deg,#0a3d5f,#176363)}
-:is(#root,body) .eq-print[data-frame=sun] .eq-stamp{background:linear-gradient(105deg,#632408,#923e0e 60%,#75390b)}
-:is(#root,body) .eq-print:is([data-style=full_art],[data-style=holo_full_art]) .eq-identity{
- background:linear-gradient(to right,transparent,var(--rule),transparent) 50% 0/100% .55cqw no-repeat}
-:is(#root,body) .eq-print .cs-foil{pointer-events:none;opacity:.55}

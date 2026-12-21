@@ -104,7 +104,7 @@ module.exports=async function auditFaces(browser){
    window.populate=(model,art_style_key,lang)=>{
     ReactDOM.flushSync(()=>root.render(EmaeDadosEQ.cards.map(c=>c.kind==='fauna'?
      h(WildLensCards.Face,{model,lang,key:c.id,notebookView:{equilibrio:true,lang},
-      c:{...landingGalleryCards[0],image_url:null,art_style_key,serial_number:12345,max_supply:50000,
+      c:{...landingGalleryCards[0],image_url:c.id===55?'equilibrio/fauna/55.webp':null,art_style_key,serial_number:12345,max_supply:50000,
        photographer:'Felipe Peters',primary_biome:'Mata Atlântica',family:'Thraupidae',
        common_name:c.name,scientific_name:c.latin}}):h(EmaeAcervo.Support,{id:c.id,key:c.id,en:lang==='en',copy:12}))));
    };
@@ -113,6 +113,16 @@ module.exports=async function auditFaces(browser){
   for(const model of ['legacy','atlas','kraft','jade','film','water','sun']){
    for(const type of ['common_frame','holographic','full_art','holo_full_art']){
     await page.evaluate(([m,t])=>populate(m,t,t==='full_art'?'en':'pt'),[model,type]);
+    assert.ok(await host.evaluate((el,[model,type])=>{
+     const animals=[...el.querySelectorAll('.eq-print[data-kind=fauna]')];
+     const hasFoil=['holographic','holo_full_art'].includes(type);
+     const hasTrim=!['legacy','atlas'].includes(model);
+     return animals.length===57&&animals.every(card=>
+      card.dataset.frame===model&&card.dataset.style===type&&
+      !!card.querySelector('.cs-foil')===hasFoil&&
+      !!card.querySelector('.cs-engrave')===hasTrim&&!!card.querySelector('.eq-emblem')===hasTrim&&
+      !!card.querySelector('.eq-bleed')===(card.dataset.eq==='55'&&type.endsWith('full_art')));
+    },[model,type]),model+' '+type);
     for(const width of [128,143,178,248,300,390,520]){
      await host.evaluate((el,w)=>el.style.width=w+'px',width);
      await check(list,model+' '+type,width);
