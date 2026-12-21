@@ -591,7 +591,9 @@
     const studio = React.useContext(Studio);
     const index = resolve(model, c);
     const pack = React.useContext(Pack);
-    if ((notebookView?.equilibrio || pack?.equilibrio) && globalThis.EmaeAcervo?.animal(c)) {
+    // A emissão determina a frente. A modalidade troca somente o conteúdo do painel.
+    const equilibrio = !!(notebookView?.equilibrio || pack?.equilibrio);
+    if ((equilibrio || (!notebookView && !fieldInfo)) && globalThis.EmaeAcervo?.animal(c)) {
       const holo = isFoil(c);
       const motion = studio?.motion ?? !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       const props = {
@@ -602,7 +604,7 @@
         onPointerLeave: holo && motion ? reset : undefined,
         onPointerDown: holo && motion ? touch : undefined,
       };
-      return h(EmaeAcervo.Fauna, { card: c, lang, frame: styles[index]?.id || "legacy", props, reveal,
+      return h(EmaeAcervo.Fauna, { card: c, lang, frame: styles[index]?.id || "legacy", props, reveal, equilibrio,
         engraving: index > 0 ? symbol("engrave", "art", index) : null,
         emblem: index > 0 ? symbol("seal", "seal", index) : null,
         foil: holo ? foil(Math.max(0, index)) : null });

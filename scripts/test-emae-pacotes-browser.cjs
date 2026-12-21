@@ -203,8 +203,16 @@ async function test(){
    assert.equal(await fronts.count(),5);
    const effects=await fronts.locator('.eq-effect').allTextContents();
    assert.ok(effects.every(Boolean));
+   const shapes=()=>fronts.evaluateAll(cards=>cards.map(card=>{
+    const copy=card.cloneNode(true);
+    copy.querySelector('.eq-face,.ea-trump').remove();
+    return copy.outerHTML;
+   }));
+   const originals=await shapes();
    await q('.eq-pack-view').click();
-   assert.equal(await fronts.count(),0);
+   assert.equal(await fronts.locator('.ea-trump').count(),5);
+   assert.equal(await fronts.locator('.eq-effect').count(),0);
+   assert.deepEqual(await shapes(),originals);
    assert.equal(await q('.pack-grid .tcard').count(),5);
    await q('.eq-pack-view').click();
    assert.deepEqual(await fronts.locator('.eq-effect').allTextContents(),effects);

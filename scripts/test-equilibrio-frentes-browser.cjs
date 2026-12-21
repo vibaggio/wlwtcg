@@ -5,6 +5,66 @@ const {origin,routeApp}=require('./test-emae-home-browser.cjs');
 const path=require('node:path');
 const fs=require('node:fs');
 
+// Compara cópias idênticas simultaneamente para detectar mudanças na foto, no
+// recorte, na tipografia de identificação e no rodapé ao mudar o painel do jogo.
+async function compareModes(node){
+ const container=document.createElement('div');
+ node.parentNode.append(container);
+ const h=React.createElement,root=ReactDOM.createRoot(container),problems=[];
+ const cases=[];
+ for(const edition of ['original','legacy','atlas','kraft','jade','film','water','sun']){
+  for(const art_style_key of ['common_frame','holographic','full_art','holo_full_art']){
+   for(const id of [33,37,39,44,55]){
+    const c=EmaeFrenteEQ.get(id);
+    const card={...landingGalleryCards[0],frame_key:edition==='original'?null:edition,art_style_key,
+     minted_at:edition==='original'?'2026-12-21T19:03:59Z':'2026-12-21T19:04:00Z',
+     common_name:c.name,scientific_name:c.latin,image_url:id===55?'equilibrio/fauna/55.webp':null,
+     serial_number:234,max_supply:500,rarity_tier:'lendaria_reversa',float_score:.000123,
+     attributes:{mass:{value:.000123,unit:'kg'},length:{value:509,unit:'cm'},lifespan:{value:23,unit:'anos'}}};
+    cases.push(h('div',{key:cases.length},[false,true].map(eq=>h(WildLensCards.Face,
+     {key:String(eq),c:card,notebookView:eq?{equilibrio:true}:null,lang:id===55?'en':'pt'}))));
+   }
+  }
+ }
+ ReactDOM.flushSync(()=>root.render(cases));
+ const rect=e=>e.getBoundingClientRect();
+ let count=0;
+ for(const width of [143,199,390]){
+  container.style.width=width+'px';
+  void container.offsetWidth;
+  await document.fonts.ready;
+  for(const pair of container.children){
+   const [st,eq]=pair.children;
+   const fail=message=>problems.push([width,eq.dataset.frame,eq.querySelector('[data-eq]')?.dataset.eq||eq.dataset.eq,message]);
+   const a=st.querySelector('.ea-trump'),b=eq.querySelector('.eq-face');
+   if(!a||!b)throw Error('Painel ausente');
+   const outer=card=>{
+    const clone=card.cloneNode(true);
+    clone.querySelector('.ea-trump,.eq-face').remove();
+    return clone.outerHTML;
+   };
+   if(outer(st)!==outer(eq))fail('elementos da frente');
+   for(const s of ['.artwin,.fa-img,.eq-photo','.pname,.fa-name,.eq-title','.ea-habitats','.pfoot,.fa-foot,.eq-stamp','.floatbar']){
+    const u=st.querySelector(s),v=eq.querySelector(s);
+    if(!u&&!v)continue;
+    if(!u||!v||Math.abs(rect(u).top-rect(st).top-rect(v).top+rect(eq).top)>.1||
+       Math.abs(rect(u).height-rect(v).height)>.1||Math.abs(rect(u).width-rect(v).width)>.1)fail(s);
+   }
+   if(a.querySelectorAll('.ea-stat').length!==3||a.querySelector('[data-attr=length] b').textContent!=='509'||
+      !a.querySelector('[data-attr=mass]').textContent.includes('kg'))fail('atributos');
+   if(rect(a).bottom>rect(st.querySelector('.floatbar,.eq-stamp')).top+1)fail('rodapé');
+   if(rect(b.querySelector('.eq-effect')).bottom>rect(eq.querySelector('.floatbar,.eq-stamp')).top+1)fail('efeito');
+   const cost=b.querySelector('.eq-cost');
+   if(!/^\d$/.test(cost.innerText.trim())||!rect(cost.querySelector('svg')).width||
+      rect(cost).width>=rect(b.querySelector('.stat')).width)fail('energia');
+   for(const entry of a.querySelectorAll('.ea-stat,.ea-trump-grade'))if(entry.scrollWidth>entry.clientWidth+1)fail(entry.className);
+   count++;
+  }
+ }
+ root.unmount();container.remove();
+ return {count,problems:problems.slice(0,12)};
+}
+
 async function inspect(nodes){
  const checks=[],errors=[];
  const bounds=n=>n.getBoundingClientRect();
@@ -158,6 +218,10 @@ module.exports=async function auditFaces(browser){
     if(faults.length)failures.push(['Legado original '+type,width,faults.length,faults.slice(0,8)]);
    }
   }
+  const twins=await host.evaluate(compareModes);
+  assert.equal(twins.count,480);
+  assert.deepEqual(twins.problems,[]);
+  console.log('Comparações entre modalidades',twins.count);
   console.log('Frentes conferidas',total,'grupos com falha',failures.length,JSON.stringify(failures.slice(0,8)));
   assert.deepEqual(failures.slice(0,1),[]);
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);

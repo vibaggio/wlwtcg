@@ -58,7 +58,7 @@ const EmaeFrenteEQ=(()=>{
     labels.map((s,i)=>h('span',{key:i,className:'eq-factor stat',role:'img','aria-label':s+' '+c.points[i],'data-factor':i},
      h('b',null,icon(h,axes[i]),c.points[i]),h('span',null,s))),
     cost!=null&&h('span',{className:'eq-factor eq-cost coin',role:'img','aria-label':energy+' '+cost},
-     h('b',null,icon(h,'energy'),cost),h('span',null,energy))),
+     h('b',null,icon(h,'energy'),cost))),
    h('span',{className:'eq-rules',lang:'pt-BR'},
     c.ability!==c.name&&h('b',{className:'eq-skill'},c.ability),
     h('span',{className:'eq-effect'},effect)))
@@ -80,8 +80,8 @@ const EmaeFrenteEQ=(()=>{
   const full=skin==='full_art'||skin==='holo_full_art'
   const foil=skin==='holographic'||skin==='holo_full_art'
   const src=fauna?meta.src:(board?'':'equilibrio/')+'pixel/'+c.id+'.webp'
-  const credit=fauna?[biome(meta.biome),meta.credit&&'© '+meta.credit].filter(Boolean).join(' · '):'Apoio · Pixel art (IA)'
-  const code='EQ '+String(c.id).padStart(3,'0')
+  const credit=fauna?(meta.credit||''):'Apoio · Pixel art (IA)'
+  const code=(fauna?'Nº ':'EQ ')+String(c.id).padStart(3,'0')
   const serial=meta.serial?'#'+meta.serial+(meta.supply?'/'+meta.supply:''):copy>1?'× '+copy:''
   const alt=fauna?[name,meta.credit].filter(Boolean).join(' · '):'Pixel art provisória. '+description[c.id]
   const info=fauna?[
@@ -92,7 +92,7 @@ const EmaeFrenteEQ=(()=>{
    className:['eq-print',fauna&&!board?'tcard cs-'+frame:fauna?'eq-wild':'eq-support',props.className].filter(Boolean).join(' '),
    'data-frame':frame,'data-style':skin,'data-edition':opt.original?'original':undefined,
    'data-biome':opt.original?biome(meta.biome):undefined,'data-kind':c.kind,'data-eq':c.id,
-   'data-short':String(c.effect.length<75),'aria-label':board?undefined:kinds[c.kind]+' · '+name},
+   'data-short':String(c.effect.length<75),'aria-label':board||fauna?undefined:kinds[c.kind]+' · '+name},
    full&&src&&h('img',{className:'eq-bleed',src,alt:'','aria-hidden':true,loading:'lazy',
     decoding:'async',referrerPolicy:'no-referrer',onError:opt.imageError,style:{objectPosition:meta.position||'50% 50%'}}),
    h('span',{className:'eq-photo'},
@@ -100,17 +100,19 @@ const EmaeFrenteEQ=(()=>{
     src&&h('img',{key:src,src,alt,loading:'lazy',decoding:'async',referrerPolicy:'no-referrer',
      style:{objectPosition:meta.position||'50% 50%'},onError:opt.imageError}),
     opt.foil||(foil&&h('span',{className:'eq-glint','aria-hidden':true}))),
+   fauna&&globalThis.EmaeAmbientes?.badge(h,c.latin,en),
    h('span',{className:'eq-trim','aria-hidden':true},opt.engraving,
     opt.emblem&&h('span',{className:'eq-emblem'},opt.emblem)),
    h('span',{className:'eq-identity'},
     h('b',{className:'eq-title'+(name.length>24?' eq-long':name.length>18?' eq-wide':'')},name),
     h('span',{className:'eq-byline','data-dense':String(fauna&&(latin.length+(meta.family||'').length)>36)},
      info,!fauna&&condition(h,c,en))),
-   face(h,c,en,opt.cost),
+   opt.panel||face(h,c,en,opt.cost),
    h('span',{className:'eq-stamp'},
     h('span',{className:'eq-number'},h('span',null,code),serial&&h('b',null,serial)),
-    signal?h('b',{className:'eq-signal'},signal):h('span',{className:'eq-word'},icon(h,'leaf'),'Ema’ẽ'),
-    h('span',{className:'eq-credit','data-dense':String(credit.length>26)},credit)),
+    signal?h('b',{className:'eq-signal'},signal):h('span',{className:'eq-word cs-wl-lock'},icon(h,'leaf'),"Ema'ẽ"),
+    h('span',{className:'eq-credit','data-dense':String(credit.length>24)},
+     fauna&&credit?'© ':'',fauna?h('span',{className:'cs-author'},credit):credit)),
    enlarge&&h('button',{className:'eq-enlarge',type:'button',onClick:enlarge,'aria-haspopup':'dialog',
     'aria-label':(en?'Enlarge card ':'Ampliar carta ')+name}))
  }

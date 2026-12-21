@@ -61,7 +61,8 @@
           h('dd',null,fmtCardValue(attr.value),' ',h('span',null,attrUnitLabel(key,attr.unit,en))));
       })),
       h('dl',{className:'ea-spec-data'},
-        row(t('Bioma','Biome'),card.primary_biome),
+        row(t('Ambientes','Habitats'),globalThis.EmaeAmbientes?.list(h,card.scientific_name,en)),
+        row(t('Bioma do catálogo','Catalog biome'),card.primary_biome),
         row(t('Família','Family'),card.family),
         row(t('Status IUCN','IUCN status'),conservLabel(card.conservation_status,lang)),
         author&&h('div',null,h('dt',null,t('Fotografia','Photo')),h('dd',{className:'photocred ea-author'},author))),

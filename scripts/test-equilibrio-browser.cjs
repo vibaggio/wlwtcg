@@ -40,6 +40,16 @@ module.exports=async function testEquilibrio(browser){
   assert.equal(await q('#pool .eq-have').count(),33);
   assert.equal(await q('#pool .eq-print[data-eq="33"][data-frame=legacy][data-edition=original]').count(),1);
   assert.equal(await q('#pool .eq-print[data-eq="37"][data-frame=legacy]:not([data-edition])').count(),1);
+  const duck=q('#pool .eq-print[data-eq="33"]');
+  assert.equal(await duck.locator('.ea-habitats svg').count(),2);
+  assert.ok(await duck.locator('.eq-cost svg').isVisible());
+  assert.match(await duck.locator('.eq-cost').innerText(),/^\d$/);
+  await q('#search').fill('areas umidas');
+  assert.equal(await duck.count(),1);
+  await q('#pool button[aria-label="Ampliar Marreca-cabocla"]').tap();
+  assert.match(await q('.eq-lens[open] .ea-habitat-list').innerText(),/Áreas úmidas/);
+  await q('.eq-lens button').tap();
+  await q('#search').fill('');
   assert.equal(await q('#pool [data-id="43"]').count(),1);
   const owned='#pool [data-id="43"] .eq-print[data-frame=jade][data-style=holo_full_art]';
   assert.equal(await q(owned+' .eq-glint').count(),1);

@@ -79,3 +79,49 @@
  #root .wl-book:has(.wl-collection-top) .ea-nav-head{padding-right:64px}
  #root .wl-book button.wl-collection-top{top:8px;right:12px!important;bottom:auto!important}
 }
+
+/* A área de jogo permanece do mesmo tamanho ao alternar de modalidade. */
+.tcard .eq-classic[data-short=true]{height:38.6cqw}
+.tcard .eq-classic{height:45.6cqw;flex:none;display:flex;flex-direction:column;justify-content:center}
+.tcard .eq-classic .eq-stats{grid-template-columns:11.8cqw repeat(4,minmax(0,1fr));align-items:center}
+.tcard .eq-classic .eq-factor.eq-cost{padding:.98cqw .55cqw;border-radius:5cqw;display:flex;justify-content:center}
+.tcard .eq-classic .eq-cost b{display:flex;gap:.3cqw;align-items:center;font-size:4.45cqw;line-height:1}
+.tcard .eq-classic .eq-cost svg{display:block;width:4.2cqw;height:4.45cqw;color:inherit}
+:is(#root,body) .tcard .ea-trump{
+ display:flex;flex-direction:column;justify-content:center;gap:3.2cqw;
+ color:inherit;font-family:DM,Arial,sans-serif;min-width:0
+}
+:is(#root,body) .eq-print .ea-trump{
+ position:absolute;inset:87.15cqw 4.3cqw 9.72cqw;border-top:.32cqw solid var(--rule);color:var(--deep)
+}
+:is(#root,body) .tcard .ea-trump-values{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;width:100%
+}
+:is(#root,body) .tcard .ea-trump .ea-stat{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.3cqw;
+ min-width:0;color:inherit;font-family:inherit;white-space:nowrap
+}
+:is(#root,body) .tcard .ea-trump .ea-stat+.ea-stat{box-shadow:inset .3cqw 0 var(--rule,#949e9266)}
+:is(#root,body) .tcard .ea-stat-label{
+ display:flex;flex-direction:column;align-items:center;gap:1.02cqw;
+ font:700 3.76cqw/1 DM,Arial,sans-serif;letter-spacing:-.029em;color:inherit
+}
+:is(#root,body) .tcard .ea-stat-label svg{display:block;width:5.55cqw;height:5.55cqw;color:inherit}
+:is(#root,body) .tcard .ea-stat b{
+ display:flex;align-items:center;height:7.85cqw;color:inherit;font:700 7.4cqw/1 DM,Arial,sans-serif;
+ letter-spacing:-.045em;font-variant-numeric:tabular-nums
+}
+:is(#root,body) .tcard .ea-stat b[data-digits=medium]{font-size:5.95cqw}
+:is(#root,body) .tcard .ea-stat b[data-digits=long]{font-size:4.85cqw}
+:is(#root,body) .tcard .ea-stat-unit{font:400 3.86cqw/1.06 DM,Arial,sans-serif;color:inherit;min-height:4.1cqw}
+:is(#root,body) .tcard .ea-trump-grade{
+ display:flex;align-items:center;justify-content:space-between;
+ border-top:.29cqw solid var(--rule,#949e9266);padding-top:1.7cqw;gap:.8cqw
+}
+:is(#root,body) .tcard .ea-trump-grade>span{
+ display:flex;align-items:center;gap:1.25cqw;white-space:nowrap;color:inherit;
+ font:700 3.72cqw/1.1 DM,Arial,sans-serif;font-variant-numeric:tabular-nums
+}
+:is(#root,body) .tcard .ea-trump-grade i{
+ display:block;width:3cqw;height:3cqw;border-radius:50%;box-shadow:0 0 0 .29cqw currentColor
+}

@@ -278,6 +278,11 @@ document.addEventListener('click',event=>{
  const front=read.parentElement.querySelector('.eq-print').cloneNode(true)
  lens.setAttribute('aria-label',front.querySelector('.eq-title').textContent)
  lens.firstElementChild.replaceChildren(front)
+ const card=EmaeFrenteEQ.get(Number(front.dataset.eq))
+ if(card?.kind==='fauna'){
+  const habitats=globalThis.EmaeAmbientes?.list(element,card.latin)
+  if(habitats)lens.firstElementChild.append(element('div',{className:'eq-lens-habitats'},element('b',null,'Ambientes'),habitats))
+ }
  lens.showModal()
 },true)
 document.addEventListener('error',event=>{
@@ -369,7 +374,7 @@ function pool(){
 
  el('deckNote').innerHTML=deckNote(el('own').value,deck)
  const q=normalize(el('search').value)
- el('pool').innerHTML=legalPool().filter(id=>normalize([art[id].name,art[id].ability,EmaeFrenteEQ.get(id).effect,art[id].latin,notes[id],art[id].family,kinds[art[id].kind]].join(' ')).includes(q)).map(id=>tile(id,deck.includes(id),null,false,usesPower(),true)).join('')||'Nenhuma carta encontrada.'
+ el('pool').innerHTML=legalPool().filter(id=>normalize([art[id].name,art[id].ability,EmaeFrenteEQ.get(id).effect,art[id].latin,globalThis.EmaeAmbientes?.names(EmaeFrenteEQ.get(id).latin),notes[id],art[id].family,kinds[art[id].kind]].join(' ')).includes(q)).map(id=>tile(id,deck.includes(id),null,false,usesPower(),true)).join('')||'Nenhuma carta encontrada.'
  el('load').textContent=deck.length+' selecionadas · 16 a 20'+(deck.length<16?' · Faltam '+(16-deck.length):deck.length===20?' · Retire uma para incluir outra':'')
  el('begin').disabled=deck.length<deckRules.min||deck.length>deckRules.max
  el('eventNote').textContent=el('cadence').value==='livre'?'Cada rodada tem 50% de chance de oportunidade ou risco. Podem ocorrer sequências longas.':'Três oportunidades e três riscos, em ordem sorteada. No máximo dois do mesmo sinal seguidos.'
