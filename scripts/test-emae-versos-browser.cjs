@@ -1,0 +1,103 @@
+// Full site, real styles and card renderer. All sessions and payments are fixtures.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+function service(){
+ const client=window.supabase.createClient(),rpc=client.rpc,from=client.from;
+ const s=window.backs={balance:750,offers:{},ops:[],mine:{owned:['original','alfa'],cards:{},revision:0,base:'alfa'}};
+ for(const id of 'guara legado ceu mare-de-azulejos mare reserva micelio fotograma nascente atlas voo-solar luar-do-cerrado entre-manchas caderneta agua-quieta jubileu norte varzea olho-da-lente pena-de-tinta'.split(' '))s.offers[id]={price:250,owned:false};
+ client.auth.getSession=async()=>({data:{session:{user:{id:'fixture'},access_token:'local'}}});
+ client.rpc=async(name,p)=>{
+   if(name==='app_my_access')return {data:{show_purchases:true,allow_purchases:true}};
+   if(name!=='app_card_backs')return rpc(name,p);
+   if(p.p_player!=='fixture')throw Error('wrong account');
+   s.ops.push(p);let status='ok';
+   if(['mine','card','all'].includes(p.p_operation)){
+     if(p.p_operation==='all'){s.mine.base=p.p_code;s.mine.cards={};status='saved'}
+     if(p.p_operation==='card'){s.mine.cards[p.p_card]=p.p_code;status='saved'}
+     return {data:structuredClone({...s.mine,status})};
+   }
+   if(p.p_operation==='buy'){
+     if(s.offers[p.p_code].price!==p.p_price)status='price_changed';
+     else {s.balance-=p.p_price;s.offers[p.p_code].owned=true;s.mine.owned.push(p.p_code);status='purchased'}
+   }
+   return {data:structuredClone({status,offers:s.offers,balance:s.balance,allowed:true})};
+ };
+ client.from=table=>{
+   const q=from(table);
+   if(table==='v_card_full')q.then=(done,fail)=>Promise.resolve({data:s.empty?[]:[0,1].map(i=>({
+    ...landingGalleryCards[0],card_id:'copy'+i,owner_id:'fixture',species_id:'s0',serial_number:i+1,frame_key:'atlas',
+    primary_biome:'Pampa',family:'Mephitidae',conservation_status:'Vulneravel',rarity_tier:'rara',
+    common_name:'Zorrilho',scientific_name:'Conepatus chinga',image_url:'brand/naturalismo/zorrilho.webp',photographer:'Fotógrafo - Felipe Peters'
+   }))}).then(done,fail);
+   return q;
+ };
+}
+(async()=>{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage({viewport:{width:1366,height:850},reducedMotion:'reduce',hasTouch:true});
+  page.setDefaultTimeout(6500);
+  const errors=[],writes=[];
+  page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
+  await routeApp(page,writes,service);
+  const q=s=>page.locator(s),trial=q('.vb-trial'),items=q('.vb-tile'),buy=trial.locator('.vb-primary');
+  const esc=()=>page.keyboard.press('Escape'),btn=(root,name)=>root.getByRole('button',{name,exact:true});
+  const fit=async w=>{
+   await page.setViewportSize({width:w,height:w===320?620:820});
+   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+   const bad=await page.evaluate(()=>[...document.querySelectorAll('.vb-store, .vb-modal[open], .vb-stage, .vb-grid, .vb-row')].filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.scrollWidth,e.clientWidth]));
+   assert.deepEqual(bad,[],'horizontal overflow at '+w+' '+JSON.stringify(bad));
+  };
+  await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await esc();
+  await q('.atlas-list [data-group=loja]').click();
+  await q('#atlas-loja').getByText('Versos de carta',{exact:true}).click();
+  await items.last().waitFor();assert.equal(await items.count(),20);
+  assert.equal(await q('.vb-store img[src*="alfa"]').count(),0);
+  for(const [key,n] of [['tracos',11],['fauna',9],['all',20]]){
+    await q('.vb-store select').selectOption(key);assert.equal(await items.count(),n);
+  }
+  await items.last().scrollIntoViewIfNeeded();await page.waitForTimeout(150);
+  const top=await items.last().evaluate(el=>el.getBoundingClientRect().top);
+  await items.last().click();await trial.locator('.vb-stage .tcard').waitFor();
+  assert.equal(await trial.locator('.vb-cover').count(),2);
+  await page.keyboard.press('ArrowRight');assert.equal(await trial.locator('h3').innerText(),'Guará de papel');
+  await btn(trial,'Verso anterior').click();assert.equal(await trial.locator('h3').innerText(),'Pena de tinta');
+  await btn(trial,'Trocar carta').click();await btn(q('.vb-options'),'Zorrilho · #2').click();
+  await btn(trial,'Verso').click();await trial.locator('.vb-stage').click();await trial.locator('.tcard').waitFor();
+  await trial.locator('.vb-stage').click();await trial.locator('img.vb-image').waitFor();
+  await buy.click();await btn(q('.vb-checkout'),'Cancelar').click();
+  assert.match(await trial.innerText(),/#2/);assert.equal(await page.evaluate(()=>backs.ops.filter(p=>p.p_operation==='buy').length),0);
+  for(const w of [320,390,768,1366]){await fit(w);await btn(trial,'Lado a lado').click();await fit(w)}
+  await esc();
+  assert.ok(await items.last().evaluate(e=>document.activeElement===e));
+  assert.ok(Math.abs(await items.last().evaluate(e=>e.getBoundingClientRect().top)-top)<4,'scroll position');
+  await items.first().click();await trial.locator('.tcard').waitFor();
+  await btn(trial,'Próximo verso').click();await buy.click();
+  await page.evaluate(()=>{backs.offers.legado.price=265});
+  await q('.vb-checkout .vb-primary').click();await trial.getByText(/preço mudou/).waitFor();
+  await buy.click();await q('.vb-checkout .vb-primary').click();await btn(trial,'Ir à coleção').waitFor();
+  assert.deepEqual(await page.evaluate(()=>[backs.balance,backs.mine.base,backs.ops.at(-1).p_code]),[485,'alfa','legado']);
+  await esc();await btn(q('.vb-store'),'Comprados').click();assert.equal(await items.count(),1);
+  await items.first().click();assert.equal(await trial.locator('.vb-arrow').count(),0);
+  await btn(trial,'Ir à coleção').click();
+  await q('.wl-collection-cards [role=button]').first().click();
+  await q('.ea-specimen img[src$="alfa.webp"]').waitFor({state:'attached'});
+  await btn(q('.ea-specimen'),'Verso desta carta').click();await q('.vb-option').filter({hasText:'Entre copas'}).click();
+  await q('.vb-picker .vb-primary').click();await q('.ea-specimen img[src$="/legado.webp"]').waitFor({state:'attached'});
+  await esc();await q('.wl-collection-toolbar').getByText('Escolher verso para todas').click();
+  await q('.vb-picker .vb-primary').click();await btn(q('.vb-modal').last(),'Voltar').click();
+  assert.equal(await page.evaluate(()=>Object.keys(backs.mine.cards).length),1);
+  await q('.vb-picker .vb-primary').click();await btn(q('.vb-modal').last(),'Confirmar').click();
+  await q('.vb-picker').waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>Object.keys(backs.mine.cards).length),0);
+  await page.evaluate(()=>{backs.empty=true;backs.balance=0;document.documentElement.dataset.theme='dark'});
+  await fit(390);await q('.atlas-strip [data-group=loja]').tap();
+  await q('.atlas-flyout').getByText('Versos de carta',{exact:true}).tap();
+  await items.first().tap();await trial.getByText(/Quando você tiver/).waitFor();assert.ok(await buy.isDisabled());
+  await fit(320);await esc();
+  await q('.atlas-strip [data-group=mais]').tap();await q('.atlas-flyout').getByText('Meus versos').tap();
+  await q('.vb-picker').waitFor();await fit(320);
+  assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
+  console.log('Card back store and collection passed.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
