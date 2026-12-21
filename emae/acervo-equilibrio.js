@@ -63,7 +63,7 @@
  async function loadDeck(client,owner){
   if(!owner)throw Error('session');
   const [support,animals]=await Promise.all([inventory(client,owner),pages(()=>client.from('v_card_full')
-    .select('card_id,owner_id,scientific_name,frame_key,art_style_key').eq('owner_id',owner).order('card_id'))]);
+    .select('card_id,owner_id,scientific_name,frame_key,art_style_key,minted_at').eq('owner_id',owner).order('card_id'))]);
   const ids=new Set(support.counts.keys());
   const designs=[];
   for(const card of animals){
@@ -72,7 +72,7 @@
    // Uma vaga por espécie. Respeitar o primeiro exemplar na ordem estável da consulta.
    if(!c||ids.has(c.id))continue;
    ids.add(c.id);
-   designs.push([c.id,EmaeFrenteEQ.frameIndex(card.frame_key),EmaeFrenteEQ.formatIndex(card.art_style_key)]);
+   designs.push([c.id,EmaeFrenteEQ.issuedIndex(card),EmaeFrenteEQ.formatIndex(card.art_style_key)]);
   }
   return {ids:Array.from(ids).sort((a,b)=>a-b),designs};
  }
@@ -102,9 +102,15 @@
   return c?EmaeFrenteEQ.face(h,c,en):en?'No Equilíbrio profile yet':'Ainda sem ficha do Equilíbrio';
  }
  function imageError(event){event.currentTarget.hidden=true}
- function Fauna({card,lang,frame='legacy',props,foil,engraving,emblem}){
+ function Fauna({card,lang,frame='legacy',props,foil,engraving,emblem,reveal}){
   const c=animal(card);
   if(!c)return null;
+  // O Legado já emitido reutiliza a moldura original, inclusive o medidor,
+  // a cor do bioma, a raridade e o acabamento. Somente os atributos mudam.
+  if(frame==='legacy'&&EmaeFrenteEQ.original(card.minted_at)&&typeof ClassicFace==='function'){
+   const fieldInfo=h('div',{className:'eq-classic','data-eq':c.id},EmaeFrenteEQ.face(h,c,lang==='en'));
+   return h(ClassicFace,{c:card,lang,reveal,fieldInfo});
+  }
   const meta={
    name:card.common_name,latin:card.scientific_name,family:card.family,
    status:iucnBadge(card.conservation_status)?.code,statusLabel:card.conservation_status,

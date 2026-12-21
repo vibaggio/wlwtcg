@@ -1,14 +1,28 @@
 'use strict'
-// Um único desenho para os exemplares do site e as fichas da partida.
+// As duas gerações do Legado compartilham os mesmos textos e valores.
 // O construtor h é React.createElement no site e um criador de nós inertes na mesa.
 const EmaeFrenteEQ=(()=>{
  // No iframe, apenas índices validados. A posição zero é o modelo legado.
  const frames=Object.freeze(['legacy','atlas','kraft','jade','film','water','sun'])
  const formats=Object.freeze(['common_frame','holographic','full_art','holo_full_art'])
  const frameIndex=key=>Math.max(0,frames.indexOf(key))
+ // Corte de emissão em 21/12/2026 às 16h04 de Brasília. Cópias antigas e
+ // instantâneos sem uma data confiável conservam o desenho original.
+ const legacyCutoff=Date.parse('2026-12-21T19:04:00Z')
+ const originalIndex=7
+ function original(minted){
+  const time=typeof minted==='string'&&/(Z|[+-]\d\d:?\d\d)$/i.test(minted)?Date.parse(minted):NaN
+  return !Number.isFinite(time)||time<legacyCutoff
+ }
+ function issuedIndex(card){
+  const frame=frameIndex(card.frame_key)
+  return frame===0&&original(card.minted_at)?originalIndex:frame
+ }
  const formatIndex=key=>Math.max(0,formats.indexOf(key))
  function design(frame,format){
-  if(Number.isInteger(frame)&&frames[frame]&&Number.isInteger(format)&&formats[format])
+  if(!Number.isInteger(format)||!formats[format])return null
+  if(frame===originalIndex)return {frame:'legacy',format:formats[format],original:true}
+  if(Number.isInteger(frame)&&frames[frame])
    return {frame:frames[frame],format:formats[format]}
   return null
  }
@@ -76,7 +90,8 @@ const EmaeFrenteEQ=(()=>{
   ]:h('span',{className:'eq-type'},h('b',null,kinds[c.kind]),en?' · 1 per deck':' · 1 por baralho')
   return h(board?'span':fauna?'div':'article',{...props,
    className:['eq-print',fauna&&!board?'tcard cs-'+frame:fauna?'eq-wild':'eq-support',props.className].filter(Boolean).join(' '),
-   'data-frame':frame,'data-style':skin,'data-kind':c.kind,'data-eq':c.id,
+   'data-frame':frame,'data-style':skin,'data-edition':opt.original?'original':undefined,
+   'data-biome':opt.original?biome(meta.biome):undefined,'data-kind':c.kind,'data-eq':c.id,
    'data-short':String(c.effect.length<75),'aria-label':board?undefined:kinds[c.kind]+' · '+name},
    full&&src&&h('img',{className:'eq-bleed',src,alt:'','aria-hidden':true,loading:'lazy',
     decoding:'async',referrerPolicy:'no-referrer',onError:opt.imageError,style:{objectPosition:meta.position||'50% 50%'}}),
@@ -99,5 +114,5 @@ const EmaeFrenteEQ=(()=>{
    enlarge&&h('button',{className:'eq-enlarge',type:'button',onClick:enlarge,'aria-haspopup':'dialog',
     'aria-label':(en?'Enlarge card ':'Ampliar carta ')+name}))
  }
- return Object.freeze({print,face,kinds,areas,frameIndex,formatIndex,design,get:id=>byId.get(id)})
+ return Object.freeze({print,face,kinds,areas,frameIndex,formatIndex,original,issuedIndex,design,get:id=>byId.get(id)})
 })()
