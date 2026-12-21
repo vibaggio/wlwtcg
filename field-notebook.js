@@ -461,7 +461,7 @@ function NotebookCollection({client,userId,lang='pt',children}) {
   const [mode,setMode]=React.useState(()=>{try{return localStorage.getItem(storageKey)==='campo'?'campo':'super'}catch{return 'super'}});
   const [rules,setRules]=React.useState(null),[failure,setFailure]=React.useState(false),[loading,setLoading]=React.useState(false),[attempt,retry]=React.useState(0);
   React.useEffect(()=>{
-    if(mode!=='campo'){setRules(null);setFailure(false);setLoading(false);return}
+    if(mode!=='campo'||globalThis.EmaeAcervo){setRules(null);setFailure(false);setLoading(false);return}
     let active=true;setRules(null);setFailure(false);setLoading(true);
     client.rpc('app_field_notebook_cards').then(({data,error})=>{
       if(!active)return;
@@ -479,15 +479,17 @@ function NotebookCollection({client,userId,lang='pt',children}) {
       h('div',null,
         h('h1',null,en?'Field collection':'Coleção de campo')),
       h('div',{className:'notebook-view-switch',role:'group','aria-label':en?'Card view':'Visualização das cartas'},
-        [['super',en?'Super Trump':'Super Trunfo'],['campo',en?'Field Notebook':'Caderno de Campo']].map(([key,title])=>
+        [['super',en?'Super Trump':'Super Trunfo'],['campo',globalThis.EmaeAcervo?'Equilíbrio':en?'Field Notebook':'Caderno de Campo']].map(([key,title])=>
           h('button',{key,type:'button',className:mode===key?'':'ghost','aria-pressed':mode===key,onClick:()=>changeMode(key)},title)))),
     mode==='campo'&&loading&&h('p',{className:'wl-collection-mode-status',role:'status'},en?'Loading Field Notebook details…':'Carregando dados do Caderno de Campo…'),
     mode==='campo'&&failure&&h('div',{className:'wl-collection-mode-error',role:'alert'},
       h('span',null,en?'Field Notebook details are unavailable.':'Os dados do Caderno de Campo estão indisponíveis.'),
       h('button',{type:'button',className:'ghost',onClick:()=>retry(value=>value+1)},en?'Try again':'Tentar novamente')),
-    h(NotebookView.Provider,{value:mode==='campo'?{rules,failure,lang}:null},children));
+    mode==='campo'&&globalThis.EmaeAcervo&&h(EmaeAcervo.Shelf,{key:userId,client,userId,en}),
+    h(NotebookView.Provider,{value:mode==='campo'&&globalThis.EmaeAcervo?{equilibrio:true,lang}:mode==='campo'?{rules,failure,lang}:null},children));
 }
 function notebookDetails(view,card) {
+  if(view.equilibrio)return EmaeAcervo.details(card,view.lang);
   const rule=view.rules?.get(card.card_id),en=view.lang==='en',t=(pt,eg)=>en?eg:pt;
   if(!rule)return React.createElement('p',null,view.failure?t('Dados do Caderno indisponíveis.','Field Notebook data is unavailable.'):view.rules?t('Esta espécie ainda não participa do teste do Pantanal.','This species is not part of the Pantanal pilot yet.'):t('Carregando dados do Caderno…','Loading Field Notebook data…'));
   return React.createElement('div',null,React.createElement('b',null,t('Habitats','Habitats')),React.createElement('p',null,rule.habitats.map(site=>fieldDeckSiteLabel(site,view.lang)).join(' · ')),

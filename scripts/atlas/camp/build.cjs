@@ -85,11 +85,13 @@ updated.forEach((src,i)=>{
  replace("'sha256-"+hash(initial[i],'base64')+"'","'sha256-"+hash(src,'base64')+"'");
 });
 const body=JSON.stringify({version:5,document:doc})+'\n';
-const launcher=read(path.join(root,'trilhas/play.js')).replace(/const digest = '[a-f0-9]{64}'/,"const digest = '"+hash(body)+"'");
-assert(launcher.includes('campo-v5.json')&&launcher.includes(hash(body))&&launcher.includes('payload.version !== 5'));
-for(const [file,data] of [['trilhas/campo-v5.json',body],['trilhas/play.js',launcher]]){
- const target=path.join(root,file);
- if(process.argv.includes('--check'))assert(read(target)===data,'Regenerate '+file);
- else fs.writeFileSync(target,data);
-}
+// The archived build still reproduces v5 byte for byte. Never overwrite the
+// current launcher's digest with that of the archived version.
+const launcher=read(path.join(root,'trilhas/play.js'));
+const current=read(path.join(root,'trilhas/campo-v6.json'));
+assert.equal(JSON.parse(current).version,6);
+assert(launcher.includes('campo-v6.json')&&launcher.includes(hash(current))&&launcher.includes('payload.version !== 6'));
+const target=path.join(root,'trilhas/campo-v5.json');
+if(process.argv.includes('--check'))assert(read(target)===body,'Regenerate trilhas/campo-v5.json');
+else fs.writeFileSync(target,body);
 console.log('Trilhas v5',Buffer.byteLength(body),'bytes',hash(body));

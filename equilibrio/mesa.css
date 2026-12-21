@@ -66,3 +66,9 @@ header{background:#173f34}
  #picker button, #picker input{max-width:100%;min-width:0}
 }
 @media(max-width:345px){.grid,.startHand,#pool{grid-template-columns:minmax(0,1fr)}}
+
+#eqOwned{padding:12px 16px;margin-top:14px;border:1px solid #b3d0c0;border-radius:14px;background:#edf5ed}
+#eqOwned label{display:inline-flex;gap:10px;align-items:center;font-weight:700;min-height:44px;cursor:pointer}
+#mineOnly{width:21px;height:21px;accent-color:#20553d}
+#eqCount{margin:0;font-size:14px;line-height:1.4}
+.eq-have{display:inline-block;background:#d6e8df;color:#174c3d;border-radius:6px;padding:4px 6px;font:700 11px system-ui}

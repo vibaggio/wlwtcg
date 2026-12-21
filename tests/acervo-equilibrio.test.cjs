@@ -1,0 +1,64 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const context=vm.createContext({structuredClone,EmaeEquilibrio:{active:true}});
+const load=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+for(const file of ['equilibrio/cartas.js','equilibrio/motor.js','emae/acervo-equilibrio.js'])vm.runInContext(load(file),context);
+const {api,book,cards,price,poolFor}=vm.runInContext('({api:EmaeAcervo,book,cards:EmaeDadosEQ.cards,price,poolFor})',context);
+const row=(id,source='purchased',time=id,owner='p')=>({id:String(id),source,opened_at:String(time),user_id:owner});
+const fauna=(n,when)=>Array.from({length:5*n},()=>({minted_at:String(when)}));
+
+test('Cada ficha espelha a mesa, inclusive nomes anteriores, áreas, energia, pontos e habilidade',()=>{
+ assert.equal(cards.length,87);
+ assert.equal(cards.filter(c=>c.kind!=='fauna').length,30);
+ for(const c of cards){
+  const rule=book.dict[c.id];
+  assert.equal(c.energy,price(c.id));assert.equal(c.name,rule.name);
+  assert.deepEqual([...c.points],[...rule.v]);assert.equal(c.ability,rule.ability);
+  assert.ok(c.effect.startsWith(rule.text));
+  for(const a in book.sets)assert.equal(c.areas.includes(a),poolFor(a,true,true).includes(c.id),a+' '+c.id);
+  if(c.kind==='fauna')assert.equal(api.animal({scientific_name:c.latin}).id,c.id);
+ }
+ assert.equal(api.animal({scientific_name:'  Anas PLATALEA '}).id,34);
+ assert.equal(api.animal({scientific_name:'Anas versicolor'}).id,35);
+ assert.equal(api.animal({scientific_name:'Indeterminada',common_name:'Quati'}),undefined);
+});
+test('Apoios sem repetição nas 30 primeiras posições, com estrutura e equipe nas duas primeiras',()=>{
+ for(let n=0;n<1000;n++){
+  const order=api.sequence('seed-'+n);
+  assert.equal(new Set(order).size,30);
+  assert.equal(book.dict[order[0]].kind,'estrutura');
+  assert.equal(book.dict[order[1]].kind,'equipe');
+  for(const id of order)assert.notEqual(book.dict[id].kind,'fauna');
+ }
+});
+test('Pacote grátis, lote comprado, reabertura, contas distintas e benefícios alheios à loja',()=>{
+ const rows=[row(1,'free'),row(1,'free'),row(2,'quiz_reward'),row(3,'achievement'),row(4,'free',4,'other'),row(5),row(6,'purchased',5)];
+ const data=api.collection(rows,'p');
+ assert.equal(data.items.length,5);assert.equal(data.counts.size,5);
+ assert.equal(api.forReceipt(data,fauna(1,1),true).length,1);
+ assert.equal(api.forReceipt(data,fauna(2,5),false).length,4);
+ assert.equal(api.forReceipt(data,fauna(1,1),false),null);
+ assert.equal(api.forReceipt(data,fauna(1,4),true),null);
+ assert.equal(api.forReceipt(data,fauna(1,5),false),null);
+ assert.deepEqual(api.collection(rows.concat(rows),'p').items,data.items);
+ assert.equal(api.collection(rows,'other').items.length,1);
+ const more=api.collection(rows.concat(Array.from({length:15},(_,i)=>row(i+10))),'p');
+ assert.equal(more.counts.size,30);assert.equal(more.items.length,35);
+ assert.deepEqual(more.items.slice(0,5),data.items);
+});
+test('Consulta paginada, sem gravações, com isolamento e no máximo uma vaga por espécie',async()=>{
+ const rows=Array.from({length:1001},(_,i)=>row(i));
+ const animals=[{owner_id:'p',scientific_name:'Nasua nasua'},{owner_id:'p',scientific_name:'Nasua nasua'},{owner_id:'other',scientific_name:'Panthera onca'}];
+ const client={from(table){
+  return {select(){return this},order(){return this},in(){return this},eq(k,x){assert.equal(x,'p');return this},
+   async range(a,b){return {data:(table==='pack_openings'?rows:animals).slice(a,b+1)}}};
+ }};
+ const data=await api.inventory(client,'p');
+ assert.equal(data.items.length,2002);
+ const ids=await api.playable(client,'p');
+ assert.deepEqual([...ids].filter(id=>book.dict[id].kind==='fauna'),[43]);
+ assert.equal(ids.length,31);
+ await assert.rejects(api.inventory(client,null));
+ await assert.rejects(api.inventory({from:()=>{throw Error('offline')}},'p'));
+ assert.doesNotMatch(load('emae/acervo-equilibrio.js'),/\.rpc\(|\.insert\(|\.update\(|\.delete\(|\.upsert\(|localStorage/);
+});

@@ -1,9 +1,9 @@
 // O identificador caderno preserva favoritos e chamadas antigas da navegação.
-// A mesa é autônoma e não recebe conta, coleção, código de sala ou cliente de dados.
+// À mesa isolada só chegam números do catálogo do jogo, sem identificadores da conta.
 (() => {
  'use strict';
  const active=document.documentElement.dataset.campo==='equilibrio';
- function Game({lang,onNavigate}){
+ function Game({lang,onNavigate,userId,client}){
   const h=React.createElement,en=lang==='en';
   const frame=React.useRef(null);
   const [full,expand]=React.useState(false),[status,setStatus]=React.useState('loading'),[attempt,reload]=React.useState(0);
@@ -16,6 +16,17 @@
    window.addEventListener('message',receive);
    return ()=>{clearTimeout(timeout);window.removeEventListener('message',receive)};
   },[attempt]);
+  React.useEffect(()=>{
+   if(status!=='ready'||!globalThis.EmaeAcervo||!userId)return;
+   let current=true;
+   const win=frame.current?.contentWindow;
+   // O iframe tem origem opaca. O alvo não recebe exemplares, fotos ou dados do jogador.
+   function send(ids){
+    if(current&&win&&win===frame.current?.contentWindow)win.postMessage({type:'eq-owned',ids},'*');
+   }
+   EmaeAcervo.playable(client,userId).then(send,()=>send(null));
+   return ()=>{current=false};
+  },[client,userId,status,attempt]);
   React.useEffect(()=>{
    if(!full)return;
    const old=document.body.style.overflow;
@@ -33,7 +44,7 @@
    status==='loading'&&h('p',{role:'status'},en?'Preparing the game…':'Preparando a partida…'),
    status==='error'&&h('p',{role:'alert'},en?'The board did not open. ':'A mesa não abriu. ',
      h('button',{type:'button',onClick:()=>{setStatus('loading');reload(n=>n+1)}},en?'Try again':'Tentar de novo')),
-   h('iframe',{key:attempt,ref:frame,title:'Equilíbrio',src:'equilibrio/index.html?v=091',sandbox:'allow-scripts allow-downloads',referrerPolicy:'no-referrer'}));
+   h('iframe',{key:attempt,ref:frame,title:'Equilíbrio',src:'equilibrio/index.html?v=091-apoios1',sandbox:'allow-scripts allow-downloads',referrerPolicy:'no-referrer'}));
  }
  window.EmaeEquilibrio=Object.freeze({active,Game});
 })();

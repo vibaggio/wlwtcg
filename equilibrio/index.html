@@ -1,7 +1,7 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Equilíbrio • Ema'ẽ</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<link rel="stylesheet" href="mesa.css?v=091">
+<link rel="stylesheet" href="mesa.css?v=091-apoios1">
 </head><body>
 <header><div><div><small class="tag"><b>Ema'ẽ</b> &nbsp; / &nbsp; rede de cuidados</small><h1>Equilíbrio</h1></div><button id="setup">Nova partida</button></div></header>
 <main><div id="mesa"><p>Preparando o setor… Se a mesa não aparecer, recarregue a página.</p></div>
@@ -42,7 +42,7 @@
 <p>Se um dano derrubar uma meta de 3 ou mais para 2, há uma chance de resposta quando sobrar uma carta de defesa ou de emergência. A carta usada sai da mão. Nenhuma consequência afeta sua coleção.</p>
 <p>No duelo vence quem tiver mais selos. O progresso desempata. Persistindo a igualdade, compare a soma das oportunidades ativadas e dos riscos aplicáveis protegidos com pontos no alvo. Se tudo for igual, há empate. Cada setor precisa de 5 selos na cooperação.</p>
 </details><details id="history"><summary>Histórico das jogadas</summary><div id="log"></div></details>
-<footer>Ema'ẽ · Partida local contra ou com o robô. Os baralhos são livres. Não há prêmios nem alterações na coleção. Os atributos representam regras do jogo. O acervo misto combina espécies de regiões diferentes.</footer></main>
+<footer>Ema'ẽ · Partida local contra ou com o robô. Os baralhos livres continuam disponíveis. Pelo menu do site, use Minha coleção em Nova partida para selecionar apenas suas cartas. Não há prêmios nem alterações na coleção. Os atributos representam regras do jogo. O acervo misto combina espécies de regiões diferentes.</footer></main>
 <dialog id="picker"><div class="row top"><h2>Preparar partida</h2><button id="cancel">Voltar</button></div>
 <div class="config">
 <label>Modalidade<select id="mode"><option value="duelo">Duelo</option><option value="cooperacao">Cooperação</option></select></label>
@@ -53,11 +53,15 @@
 <label>Compras por rodada<select id="perRound"><option value="1">1 carta · padrão</option><option value="2">2 cartas · variante</option></select></label>
 <label>Semente do cenário<input id="seed" type="number" min="1" max="99999999" value="9" style="width:100%;margin-top:3px"></label></div>
 <div class="actions"><button id="begin" class="go">Começar</button><button id="mix">Nova semente</button><span id="load" role="status"></span></div>
+<section id="eqOwned" hidden>
+<label><input type="checkbox" id="mineOnly"> Minha coleção</label>
+<p id="eqCount" role="status"></p>
+</section>
 <div id="deckNote" aria-live="polite"></div><p id="eventNote" class="hint"></p>
 <p class="small">Monte um baralho com 16 a 20 cartas diferentes. Você recebe 5 cartas no início. As compras são automáticas nas rodadas 2 a 6. As listas prontas têm 18 cartas. Ajustar o tamanho completa a lista com um sorteio ou retira as últimas cartas da seleção. Começar substitui a partida atual.</p>
 <div class="actions"><input id="search" placeholder="Carta, família ou habilidade" aria-label="Buscar uma carta"><button id="clear">Limpar</button><button id="shortDeck">Ajustar para 16</button><button id="fillDeck">Ajustar para 18</button><button id="selectAll">Ajustar para 20</button></div><div id="pool" class="grid"></div>
 </dialog>
-<script src="cartas.js?v=091"></script>
-<script src="motor.js?v=091"></script>
-<script src="mesa.js?v=091"></script>
+<script src="cartas.js?v=091-apoios1"></script>
+<script src="motor.js?v=091-apoios1"></script>
+<script src="mesa.js?v=091-apoios1"></script>
 </body></html>

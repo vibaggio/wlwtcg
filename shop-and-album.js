@@ -268,7 +268,7 @@ function PackShopAccount({lang,coins,onChanged,onNavigate:navigate,allowBuy,user
    throw Error('shop_receipt_incomplete');
  }
  const ordered=shopReceiptCards(ids,cards,userId),discoveries=discoveriesKnown?found:[],fresh=ordered.filter(c=>discoveries.includes(c.card_id));
- setReveal({requestId:request.p_request,cards:ordered,summary:{discoveries,discoveriesKnown,newIds:fresh.map(c=>c.species_id),names:fresh.map(c=>c.common_name),alts:[]}});
+ setReveal({requestId:request.p_request,cards:ordered,summary:{discoveries,discoveriesKnown,eqPack:{free:request.p_free},newIds:fresh.map(c=>c.species_id),names:fresh.map(c=>c.common_name),alts:[]}});
  window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);
  };
  try{
@@ -307,6 +307,9 @@ function PackShopAccount({lang,coins,onChanged,onNavigate:navigate,allowBuy,user
  h('div',{className:'wl-pack-shelf'},h('section',{className:'wl-pack-available','aria-labelledby':'wl-pack-available-title'},h('h3',{id:'wl-pack-available-title',className:'wl-pack-shelf-label'},waiting?t('Pacote do dia','Daily pack'):t('Disponível agora','Available now')),
  h('div',{className:'wl-pack-offer'},h('div',{className:'wl-pack-art'},h('div',{className:'wl-envelope-store'},h('img',{ref:shelfArt,src:'brand/packs/arara-fechado-v1.webp',width:560,height:909,alt:t("Pacote Ema'ẽ com uma arara-azul","Ema'ẽ pack with a hyacinth macaw"),decoding:'async',onError:e=>{e.currentTarget.hidden=true}}),h('span',{className:'wl-envelope-fallback'},"Ema'ẽ",h('small',null,t('Fauna do Brasil','Brazilian wildlife'))),typeof JournalMark==='function'&&h(JournalMark,{className:'ea-pack-band'}))),
  h('div',{className:'shop-center wl-pack-details'},h('span',{className:'wl-pack-kicker'},t('Coleção geral','General collection')),h('h3',null,t('Fauna do Brasil','Brazilian wildlife')),
+ globalThis.EmaeAcervo&&offer&&h('p',{className:'eq-offer'},pending?t('Os apoios da abertura ficam em Coleção → Equilíbrio.','Find your support cards in Collection → Equilíbrio.'):
+   free||waiting?t('5 cartas de fauna + 1 apoio do Equilíbrio','5 wildlife cards + 1 Equilíbrio support'):
+   t('Por pacote, 5 cartas de fauna + 2 apoios do Equilíbrio','Per pack, 5 wildlife cards + 2 Equilíbrio supports')),
  h('div',{className:'wl-shop-balance'},h('span',null,t('Seu saldo','Balance')),h('strong',null,coins+' '+t('moedas','coins'))),
  !pending&&!free&&offer&&allowBuy&&h('label',null,t('Quantidade','Quantity'),' ',h('input',{type:'number',min:1,max,step:1,disabled:busy||max<1,value:count,onChange:e=>setQty(Math.trunc(Number(e.target.value)))})),
  waiting?h(React.Fragment,null,

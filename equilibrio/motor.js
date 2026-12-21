@@ -1,4 +1,5 @@
 'use strict'
+const {rehabCards,rehabLists,notes,station,care,flowers,specialists,definitions,raw,scenarios,initial,dry}=EmaeDadosEQ
 
 // book
 // O catálogo tem somente dados. Novas regras usam os operadores permitidos abaixo.
@@ -401,14 +402,10 @@ function completeNetwork(q,p,r,pick){
 // O estado da partida é a única fonte de saldo. Nada vem na intenção do jogador.
 const budget=freeze({start:3,cap:3,refill:2,field:2,reserve:1,reply:1})
 // Exceções de custo em relação à base. IDs locais não mudam com a taxonomia.
-const major=freeze([2,7,14,34,67])
-const light=freeze([8,15,19,20,23,32,30,42,51,60,62,78,79,87,88,92])
 function price(id,lib=book){
  const c=lib.dict[id]
  check(c,'Carta sem custo definido')
- if(major.includes(id)||c.base.length>=4)return 3
- if(light.includes(id))return 1
- return 2
+ return EmaeDadosEQ.cost(c)
 }
 function actualPrice(p,id,main=true,lib=book){
  const base=price(id,lib)
