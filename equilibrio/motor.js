@@ -4,6 +4,12 @@ const {rehabCards,rehabLists,notes,station,care,flowers,specialists,definitions,
 // book
 // O catálogo tem somente dados. Novas regras usam os operadores permitidos abaixo.
 
+const deckRules=freeze({min:16,max:20,opening:5,perRound:1})
+// O baralho e as frentes usam o catálogo. Depois de embaralhar, a mão, a
+// pilha e os efeitos persistentes precisam distinguir cada exemplar em jogo.
+// Reservamos os milhares para cópias internas. A primeira mantém o ID usual.
+const slotId=(id,index)=>id+1000*index
+const printedId=card=>card.catalogId??card.id
 const axes='ARCT'
 const names=['Água','Refúgio','Conexão','Teia']
 const goals=[[0,1],[1,2],[3,2]]
@@ -86,6 +92,15 @@ function catalog(cards=raw,areas=scenarios){
   const ids=area.fauna.concat(area.extras??extra)
   check(ids.length>=16 && new Set(ids).size===ids.length && ids.slice(area.fauna.length).every(id=>Number.isInteger(id)&&dict[id]&&dict[id].kind!=='fauna'),'Cenário inconsistente')
   sets[key]={name:area.name,region:area.region??"livre",ids,allowed:Object.fromEntries(ids.map(n=>[n,true]))}
+ }
+ // As cópias partilham os dados imutáveis. Não são novos títulos no catálogo.
+ for(const c of Object.values(dict)){
+  check(c.id<1000,'Código reservado a uma cópia')
+  if(c.kind==='fauna')continue
+  for(let j=1;j<deckRules.max;j++){
+   const id=slotId(c.id,j)
+   Object.defineProperty(dict,id,{value:Object.freeze({...c,id,catalogId:c.id})})
+  }
  }
  return freeze({dict,sets})
 }
@@ -259,7 +274,7 @@ function prepareHands(g,moves){
 
 // growth
 // A sucessão e o fogo já foram aplicados ao avaliar as recompensas.
-// Cada ID tem uma só cópia por setor. O histórico não se apaga se a idade regredir.
+// Cada exemplar tem seu próprio ID no setor. O histórico não se apaga se a idade regredir.
 
 const growthProfiles=Object.freeze(['base','compra','troca','vivo'])
 function maturity(g,p,a,next,corrupt,lib){
@@ -325,19 +340,19 @@ function nursery(g,moves){
 // Os relógios contam apenas decisões principais concluídas. Uma troca ou
 // resposta não acelera a alta nem estende o benefício. Estado exclusivo da 0.9.
 function newNetwork(){
- return {day:0,center:false,bed:null,hospital:'ausente',radio:false,technician:false,
-  corridor:false,passes:[],admitted:[],tired:[],journal:[]}
+ return {day:0,center:false,beds:[],vacancies:0,expired:0,radio:0,technician:false,
+  corridor:0,passes:[],admitted:[],tired:[],journal:[]}
 }
 function copyNet(p){
  const n=p.network
- return {...n,passes:n.passes.slice(),admitted:n.admitted.slice(),tired:n.tired.slice(),journal:n.journal.slice()}
+ return {...n,beds:n.beds.slice(),passes:n.passes.slice(),admitted:n.admitted.slice(),tired:n.tired.slice(),journal:n.journal.slice()}
 }
 const weakNow=(p,id)=>!!p?.network?.passes.some(x=>x.id===id&&x.weak&&x.from===p.network.day+1)
 function voucher(p,id){
  return !!p?.network?.passes.some(x=>x.id===id&&x.discount&&x.from<=p.network.day+1&&x.until>=p.network.day+1)
 }
 function replyPrice(p,cards=[]){
- return p?.network&&(p.network.radio||cards.some(c=>c.id===92))?0:1
+ return p?.network&&(p.network.radio||cards.some(c=>printedId(c)===92))?0:1
 }
 function returnPass(n,id,source){
  const discount=!n.admitted.includes(id)
@@ -348,24 +363,26 @@ function returnPass(n,id,source){
 }
 function admit(q){
  const n=q.network
- if(n.hospital!=='livre')return
- if(n.day>4){n.hospital='encerrado';return}
- if(!q.discard.length)return
- const [x,...rest]=q.discard
- q.discard=rest
- n.bed={id:x.id,release:n.day+1}
- n.hospital='ocupado'
- n.journal.push({day:n.day,type:'internacao',id:x.id})
+ if(n.day>4){n.expired+=n.vacancies;n.vacancies=0;return}
+ while(n.vacancies&&q.discard.length){
+  const [x,...rest]=q.discard
+  q.discard=rest
+  n.vacancies--
+  n.beds.push({id:x.id,release:n.day+1})
+  n.journal.push({day:n.day,type:'internacao',id:x.id})
+ }
 }
-function beforeNext(p,q,m,ids,assistance){
+function beforeNext(p,q,m,ids,assistance,lib){
  const n=q.network=copyNet(p)
  const played=m.field===undefined?ids:[]
+ const types=played.map(id=>printedId(lib.dict[id]))
+ const copies=id=>types.filter(x=>x===id).length
  n.day++
- if(played.includes(90))n.center=true
- if(played.includes(91))n.hospital='livre'
- if(played.includes(92))n.radio=true
- if(played.includes(63))n.corridor=true
- n.technician=played.includes(93)&&n.day<6
+ if(types.includes(90))n.center=true
+ n.vacancies+=copies(91)
+ n.radio+=copies(92)
+ n.corridor+=copies(63)
+ n.technician=types.includes(93)&&n.day<6
  for(const id of played){
   if(weakNow(p,id))n.tired.push(id)
   if(n.passes.some(t=>t.id===id))n.journal.push({day:n.day,type:'reentrada',id,weak:weakNow(p,id)})
@@ -373,25 +390,25 @@ function beforeNext(p,q,m,ids,assistance){
  // Um passe expirado deixa a carta saudável na mão. A troca ou gasto remove o passe.
  n.passes=n.passes.filter(t=>q.hand.includes(t.id)&&!ids.includes(t.id)).map(t=>({...t,weak:false,discount:t.discount&&t.until>n.day}))
  for(const x of assistance)returnPass(n,x.id,x.source)
- if(n.bed&&n.day===n.bed.release){
-  const id=n.bed.id
-  n.hospital='usado';n.bed=null
+ for(const {id,release} of n.beds){
+  if(n.day!==release)continue
   q.hand=q.hand.concat(id);returnPass(n,id,91)
  }
+ n.beds=n.beds.filter(x=>x.release!==n.day)
  admit(q)
  return q
 }
 function redirect(p,cards,incident){
- return !!(p?.network&&incident&&(p.network.corridor||cards.some(c=>c.id===63))&&
+ return !!(p?.network&&incident&&(p.network.corridor||cards.some(c=>printedId(c)===63))&&
   ['fogo','invasao','carga','corte'].includes(incident.cause))
 }
 function completeNetwork(q,p,r,pick){
  const n=q.network=copyNet(p)
  n.tired=[]
  n.passes=n.passes.filter(t=>q.hand.includes(t.id))
- if(pick&&n.radio){n.radio=false;n.journal.push({day:n.day,type:'radio',id:pick.id})}
+ if(pick&&n.radio){n.radio--;n.journal.push({day:n.day,type:'radio',id:pick.id})}
  if(r.diverted){
-  n.corridor=false
+  n.corridor=Math.max(0,n.corridor-1)
   n.journal.push({day:n.day,type:'corredor',id:r.diverted.id})
  }
  if(pick?.urgent)returnPass(n,r.incident.id,89)
@@ -405,7 +422,7 @@ const budget=freeze({start:3,cap:3,refill:2,field:2,reserve:1,reply:1})
 function price(id,lib=book){
  const c=lib.dict[id]
  check(c,'Carta sem custo definido')
- return EmaeDadosEQ.cost(c)
+ return EmaeDadosEQ.cost(c.catalogId?lib.dict[c.catalogId]:c)
 }
 function actualPrice(p,id,main=true,lib=book){
  const base=price(id,lib)
@@ -443,7 +460,7 @@ function aidPlan(p,m,lib=book){
   check(card.target===undefined||chosen,'Animal indisponível para esta equipe')
   if(chosen){
    discard.splice(discard.indexOf(chosen),1)
-   back.push(chosen.id);assistance.push({id:chosen.id,source:card.id})
+   back.push(chosen.id);assistance.push({id:chosen.id,source:printedId(lib.dict[card.id])})
   }
  }
  return {back,discard,assistance}
@@ -512,7 +529,6 @@ function shuffle(list,r){
  for(let i=out.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
  return out
 }
-const deckRules=freeze({min:16,max:20,opening:5,perRound:1})
 function side(deck,n){
  return {matured:[],harvest:null,hand:deck.slice(0,n),pile:deck.slice(n),bought:[],used:[],board:[],flags:[],move:1,emergency:1,population:[],managed:0,reserve:1,family:1,stress:0,progress:0}
 }
@@ -531,9 +547,17 @@ function start(config,lib=book){
  const calendar=schedule===undefined?generated:schedule
  checkSchedule(calendar)
  const players=decks.map((deck,i)=>{
-  check(Array.isArray(deck)&&deck.length>=deckRules.min&&deck.length<=deckRules.max&&deck.length===new Set(deck).size,'Baralho inválido')
-  for(const id of deck)check(Number.isSafeInteger(id)&&(lib.sets[area].allowed[id]||config.energy&&lib.dict[id]?.aid||config.rehab&&[90,91,92,93].includes(id)&&lib.dict[id]),'Carta indisponível')
-  const p=side(shuffle(deck,random(draw[i])),opening)
+  check(Array.isArray(deck)&&deck.length>=deckRules.min&&deck.length<=deckRules.max,'Baralho inválido')
+  const seen=new Map(),slots=[]
+  for(const id of deck){
+   const c=lib.dict[id]
+   check(Number.isSafeInteger(id)&&c&&c.id===id&&!c.catalogId&&(lib.sets[area].allowed[id]||config.energy&&c.aid||config.rehab&&[90,91,92,93].includes(id)),'Carta indisponível')
+   const index=seen.get(id)||0
+   check(!index||c.kind!=='fauna','Uma carta por espécie')
+   seen.set(id,index+1)
+   slots.push(slotId(id,index))
+  }
+  const p=side(shuffle(slots,random(draw[i])),opening)
   return config.energy?{...p,energy:budget.start,discard:[],spent:[],...(config.rehab?{network:newNetwork()}:{})}:p
  })
  return {version:versionOf(config),ecologyMode,growthMode,offers:null,area,mode,cadence,opening,perRound,calendar:calendar.slice(),seed,players,k:0,round:0,phase:'exchange',first:null,pending:null}
@@ -639,7 +663,7 @@ function resolveSide(g,i,a,b,allow,lib=book){
   hazards.push({type,origin,axis:idx,lost,guarded,applies,reserved})
  }
  // Corredor cedido pelo outro setor amortece até uma perda no cooperativo.
- const aid=g.mode==='cooperacao' && b.pair.some(c=>c.id===63)?G.find(j=>harm[j]>0):undefined
+ const aid=g.mode==='cooperacao' && b.pair.some(c=>printedId(c)===63)?G.find(j=>harm[j]>0):undefined
  if(aid!==undefined)harm[aid]--
  const score=positive.map((x,j)=>Math.max(0,x-harm[j]))
  const clanFree=a.clan&&p.family>0&&!a.crowd
@@ -737,7 +761,7 @@ function step(g,moves,lib=book){
   const paid={...p,...ledger(p,cost),bought:[],reserve:p.reserve-Number(!!m.reserve)}
   if(p.energy===undefined)return {...paid,hand:p.hand.filter(id=>id!==m.id)}
   const q=party(paid,m,lib)
-  return p.network?beforeNext(p,q,m,moveIds(m),aidPlan(p,m,lib).assistance):q
+  return p.network?beforeNext(p,q,m,moveIds(m),aidPlan(p,m,lib).assistance,lib):q
  })
  if(g.phase==='open')return {state:deal({...h,phase:'close',players,first:moves.map(m=>m.plus?structuredClone(m):{...m})}),audit:{phase:g.phase,k:g.k}}
  const pair=[0,1].map(i=>{
@@ -863,7 +887,7 @@ function plan(g,i,deep=true,lib=book,weight=.15){
     if(balance!==undefined&&primary.field===undefined&&targets(g.players[i].discard,primary.id,lib).length)value+=k<2?.65:.15
     if(z.transfer?.source==='manejo'&&k<2)value-=.38
     if(p.network&&primary.field===undefined){
-     if(g.round<4&&primary.id===91)value+=g.players[i].discard.length?.6:.2
+     if(g.round<4&&printedId(primary)===91)value+=g.players[i].discard.length?.6:.2
      if(p.network.passes.some(t=>t.id===primary.id&&t.discount))value+=.32
     }
     if(use)value-=k===2?.01:.29
@@ -1039,10 +1063,10 @@ function single(g,i,style,r,lib=book,limit=exchangeLimit){
   if(p.energy!==undefined&&c.aid&&targets(p.discard,c.id,lib).length)u+=k<2?1.25:.35
   if(p.energy!==undefined&&k<2&&charge(m,lib,p)===p.energy)u-=.10
   if(p.network&&m.field===undefined){
-   if(g.round<4&&c.id===91)u+=p.discard.length?.92:.23
-   if(g.round<4&&c.id===90)u+=.22
-   if(c.id===92&&p.hand.includes(89))u+=.3
-   if(c.id===93&&g.round<5)u+=.17
+   if(g.round<4&&printedId(c)===91)u+=p.discard.length?.92:.23
+   if(g.round<4&&printedId(c)===90)u+=.22
+   if(printedId(c)===92&&p.hand.some(id=>all[id].aid==="first"))u+=.3
+   if(printedId(c)===93&&g.round<5)u+=.17
    if(p.network.passes.some(t=>t.id===m.id&&t.discount))u+=.45
   }
   if(m.field!==undefined)u-=.14

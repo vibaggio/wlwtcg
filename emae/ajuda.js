@@ -32,8 +32,8 @@
       'Open a card in Collection to see the photo, attributes and photographer. Switch between Super Trump and Equilíbrio to see energy, factors and abilities. Open My support cards to see the extras.'),
     t('Abrir coleção','Open collection')],
    ['packs','pacotes',0,t('Como abro um pacote?','How do I open a pack?'),
-    t('Vá a Loja → Pacotes. Cada pacote traz cinco cartas de fauna. O pacote grátis inclui um apoio do Equilíbrio e o comprado com moedas, dois. O primeiro apoio é uma estrutura. As 30 cartas de apoio aparecem antes de se repetir. Confira quando o próximo fica disponível e revele as cartas para ver quais espécies chegaram.',
-      'Go to Shop → Packs. Every pack includes five wildlife cards. Free packs also give one Equilíbrio support and coin packs give two. A structure comes first. All 30 supports appear before repeats. Check when the next one is available and reveal the cards to see which species you found.'),
+    t('Vá a Loja → Pacotes. Cada pacote traz cinco cartas de fauna. Depois delas, tanto o pacote grátis quanto o de moedas trazem um apoio (70%) ou dois (30%). O primeiro apoio é uma estrutura. As 30 cartas de apoio aparecem antes de se repetir. Confira quando o próximo fica disponível e revele as cartas para ver quais espécies chegaram.',
+      'Go to Shop → Packs. Every pack includes five wildlife cards. Both free and coin packs then give one support (70%) or two (30%). A structure comes first. All 30 supports appear before repeats. Check when the next one is available and reveal the cards to see which species you found.'),
     t('Abrir pacotes','Open packs'),'gratis free primeiros passos getting started inicio comecar first cards'],
    ['albums','albuns',0,t('Como completo um álbum?','How do I finish an album?'),
     t('Abra Coleção → Álbuns e escolha um bioma. Confira as espécies que faltam. Antes de colar uma carta, confira qual exemplar vai para o álbum.',
@@ -59,8 +59,8 @@
     t('Abrir Desafios','Open Challenges'),'partida arena'],
    globalThis.EmaeEquilibrio?.active?
    ['field','caderno',1,t('Como jogo Equilíbrio?','How do I play Equilíbrio?'),
-    t('Monte um baralho de 16 a 20 cartas. Em seis rodadas, enfrente o robô ou coopere com ele. Use até 3 de energia por rodada para jogar uma principal e até dois reforços.',
-      'Build a deck of 16 to 20 cards. Play six rounds with or against a bot. Spend up to 3 energy per round on one main card and up to two supporting cards. The board is in Portuguese.'),
+    t('Monte um baralho de 16 a 20 cartas. Use + e − nos apoios para incluir cópias. Em Minha coleção, vale a quantidade que você tem. Em seis rodadas, enfrente o robô ou coopere com ele. Use até 3 de energia por rodada para jogar uma principal e até dois reforços.',
+      'Build a deck of 16 to 20 cards. Use + and − to choose support copies. My collection limits copies to those you own. Play six rounds with or against a bot. Spend up to 3 energy per round on one main card and up to two supporting cards. The board is in Portuguese.'),
     t('Jogar Equilíbrio','Play Equilíbrio'),'baralho deck caderno de campo pantanal cerrado hospital',
     t('Em Aprender a jogar, acompanhe o resgate do Quati. Em Nova partida, use Minha coleção para montar seu baralho ou jogue com cartas livres. A partida é local e não consome cartas. Sair encerra a partida. Seu diário de expedições continua em Hoje.',
       'Choose Aprender a jogar for a guided rescue. Use Minha coleção in Nova partida to play with your own cards, or choose free play. Leaving ends the session. Your expedition history stays in Today.')]:

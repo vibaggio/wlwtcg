@@ -28,6 +28,14 @@
   rest.splice(4,0,181-first,175-second);
   return [first,second,...rest];
  }
+ // Um resultado por abertura, inclusive em lotes. Os 32 primeiros bits do
+ // UUID v4 sorteado pelo servidor são uniformes e independem da origem.
+ const drawStart=Date.parse('2026-12-21T22:47:00Z');
+ function supportCount(row){
+  if(!/^\d{4}-\d{2}-\d{2}T/.test(row.opened_at)||!(Date.parse(row.opened_at)>=drawStart))return row.source==='free'?1:2;
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(row.id))throw Error('opening id');
+  return parseInt(row.id.slice(0,8),16)/4294967296<.7?1:2;
+ }
  function collection(rows,owner){
   const counts=new Map(),items=[],seen=new Set();
   let series;
@@ -37,10 +45,11 @@
    if(seen.has(row.id))continue;
    seen.add(row.id);
    series??=sequence(row.id);
-   for(let i=0;i<(row.source==='free'?1:2);i++){
+   const amount=supportCount(row);
+   for(let i=0;i<amount;i++){
     const id=series[items.length%series.length],copy=(counts.get(id)||0)+1;
     counts.set(id,copy);
-    items.push({id,copy,when:row.opened_at,source:row.source});
+    items.push({id,copy,opening:row.id,slot:i+1,when:row.opened_at,source:row.source});
    }
   }
   return {counts,items};
@@ -74,13 +83,16 @@
    ids.add(c.id);
    designs.push([c.id,EmaeFrenteEQ.issuedIndex(card),EmaeFrenteEQ.formatIndex(card.art_style_key)]);
   }
-  return {ids:Array.from(ids).sort((a,b)=>a-b),designs};
+  // Uma vaga por espécie. Para os apoios a mesa só precisa da quantidade
+  // utilizável, nunca dos identificadores das aberturas ou do proprietário.
+  const copies=Array.from(support.counts,([id,n])=>[id,Math.min(n,20)]).filter(([,n])=>n>1);
+  return {ids:Array.from(ids).sort((a,b)=>a-b),designs,...(copies.length?{copies}:{})};
  }
  async function playable(client,owner){return (await loadDeck(client,owner)).ids}
  function forReceipt(data,animals,free){
   if(!animals.length||animals.length%5!==0||!animals[0].minted_at||animals.some(c=>c.minted_at!==animals[0].minted_at))return null;
   const matched=data.items.filter(item=>item.when===animals[0].minted_at&&item.source===(free?'free':'purchased'));
-  return matched.length===animals.length/5*(free?1:2)?matched:null;
+  return new Set(matched.map(x=>x.opening)).size===animals.length/5?matched:null;
  }
  const h=(...args)=>React.createElement(...args);
  function useInventory(client,owner){
@@ -158,28 +170,51 @@
  function SupportList({items,en}){
   const [current,setCurrent]=React.useState(null);
   return h(React.Fragment,null,
-   h('div',{className:'eq-shelf'},items.map((item,i)=>h(Support,{...item,en,key:i,enlarge:()=>setCurrent(item)}))),
+   h('div',{className:'eq-shelf'},items.map(item=>{
+    if(!item.opening)return h(Support,{...item,en,key:item.id,enlarge:()=>setCurrent(item)});
+    // Uma posição no recibo representa uma unidade. A quantidade total
+    // de exemplares do mesmo título aparece somente na estante.
+    const single={id:item.id};
+    return h('div',{className:'eq-award',key:item.opening+'-'+item.slot},
+     h(Support,{...single,en,enlarge:()=>setCurrent(single)}),
+     h('span',{className:item.copy===1?'pack-new':'pack-extra'},
+      item.copy===1?(en?'New support':'Novo apoio'):(en?'Copy #':'Cópia nº ')+item.copy));
+   })),
    current&&h(Zoom,{item:current,en,close:()=>setCurrent(null)}));
  }
- function Receipt({client,userId,lang,cards,free}){
-  const en=lang==='en',v=useInventory(client,userId);
-  const items=v.data&&forReceipt(v.data,cards,free);
-  return h('section',{className:'eq-receipt'},h('strong',null,en?'Equilíbrio · Support cards':'Equilíbrio · Cartas de apoio'),
-   !v.data?status(v,en):!items?h('p',null,en?'See your support cards in Collection → Equilíbrio.':'Confira seus apoios em Coleção → Equilíbrio.'):
-   h(React.Fragment,null,h('p',null,(en?'Added to your support cards · ':'Apoios recebidos · ')+items.length),h(SupportList,{items,en})));
+ function Opening({client,userId,cards,summary,children}){
+  const v=useInventory(client,userId),items=v.data&&forReceipt(v.data,cards,summary.eqPack.free);
+  // A arte dos apoios pode carregar enquanto o jogador revela a fauna.
+  React.useEffect(()=>{
+   if(!items)return;
+   for(const id of new Set(items.map(x=>x.id))){
+    const image=new Image();
+    image.src='equilibrio/pixel/'+id+'.webp';
+   }
+  },[v.data,cards]);
+  return children({items:items||[],loading:!v.data&&!v.error,failed:v.error||items===null,retry:v.retry});
+ }
+ function Receipt({receipt,en}){
+  const {items,loading,failed,retry}=receipt;
+  return h('section',{className:'eq-receipt'},
+   loading?h('p',{role:'status'},en?'Checking support cards…':'Consultando cartas de apoio…'):
+   failed?h('p',{role:'alert'},en?'Support cards could not be confirmed. ':'Não foi possível confirmar os apoios. ',
+    h('button',{type:'button',className:'ghost',onClick:retry},en?'Check again':'Consultar novamente')):
+   h(React.Fragment,null,h('strong',null,(en?'Equilíbrio supports · ':'Apoios do Equilíbrio · ')+items.length),
+    h(SupportList,{items,en})));
  }
  function Shelf({client,userId,en}){
   const v=useInventory(client,userId),[filter,set]=React.useState('all');
   const items=v.data?Array.from(v.data.counts,([id,copy])=>({id,copy})):[];
   const filtered=items.filter(x=>filter==='all'||byId.get(x.id).kind===filter);
-  return h('details',{className:'eq-library'},h('summary',null,en?'My support cards':'Meus apoios',v.data&&' · '+items.length+' / '+edition.length),
-   h('p',null,en?'Each free pack gives one support and each coin pack gives two. Past pack openings count. Your first support is a structure. One copy per deck.':'Cada pacote grátis dá um apoio e cada pacote comprado com moedas dá dois. Aberturas anteriores contam. O primeiro apoio é uma estrutura. Vale uma cópia de cada por baralho.'),
-   h('p',null,en?'Choose Nova partida → Minha coleção in Equilíbrio. Supports stay on your account.':'No Equilíbrio, abra Nova partida e escolha Minha coleção. Apoios ficam na conta, sem troca, venda ou consumo.'),
+  return h('details',{className:'eq-library'},h('summary',null,en?'My support cards':'Meus apoios',v.data&&' · '+items.length+' / '+edition.length+(en?' types · ':' tipos · ')+v.data.items.length+(en?' cards':' cartas')),
+   h('p',null,en?'After five wildlife cards, each free or coin pack gives one support (70%) or two (30%). The first support is a structure. In New game → My collection, use + and − to choose your copies. Playing keeps them in your collection.':
+    'Depois das cinco cartas de fauna, cada pacote grátis ou de moedas traz um apoio (70%) ou dois (30%). O primeiro é uma estrutura. Em Nova partida → Minha coleção, use + e − para escolher quantas cópias levar. Jogar mantém todas na coleção.'),
    !v.data?status(v,en):items.length?h(React.Fragment,null,
     h('label',null,en?'Type ':'Tipo ',h('select',{value:filter,onChange:e=>set(e.target.value)},
      h('option',{value:'all'},en?'All':'Todos'),Object.keys(types).map(k=>h('option',{key:k,value:k},types[k])))),
     filtered.length?h(SupportList,{items:filtered,en}):h('p',null,en?'No cards of this type yet.':'Você ainda não tem cartas desse tipo.')):
     h('p',null,en?'Open a pack to start.':'Abra um pacote para começar.'));
  }
- globalThis.EmaeAcervo=Object.freeze({animal,stats,Fauna,details,Support,Shelf,Receipt,inventory,loadDeck,playable,forReceipt,collection,sequence});
+ globalThis.EmaeAcervo=Object.freeze({animal,stats,Fauna,details,Support,Shelf,Opening,Receipt,drawStart,supportCount,inventory,loadDeck,playable,forReceipt,collection,sequence});
 })();

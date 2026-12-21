@@ -308,8 +308,9 @@ function PackShopAccount({lang,coins,onChanged,onNavigate:navigate,allowBuy,user
  h('div',{className:'wl-pack-offer'},h('div',{className:'wl-pack-art'},h('div',{className:'wl-envelope-store'},h('img',{ref:shelfArt,src:'brand/packs/arara-fechado-v1.webp',width:560,height:909,alt:t("Pacote Ema'ẽ com uma arara-azul","Ema'ẽ pack with a hyacinth macaw"),decoding:'async',onError:e=>{e.currentTarget.hidden=true}}),h('span',{className:'wl-envelope-fallback'},"Ema'ẽ",h('small',null,t('Fauna do Brasil','Brazilian wildlife'))),typeof JournalMark==='function'&&h(JournalMark,{className:'ea-pack-band'}))),
  h('div',{className:'shop-center wl-pack-details'},h('span',{className:'wl-pack-kicker'},t('Coleção geral','General collection')),h('h3',null,t('Fauna do Brasil','Brazilian wildlife')),
  globalThis.EmaeAcervo&&offer&&h('p',{className:'eq-offer'},pending?t('Os apoios da abertura ficam em Coleção → Equilíbrio.','Find your support cards in Collection → Equilíbrio.'):
-   free||waiting?t('5 cartas de fauna + 1 apoio do Equilíbrio','5 wildlife cards + 1 Equilíbrio support'):
-   t('Por pacote, 5 cartas de fauna + 2 apoios do Equilíbrio','Per pack, 5 wildlife cards + 2 Equilíbrio supports')),
+   now<EmaeAcervo.drawStart?(free||waiting?t('5 cartas de fauna + 1 apoio do Equilíbrio','5 wildlife cards + 1 Equilíbrio support'):
+    t('Por pacote, 5 cartas de fauna + 2 apoios do Equilíbrio','Per pack, 5 wildlife cards + 2 Equilíbrio supports')):
+   t('Por pacote, 5 cartas de fauna e 1 apoio (70%) ou 2 apoios (30%).','Each pack contains 5 wildlife cards and 1 support (70%) or 2 supports (30%).')),
  h('div',{className:'wl-shop-balance'},h('span',null,t('Seu saldo','Balance')),h('strong',null,coins+' '+t('moedas','coins'))),
  !pending&&!free&&offer&&allowBuy&&h('label',null,t('Quantidade','Quantity'),' ',h('input',{type:'number',min:1,max,step:1,disabled:busy||max<1,value:count,onChange:e=>setQty(Math.trunc(Number(e.target.value)))})),
  waiting?h(React.Fragment,null,

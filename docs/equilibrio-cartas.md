@@ -18,6 +18,18 @@ A mesa recebe o índice 7 para o Legado anterior e 0 para o novo. Reproduz a cor
 
 Ao selecionar “Minha coleção”, a mesa recebe uma vaga por espécie. Se houver cópias diferentes, a primeira em ordem de `card_id` define a moldura e o acabamento na partida. A mesa usa a miniatura autorizada da espécie. Os baralhos livres e a partida guiada usam Atlas. A aparência não altera o custo nem o efeito da carta.
 
+## Apoios nos pacotes e na mesa
+
+Desde 21/12/2026 às 19h47 de Brasília (22h47 UTC), cada pacote grátis ou de moedas traz cinco cartas de fauna e um apoio (70%) ou dois (30%). Vale o instante de abertura confirmado pelo servidor. Os pacotes anteriores conservam a regra vigente na emissão, inclusive ao retomar uma compra. As outras origens de recompensa continuam fora dessa distribuição.
+
+O servidor sorteia um UUID v4 por abertura. A função `supportCount` usa os oito primeiros dígitos hexadecimais como uma fração de 32 bits. Valores abaixo de 0,70 dão uma carta. Os demais dão duas. Cada abertura do lote tem um resultado próprio, inclusive quando a data é compartilhada. Mantemos a rotação completa dos 30 títulos e a primeira estrutura garantida. A combinação da abertura com a posição do apoio identifica a unidade no histórico. A estante soma as unidades por título. Um eventual mercado exigirá controle de titularidade e transações no servidor.
+
+Na revelação, os apoios aparecem um a um após a fauna. O resumo identifica cada apoio recebido. Os cinco animais continuam formando a equipe inicial do Super Trunfo. Retomar uma abertura ou repetir a consulta dos apoios preserva o resultado.
+
+No Equilíbrio, os botões + e − ajustam a quantidade de cada apoio. O baralho livre aceita repetições até o limite geral de 20 cartas. Em Minha coleção, cada apoio também respeita o estoque do jogador. A fauna mantém uma vaga por espécie. Jogar preserva a coleção.
+
+O baralho registra os números de catálogo em ordem, inclusive os repetidos. Antes de embaralhar, o motor usa um identificador por exemplar de apoio para separar trocas, compras, custos, reforços, retornos e crescimento. A carta impressa sempre usa o número de catálogo. Cada Hospital oferece uma vaga e cada Rádio cobre uma resposta. Os limites por rodada, a resposta única por crise e os descontos sem acúmulo continuam em vigor.
+
 ## Ambientes da espécie
 
 Uma espécie pode usar vários ambientes. A foto traz até três símbolos em ordem de catálogo e indica quantos outros há. O exemplar aberto e a ampliação na mesa trazem a legenda completa. A coleção permite combinar o filtro de ambiente com o bioma regional do catálogo. A busca da mesa aceita nomes de ambientes sem acentos. O rodapé conserva a autoria e a identificação do exemplar.
@@ -28,7 +40,7 @@ Use as chaves de habitat de `equilibrio/ambientes.js` independentemente do país
 
 1. Use o ID de catálogo estável. Em `equilibrio/cartas.js`, confira se a habilidade descreve cada condição, bônus, duração e exceção do motor. Há um único construtor em `equilibrio/frente.js` para o React do acervo e os elementos da mesa isolada.
 2. Para uma espécie, confira a grafia do nome científico, sinônimos em `emae/acervo-equilibrio.js` e correspondência com a ficha. A coleção usa foto, ponto focal, autoria, família, bioma, estado de conservação e número do exemplar quando disponíveis.
-3. Na mesa, use apenas miniaturas de fotografias autorizadas em `equilibrio/fauna/ID.webp`. Registre autoria, ponto focal e metadados em `equilibrio/fauna.js`. Na ausência de autorização, mantenha a ficha com a marca de fauna, sem associar outra espécie. Em caso de retirada de autorização, remova também a miniatura e a referência. A mesa recebe somente números de catálogo e índices validados de moldura e acabamento, sem identificadores da conta ou links externos.
+3. Na mesa, use apenas miniaturas de fotografias autorizadas em `equilibrio/fauna/ID.webp`. Registre autoria, ponto focal e metadados em `equilibrio/fauna.js`. Na ausência de autorização, mantenha a ficha com a marca de fauna, sem associar outra espécie. Em caso de retirada de autorização, remova também a miniatura e a referência. A mesa recebe somente números de catálogo, quantidades de apoio e índices validados de moldura e acabamento, sem identificadores da conta ou links externos.
 4. Para um apoio, use uma ilustração 3:2 em `equilibrio/pixel/ID.webp`, com a ação principal no centro e uma alternativa textual em `description`. A série atual usa pixel art provisória gerada por IA, indicada no rodapé. Ao substituir artes, atualize também os créditos e o texto alternativo. Preserve a sequência das séries de pacotes já abertas.
 5. Mantenha a proporção externa de 63 × 88 em todas as molduras. O Legado original mantém a janela interna e o medidor do exemplar. Nas demais frentes, a imagem ocupa a largura e tem altura de 71% da largura. O nome começa no bloco seguinte. A faixa dos fatores começa em 87,15% e as regras em 102,55% da largura. Uma carta de 300 px tem altura de 419,05 px e janela de 300 × 213 px. O conteúdo precisa caber até o rodapé, sem reticências, rolagem interna ou encobrimento da foto.
 6. Atualize as versões de cache dos arquivos afetados nos dois HTML e, ao mudar a mesa, em `emae/equilibrio.js`. Preserve o isolamento do iframe. Confira as sete molduras, os quatro formatos, a troca com Super Trunfo e a ampliação.

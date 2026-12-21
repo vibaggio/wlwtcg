@@ -87,7 +87,7 @@ const EmaeFrenteEQ=(()=>{
   const info=fauna?[
    h('i',{key:1},latin),h('span',{className:'eq-end',key:2},meta.family),
    meta.status&&h('span',{className:'eq-status',role:'img','aria-label':'IUCN '+(meta.statusLabel||meta.status),key:3},meta.status)
-  ]:h('span',{className:'eq-type'},h('b',null,kinds[c.kind]),en?' · 1 per deck':' · 1 por baralho')
+  ]:h('span',{className:'eq-type'},h('b',null,kinds[c.kind]),en?' · Support':' · Apoio')
   return h(board?'span':fauna?'div':'article',{...props,
    className:['eq-print',fauna&&!board?'tcard cs-'+frame:fauna?'eq-wild':'eq-support',props.className].filter(Boolean).join(' '),
    'data-frame':frame,'data-style':skin,'data-edition':opt.original?'original':undefined,

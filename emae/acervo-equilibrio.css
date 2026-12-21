@@ -125,3 +125,6 @@
 :is(#root,body) .tcard .ea-trump-grade i{
  display:block;width:3cqw;height:3cqw;border-radius:50%;box-shadow:0 0 0 .29cqw currentColor
 }
+.pack-opening .eq-award{width:100%;max-width:246px;justify-self:center;min-width:0;text-align:center}
+.pack-opening:has(.cs-pack-large) .eq-award{max-width:390px}
+.pack-opening .eq-award :is(.pack-new,.pack-extra){margin-top:8px}

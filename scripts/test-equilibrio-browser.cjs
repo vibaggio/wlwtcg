@@ -12,7 +12,7 @@ module.exports=async function testEquilibrio(browser){
    client.from=(table)=>{
     const q=from(table);
     if(table==='pack_openings'||table==='v_card_full')q.range=async()=>({data:table==='pack_openings'?
-     Array.from({length:15},(_,i)=>({id:'row'+i,source:'purchased',user_id:'fixture',opened_at:'order'+i})):
+     Array.from({length:30},(_,i)=>({id:'row'+i,source:'purchased',user_id:'fixture',opened_at:'order'+i})):
      [{owner_id:'fixture',scientific_name:'Nasua nasua',frame_key:'jade',art_style_key:'holo_full_art'},
       {owner_id:'fixture',scientific_name:'Dendrocygna autumnalis',frame_key:null,minted_at:'2026-12-20T12:00:00Z'},
       {owner_id:'fixture',scientific_name:'Oxyura vittata',frame_key:'legacy',minted_at:'2026-12-22T12:00:00Z'},
@@ -38,6 +38,24 @@ module.exports=async function testEquilibrio(browser){
   await q('#mineOnly').check();
   await q('#area').selectOption('flores');
   assert.equal(await q('#pool .eq-have').count(),33);
+  await q('#clear').tap();
+  const add=q('[data-support="91"][data-change="1"]'),remove=q('[data-support="91"][data-change="-1"]');
+  assert.equal(await q('[data-support="33"]').count(),0);
+  assert.equal(await remove.isDisabled(),true);
+  await add.tap();await add.tap();
+  assert.equal(await add.isDisabled(),true);
+  assert.match(await q('#load').textContent(),/^2 selecionadas/);
+  assert.equal(await add.evaluate(b=>b.parentElement.querySelector('span').textContent),'2 / 2');
+  await remove.tap();
+  assert.match(await q('#load').textContent(),/^1 selecionadas/);
+  await add.tap();
+  await q('#mineOnly').uncheck();
+  await add.tap();
+  assert.match(await q('#load').textContent(),/^3 selecionadas/);
+  await q('#mineOnly').check();
+  assert.equal(await add.isDisabled(),true);
+  assert.equal(await add.evaluate(b=>b.parentElement.querySelector('span').textContent),'2 / 2');
+  assert.ok(await q('#picker').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
   assert.equal(await q('#pool .eq-print[data-eq="33"][data-frame=legacy][data-edition=original]').count(),1);
   assert.equal(await q('#pool .eq-print[data-eq="37"][data-frame=legacy]:not([data-edition])').count(),1);
   const duck=q('#pool .eq-print[data-eq="33"]');

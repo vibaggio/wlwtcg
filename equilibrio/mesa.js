@@ -6,13 +6,13 @@ function networkState(p){
  if(!n)return ''
  const items=[]
  if(n.center)items.push('Centro ativo')
- if(n.radio)items.push('Rádio · resposta grátis')
- if(n.corridor)items.push('Corredor · 1 desvio')
+ if(n.radio)items.push('Rádio · '+n.radio+(n.radio===1?' resposta grátis':' respostas grátis'))
+ if(n.corridor)items.push('Corredor · '+n.corridor+(n.corridor===1?' desvio':' desvios'))
  if(n.technician)items.push('Técnica · −1 na fauna principal')
- if(n.hospital==='livre')items.push('Hospital · 1 vaga até R4')
- if(n.bed)items.push(art[n.bed.id].name+' · alta após R'+n.bed.release)
- if(n.hospital==='usado')items.push('Alta concluída')
- if(n.hospital==='encerrado')items.push('Prazo de internação encerrado')
+ if(n.vacancies)items.push('Hospital · '+n.vacancies+(n.vacancies===1?' vaga':' vagas')+' até R4')
+ for(const bed of n.beds)items.push(art[bed.id].name+' · alta após R'+bed.release)
+ if(n.journal.some(x=>x.type==='volta'&&x.source===91))items.push('Alta concluída')
+ if(n.expired)items.push('Prazo de internação encerrado')
  return items.length?'<div class="services">'+items.map(x=>'<span>'+x+'</span>').join('')+'</div>':''
 }
 function patientTag(p,id,main=true){
@@ -37,7 +37,7 @@ function newNotes(before,after){
 }
 function watchCare(p,m){
  if(!p.network)return ''
- const ids=moveIds(m),n=p.network,notices=[]
+ const ids=moveIds(m).map(id=>printedId(art[id])),n=p.network,notices=[]
  if(ids.includes(91))notices.push(n.day>=4?'Sem tempo para internar. O Hospital ainda oferece atributos.':'Vaga automática até R4. Após a internação, jogue mais uma rodada para a alta.')
  if(ids.includes(90))notices.push('Centro ativo a partir desta jogada, inclusive para retornos simultâneos.')
  if(ids.includes(93))notices.push(n.day===5?'Última rodada. Aproveite apenas os atributos.':'Na próxima rodada use uma fauna como principal por até 1 a menos.')
@@ -103,6 +103,7 @@ const usesPower=modern
 const gamePower=()=>networkGame()||g?.version==='0.8'
 const costLabel=(id,p=null,main=true)=>'<span class="coin" aria-label="Custo de energia '+actualPrice(p,id,main)+'"><i aria-hidden="true">ϟ</i> '+actualPrice(p,id,main)+'</span>'
 function taxonomy(id){
+ id=printedId(art[id])
  if(!notes[id])return ''
  const latin=({34:'Spatula platalea',35:'Spatula versicolor'})[id]||art[id].latin||'Ficus spp.'
  return '<details class="ecoNote"><summary>Nota ecológica · <i>'+latin+'</i></summary>'+notes[id]+'</details>'
@@ -239,6 +240,7 @@ const prints=new Map()
 const ownedDesigns=new Map()
 let useOwnedDesigns=false
 function printTile(id,cost,signal,editing=false){
+ id=printedId(art[id])
  const design=(editing?onlyMine():useOwnedDesigns)?ownedDesigns.get(id):null
  const key=[id,cost,signal,design?.frame,design?.format,design?.original].join('|')
  if(!prints.has(key)){
@@ -257,10 +259,11 @@ function eventBonus(id,event,main=true){
 function tile(id,on=false,event=null,bought=false,energy=gamePower(),editing=false){
  const state=!editing&&networkGame()?g.players[sideId]:null
  const c=art[id],face=printTile(id,energy?actualPrice(state,id):null,eventBonus(id,event),editing)
- const owned=editing&&mine?.has(id)?'<span class="eq-have">Na coleção</span>':''
+ const owned=editing&&mine?.has(id)?'<span class="eq-have">Na coleção'+(stock.has(id)?' × '+stock.get(id):'')+'</span>':''
+ const counter=editing&&c.kind!=='fauna'?copyControls(id):''
  const extra=state?patientTag(state,id):editing&&modern()?linksUI(id,deck):''
  return '<div class="eq-slot"><button type="button" data-id="'+id+'" data-use="main" aria-pressed="'+on+'" class="card '+(on?'chosen':'')+'">'+
-  face+owned+(bought?'<span class="fit">Nova na mão</span>':'')+extra+'</button>'+
+  face+owned+(bought?'<span class="fit">Nova na mão</span>':'')+extra+'</button>'+counter+
   '<button type="button" class="eq-read" aria-haspopup="dialog" aria-label="Ampliar '+c.name+'">Ampliar</button></div>'
 }
 // A lupa nunca seleciona, troca ou joga a carta. O custo e o bônus vêm da
@@ -325,6 +328,38 @@ function deckNote(key,ids){
 }
 // A coleção é opcional. Os números filtram o construtor local, sem efeitos na conta.
 let mine=null
+const stock=new Map()
+const quantity=id=>deck.filter(x=>x===id).length
+const capacity=id=>art[id].kind==='fauna'?1:onlyMine()?(stock.get(id)||1):deckRules.max
+function copyControls(id){
+ const n=quantity(id),max=capacity(id),name=art[id].name
+ const control=(delta,label,sign,disabled)=>'<button type="button" data-change="'+delta+'" data-support="'+id+'" aria-label="'+label+' '+name+'"'+(disabled?' disabled':'')+'>'+sign+'</button>'
+ return '<div class="eq-copies" role="group" aria-label="Cópias de '+name+' no baralho">'+
+  control(-1,'Retirar uma cópia de','−',!n)+
+  '<span aria-live="polite">'+n+(onlyMine()?' / '+max:'')+'</span>'+
+  control(1,'Adicionar uma cópia de','+',n>=max||deck.length>=deckRules.max)+'</div>'
+}
+// Preserve as escolhas na ordem em que foram feitas e descarte apenas o
+// excedente ao passar do modo livre para uma coleção menor.
+function compatible(ids,legal){
+ const used=new Map()
+ return ids.filter(id=>{
+  if(!legal.includes(id))return false
+  const n=used.get(id)||0
+  used.set(id,n+1)
+  return n<capacity(id)
+ })
+}
+function completeDeck(size,legal){
+ const next=compatible(deck,legal).slice(0,size)
+ // Dê preferência a títulos diferentes antes de completar com repetidas.
+ for(let n=1;n<=deckRules.max&&next.length<size;n++){
+  const more=legal.filter(id=>capacity(id)>=n&&next.filter(x=>x===id).length<n)
+  if(!more.length)continue
+  next.push(...more.slice(0,size-next.length))
+ }
+ return next
+}
 const onlyMine=()=>mine!==null&&el('mineOnly').checked
 function legalPool(){
  const all=poolFor(el('area').value,usesPower(),modern())
@@ -333,8 +368,7 @@ function legalPool(){
 function applyCollection(){
  if(onlyMine()){
   const legal=legalPool()
-  const before=deck.filter(id=>legal.includes(id))
-  deck=before.concat(legal.filter(id=>!before.includes(id))).slice(0,18)
+  deck=completeDeck(Math.max(18,deck.length),legal)
   el('own').value='personalizado'
  }
  el('own').disabled=onlyMine()
@@ -346,12 +380,20 @@ if(window.parent!==window)window.addEventListener('message',event=>{
  if(event.source!==window.parent||event.data?.type!=='eq-owned'||mine!==null)return
  const ids=event.data.ids
  el('eqOwned').hidden=false
- if(!Array.isArray(ids)||ids.length>Object.keys(art).length||!ids.every(id=>Number.isInteger(id)&&art[id])){
+ if(!Array.isArray(ids)||ids.length>Object.keys(art).length||!ids.every(id=>Number.isInteger(id)&&art[id]&&!art[id].catalogId)){
   el('eqCount').textContent='Não foi possível ler suas cartas. Os baralhos livres continuam disponíveis.'
   el('mineOnly').disabled=true
   return
  }
  mine=new Set(ids)
+ const copies=event.data.copies
+ if(Array.isArray(copies)&&copies.length<=mine.size){
+  for(const row of copies){
+   if(!Array.isArray(row)||row.length!==2)continue
+   const [id,n]=row
+   if(mine.has(id)&&art[id].kind!=='fauna'&&Number.isInteger(n)&&n>=2&&n<=deckRules.max)stock.set(id,n)
+  }
+ }
  const designs=event.data.designs
  if(Array.isArray(designs)&&designs.length<=mine.size){
   for(const row of designs){
@@ -365,11 +407,12 @@ if(window.parent!==window)window.addEventListener('message',event=>{
 })
 function pool(){
  if(mine){
-  const n=poolFor(el('area').value,true,true).filter(id=>mine.has(id)).length
-  el('eqCount').textContent=n+' cartas diferentes compatíveis com este cenário. '+(onlyMine()?
-   n<16?'Faltam '+(16-n)+'. Experimente Acervo misto ou desmarque Minha coleção e complete com cartas livres.':
-   'Somente suas cartas. A seleção inicial pode ser editada.':
-   'Marque para montar com suas cartas. Desmarcada, a mesa permite cartas livres.')
+  const titles=poolFor(el('area').value,true,true).filter(id=>mine.has(id))
+  const total=titles.reduce((n,id)=>n+(stock.get(id)||1),0)
+  el('eqCount').textContent=total+' cartas disponíveis neste cenário, incluindo cópias de apoio. '+(onlyMine()?
+   total<deckRules.min?'Faltam '+(deckRules.min-total)+'. Experimente Acervo misto ou desmarque Minha coleção.':
+   'Os contadores mostram as cópias no baralho e as que você tem.':
+   'Marque para usar apenas suas cartas. No modo livre, experimente qualquer quantidade de apoios.')
  }
 
  el('deckNote').innerHTML=deckNote(el('own').value,deck)
@@ -396,25 +439,32 @@ el('area').onchange=()=>{
 }
 el('mode').onchange=()=>el('own').onchange()
 el('pool').onclick=e=>{
- const b=e.target.closest('[data-id]');if(!b)return
- const id=+b.dataset.id
+ const b=e.target.closest('button[data-id],button[data-change]');if(!b||b.disabled)return
+ const id=Number(b.dataset.support||b.dataset.id)
  if(!legalPool().includes(id))return
- if(!deck.includes(id)&&deck.length>=deckRules.max){el('load').textContent='Limite de 20 cartas. Retire uma para incluir outra.';return}
- deck=deck.includes(id)?deck.filter(n=>n!==id):deck.concat(id)
+ const n=quantity(id),change=Number(b.dataset.change)||(n?-1:1)
+ if(change===1){
+  if(n>=capacity(id))return
+  if(deck.length>=deckRules.max){el('load').textContent='Limite de 20 cartas. Retire uma para incluir outra.';return}
+  deck.push(id)
+ }else if(change===-1&&n)deck.splice(deck.lastIndexOf(id),1)
+ else return
  el('own').value='personalizado';pool()
+ const card=el('pool').querySelector('button[data-id="'+id+'"]')
+ const control=b.dataset.change&&card?.parentElement.querySelector('[data-change="'+change+'"]:enabled')
+ if(card)(control||card).focus({preventScroll:true})
 }
 el('search').oninput=pool
 el('clear').onclick=()=>{deck=[];el('own').value='personalizado';pool()}
 for(const [button,size] of [['shortDeck',16],['fillDeck',18],['selectAll',20]]){
  el(button).onclick=()=>{
-  const poolIds=legalPool().filter(id=>!deck.includes(id))
-  deck=deck.concat(shuffle(poolIds,random(+el('seed').value+29))).slice(0,size)
+  deck=completeDeck(size,shuffle(legalPool(),random(+el('seed').value+29)))
   el('own').value='personalizado';pool()
  }
 }
 el('mix').onclick=()=>el('seed').value=randomSeed()
 el('begin').onclick=()=>{
- if(deck.some(id=>!legalPool().includes(id))||el('begin').disabled||!el('seed').value||!el('seed').reportValidity()||deck.length<deckRules.min||deck.length>deckRules.max)return
+ if(compatible(deck,legalPool()).length!==deck.length||el('begin').disabled||!el('seed').value||!el('seed').reportValidity()||deck.length<deckRules.min||deck.length>deckRules.max)return
  seed=+el('seed').value
  const m=el('mode').value;sideId=0
  const bot=presetFor(false)

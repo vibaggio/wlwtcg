@@ -239,3 +239,16 @@
 :is(#root,body) .ea-habitat-list svg{flex:none;width:1.3em;height:1.3em;color:inherit}
 .eq-lens-habitats{margin:12px 4px 4px;color:#14372d;font-size:14px}
 .eq-lens-habitats>b{display:block;margin-bottom:6px}
+
+/* Filete contínuo sobre o rodapé e os cantos. O ornamento continua atrás
+   dos créditos e o brilho holográfico continua visível acima do filete. */
+:is(#root,body) .eq-print:not([data-frame=legacy])::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:inherit;
+ box-shadow:inset 0 0 0 max(1.4px,.86cqw) var(--rim-ink,var(--eq-edge))
+}
+:is(#root,body) .eq-print[data-frame=atlas]{--rim-ink:#79a78c}
+:is(#root,body) .eq-print[data-frame=kraft]{--rim-ink:#d6a369}
+:is(#root,body) .eq-print[data-frame=film]{--rim-ink:#d99750}
+:is(#root,body) .eq-print[data-frame=water]{--rim-ink:#70c3cb}
+:is(#root,body) .eq-print:not([data-frame=legacy]) .eq-stamp{padding-bottom:.72cqw}
+:is(#root,body) .eq-print:is([data-style=holographic],[data-style=holo_full_art])::after{z-index:3}
