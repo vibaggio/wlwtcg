@@ -23,6 +23,7 @@ function studioService(){
  };
  api.rpc=async(method,args)=>{
   if(method==='app_field_notebook_cards'){
+   fixture.oldQueries=(fixture.oldQueries||0)+1;
    return fixture.retry?{error:true}:{data:[{card_id:'c0',ability:'search',habitats:['Rio','Lagoa']}]};
   }
   if(method==='app_send_feedback'){
@@ -96,10 +97,11 @@ async function test(){
   assert.equal(await q('.cs-current button').count(),0);
   await page.evaluate(()=>fixture.retry=true);
   await opts.nth(2).selectOption('field');
-  await q('.cs-content>button.cs-alt').waitFor();
+  assert.equal(await opts.nth(2).locator('option:checked').textContent(),'Equilíbrio');
+  await q('.cs-grid .cs-field .eq-stats .stat').first().waitFor();
+  assert.equal(await page.evaluate(()=>fixture.oldQueries||0),0);
+  assert.equal(await q('.cs-content>button.cs-alt').count(),0);
   await page.evaluate(()=>fixture.retry=false);
-  await q('.cs-content>button.cs-alt').click();
-  await q('.cs-grid .cs-field .stat').first().waitFor();
   await tiles.nth(4).locator('.cs-actions button').first().tap();
   await q('.cs-pair').waitFor();
   assert.deepEqual(await q('.cs-pair [data-frame]').evaluateAll(a=>a.map(e=>e.dataset.frame)),['jade','film']);
@@ -155,7 +157,7 @@ async function test(){
   await zoom.waitFor();await fit(320);await keys('Escape');await zoom.waitFor({state:'detached'});
   await close();
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
-  console.log('PASS studio in Today, seven frames, zoom and focus, two themes, eight widths, PT/EN, field and feedback retries, legacy, missing image and public samples');
+  console.log('PASS studio in Today, seven frames, zoom and focus, two themes, eight widths, PT/EN, Equilíbrio offline and feedback retries, legacy, missing image and public samples');
  }finally{await b.close()}
 }
 test().catch(err=>{console.error(err);process.exitCode=1});

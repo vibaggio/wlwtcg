@@ -268,7 +268,7 @@ function PackShopAccount({lang,coins,onChanged,onNavigate:navigate,allowBuy,user
    throw Error('shop_receipt_incomplete');
  }
  const ordered=shopReceiptCards(ids,cards,userId),discoveries=discoveriesKnown?found:[],fresh=ordered.filter(c=>discoveries.includes(c.card_id));
- setReveal({requestId:request.p_request,cards:ordered,summary:{eqPack:{free:request.p_free},discoveries,discoveriesKnown,newIds:fresh.map(c=>c.species_id),names:fresh.map(c=>c.common_name),alts:[]}});
+ setReveal({requestId:request.p_request,cards:ordered,summary:{discoveries,discoveriesKnown,eqPack:{free:request.p_free},newIds:fresh.map(c=>c.species_id),names:fresh.map(c=>c.common_name),alts:[]}});
  window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);
  };
  try{
