@@ -33,7 +33,7 @@ function specimens(){
 (async()=>{
  const browser=await chromium.launch();
  try{
-  const page=await browser.newPage({viewport:{width:1366,height:840},hasTouch:true,reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport:{width:1366,height:840},deviceScaleFactor:2,hasTouch:true,reducedMotion:'reduce'});
   const writes=[],errors=[],out=process.env.WL_ARTIFACTS;
   page.setDefaultTimeout(6000);
   page.on('pageerror',e=>errors.push(e.message));
@@ -110,6 +110,52 @@ function specimens(){
   await q('.eq-library summary').click();
   await q('.eq-library article').first().waitFor();
   assert.equal(await q('.eq-library article').count(),30);
+  // Nada de depender do modal para consultar preço, fatores e efeito.
+  const checkFaces=async(selector,total)=>{
+   const faces=q(selector+' .eq-face');
+   assert.equal(await faces.count(),total);
+   const issues=await faces.evaluateAll(nodes=>nodes.flatMap(node=>{
+    const box=el=>el.getBoundingClientRect(),card=node.closest('.tcard,.eq-support');
+    const cost=node.querySelector('.eq-cost'),last=node.querySelector('.stat:last-of-type');
+    const effect=node.querySelector('.eq-effect'),end=card.querySelector('.cs-meter,.eq-stamp,.floatbar');
+    const faults=[];
+    if(!effect.innerText.trim()||!box(effect).height||(end&&box(effect).bottom>box(end).top+1))faults.push('texto');
+    if(node.querySelectorAll('.stat').length!==4||!/^Energia [123]$/.test(cost.ariaLabel)||
+       box(cost).left<box(last).right-1||box(cost).height>=box(last).height)faults.push('custo');
+    if(node.scrollWidth>node.clientWidth+1||box(effect).bottom>box(card).bottom+1)faults.push('moldura');
+    return faults.length?[[card.className,effect.textContent,faults]]:[];
+   }));
+   assert.deepEqual(issues,[],'frente em '+page.viewportSize().width);
+  };
+  // Folhas de revisão com os próprios elementos renderizados e exemplares fictícios.
+  const shots=path.join(__dirname,'..','qa-shop-screens');
+  await page.evaluate(async()=>{
+   const shelf=document.querySelector('.eq-library .eq-shelf');
+   const gallery=shelf.cloneNode(false);
+   gallery.id='review-apoios';
+   gallery.style.cssText='position:fixed;inset:0 auto auto 0;z-index:2147483646;margin:0;padding:22px;background:#f5f2e8;grid-template-columns:repeat(3,324px);gap:18px;width:max-content';
+   shelf.parentNode.append(gallery);
+   await document.fonts.ready;
+  });
+  const preview=q('#review-apoios');
+  const groups=[[90,87,56],[91,88,89],[92,93,77],[64,65,66],[67,68,69],
+   [76,80,81],[57,59,58],[60,61,62],[63,78,79],[84,85,86]];
+  for(const ids of groups){
+   await preview.evaluate((el,ids)=>{
+    const entries=[...el.parentNode.querySelectorAll('.eq-shelf:not(#review-apoios) article')];
+    el.replaceChildren(...ids.map(id=>entries.find(e=>e.querySelector('.eq-stamp span').textContent.endsWith(String(id))).cloneNode(true)));
+   },ids);
+   await preview.screenshot({path:path.join(shots,'eq-'+ids.join('-')+'.png'),animations:'disabled'});
+  }
+  await preview.evaluate(el=>el.remove());
+  await q('.wl-collection-cards .tcard').first().screenshot({path:path.join(shots,'eq-fauna.png'),animations:'disabled'});
+  for(const width of [320,390,1366]){
+   await page.setViewportSize({width,height:850});
+   await checkFaces('.eq-library',30);
+   await checkFaces('.wl-collection-cards',7);
+  }
+  const structure=q('.eq-library article[data-kind=estrutura]');
+  assert.equal(await structure.count(),2);
   await q('.eq-library select').selectOption('estrutura');
   assert.equal(await q('.eq-library article').count(),2);
   for(const w of [320,390,1366]){
@@ -120,9 +166,13 @@ function specimens(){
   assert.equal(await q('.wl-collection-cards .eq-stats').count(),7);
   await open(0);
   await dialog.locator('.ea-spec-field').getByText('Equilíbrio',{exact:true}).waitFor();
-  assert.equal(await dialog.locator('.eq-points span').count(),4);
+  const front=dialog.locator('.face.front .eq-face');
+  assert.equal(await front.locator('.stat').count(),4);
+  const text=await q('.wl-collection-cards .eq-effect').first().textContent();
+  assert.equal(await front.locator('.eq-effect').textContent(),text);
+  assert.ok(!(await info.innerText()).includes(text));
   await fit(320);await fit(1366);
-  assert.match(await info.innerText(),/Energia [123]/);assert.equal(await dialog.locator('.ea-spec-stats').count(),0);
+  assert.equal(await info.locator('.eq-cost,.eq-effect,.eq-skill').count(),0);assert.equal(await dialog.locator('.ea-spec-stats').count(),0);
   await shot('field');await esc();await q('.notebook-view-switch button').first().click();
   await q('.wl-fold').click();await open(0);await fit(1024);await fit(1366);
   await btn('Devolver carta').click();await focus(btn('Cancelar'));

@@ -225,7 +225,7 @@ function tile(id,on=false,event=null,bought=false,energy=gamePower(),editing=fal
  const c=art[id]
  const fit=event&&(qualifies(event,c)||c.shield?.includes(event.key))
  const signal=fit?'<span class="fit">'+(event.gate?'+1 '+names[event.axis]:'Defesa direta')+'</span>':''
- return '<button type="button" data-id="'+id+'" aria-pressed="'+on+'" class="card '+(on?'chosen':'')+'"><small class="tag '+c.kind+'">'+(on?'✓ ':'')+kinds[c.kind]+(c.family?' · '+c.family:'')+'</small>'+(energy?costLabel(id,state):'')+(editing&&mine?.has(id)?'<span class="eq-have">Na coleção</span>':'')+(bought?'<span class="fit">Nova na mão</span>':'')+'<b>'+c.name+'</b><span>'+points(c.v)+'</span>'+signal+'<span><strong>'+c.ability+'</strong> · '+cardText(id,editing?modern():networkGame())+'</span>'+(state?patientTag(state,id):editing&&modern()?linksUI(id,deck):'')+'</button>'
+ return '<button type="button" data-id="'+id+'" aria-pressed="'+on+'" class="card '+(on?'chosen':'')+'"><small class="tag '+c.kind+'">'+(on?'✓ ':'')+kinds[c.kind]+(c.family?' · '+c.family:'')+'</small>'+(editing&&mine?.has(id)?'<span class="eq-have">Na coleção</span>':'')+(bought?'<span class="fit">Nova na mão</span>':'')+'<b>'+c.name+'</b><span class="card-factors"><span>'+points(c.v)+'</span>'+(energy?costLabel(id,state):'')+'</span>'+signal+'<span>'+(c.ability===c.name?'':'<strong>'+c.ability+'</strong> · ')+cardText(id,editing?modern():networkGame())+'</span>'+(state?patientTag(state,id):editing&&modern()?linksUI(id,deck):'')+'</button>'
 }
 let available=lists
 function resetDecks(){

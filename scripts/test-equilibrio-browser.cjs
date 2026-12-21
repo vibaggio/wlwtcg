@@ -38,7 +38,8 @@ module.exports=async function testEquilibrio(browser){
   assert.equal(await q('#pool [data-id="43"]').count(),1);
   await q('#area').selectOption('cerrado');
   assert.equal(await q('#pool [data-id="84"]').count(),0);
-  assert.equal(await q('#pool [data-id="91"]').count(),1);
+  assert.equal(await q('#pool [data-id="91"] .card-factors .coin').count(),1);
+  assert.match(await q('#pool [data-id="91"]').innerText(),/Uma internação por partida/);
   assert.equal(await q('#pool button').count(),await q('#pool .eq-have').count());
   await q('#shortDeck').tap();
   assert.match(await q('#load').textContent(),/16 selecionadas/);

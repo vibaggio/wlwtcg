@@ -62,3 +62,25 @@ test('Consulta paginada, sem gravações, com isolamento e no máximo uma vaga p
  await assert.rejects(api.inventory({from:()=>{throw Error('offline')}},'p'));
  assert.doesNotMatch(load('emae/acervo-equilibrio.js'),/\.rpc\(|\.insert\(|\.update\(|\.delete\(|\.upsert\(|localStorage/);
 });
+
+test('Efeito completo na frente de 57 animais e 30 apoios, sem duplicação no painel de detalhes',()=>{
+ const createElement=(tag,props,...children)=>({tag,props,children:children.flat().filter(x=>x!=null&&x!==false)});
+ const ui=vm.createContext({EmaeEquilibrio:{active:true},React:{createElement}});
+ vm.runInContext(load('equilibrio/cartas.js'),ui);
+ vm.runInContext(load('emae/acervo-equilibrio.js').replace('Object.freeze({animal,','Object.freeze({Support,animal,'),ui);
+ const parts=el=>typeof el!=='object'?[el]:[el,...el.children.flatMap(parts)];
+ for(const c of cards){
+  const card={scientific_name:c.latin};
+  const fauna=c.kind==='fauna',view=ui.EmaeAcervo;
+  const front=parts(fauna?view.stats(card,'pt'):view.Support({id:c.id,copy:1}));
+  assert.equal(front.filter(x=>x===c.effect).length,1,c.name);
+  assert.equal(front.filter(x=>x===c.ability).length,1,c.name);
+  const stats=front.find(x=>x.props?.className==='statrow eq-stats');
+  assert.deepEqual(stats.children.slice(0,4).map(x=>x.children[0].children[0]),[...c.points]);
+  assert.equal(stats.children[4].props['aria-label'],'Energia '+c.energy);
+  if(fauna){
+   const details=parts(view.details(card,'pt'));
+   assert.ok(!details.includes(c.effect)&&!details.includes(c.ability));
+  }
+ }
+});

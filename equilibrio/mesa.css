@@ -72,3 +72,8 @@ header{background:#173f34}
 #mineOnly{width:21px;height:21px;accent-color:#20553d}
 #eqCount{margin:0;font-size:14px;line-height:1.4}
 .eq-have{display:inline-block;background:#d6e8df;color:#174c3d;border-radius:6px;padding:4px 6px;font:700 11px system-ui}
+
+.card .card-factors{display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:3px}
+.card .card-factors>span:first-child{min-width:0}
+.card .card-factors .coin{flex:none;border-radius:2em;padding:3px 6px;gap:3px;font-size:12px;line-height:1.1}
+.card .card-factors .coin i{font-size:14px}

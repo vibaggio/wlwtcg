@@ -89,23 +89,28 @@
    h('button',{type:'button',className:'ghost',onClick:v.retry},en?'Retry lookup':'Consultar de novo')):
    h('p',{role:'status'},en?'Looking up support cards…':'Consultando apoios…');
  }
- function points(c,en){
+ // O preço pertence à faixa de fatores. A mesma frente serve ao acervo e à abertura de pacotes.
+ function face(c,en){
   const words=en?['Water','Shelter','Link','Web']:factors;
-  return h('div',{className:'eq-points'},c.points.map((v,i)=>h('span',{key:i,'data-factor':i,'data-empty':!v},words[i],h('b',null,v))));
+  const label=(en?'Energy ':'Energia ')+c.energy;
+  return h('div',{className:'eq-face','data-long':c.effect.length>125},
+   h('div',{className:'statrow eq-stats'},
+    c.points.map((v,i)=>h('div',{className:'stat',key:i,'data-factor':i,'data-empty':!v},
+     h('div',{className:'v'},v),h('div',{className:'l'},words[i]))),
+    h('span',{className:'eq-cost',role:'img','aria-label':label,title:label},
+     h('svg',{viewBox:'0 0 12 18','aria-hidden':true},h('path',{fill:'currentColor',d:'M7 0 0 10h5l-1 8 8-11H7.2L9 0Z'})),c.energy)),
+   c.ability!==c.name&&h('strong',{className:'eq-skill'},c.ability),
+   h('div',{className:'eq-effect'},c.effect));
  }
  function stats(card,lang){
   const c=animal(card),en=lang==='en';
-  if(!c)return en?'No Equilíbrio profile yet':'Ainda sem ficha do Equilíbrio';
-  const words=en?['Water','Shelter','Link','Web']:factors;
-  const cell=(label,value,index)=>h('div',{className:'stat',key:index},h('div',{className:'v'},value),h('div',{className:'l'},label));
-  return h('div',{className:'statrow eq-stats'},cell(en?'Energy':'Energia',c.energy,-1),...c.points.map((v,i)=>cell(words[i],v,i)));
+  return c?face(c,en):en?'No Equilíbrio profile yet':'Ainda sem ficha do Equilíbrio';
  }
  function details(card,lang){
   const c=animal(card),en=lang==='en';
   if(!c)return h('p',null,en?'No Equilíbrio profile yet.':'Esta espécie ainda não tem ficha no Equilíbrio.');
-  return h('section',{className:'eq-rule'},h('div',{className:'eq-caption'},h('strong',null,'Equilíbrio'),
-   h('b',null,(en?'Energy ':'Energia ')+c.energy)),points(c,en),h('b',null,c.ability),h('p',null,c.effect),
-   h('small',null,(en?'Scenarios · ':'Cenários · ')+c.areas.map(k=>areas[k]).join(' · ')),
+  return h('section',{className:'eq-rule'},h('strong',null,'Equilíbrio'),
+   h('div',null,(en?'Scenarios · ':'Cenários · ')+c.areas.map(k=>areas[k]).join(' · ')),
    notes[c.id]&&h('details',null,h('summary',null,en?'Ecology · PT':'Nota ecológica'),h('p',null,notes[c.id])));
  }
  // Ilustrações vetoriais próprias. A silhueta central identifica a função da carta.
@@ -156,9 +161,9 @@
  function Support({id,copy,en}){
   const c=byId.get(id);
   return h('article',{className:'eq-support','data-kind':c.kind,style:{'--eq-ink':palettes[c.kind][0]}},
-   h('div',{className:'eq-caption'},h('span',null,types[c.kind]),h('b',null,(en?'Energy ':'Energia ')+c.energy)),
-   illustration(c),h('div',{className:'eq-copy'},h('strong',null,c.name),points(c,en),h('b',null,c.ability),
-    h('p',null,c.effect),h('small',null,c.areas.length===1?areas[c.areas[0]]:en?'All scenarios':'Todos os cenários')),
+   h('div',{className:'eq-caption'},h('span',null,types[c.kind]),h('span',null,'Equilíbrio')),
+   illustration(c),h('div',{className:'eq-copy'},h('strong',null,c.name),face(c,en),
+    h('small',null,c.areas.length===1?areas[c.areas[0]]:en?'All scenarios':'Todos os cenários')),
    h('div',{className:'eq-stamp'},h('span',null,'EQ · '+String(id).padStart(3,'0')),h('b',null,copy>1?'× '+copy:en?'Collected':'Obtida')));
  }
  function list(items,en){
