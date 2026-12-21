@@ -53,3 +53,9 @@ module.exports=async function testEquilibrio(browser){
   console.log('Equilíbrio • menu, toque, reforço, alta, resultado, saída e atalhos OK');
  }finally{await page.close()}
 };
+if(require.main===module){
+ (async()=>{
+  const browser=await require('playwright').chromium.launch({headless:true});
+  try{await module.exports(browser)}finally{await browser.close()}
+ })().catch(error=>{console.error(error);process.exitCode=1});
+}

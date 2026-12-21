@@ -40,8 +40,7 @@ async function test(){
   page.setDefaultTimeout(6000);
   const errors=[],writes=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
-  // Verifique o produto publicado antes de repetir o cenário de reversão.
-  await require('./test-equilibrio-browser.cjs')(browser);
+  // Exercitar a reversão sem mudar o estado do site.
   const original=require('node:fs').readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
   const rollback=original.replace('data-campo="equilibrio"','data-campo="caderno"');
   assert.notEqual(rollback,original);
