@@ -140,7 +140,7 @@ function draw(){
  ${round('menu','menu',t('Menu','Menu'),'id="menu" aria-controls="nav" aria-expanded="false"')}</div></header>
  <main>
  <section id="capa" class="hero" tabindex="-1">
- <div class="portrait"><img src="brand/naturalismo/jaguarundi.webp" fetchpriority="high" alt="${t('Jaguarundi de pelagem escura olhando para a câmera','A dark jaguarundi looking into the camera')}"><img class="detail" src="${hiRes}" alt="" decoding="async" referrerpolicy="no-referrer"></div>
+ <div class="portrait"><img src="brand/naturalismo/jaguarundi.webp" fetchpriority="high" alt="${t('Jaguarundi de pelagem escura olhando para a câmera','A dark jaguarundi looking into the camera')}" referrerpolicy="no-referrer"></div>
  <div class="hero-copy">${heroText()}</div>
  <img class="branch" src="emae/ramo.svg" alt="">
  ${round('cat','expand',t('Ampliar fotografia','Enlarge photograph'),'aria-haspopup="dialog"')}
@@ -194,11 +194,13 @@ function showTrail(){
 const local=['anta.png','gato-maracaja.webp','beija-flor.webp',null,null,'carcara.png',null,'jiboia.png',null];
 const palette={'Amazônia':'#164539','Mata Atlântica':'#68492c','Pantanal':'#1e4d59','Cerrado':'#70472d','Pampa':'#4d5030'};
 const themes={'Amazônia':'canopy','Mata Atlântica':'atlantic','Pantanal':'river','Cerrado':'savanna','Pampa':'grassland'};
-function photo(i){
+function photo(i,enlarged=false){
  const c=especies[i], landscape='brand/trilhas/'+themes[c.biome]+'.webp';
  const type=i===1?'margay':i===2?'birdcrop':'sample';
  const fallback=local[i]?`<img alt="" class="fallback ${type}" src="assets/landing/${local[i]}">`:`<img alt="" class="habitat" src="${landscape}"><span class="hab-label">${t('Ilustração do bioma','Biome illustration')}</span>`;
- return `<span class="photo-window" role="img" aria-label="${t(c.pt,c.en)}">${fallback}<img class="original" alt="" data-src="${c.photo}" loading="lazy" decoding="async" style="object-position:${c.position}" referrerpolicy="no-referrer"></span>`;
+ // As cinco prévias locais bastam para a vitrine e o pacote de teste.
+ const preview=local[i]&&!enlarged;
+ return `<span class="photo-window" role="img" aria-label="${t(c.pt,c.en)}">${fallback}<img class="original" alt="" data-src="${c.photo}" ${preview?'data-preview':''} loading="lazy" decoding="async" style="object-position:${c.position}" referrerpolicy="no-referrer"></span>`;
 }
 function stat(i){
  const [m,l,y]=especies[i].stats;
@@ -218,12 +220,23 @@ function card(i){
 }
 surface.addEventListener('load',e=>{
  const el=e.target;
- if(el.classList?.contains('detail'))el.classList.add('loaded');
  if(!el.classList?.contains('original'))return;
  el.parentNode?.classList.add('ready');
 },true);
 surface.addEventListener('error',e=>{
  const el=e.target;
+ if(el.matches?.('.portrait img')&&el.src!==hiRes){
+  el.src=hiRes;
+  return;
+ }
+ if(el.classList?.contains('fallback')){
+  const original=el.parentNode?.querySelector('.original[data-preview]');
+  if(original){
+   original.removeAttribute('data-preview');
+   watchPhotos(el.parentNode);
+  }
+  return;
+ }
  if(!el.classList?.contains('original'))return;
  const box=el.parentNode;
  box.classList.add('missing');
@@ -245,8 +258,11 @@ const automatic=typeof IntersectionObserver!=='undefined'?new IntersectionObserv
  }
 },{rootMargin:'130px 24px'}):null;
 function watchPhotos(area){
- for(const img of area.querySelectorAll('.original')){
-  if(automatic)automatic.observe(img);
+ // Sem IntersectionObserver, updatePager carrega só o grupo visível.
+ if(!automatic&&area===app)return;
+ for(const img of area.querySelectorAll('.original:not([data-preview])')){
+  if(img.hasAttribute('src'))continue;
+  if(automatic&&!modal.contains(img))automatic.observe(img);
   else img.src=img.dataset.src;
  }
 }
@@ -268,7 +284,10 @@ function updatePager(){
  if(dots.childElementCount!==pages)dots.innerHTML=Array.from({length:pages},(_,idx)=>`<button aria-label="${(per===1?t('Carta','Card'):t('Grupo','Group'))} ${idx+1}" data-page="${idx*per}"></button>`).join('');
  [...dots.children].forEach((dot,n)=>dot.setAttribute('aria-pressed',String(n===page)));
  find('#pos').textContent=t('Cartas','Cards')+' '+(currentSlide+1)+(per===1?'':' – '+(currentSlide+per))+' / 9';
- [...find('.rack').children].forEach((el,n)=>{el.tabIndex=(n>=currentSlide&&n<currentSlide+per)?0:-1});
+ [...find('.rack').children].forEach((el,n)=>{
+  el.tabIndex=(n>=currentSlide&&n<currentSlide+per)?0:-1;
+  if(!automatic&&el.tabIndex===0)watchPhotos(el);
+ });
 }
 function moveTo(index,smooth=true){
  const rack=find('.rack');
@@ -296,7 +315,7 @@ function readCard(i,viewPhoto=false){
  selected=(i+9)%9;const c=especies[selected],name=t(c.pt,c.en);
  const actions=inPack?packControls():`<div class="paginate">${round('earlier','prev',t('Carta anterior','Previous card'))}<span>${selected+1} / 9</span>${round('later','next',t('Próxima carta','Next card'))}</div>`;
  if(viewPhoto){
-  display('viewer photo-view',`<div class="zoomed">${photo(selected)}</div>
+  display('viewer photo-view',`<div class="zoomed">${photo(selected,true)}</div>
   <div class="caption"><div><h2 id="dialog-title">${name}</h2>${credit(c.author,'')}</div>
   <button class="btn" data-act="returnCard">${t('Ver carta','See card')}</button></div>`);return;
  }
@@ -309,8 +328,16 @@ function readCard(i,viewPhoto=false){
 }
 function lightbox(cat){
  const name=cat?'Jaguarundi':t('Rabo-branco-de-garganta-rajada','Scale-throated hermit');
- display('viewer photo-view',`<img src="${cat&&find('.portrait .loaded')?hiRes:'brand/naturalismo/'+(cat?'jaguarundi':'rabo-branco')+'.webp'}" alt="${name}">
+ display('viewer photo-view',`<img src="brand/naturalismo/${cat?'jaguarundi':'rabo-branco'}.webp" alt="${name}">
  <div class="caption"><div><h2 id="dialog-title">${name}</h2>${credit(cat?'Felipe Peters':'Alan da Costa')}</div></div>`);
+ if(cat){
+  // A prévia continua no diálogo se a foto grande demorar ou falhar.
+  const preview=modal.querySelector('img'), original=new Image();
+  original.alt=name;
+  original.referrerPolicy='no-referrer';
+  original.onload=()=>{if(modal.open&&preview.isConnected)preview.replaceWith(original)};
+  original.src=hiRes;
+ }
 }
 // Demonstração local. Sem conta, sorteio da loja, compra ou emissão de cartas.
 const packPool=[0,1,2,5,7];
