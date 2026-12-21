@@ -30,7 +30,7 @@ test('Minha coleção preserva os 28 visuais, filtra o dono e envia apenas códi
  const rows=[],expected=[];
  for(const frame of frames)for(const format of formats){
   const {id,latin}=animals[expected.length];
-  const row={owner_id:'p',card_id:'privado-'+id,scientific_name:latin,frame_key:frame,art_style_key:format};
+  const row={owner_id:'p',minted_at:'2026-12-21T19:04:00Z',card_id:'privado-'+id,scientific_name:latin,frame_key:frame,art_style_key:format};
   rows.push({...row,owner_id:'outro',frame_key:'water'},row,{...row,card_id:'duplicado-'+id,frame_key:'sun'});
   expected.push([id,frames.indexOf(frame),formats.indexOf(format)]);
  }
@@ -47,6 +47,32 @@ test('Minha coleção preserva os 28 visuais, filtra o dono e envia apenas códi
   assert.equal(display.design(bad,0),null);
   assert.equal(display.design(0,bad),null);
  }
+});
+test('A emissão determina a geração do Legado e não muda com o dono nem com o fuso do navegador',async()=>{
+ const front=vm.runInContext('EmaeFrenteEQ',context);
+ const old='2026-12-21T16:03:59.999999-03:00',recent='2026-12-21T19:04:00+00:00';
+ for(const minted_at of [old,'2026-12-21T19:03:59Z',null,undefined,'sem data','2026-12-21T21:00:00']){
+  const index=front.issuedIndex({frame_key:null,minted_at});
+  assert.equal(front.design(index,0).original,true);
+  assert.equal(front.issuedIndex({frame_key:'legacy',minted_at,owner_id:'novo'}),index);
+ }
+ for(const minted_at of [recent,'2026-12-21T16:04:00-03:00','2027-06-01T12:33:00.000Z']){
+  assert.equal(front.issuedIndex({frame_key:null,minted_at}),0);
+  assert.equal(front.issuedIndex({frame_key:'legacy',minted_at}),0);
+ }
+ for(const frame_key of ['atlas','kraft','jade','film','water','sun']){
+  for(const minted_at of [old,recent,null])assert.equal(front.issuedIndex({frame_key,minted_at}),front.frameIndex(frame_key));
+ }
+ const rows=[{owner_id:'p',frame_key:null,scientific_name:'Nasua nasua',art_style_key:'holo_full_art',minted_at:old},
+  {owner_id:'p',frame_key:'legacy',scientific_name:'Panthera onca',art_style_key:'common_frame',minted_at:recent}];
+ const client={from(table){return {select(columns){
+  if(table==='v_card_full')assert.ok(columns.split(',').includes('minted_at'));
+  return this},order(){return this},in(){return this},eq(){return this},
+  async range(){return {data:table==='pack_openings'?[]:rows}}}}};
+ const deck=await api.loadDeck(client,'p');
+ assert.deepEqual(JSON.parse(JSON.stringify(deck.designs)),[[43,7,3],[39,0,0]]);
+ assert.equal(front.design(7,4),null);
+ assert.equal(front.design(8,0),null);
 });
 test('Apoios sem repetição nas 30 primeiras posições, com estrutura e equipe nas duas primeiras',()=>{
  for(let n=0;n<1000;n++){

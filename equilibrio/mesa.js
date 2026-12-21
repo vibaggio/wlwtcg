@@ -240,11 +240,11 @@ const ownedDesigns=new Map()
 let useOwnedDesigns=false
 function printTile(id,cost,signal,editing=false){
  const design=(editing?onlyMine():useOwnedDesigns)?ownedDesigns.get(id):null
- const key=[id,cost,signal,design?.frame,design?.format].join('|')
+ const key=[id,cost,signal,design?.frame,design?.format,design?.original].join('|')
  if(!prints.has(key)){
   const species=EmaeFaunaEQ[id]
   const meta=species?{...species,format:design?.format,src:species.credit?'fauna/'+id+'.webp':null}:{}
-  const front=EmaeFrenteEQ.print(element,EmaeFrenteEQ.get(id),{board:true,frame:design?.frame,meta,cost,signal})
+  const front=EmaeFrenteEQ.print(element,EmaeFrenteEQ.get(id),{board:true,frame:design?.frame,original:design?.original,meta,cost,signal})
   prints.set(key,front.outerHTML)
  }
  return prints.get(key)

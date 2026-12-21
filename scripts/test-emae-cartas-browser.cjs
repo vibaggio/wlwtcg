@@ -125,8 +125,10 @@ function specimens(){
     if(scenario&&box(scenario).bottom>box(node.querySelector('.eq-stats')).top+1)faults.push('cenário');
     if(scenario&&box(scenario).bottom>box(end).top+1)faults.push('rodapé');
     if(!effect.innerText.trim()||!box(effect).height||(end&&box(effect).bottom>box(end).top+1))faults.push('texto');
+    const original=!!node.closest('.eq-classic'),first=node.querySelector('[data-factor="0"]');
     if(node.querySelectorAll('.stat').length!==4||!/^Energia [123]$/.test(cost.ariaLabel)||
-       box(cost).left<box(last).right-1||box(cost.querySelector('b')).height>=box(last.querySelector('b')).height)faults.push('custo');
+       (original?box(cost).right>box(first).left+1:box(cost).left<box(last).right-1)||
+       box(cost.querySelector('b')).height>=box(last.querySelector('b')).height)faults.push('custo');
     if(card.scrollWidth>card.clientWidth+1||box(effect).bottom>box(card).bottom+1)faults.push('moldura');
     return faults.length?[[card.className,effect.textContent,faults]]:[];
    }));
@@ -160,6 +162,21 @@ function specimens(){
    await checkFaces('.eq-library',30);
    await checkFaces('.wl-collection-cards',7);
   }
+  // No celular a seta fica no cabeçalho. O selo e o rodapé da última
+  // coluna devem permanecer visíveis e acessíveis ao toque.
+  for(const width of [320,390,432]){
+   await page.setViewportSize({width,height:800});
+   await page.evaluate(()=>window.scrollTo({top:600,behavior:'instant'}));
+   const top=q('.wl-collection-top');
+   await top.waitFor();
+   assert.ok(await top.evaluate(button=>{
+    const rect=el=>el.getBoundingClientRect(),r=rect(button),profile=rect(document.querySelector('.ea-player'));
+    return r.left>=profile.right&&r.top>=0&&r.bottom<=profile.bottom+1&&r.right<=innerWidth&&
+     document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===button;
+   }),'seta no cabeçalho '+width);
+  }
+  await q('.wl-collection-top').tap();
+  await page.waitForFunction(()=>window.scrollY<2);
   // Todas as fichas de fauna, inclusive as maiores, nas sete molduras
   // e nos quatro formatos. O medidor e os créditos não podem cortar a leitura.
   const geometry=await page.evaluate(async()=>{

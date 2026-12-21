@@ -14,6 +14,8 @@ module.exports=async function testEquilibrio(browser){
     if(table==='pack_openings'||table==='v_card_full')q.range=async()=>({data:table==='pack_openings'?
      Array.from({length:15},(_,i)=>({id:'row'+i,source:'purchased',user_id:'fixture',opened_at:'order'+i})):
      [{owner_id:'fixture',scientific_name:'Nasua nasua',frame_key:'jade',art_style_key:'holo_full_art'},
+      {owner_id:'fixture',scientific_name:'Dendrocygna autumnalis',frame_key:null,minted_at:'2026-12-20T12:00:00Z'},
+      {owner_id:'fixture',scientific_name:'Oxyura vittata',frame_key:'legacy',minted_at:'2026-12-22T12:00:00Z'},
       {owner_id:'other',scientific_name:'Panthera onca'}]});
     return q;
    };
@@ -35,12 +37,15 @@ module.exports=async function testEquilibrio(browser){
   await q('#setup').tap();
   await q('#mineOnly').check();
   await q('#area').selectOption('flores');
-  assert.equal(await q('#pool .eq-have').count(),31);
+  assert.equal(await q('#pool .eq-have').count(),33);
+  assert.equal(await q('#pool .eq-print[data-eq="33"][data-frame=legacy][data-edition=original]').count(),1);
+  assert.equal(await q('#pool .eq-print[data-eq="37"][data-frame=legacy]:not([data-edition])').count(),1);
   assert.equal(await q('#pool [data-id="43"]').count(),1);
   const owned='#pool [data-id="43"] .eq-print[data-frame=jade][data-style=holo_full_art]';
   assert.equal(await q(owned+' .eq-glint').count(),1);
   assert.equal(await q(owned+' .eq-bleed').count(),1);
   await q('#mineOnly').uncheck();
+  assert.equal(await q('#pool .eq-print[data-edition=original]').count(),0);
   assert.equal(await q('#pool [data-id="43"] .eq-print[data-frame=atlas][data-style=common_frame]').count(),1);
   await q('#mineOnly').check();
   assert.equal(await q(owned).count(),1);

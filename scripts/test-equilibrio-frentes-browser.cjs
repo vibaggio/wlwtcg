@@ -101,10 +101,10 @@ module.exports=async function auditFaces(browser){
    host.style.cssText='position:absolute;left:0;top:0;z-index:100000;background:#efece2';
    document.querySelector('#root .wl-book').append(host);
    const root=ReactDOM.createRoot(host),h=React.createElement;
-   window.populate=(model,art_style_key,lang)=>{
+   window.populate=(model,art_style_key,lang,minted_at='2026-12-21T19:04:00Z')=>{
     ReactDOM.flushSync(()=>root.render(EmaeDadosEQ.cards.map(c=>c.kind==='fauna'?
      h(WildLensCards.Face,{model,lang,key:c.id,notebookView:{equilibrio:true,lang},
-      c:{...landingGalleryCards[0],image_url:c.id===55?'equilibrio/fauna/55.webp':null,art_style_key,serial_number:12345,max_supply:50000,
+      c:{...landingGalleryCards[0],minted_at,image_url:c.id===55?'equilibrio/fauna/55.webp':null,art_style_key,serial_number:12345,max_supply:50000,
        photographer:'Felipe Peters',primary_biome:'Mata Atlântica',family:'Thraupidae',
        common_name:c.name,scientific_name:c.latin}}):h(EmaeAcervo.Support,{id:c.id,key:c.id,en:lang==='en',copy:12}))));
    };
@@ -127,6 +127,35 @@ module.exports=async function auditFaces(browser){
      await host.evaluate((el,w)=>el.style.width=w+'px',width);
      await check(list,model+' '+type,width);
     }
+   }
+  }
+  // Cartas anteriores ao corte usam os elementos autênticos do Legado.
+  for(const type of ['common_frame','holographic','full_art','holo_full_art']){
+   await page.evaluate(t=>populate('legacy',t,'pt','2026-12-21T16:03:59-03:00'),type);
+   const classic=host.locator('.tcard[data-frame=legacy]:has(.eq-classic)');
+   assert.equal(await classic.count(),57);
+   for(const width of [128,143,178,248,300,390,520]){
+    await host.evaluate((el,w)=>el.style.width=w+'px',width);
+    const faults=await classic.evaluateAll(async(cards,type)=>{
+     const rect=el=>el.getBoundingClientRect(),errors=[];
+     await document.fonts.ready;
+     for(const card of cards){
+      const q=s=>card.querySelector(s),c=EmaeFrenteEQ.get(Number(q('.eq-classic').dataset.eq));
+      const fail=message=>errors.push([c.id,message]);
+      if(!!q('.holo')!==type.includes('holo')||!!q('.fa-scrim')!==type.includes('full_art'))fail('acabamento');
+      const meter=q('.floatbar'),foot=q('.pfoot,.fa-foot'),effect=q('.eq-effect');
+      if(!q('.rdot,.rgem')||!q('.pserial')||!foot.textContent.includes('Felipe Peters'))fail('identidade');
+      if(!effect.innerText||effect.textContent!==c.effect||q('.eq-cost b').textContent!==String(c.energy)||
+        [...card.querySelectorAll('.stat b')].map(n=>n.textContent).join()!==c.points.join())fail('conteúdo');
+      if(rect(effect).bottom>rect(meter).top+1||rect(meter).bottom>rect(foot).top+1||
+         rect(foot).bottom>rect(card).bottom+1||rect(q('.artwin,.fa-img')).height<rect(card).width*.38)fail('limites');
+      for(const el of card.querySelectorAll('.eq-factor,.eq-effect,.eq-skill,.prow,.pfoot,.fa-foot'))
+       if(el.scrollWidth>el.clientWidth+1)fail(el.className);
+     }
+     return errors;
+    },type);
+    total+=57;
+    if(faults.length)failures.push(['Legado original '+type,width,faults.length,faults.slice(0,8)]);
    }
   }
   console.log('Frentes conferidas',total,'grupos com falha',failures.length,JSON.stringify(failures.slice(0,8)));

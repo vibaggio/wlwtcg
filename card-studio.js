@@ -602,7 +602,7 @@
         onPointerLeave: holo && motion ? reset : undefined,
         onPointerDown: holo && motion ? touch : undefined,
       };
-      return h(EmaeAcervo.Fauna, { card: c, lang, frame: styles[index]?.id || "legacy", props,
+      return h(EmaeAcervo.Fauna, { card: c, lang, frame: styles[index]?.id || "legacy", props, reveal,
         engraving: index > 0 ? symbol("engrave", "art", index) : null,
         emblem: index > 0 ? symbol("seal", "seal", index) : null,
         foil: holo ? foil(Math.max(0, index)) : null });

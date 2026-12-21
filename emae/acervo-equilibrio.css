@@ -45,3 +45,37 @@
 .eq-rule details{margin-top:8px}
 .eq-rule summary{min-height:44px;cursor:pointer;padding:10px 0}
 #root .wl-book .wl-pack-details .eq-offer{margin:4px 0 8px;font:600 .93rem/1.35 var(--ea-sans,system-ui);overflow-wrap:anywhere;color:inherit}
+
+/* Legado original. A fotografia, a placa, o medidor, a autoria e o número
+   pertencem ao ClassicFace. A faixa de Equilíbrio inclui a regra completa. */
+.tcard .eq-classic{width:100%;min-width:0;color:inherit;text-align:left;font-family:DM,Arial,sans-serif;white-space:normal}
+.tcard .eq-classic :is(.eq-face,.eq-rules,.eq-skill,.eq-effect){display:block;margin:0;white-space:normal;color:inherit;text-align:left}
+.tcard .eq-classic .eq-stats{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7cqw;align-items:stretch;
+ width:100%;padding:0;border:none;margin:0 0 1.75cqw
+}
+.tcard .eq-classic .eq-factor{
+ display:grid;align-content:center;justify-items:center;min-width:0;padding:1.12cqw 0;
+ background:#143e39;color:#fff;border:0;border-radius:1.2cqw;gap:.54cqw;
+ font:700 3.28cqw/1.14 DM,Arial,sans-serif;box-shadow:none;white-space:nowrap
+}
+.tcard .eq-classic .eq-cost{order:-1;background:#ffdc84;color:#523000}
+.tcard .eq-classic .eq-factor b{font:700 5.65cqw/1 DM,Arial,sans-serif;letter-spacing:0;color:inherit}
+.tcard .eq-classic .eq-cost b{font-size:5.25cqw}
+.tcard .eq-classic .eq-factor span{font:inherit;letter-spacing:-.03em;color:inherit;text-transform:none}
+.tcard .eq-classic .eq-factor svg{display:none}
+.tcard .eq-classic .eq-skill{font:700 4.55cqw/1.15 DM,Arial,sans-serif;letter-spacing:-.018em;margin-bottom:.48cqw}
+.tcard .eq-classic .eq-effect{font:400 4.2cqw/1.18 DM,Arial,sans-serif;letter-spacing:-.013em;overflow-wrap:normal;word-break:normal}
+.tcard .eq-classic .eq-effect strong{color:inherit;font-weight:700}
+.tcard.framed:has(.eq-classic) .plate{gap:1.15cqw;padding:2.4cqw 3cqw}
+.tcard.framed:has(.eq-classic) .floatbar{margin-top:.8cqw}
+.tcard.fullart:has(.eq-classic) .fa-scrim{gap:1.45cqw;padding-top:12cqw;background:linear-gradient(transparent,#0d1c18ee 17%,#081611)}
+.tcard.fullart:has(.eq-classic) .floatbar{margin:0;height:1.35cqw}
+.tcard.fullart:has(.eq-classic) .eq-classic{color:#fff}
+.tcard.fullart:has(.eq-classic) .eq-classic .stat{background:#153e39;box-shadow:inset 0 0 0 .28cqw #ffffff44}
+
+/* No celular, o atalho ocupa espaço ao lado do perfil fixo e deixa a grade livre. */
+@media(max-width:850px){
+ #root .wl-book:has(.wl-collection-top) .ea-nav-head{padding-right:64px}
+ #root .wl-book button.wl-collection-top{top:8px;right:12px!important;bottom:auto!important}
+}

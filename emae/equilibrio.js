@@ -44,7 +44,7 @@
    status==='loading'&&h('p',{role:'status'},en?'Preparing the game…':'Preparando a partida…'),
    status==='error'&&h('p',{role:'alert'},en?'The board did not open. ':'A mesa não abriu. ',
      h('button',{type:'button',onClick:()=>{setStatus('loading');reload(n=>n+1)}},en?'Try again':'Tentar de novo')),
-   h('iframe',{key:attempt,ref:frame,title:'Equilíbrio',src:'equilibrio/index.html?v=091-apoios1-frente2-pixel-2',sandbox:'allow-scripts allow-downloads',referrerPolicy:'no-referrer'}));
+   h('iframe',{key:attempt,ref:frame,title:'Equilíbrio',src:'equilibrio/index.html?v=091-apoios1-frente2-pixel-3-legado',sandbox:'allow-scripts allow-downloads',referrerPolicy:'no-referrer'}));
  }
  window.EmaeEquilibrio=Object.freeze({active,Game});
 })();
