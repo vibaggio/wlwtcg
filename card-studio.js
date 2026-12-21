@@ -1120,7 +1120,22 @@
     const info = notebookView && !notebookView.equilibrio ? notebookStats(notebookView.rules?.get(card.card_id), lang) : null;
     return h(Face, { c: card, lang, fieldInfo: info, notebookView, model: id });
   }
+  function supportFinish(format) {
+    if (!isFoil({ art_style_key: format })) return;
+    const motion = !document.documentElement.classList.contains("cs-reduced") &&
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    return {
+      foil: foil(0),
+      props: {
+        className: motion ? "cs-specular" : "cs-specular cs-static",
+        onPointerMove: motion ? trace : undefined,
+        onPointerLeave: motion ? reset : undefined,
+        onPointerDown: motion ? touch : undefined,
+      },
+    };
+  }
   window.WildLensCards = Object.freeze({
+    supportFinish,
     Provider,
     Symbols,
     Face,

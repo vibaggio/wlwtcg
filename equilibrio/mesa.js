@@ -240,12 +240,12 @@ const prints=new Map()
 const ownedDesigns=new Map()
 let useOwnedDesigns=false
 function printTile(id,cost,signal,editing=false){
- id=printedId(art[id])
  const design=(editing?onlyMine():useOwnedDesigns)?ownedDesigns.get(id):null
+ id=printedId(art[id])
  const key=[id,cost,signal,design?.frame,design?.format,design?.original].join('|')
  if(!prints.has(key)){
   const species=EmaeFaunaEQ[id]
-  const meta=species?{...species,format:design?.format,src:species.credit?'fauna/'+id+'.webp':null}:{}
+  const meta=species?{...species,format:design?.format,src:species.credit?'fauna/'+id+'.webp':null}:{format:design?.format}
   const front=EmaeFrenteEQ.print(element,EmaeFrenteEQ.get(id),{board:true,frame:design?.frame,original:design?.original,meta,cost,signal})
   prints.set(key,front.outerHTML)
  }
@@ -392,6 +392,18 @@ if(window.parent!==window)window.addEventListener('message',event=>{
    if(!Array.isArray(row)||row.length!==2)continue
    const [id,n]=row
    if(mine.has(id)&&art[id].kind!=='fauna'&&Number.isInteger(n)&&n>=2&&n<=deckRules.max)stock.set(id,n)
+  }
+ }
+ const supportPrints=event.data.supportPrints
+ if(Array.isArray(supportPrints)&&supportPrints.length<=mine.size){
+  for(const row of supportPrints){
+   if(!Array.isArray(row)||row.length!==2)continue
+   const [id,formats]=row
+   if(!mine.has(id)||art[id].kind==='fauna'||!Array.isArray(formats)||formats.length>(stock.get(id)||1))continue
+   formats.forEach((code,index)=>{
+    const design=EmaeFrenteEQ.design(1,code)
+    if(design)ownedDesigns.set(slotId(id,index),design)
+   })
   }
  }
  const designs=event.data.designs

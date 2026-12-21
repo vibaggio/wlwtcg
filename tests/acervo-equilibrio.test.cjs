@@ -282,3 +282,37 @@ test('Cada apoio conserva o custo, o efeito e sua vez de jogar. Trocar ou gastar
  assert.equal(animal.assistance[0].source,88);
  `,c);
 });
+
+test('Acabamentos por exemplar, sem mudar a quantidade, os títulos nem as emissões anteriores',async()=>{
+ const hex=n=>n.toString(16).padStart(6,'0');
+ const start=new Date(api.finishStart).toISOString(),before=new Date(api.finishStart-1).toISOString();
+ const opening=(a,b,source='free',time=start,first='ffffffff')=>row(first+'-aaaa-4fff-8000-'+hex(a)+hex(b),source,time);
+ for(const source of ['free','purchased']){
+  const results=[{},{}];
+  for(let i=0;i<10000;i++){
+   const a=Math.floor((i+.5)/10000*2**24),b=0xffffff-a;
+   const pair=api.collection([opening(a,b,source)],'p').items;
+   assert.equal(pair.length,2);
+   pair.forEach(({format},slot)=>results[slot][format]=(results[slot][format]||0)+1);
+  }
+  for(const bins of results)assert.deepEqual(bins,{common_frame:9200,holographic:450,full_art:250,holo_full_art:100});
+  const high=0xffffff,middle=Math.ceil(.965*2**24);
+  const old=opening(high,high,source,before),two=opening(middle,high,source),one=opening(Math.ceil(.92*2**24),high,source,start,'00000000');
+  const data=api.collection([old,two,one],'p');
+  assert.deepEqual(Array.from(data.items,x=>x.format),['common_frame','common_frame','full_art','holo_full_art','holographic']);
+  assert.deepEqual(api.collection([old,two,one,two],'p').items,data.items);
+  assert.deepEqual(Array.from(api.forReceipt(data,fauna(2,start),source==='free'),x=>x.format),['full_art','holo_full_art','holographic']);
+ }
+ const rows=Array.from({length:15},(_,i)=>opening(i,i));
+ rows.push(opening(0xffffff,0xffffff));
+ const data=api.collection(rows,'p');
+ assert.equal(data.counts.size,30);
+ assert.equal(data.variants.size,32);
+ assert.equal(data.counts.get(data.items[0].id),2);
+ assert.equal(data.variants.get(data.items[0].id+':common_frame').copy,1);
+ const client={from(table){return {select(){return this},eq(){return this},in(){return this},order(){return this},
+  async range(){return {data:table==='pack_openings'?rows:[]}}}}};
+ const deck=await api.loadDeck(client,'p');
+ assert.deepEqual(JSON.parse(JSON.stringify(deck.supportPrints)),[[data.items[0].id,[3]],[data.items[1].id,[3]]]);
+ assert.doesNotMatch(JSON.stringify(deck),/ffff|aaaa|opening|user_id/);
+});
