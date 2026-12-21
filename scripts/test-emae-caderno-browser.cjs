@@ -40,7 +40,12 @@ async function test(){
   page.setDefaultTimeout(6000);
   const errors=[],writes=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
-  await routeApp(page,writes,notebook);
+  // Verifique o produto publicado antes de repetir o cenário de reversão.
+  await require('./test-equilibrio-browser.cjs')(browser);
+  const original=require('node:fs').readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+  const rollback=original.replace('data-campo="equilibrio"','data-campo="caderno"');
+  assert.notEqual(rollback,original);
+  await routeApp(page,writes,notebook,rollback);
   await page.addInitScript(data=>{window.owned=data},owned);
   await page.route(Acervo.url+'/storage/v1/object/public/fotos/**',r=>{
    const i=Acervo.photos.findIndex(c=>c.image_url===r.request().url());

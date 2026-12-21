@@ -64,7 +64,7 @@ function service(){
  };
  window.supabase={createClient:()=>client};
 }
-async function routeApp(page,writes,extend){
+async function routeApp(page,writes,extend,markup=html){
   await page.route('**/*',route=>{
    const req=route.request(),url=new URL(req.url()),p=url.pathname;
    if(req.method()!=='GET'){writes.push(req.method());return route.abort()}
@@ -77,7 +77,7 @@ async function routeApp(page,writes,extend){
    if(url.origin!==origin)return route.abort();
    if(p==='/'){
     const stub='<script>('+service.toString()+')();'+(extend?'('+extend.toString()+')();':'')+'</script>';
-    return route.fulfill({contentType:'text/html',body:html.replace(/<script[^>]+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/[^"]+"[^>]*><\/script>/,()=>stub)});
+    return route.fulfill({contentType:'text/html',body:markup.replace(/<script[^>]+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/[^"]+"[^>]*><\/script>/,()=>stub)});
    }
    if(!/^\/[\w./-]+$/.test(p)||p.includes('..'))return route.abort();
    const file=path.join(root,p);
