@@ -36,8 +36,25 @@
   if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(row.id))throw Error('opening id');
   return parseInt(row.id.slice(0,8),16)/4294967296<.7?1:2;
  }
+ // As duas metades do último bloco do UUID v4 têm 24 bits aleatórios
+ // cada, separados entre si e dos bits que determinam a quantidade.
+ const finishStart=Date.parse('2026-12-21T23:21:00Z');
+ function supportFormat(row,index){
+  if(!(Date.parse(row.opened_at)>=finishStart))return 'common_frame';
+  const offset=24+6*index;
+  const draw=parseInt(row.id.slice(offset,offset+6),16)/16777216;
+  return draw<.92?'common_frame':draw<.965?'holographic':draw<.99?'full_art':'holo_full_art';
+ }
+ function finishLabel(format,en){
+  switch(format){
+   case 'holographic':return en?'Holographic':'Holográfica';
+   case 'full_art':return en?'Full art':'Arte completa';
+   case 'holo_full_art':return en?'Holographic full art':'Arte completa holográfica';
+   default:return '';
+  }
+ }
  function collection(rows,owner){
-  const counts=new Map(),items=[],seen=new Set();
+  const counts=new Map(),items=[],variants=new Map(),seen=new Set();
   let series;
   for(const row of rows){
    if(row.user_id!==owner||!['free','purchased'].includes(row.source))continue;
@@ -49,10 +66,14 @@
    for(let i=0;i<amount;i++){
     const id=series[items.length%series.length],copy=(counts.get(id)||0)+1;
     counts.set(id,copy);
-    items.push({id,copy,opening:row.id,slot:i+1,when:row.opened_at,source:row.source});
+    const format=supportFormat(row,i),key=id+':'+format;
+    const variant=variants.get(key)||{id,format,copy:0};
+    variant.copy++;
+    variants.set(key,variant);
+    items.push({id,format,copy,opening:row.id,slot:i+1,when:row.opened_at,source:row.source});
    }
   }
-  return {counts,items};
+  return {counts,items,variants};
  }
  async function pages(build){
   const rows=[],size=500;
@@ -86,7 +107,19 @@
   // Uma vaga por espécie. Para os apoios a mesa só precisa da quantidade
   // utilizável, nunca dos identificadores das aberturas ou do proprietário.
   const copies=Array.from(support.counts,([id,n])=>[id,Math.min(n,20)]).filter(([,n])=>n>1);
-  return {ids:Array.from(ids).sort((a,b)=>a-b),designs,...(copies.length?{copies}:{})};
+  // Na seleção por título, mostrar as edições especiais primeiro.
+  // Enviar somente índices numéricos, até o limite de cartas do baralho.
+  const finishes=new Map();
+  for(const {id,copy,format} of support.variants.values()){
+   const code=EmaeFrenteEQ.formatIndex(format);
+   if(!code)continue;
+   const list=finishes.get(id)||[];
+   list.push(...Array(Math.min(20,copy)).fill(code));
+   finishes.set(id,list);
+  }
+  const supportPrints=Array.from(finishes,([id,list])=>[id,list.sort((a,b)=>b-a).slice(0,20)]);
+  return {ids:Array.from(ids).sort((a,b)=>a-b),designs,...(copies.length?{copies}:{}),
+   ...(supportPrints.length?{supportPrints}:{})};
  }
  async function playable(client,owner){return (await loadDeck(client,owner)).ids}
  function forReceipt(data,animals,free){
@@ -150,8 +183,9 @@
   };
   return EmaeFrenteEQ.print(h,c,{meta,en,frame,props,foil,engraving,emblem,imageError,panel});
  }
- function Support({id,copy,en,enlarge}){
-  return EmaeFrenteEQ.print(h,byId.get(id),{copy,en,enlarge,imageError});
+ function Support({id,copy,en,enlarge,format='common_frame'}){
+  const finish=globalThis.WildLensCards?.supportFinish?.(format);
+  return EmaeFrenteEQ.print(h,byId.get(id),{copy,en,enlarge,imageError,meta:{format},...finish});
  }
  function details(card,lang){
   const c=animal(card),en=lang==='en';
@@ -171,12 +205,15 @@
   const [current,setCurrent]=React.useState(null);
   return h(React.Fragment,null,
    h('div',{className:'eq-shelf'},items.map(item=>{
-    if(!item.opening)return h(Support,{...item,en,key:item.id,enlarge:()=>setCurrent(item)});
+    const label=finishLabel(item.format,en);
+    const caption=label&&h('span',{className:'eq-finish'},label);
+    if(!item.opening)return h('div',{className:'eq-variant',key:item.id+':'+item.format},
+     h(Support,{...item,en,enlarge:()=>setCurrent(item)}),caption);
     // Uma posição no recibo representa uma unidade. A quantidade total
     // de exemplares do mesmo título aparece somente na estante.
-    const single={id:item.id};
+    const single={id:item.id,format:item.format};
     return h('div',{className:'eq-award',key:item.opening+'-'+item.slot},
-     h(Support,{...single,en,enlarge:()=>setCurrent(single)}),
+     h(Support,{...single,en,enlarge:()=>setCurrent(single)}),caption,
      h('span',{className:item.copy===1?'pack-new':'pack-extra'},
       item.copy===1?(en?'New support':'Novo apoio'):(en?'Copy #':'Cópia nº ')+item.copy));
    })),
@@ -205,9 +242,9 @@
  }
  function Shelf({client,userId,en}){
   const v=useInventory(client,userId),[filter,set]=React.useState('all');
-  const items=v.data?Array.from(v.data.counts,([id,copy])=>({id,copy})):[];
+  const items=v.data?Array.from(v.data.variants.values()):[];
   const filtered=items.filter(x=>filter==='all'||byId.get(x.id).kind===filter);
-  return h('details',{className:'eq-library'},h('summary',null,en?'My support cards':'Meus apoios',v.data&&' · '+items.length+' / '+edition.length+(en?' types · ':' tipos · ')+v.data.items.length+(en?' cards':' cartas')),
+  return h('details',{className:'eq-library'},h('summary',null,en?'My support cards':'Meus apoios',v.data&&' · '+v.data.counts.size+' / '+edition.length+(en?' types · ':' tipos · ')+v.data.items.length+(en?' cards':' cartas')),
    h('p',null,en?'After five wildlife cards, each free or coin pack gives one support (70%) or two (30%). The first support is a structure. In New game → My collection, use + and − to choose your copies. Playing keeps them in your collection.':
     'Depois das cinco cartas de fauna, cada pacote grátis ou de moedas traz um apoio (70%) ou dois (30%). O primeiro é uma estrutura. Em Nova partida → Minha coleção, use + e − para escolher quantas cópias levar. Jogar mantém todas na coleção.'),
    !v.data?status(v,en):items.length?h(React.Fragment,null,
@@ -216,5 +253,5 @@
     filtered.length?h(SupportList,{items:filtered,en}):h('p',null,en?'No cards of this type yet.':'Você ainda não tem cartas desse tipo.')):
     h('p',null,en?'Open a pack to start.':'Abra um pacote para começar.'));
  }
- globalThis.EmaeAcervo=Object.freeze({animal,stats,Fauna,details,Support,Shelf,Opening,Receipt,drawStart,supportCount,inventory,loadDeck,playable,forReceipt,collection,sequence});
+ globalThis.EmaeAcervo=Object.freeze({animal,stats,Fauna,details,Support,Shelf,Opening,Receipt,drawStart,supportCount,finishStart,finishLabel,inventory,loadDeck,playable,forReceipt,collection,sequence});
 })();

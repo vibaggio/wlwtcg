@@ -21,8 +21,8 @@
    let current=true;
    const win=frame.current?.contentWindow;
    // O iframe tem origem opaca. O alvo não recebe exemplares, fotos ou dados do jogador.
-   function send({ids,designs,copies}){
-    if(current&&win&&win===frame.current?.contentWindow)win.postMessage({type:'eq-owned',ids,designs,copies},'*');
+   function send({ids,designs,copies,supportPrints}){
+    if(current&&win&&win===frame.current?.contentWindow)win.postMessage({type:'eq-owned',ids,designs,copies,supportPrints},'*');
    }
    EmaeAcervo.loadDeck(client,userId).then(send,()=>send({ids:null}));
    return ()=>{current=false};
@@ -44,7 +44,7 @@
    status==='loading'&&h('p',{role:'status'},en?'Preparing the game…':'Preparando a partida…'),
    status==='error'&&h('p',{role:'alert'},en?'The board did not open. ':'A mesa não abriu. ',
      h('button',{type:'button',onClick:()=>{setStatus('loading');reload(n=>n+1)}},en?'Try again':'Tentar de novo')),
-   h('iframe',{key:attempt,ref:frame,title:'Equilíbrio',src:'equilibrio/index.html?v=091-apoios1-frente2-frente-4-copias-1',sandbox:'allow-scripts allow-downloads',referrerPolicy:'no-referrer'}));
+   h('iframe',{key:attempt,ref:frame,title:'Equilíbrio',src:'equilibrio/index.html?v=091-apoios1-frente2-frente-4-copias-1-foil-1',sandbox:'allow-scripts allow-downloads',referrerPolicy:'no-referrer'}));
  }
  window.EmaeEquilibrio=Object.freeze({active,Game});
 })();

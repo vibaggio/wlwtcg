@@ -22,11 +22,11 @@ function packs(){
  const when='2026-12-22T12:00:00+00:00',from=client.from;
  client.from=table=>{
   const q=from(table);
-  if(table==='pack_openings')q.range=async()=>({data:[{id:fixture.paid?'f1234567-9999-4000-8000-000000000001':'41234567-9999-4000-8000-000000000002',user_id:id,source:fixture.paid?'purchased':'free',opened_at:when}]});
+  if(table==='pack_openings')q.range=async()=>({data:[{id:fixture.paid?'f1234567-9999-4000-8000-f90000ffffff':'41234567-9999-4000-8000-f00000000002',user_id:id,source:fixture.paid?'purchased':'free',opened_at:when}]});
   return q;
  };
  const samples=()=>[0,1,2,5,7].map(i=>({...landingGalleryCards[i],minted_at:when,image_url:'/test-image/'+i,
-  card_id:'00000000-0000-4000-8000-00000000001'+i,species_id:'s'+i,owner_id:id,frame_key:'atlas',serial_number:24,max_supply:500}));
+  card_id:'00000000-0000-4000-8000-00000000001'+i,species_id:'s'+i,owner_id:id,frame_key:i<2?'legacy':'atlas',art_style_key:i<2?'holographic':'common_frame',serial_number:24,max_supply:500}));
  window.orders=[];
  window.supabase.createClient=(_url,_key,opts)=>!opts?.accessToken?client:{
   async rpc(name,args){
@@ -148,7 +148,18 @@ async function test(){
     await q('.pack-opening').getByRole('button',{name:'Revelar todas'}).click();
     await q('.pack-reward-counts').waitFor();
     await q('.eq-receipt .eq-support[data-kind="estrutura"]').waitFor();
-    assert.equal(await q('.eq-receipt .eq-support').count(),1);
+    assert.equal(await q('.eq-receipt .eq-support[data-style=holographic] .cs-foil').count(),1);
+    const foilCards=q('.pack-grid .eq-print[data-style=holographic]');
+    assert.equal(await foilCards.count(),2);
+    for(const width of [320,432,1366]){
+     await fit(width);
+     assert.ok(await foilCards.evaluateAll(cards=>cards.every(card=>{
+      const parent=card.closest('.pack-turn');
+      return getComputedStyle(parent).borderRadius===getComputedStyle(card).borderRadius&&
+       getComputedStyle(card,'::after').maskComposite.split(',')[0]==='exclude'&&
+       (!parent.classList.contains('pack-discovery')||parseFloat(getComputedStyle(parent).outlineOffset)>0);
+     })));
+    }
     assert.equal(await q('.pack-grid .pack-slot').count(),5);
     assert.deepEqual(await q('.pack-reward-counts strong').allTextContents(),['1','4']);
     await page.waitForTimeout(500);
@@ -206,9 +217,12 @@ async function test(){
    for(const kind of ['estrutura','equipe']){
     const card=stage.locator('.wl-single .eq-support');
     await card.waitFor();
-    await card.locator('img').evaluate(image=>image.decode());
+    await card.locator('img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
     assert.doesNotMatch(await card.textContent(),/1 por baralho|1 per deck/);
     assert.equal(await card.getAttribute('data-kind'),kind);
+    assert.equal(await card.getAttribute('data-style'),kind==='estrutura'?'full_art':'holo_full_art');
+    assert.equal(await card.locator('.eq-bleed').count(),1);
+    assert.equal(await card.locator('.cs-foil').count(),kind==='estrutura'?0:1);
     assert.equal(await stage.locator('.tcard').count(),0);
     assert.ok(await card.locator('.eq-effect').innerText());
     assert.equal(await stage.locator('.pack-new').innerText(),'Novo apoio');
@@ -223,6 +237,10 @@ async function test(){
    await paid.setViewportSize({width:1366,height:850});
    assert.equal(await q('.pack-grid .pack-slot').count(),5);
    assert.equal(await q('.eq-receipt .eq-support').count(),2);
+   assert.deepEqual(await q('.eq-receipt .eq-support').evaluateAll(a=>a.map(e=>e.dataset.style)),['full_art','holo_full_art']);
+   await q('.eq-receipt .eq-support[data-style=holo_full_art] button').click();
+   await q('dialog.eq-zoom[open] .eq-support[data-style=holo_full_art] .cs-foil').waitFor();
+   await q('dialog.eq-zoom[open] .eq-close').click();
    assert.equal(await q('.eq-receipt .eq-support[data-kind=estrutura]').count(),1);
    const fronts=q('.pack-grid .eq-print');
    assert.equal(await fronts.count(),5);
