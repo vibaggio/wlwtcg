@@ -84,6 +84,7 @@
   function Specimen({c:card,lang,onClose,onNavigate,manage,showcase,onToggleShowcase,onPaste,onRelease}){
     const notebook=React.useContext(NotebookView),dialog=useDialog(),scene=useRef(null),scroll=useRef(null);
     const id=React.useId(),lock=useRef(false),zoomButton=useRef(null),closeButton=useRef(null);
+    const [picking,pick]=useState(false);
     const [back,flip]=useState(false),[photo,showPhoto]=useState(false),[broken,fail]=useState(false);
     const [zoom,enlarge]=useState(false),[confirm,ask]=useState(null),[busy,wait]=useState(false),[error,report]=useState('');
     const t=(pt,en)=>lang==='en'?en:pt;
@@ -160,7 +161,7 @@
             h('div',{className:'tiltwrap',ref:scene},
               h('div',{className:'flip3d'+(back?' flipped':'')},
                 h('div',{className:'face front','aria-hidden':back},h(CardFace,{c:broken?{...card,image_url:null}:card,lang})),
-                h('div',{className:'face back','aria-hidden':!back},h(CardBack))))),
+                h('div',{className:'face back','aria-hidden':!back},manage&&window.EmaeVersos?h(EmaeVersos.Back,{card,manage,lang}):h(CardBack))))),
           h('div',{className:'ea-spec-tools'},
             !photo&&action('flip',back?t('Ver a frente','See front'):t('Ver o verso','See back'),()=>flip(!back)),
             action(photo?'card':'photo',photo?t('Ver a carta','See card'):t('Ver a foto','See photo'),()=>showPhoto(!photo)),
@@ -174,10 +175,12 @@
             onNavigate&&action('book',t('Ver na Enciclopédia','View in the Encyclopedia'),()=>{
               window.__focusSpecies=card.common_name;onNavigate('especies');onClose();
             },{className:'ea-spec-primary'}),
+            manage&&card.owner_id&&window.EmaeVersos&&action('card',t('Verso desta carta','Back for this card'),()=>pick(true),{'aria-haspopup':'dialog'}),
             manage&&onToggleShowcase&&action('star',showcase?t('Tirar dos destaques','Remove from showcase'):t('Destacar carta','Showcase card'),()=>run('showcase'),{'data-operation':'showcase','aria-pressed':!!showcase}),
             manage&&onPaste&&action('album',t('Colar no álbum','Paste into album'),()=>{report('');ask('paste')},{'data-operation':'paste','aria-haspopup':'dialog'}),
             manage&&onRelease&&action('back',t('Devolver carta','Return card'),()=>{report('');ask('return')},{'data-operation':'return',className:'ea-spec-return','aria-haspopup':'dialog'})),
           error&&h('p',{role:'alert'},error))),
+      picking&&h(EmaeVersos.Picker,{userId:card.owner_id,card,lang,close:()=>pick(false),onSave:()=>{showPhoto(false);flip(true)}}),
       confirm&&h(Confirm,{card,t,kind:confirm,busy,run,cancel:stop}));
   }
   CardModal=function CardDetail(props){
