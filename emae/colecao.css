@@ -243,3 +243,14 @@
 @media(max-width:520px) {
   #root .wl-book .wl-entries .today-goal .ea-goal-links button { width:100% }
 }
+
+/* Em telas estreitas, a ajuda e os filtros abertos precisam de linhas próprias. */
+@media(max-width:600px) {
+  #root .wl-book .wl-collection-panel > .wl-rarity-legend,
+  #root .wl-book .wl-collection-panel > .wl-collection-toolbar {
+    grid-column:1/-1; min-width:0;
+  }
+  #root .wl-book .wl-collection-panel > .wl-rarity-legend summary {
+    min-height:44px; white-space:normal; overflow-wrap:anywhere;
+  }
+}

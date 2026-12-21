@@ -1,0 +1,10 @@
+.ea-equilibrio{display:flex;flex-direction:column;min-width:0;gap:8px;max-width:100%}
+.ea-equilibrio .eq-tools{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.25}
+.ea-equilibrio .eq-tools span{flex:1;min-width:0}
+.ea-equilibrio .eq-tools button{flex:none;min-height:44px;width:auto;padding:8px 12px}
+.ea-equilibrio iframe{display:block;width:100%;height:78vh;height:78dvh;min-height:330px;border:none;border-radius:14px;background:#f6f4eb}
+.ea-equilibrio[data-full=true]{position:fixed;z-index:10000;inset:0;background:#f6f4eb;color:#173f34;max-width:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);gap:0}
+.ea-equilibrio[data-full=true] .eq-tools{padding:5px 12px;background:#173f34;color:#fff}
+.ea-equilibrio[data-full=true] .eq-tools button{color:#fff;background:#174c3d;border:1px solid #b5cbb4}
+.ea-equilibrio[data-full=true] iframe{height:0;flex:1;min-height:0;border-radius:0}
+@media(max-width:620px){.ea-equilibrio .eq-tools{font-size:12px;flex-wrap:wrap;gap:5px}.ea-equilibrio .eq-tools button{padding:6px 9px;font-size:13px}.ea-equilibrio:not([data-full=true]) iframe{height:74dvh}}

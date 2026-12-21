@@ -222,7 +222,9 @@ async function access(browser,mode){
    await btn.click();await q('.wl-rarity-legend summary').click();
    await main.getByRole('button',{name:'See odds'}).click();await q('[data-topic=odds][open] summary:focus').waitFor();
   }else{
-   await go('loja','Pacotes','pacotes');await q('.wl-shop-route').waitFor();
+   await go('loja','Pacotes','pacotes');
+   const cosmetics=main.getByRole('button',{name:'Cosméticos',exact:true});
+   await cosmetics.waitFor();
    if(mode==='paid'){
     await btn.filter({hasText:'Comprar · 50 moedas'}).waitFor();
     assert.ok(await btn.isEnabled());await q('.wl-pack-details input').fill('2');
@@ -230,7 +232,7 @@ async function access(browser,mode){
    }else{
     await btn.filter({hasText:'Ver coleção'}).waitFor();assert.equal(await q('.wl-pack-details input').count(),0);
    }
-   await q('.wl-shop-route').click();await q('main[data-view=loja] .fs-catalog').getByText('Colete',{exact:true}).first().waitFor();
+   await cosmetics.click();await q('main[data-view=loja] .fs-catalog').getByText('Colete',{exact:true}).first().waitFor();
    assert.equal(await page.evaluate(()=>flow.events.some(([name])=>name==='app_shop_checkout')),false);
   }
   assert.deepEqual([errors,writes],[[],[]]);

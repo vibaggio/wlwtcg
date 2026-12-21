@@ -82,7 +82,7 @@ async function test(){
   await help.getByText(/menor massa/).waitFor();
   const search=help.locator('input[type=search]');
   await search.fill('CoLeCaO');await topic('collection').waitFor();
-  await search.fill('pantanal');await topic('field').click();await help.getByText(/12 cartas/).waitFor();
+  await search.fill('pantanal');await topic('field').click();await help.getByText(/16 a 20 cartas/).waitFor();
   await search.fill('semresultado');await help.getByText(/Nenhum assunto/).waitFor();
   await btn('Limpar').click();assert.ok(await search.evaluate(el=>el===document.activeElement));
   await search.fill('trilhas');await topic('trilhas').click();await btn('Abrir Trilhas').click();
