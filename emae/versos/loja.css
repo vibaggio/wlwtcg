@@ -170,3 +170,20 @@ html:has(.vb-modal[open]) { overflow:hidden; scrollbar-gutter:stable }
 @media(prefers-reduced-motion:reduce) {
   #root .wl-book .vb :is(button.vb-display,.vb-mat img) { transition:none; transform:none!important }
 }
+
+#root .wl-book dialog.vb-reward {
+  text-align:center; width:min(446px,100vw - 20px);
+  & .vb-gift {
+    display:grid; justify-items:center; gap:14px; border-radius:17px; padding:18px 12px;
+    background:linear-gradient(#082e27a8,#082e27ed),url(artes/mata.webp) center/cover;
+    color:#fffaf0
+  }
+  & .vb-gift span { font:700 .78rem var(--ea-sans); text-transform:uppercase; letter-spacing:.14em; color:#ffda91 }
+  & .vb-gift img { width:min(48%,168px,27dvh); box-shadow:0 9px 22px #041a1688 }
+  & .vb-gift h3.vb-title { font-size:1.52rem }
+  & .vb-foot { justify-content:center }
+  @media(max-width:390px){
+    & .vb-foot { flex-direction:column-reverse; gap:5px }
+    & .vb-foot .vb-btn { width:100% }
+  }
+}

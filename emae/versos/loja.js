@@ -218,13 +218,13 @@ window.EmaeVersos=(()=>{
     if(!manage||!mine)return h(CardBack);
     return picture(personal(mine.cards[card.card_id]||mine.base,translate(lang)));
   }
-  function Picker({userId,card,lang,close,onSave}){
+  function Picker({userId,card,lang,close,onSave,initial}){
     const t=translate(lang),[data,set,failed,retry]=useRemote(userId,'mine');
     const [key,choose]=state(null),[confirm,ask]=state(false),[busy,wait]=state(false),[error,report]=state(''),lock=ref(false);
     const title=card?t('Verso desta carta','Back for this card'):t('Meus versos','My card backs');
     if(!data)return h(Modal,{title,close,t},loading(t,failed,retry));
     const old=card?(data.cards[card.card_id]||'inherit'):data.base;
-    const current=key??old,count=Object.keys(data.cards).length;
+    const current=key??(!card&&data.owned.includes(initial)?initial:old),count=Object.keys(data.cards).length;
     const active=personal(current==='inherit'?data.base:current,t);
     const options=[...(card?['inherit']:[]),...data.owned.filter(k=>known(k)||['alfa','original'].includes(k))];
     const saveLabel=card?t('Salvar nesta carta','Save for this card'):t('Usar em todas','Use on all cards');
@@ -480,5 +480,55 @@ window.EmaeVersos=(()=>{
         note(t('Em Meus versos, escolha o padrão da coleção. Abra uma carta para personalizar só aquele exemplar.',
           'Choose a default in My card backs. Open a card to customize just that copy.'))));
   }
-  return {Store,Back,Picker,Collection};
+  // Claim a message only in a quiet, visible part of the game. The award
+  // itself is permanent and is issued exclusively by the level trigger.
+  function AlphaNotice({userId,lang,level,view,blocked,openBacks}){
+    const t=translate(lang),[visible,show]=state(false),done=ref(false);
+    const quiet=['hoje','colecao','albuns','conta','especies','conquistas','ranking','instrucoes'].includes(view);
+    effect(()=>{
+      if(done.current||visible||blocked||!quiet||!level)return;
+      let cancelled=false,timer,attempt=0,checking=false;
+      const busy=()=>document.hidden||Array.from(document.querySelectorAll('dialog[open],.overlay,[aria-modal="true"]'))
+        .some(el=>el.getClientRects().length>0);
+      function schedule(delay){
+        clearTimeout(timer);
+        if(!cancelled&&!done.current&&!document.hidden)timer=setTimeout(check,delay);
+      }
+      async function check(){
+        if(cancelled||done.current||checking||document.hidden)return;
+        if(busy()){schedule(1000);return}
+        checking=true;
+        try{
+          const data=await request(userId,'level_notice');
+          if(cancelled)return;
+          if(data.status==='pending'&&!busy()){
+            done.current=true;show(true);
+          }else if(data.status==='seen')done.current=true;
+          else if(data.status==='reserved'||data.status==='pending')schedule(61000);
+        }catch{if(++attempt<=2)schedule(5000*attempt)}
+        finally{checking=false}
+      }
+      function resume(){schedule(450)}
+      document.addEventListener('visibilitychange',resume);
+      resume();
+      return ()=>{cancelled=true;clearTimeout(timer);document.removeEventListener('visibilitychange',resume)};
+    },[userId,level,quiet,view,blocked,visible]);
+    effect(()=>{
+      if(!visible)return;
+      // Acknowledge after showModal, never on the initial eligibility check.
+      request(userId,'notice_seen').catch(()=>{});
+    },[visible,userId]);
+    if(!visible||blocked||!quiet)return null;
+    const close=()=>show(false);
+    return h(Modal,{title:t('Você ganhou um verso!','You earned a card back!'),t,kind:'vb-reward',close},
+      h('div',{className:'vb-gift'},
+        h('span',null,t('Alfa · Nível 3','Alpha · Level 3')),
+        picture(personal('alfa',t)),
+        h('h3',{className:'vb-title'},'Sementes da Conexão')),
+      note(t("Ao alcançar o nível 3 durante o alfa, você ganhou este verso exclusivo. Obrigado por ajudar o Ema'ẽ a criar raízes!",
+        "You reached level 3 during the alpha and earned this exclusive card back. Thank you for helping Ema'ẽ take root!")),
+      h('div',{className:'vb-foot'},button(t('Agora não','Not now'),close),
+        primary(t('Ver em Meus versos','View my card backs'),()=>{close();openBacks()})));
+  }
+  return {Store,Back,Picker,Collection,AlphaNotice};
 })();

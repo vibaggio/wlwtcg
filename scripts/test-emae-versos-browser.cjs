@@ -7,10 +7,16 @@ function service(){
  for(const id of 'guara legado ceu mare-de-azulejos mare reserva micelio fotograma nascente atlas voo-solar luar-do-cerrado entre-manchas caderneta agua-quieta jubileu norte varzea olho-da-lente pena-de-tinta'.split(' '))s.offers[id]={price:250,owned:false};
  client.auth.getSession=async()=>({data:{session:{user:{id:'fixture'},access_token:'local'}}});
  client.rpc=async(name,p)=>{
+   if(localStorage.levelFixture){
+     if(name==='app_account_status')return {data:{level:Number(localStorage.levelFixture),xp_into:0,xp_need:140}};
+     if(name==='app_checkin')localStorage.levelFixture='3';
+   }
    if(name==='app_my_access')return {data:{show_purchases:true,allow_purchases:true}};
    if(name!=='app_card_backs')return rpc(name,p);
    if(p.p_player!=='fixture')throw Error('wrong account');
    s.ops.push(p);let status='ok';
+   if(p.p_operation==='level_notice')return {data:{status:Number(localStorage.levelFixture)>=3?(localStorage.readGift?'seen':'pending'):'none'}};
+   if(p.p_operation==='notice_seen'){localStorage.readGift='yes';return {data:{status:'seen'}}}
    if(['mine','card','all'].includes(p.p_operation)){
      if(p.p_operation==='all'){s.mine.base=p.p_code;s.mine.cards={};status='saved'}
      if(p.p_operation==='card'){s.mine.cards[p.p_card]=p.p_code;status='saved'}
@@ -103,6 +109,24 @@ function service(){
   await fit(320);await esc();
   await q('.atlas-strip [data-group=mais]').tap();await q('.atlas-flyout').getByText('Meus versos').tap();
   await q('.vb-picker').waitFor();await fit(320);
+  await esc();await page.evaluate(()=>{localStorage.levelFixture='2'});
+  await page.reload();await q('.today-checkin-panel button').waitFor();
+  await page.waitForFunction(()=>backs.ops.some(p=>p.p_operation==='level_notice'));
+  assert.equal(await q('.vb-reward').count(),0);
+  await page.evaluate(()=>{backs.mine.base='original'});
+  await q('.today-checkin-panel button').click();
+  const reward=q('.vb-reward[open]');
+  await reward.waitFor();await fit(320);
+  assert.match(await reward.innerText(),/Sementes da Conexão/);
+  assert.ok(await reward.locator('img').evaluate(el=>el.complete&&el.naturalWidth>0));
+  await fit(390);await fit(1366);
+  await btn(reward,'Ver em Meus versos').click();
+  await q('.vb-picker .vb-choice img[src$="alfa.webp"]').waitFor();
+  assert.equal(await page.evaluate(()=>backs.mine.base),'original');
+  assert.equal(await page.evaluate(()=>backs.ops.filter(p=>p.p_operation==='notice_seen').length),1);
+  await esc();await page.reload();
+  await page.waitForFunction(()=>backs.ops.some(p=>p.p_operation==='level_notice'));
+  assert.equal(await q('.vb-reward').count(),0);
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   console.log('Card back store and collection passed.');
  }finally{await browser.close()}
