@@ -72,6 +72,8 @@ function specimens(){
   assert.match(await dialog.locator('.ea-author a').getAttribute('href'),/peters.felipe/);
   assert.equal(await dialog.locator('.cs-author').innerText(),'Felipe Peters');
   assert.equal(await dialog.locator('.ea-spec-tier').innerText(),'Rara');
+  assert.match(await dialog.locator('.ea-habitat-list').innerText(),/Campos abertos/);
+  assert.equal(await dialog.locator('.ea-habitat-list svg').count(),3);
   assert.match(await info.innerText(),/Vulnerável/);
   assert.equal(await info.locator('.ea-spec-stats dd').first().textContent(),'317 kg');
   for(const theme of ['light','dark']){
@@ -105,6 +107,17 @@ function specimens(){
    if(i===6)assert.equal(await dialog.locator('.ea-author').innerText(),'Joares May');
    await esc();await focus(cards.nth(i));
   }
+  const filter=q('.wl-collection-filters');
+  await filter.locator('summary').click();
+  const habitat=filter.getByRole('combobox',{name:'Ambiente',exact:true});
+  await habitat.selectOption('forest');
+  assert.equal(await cards.count(),1);
+  assert.match(await cards.first().innerText(),/Rabo-branco/);
+  await habitat.selectOption('open_grassland');
+  assert.equal(await cards.count(),6);
+  await habitat.selectOption('');
+  assert.equal(await cards.count(),7);
+  await filter.locator('summary').click();
   await q('.notebook-view-switch').getByRole('button',{name:'Equilíbrio',exact:true}).click();
   assert.equal(await q('.notebook-view-switch').getByText('Caderno de Campo').count(),0);
   await q('.eq-library summary').click();
@@ -232,6 +245,8 @@ function specimens(){
   assert.equal(await q('.wl-collection-cards .eq-stats').count(),7);
   await open(0);
   await dialog.locator('.ea-spec-field').getByText('Equilíbrio',{exact:true}).waitFor();
+  assert.match(await dialog.locator('.ea-habitat-list').innerText(),/Afloramentos rochosos/);
+  assert.doesNotMatch(await dialog.locator('.face.front .eq-stamp').innerText(),/Pampa/);
   const front=dialog.locator('.face.front .eq-face');
   assert.equal(await front.locator('.stat').count(),4);
   const text=await q('.wl-collection-cards .eq-effect').first().textContent();

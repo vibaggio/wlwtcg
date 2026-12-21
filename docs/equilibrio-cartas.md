@@ -10,11 +10,19 @@ Na mesa, o custo vem de `actualPrice`. O rodapé sinaliza a oportunidade da roda
 
 Legado, Atlas, Caderneta, Reserva, Fotograma, Várzea e Jubileu conservam seus motivos próprios. O acervo respeita a moldura e o acabamento de cada exemplar. A arte completa estende a foto sob a área de leitura com contraste reduzido. O acabamento holográfico acrescenta o brilho. As duas características podem coexistir.
 
-O Legado tem duas gerações no Equilíbrio. Antes de 21/12/2026 às 16h04 de Brasília (19h04 UTC), o exemplar usa a moldura original de `ClassicFace`, com a faixa de Energia à esquerda, os quatro fatores e a regra completa. A partir desse instante, usa o modelo escuro com a borda de raridade contínua. A escolha usa `minted_at` da emissão. Uma troca de titular não a altera. Datas ausentes, inválidas ou sem indicação de fuso preservam o original. As seis molduras bônus e o Super Trunfo independem desse corte.
+O mesmo exemplar tem a mesma frente em Super Trunfo e Equilíbrio. A modalidade troca apenas o painel de dados. Super Trunfo mostra massa, comprimento, expectativa de vida, raridade e float. Equilíbrio mostra os quatro fatores, o custo em forma de raio e número e a regra completa. O leitor de tela anuncia o nome e o valor da Energia. A foto, a moldura, o título, os símbolos de ambiente, o acabamento e o rodapé ficam nas mesmas posições.
+
+O Legado tem duas gerações. Antes de 21/12/2026 às 16h04 de Brasília (19h04 UTC), o exemplar usa a moldura original de `ClassicFace`. A partir desse instante, usa o modelo escuro com a borda de raridade contínua. A escolha usa `minted_at` da emissão nos dois jogos. Uma troca de titular não a altera. Datas ausentes, inválidas ou sem indicação de fuso preservam o original. As seis molduras bônus independem desse corte.
 
 A mesa recebe o índice 7 para o Legado anterior e 0 para o novo. Reproduz a cor do bioma e a ordem dos fatores do original, usando a miniatura da espécie. A data, o medidor e a numeração do exemplar ficam no acervo.
 
 Ao selecionar “Minha coleção”, a mesa recebe uma vaga por espécie. Se houver cópias diferentes, a primeira em ordem de `card_id` define a moldura e o acabamento na partida. A mesa usa a miniatura autorizada da espécie. Os baralhos livres e a partida guiada usam Atlas. A aparência não altera o custo nem o efeito da carta.
+
+## Ambientes da espécie
+
+Uma espécie pode usar vários ambientes. A foto traz até três símbolos em ordem de catálogo e indica quantos outros há. O exemplar aberto e a ampliação na mesa trazem a legenda completa. A coleção permite combinar o filtro de ambiente com o bioma regional do catálogo. A busca da mesa aceita nomes de ambientes sem acentos. O rodapé conserva a autoria e a identificação do exemplar.
+
+Use as chaves de habitat de `equilibrio/ambientes.js` independentemente do país. Cadastre cada espécie pelo nome científico, incluindo os sinônimos necessários. As associações expressam usos conhecidos, sem determinar a origem da foto, a distribuição completa ou a chance de encontro. O teste de acervo confere as fichas de `data/habitat-catalog-pilot.json`. Punaré e tapiti ficam em revisão até a confirmação dos ambientes. Para as duas mamangavas, a associação a cultivos se baseia na [polinização do maracujá-amarelo no Vale do Submédio São Francisco](https://www.scielo.br/j/rbf/a/48YpGMmHp4BkpyNYKG6fpDk/?lang=pt).
 
 ## Como manter
 

@@ -102,14 +102,32 @@
   return c?EmaeFrenteEQ.face(h,c,en):en?'No Equilíbrio profile yet':'Ainda sem ficha do Equilíbrio';
  }
  function imageError(event){event.currentTarget.hidden=true}
- function Fauna({card,lang,frame='legacy',props,foil,engraving,emblem,reveal}){
+ function trump(card,en){
+  const score=Number(card.float_score),hasScore=card.float_score!=null&&Number.isFinite(score);
+  const tier=rarityOf(card.rarity_tier);
+  const labels=en?['Mass','Length','Lifespan']:['Massa','Comprimento','Vida'];
+  return h('span',{className:'ea-trump'},
+   h('span',{className:'ea-trump-values'},ATTR_ORDER.map((key,i)=>{
+    const attr=card.attributes?.[key],value=fmtCardValue(attr?.value);
+    const unit=attr?.unit&&attr.value!=null?attrUnitLabel(key,attr.unit,en):'';
+    return h('span',{className:'ea-stat',key,'data-attr':key},
+     h('span',{className:'ea-stat-label'},h(AttrIcon,{attrKey:key,size:'5cqw'}),labels[i]),
+     h('b',{'data-digits':value.length>7?'long':value.length>5?'medium':'short'},value),
+     h('span',{className:'ea-stat-unit'},unit));
+   })),
+   h('span',{className:'ea-trump-grade'},
+    h('span',null,h('i',{style:{backgroundColor:tier.color},'aria-hidden':true}),rarityLabel(card.rarity_tier,en)),
+    hasScore&&h('span',null,'Float ',String(card.float_score).replace('.',en?'.':','))));
+ }
+ function Fauna({card,lang,frame='legacy',props,foil,engraving,emblem,reveal,equilibrio=true}){
   const c=animal(card);
   if(!c)return null;
-  // O Legado já emitido reutiliza a moldura original, inclusive o medidor,
-  // a cor do bioma, a raridade e o acabamento. Somente os atributos mudam.
+  const en=lang==='en',panel=equilibrio?EmaeFrenteEQ.face(h,c,en):trump(card,en);
+  // O modelo antigo conserva a fotografia, o medidor e a cor de origem.
   if(frame==='legacy'&&EmaeFrenteEQ.original(card.minted_at)&&typeof ClassicFace==='function'){
-   const fieldInfo=h('div',{className:'eq-classic','data-eq':c.id},EmaeFrenteEQ.face(h,c,lang==='en'));
-   return h(ClassicFace,{c:card,lang,reveal,fieldInfo});
+   const fieldInfo=h('div',{className:'eq-classic','data-eq':c.id,'data-short':String(c.effect.length<=80)},panel);
+   const habitats=globalThis.EmaeAmbientes?.badge(h,c.latin,en);
+   return h(ClassicFace,{c:card,lang,reveal,fieldInfo,habitats});
   }
   const meta={
    name:card.common_name,latin:card.scientific_name,family:card.family,
@@ -118,7 +136,7 @@
    supply:card.max_supply,format:card.art_style_key,src:card.image_url,
    position:(card.focal_x??50)+'% '+(card.focal_y??50)+'%'
   };
-  return EmaeFrenteEQ.print(h,c,{meta,en:lang==='en',frame,props,foil,engraving,emblem,imageError});
+  return EmaeFrenteEQ.print(h,c,{meta,en,frame,props,foil,engraving,emblem,imageError,panel});
  }
  function Support({id,copy,en,enlarge}){
   return EmaeFrenteEQ.print(h,byId.get(id),{copy,en,enlarge,imageError});

@@ -7,6 +7,32 @@ const {api,book,cards,price,poolFor}=vm.runInContext('({api:EmaeAcervo,book,card
 const row=(id,source='purchased',time=id,owner='p')=>({id:String(id),source,opened_at:String(time),user_id:owner});
 const fauna=(n,when)=>Array.from({length:5*n},()=>({minted_at:String(when)}));
 
+test('Ambientes acompanham o catálogo validado em PT e EN sem deduzir habitat de bioma ou país',()=>{
+ const source=JSON.parse(load('data/habitat-catalog-pilot.json'));
+ const data=vm.createContext({});
+ vm.runInContext(load('equilibrio/ambientes.js'),data);
+ const env=data.EmaeAmbientes;
+ for(const record of source.species){
+  const expected=record.review_status==='literature_reviewed'?record.habitats:[];
+  assert.deepEqual([...env.get(record.scientific_name)],expected,record.scientific_name);
+ }
+ for(const c of cards.filter(c=>c.kind==='fauna')){
+  if(['Thrichomys inermis','Sylvilagus brasiliensis'].includes(c.latin)){
+   assert.equal(env.list(null,c.latin),'Em revisão');
+   assert.equal(env.badge(null,c.latin),null);
+  }else{
+   assert.ok(env.names(c.latin).length,c.name);
+   assert.ok(env.names(c.latin,true).length,c.name);
+  }
+ }
+ assert.equal(env.names('Spatula versicolor'),env.names('Anas versicolor'));
+ assert.equal(env.names('  oxyura   Vittata  ',true),'Wetlands · Rivers, lakes and ponds');
+ assert.deepEqual([...env.get('Xylocopa frontalis')],['cropland']);
+ assert.equal(env.get('Espécie desconhecida').length,0);
+ assert.equal(env.options([{scientific_name:'Oxyura vittata',primary_biome:'Pampa'},
+  {scientific_name:'Oxyura vittata',primary_biome:'Pantanal'}]).length,2);
+ for(const html of [load('index.html'),load('equilibrio/index.html')])assert.match(html,/ambientes\.js\?v=/);
+});
 test('Cada ficha espelha a mesa, inclusive nomes anteriores, áreas, energia, pontos e habilidade',()=>{
  assert.equal(cards.length,87);
  assert.equal(cards.filter(c=>c.kind!=='fauna').length,30);
