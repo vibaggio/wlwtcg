@@ -65,6 +65,12 @@ function service(){
   await btn(trial,'Trocar carta').click();await btn(q('.vb-options'),'Zorrilho · #2').click();
   await btn(trial,'Verso').click();await trial.locator('.vb-stage').click();await trial.locator('.tcard').waitFor();
   await trial.locator('.vb-stage').click();await trial.locator('img.vb-image').waitFor();
+  const rect=await trial.locator('.vb-stage').boundingBox();
+  await page.mouse.move(rect.x+rect.width*.7,rect.y+60);await page.mouse.down();
+  await page.mouse.move(rect.x+rect.width*.3,rect.y+60,{steps:5});await page.mouse.up();
+  assert.equal(await trial.locator('h3').innerText(),'Guará de papel');
+  assert.equal(await trial.locator('img.vb-image').count(),1,'swipe must not flip the card');
+  await page.keyboard.press('ArrowLeft');
   await buy.click();await btn(q('.vb-checkout'),'Cancelar').click();
   assert.match(await trial.innerText(),/#2/);assert.equal(await page.evaluate(()=>backs.ops.filter(p=>p.p_operation==='buy').length),0);
   for(const w of [320,390,768,1366]){await fit(w);await btn(trial,'Lado a lado').click();await fit(w)}
