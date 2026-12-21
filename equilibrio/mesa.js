@@ -16,7 +16,7 @@ function networkState(p){
  return items.length?'<div class="services">'+items.map(x=>'<span>'+x+'</span>').join('')+'</div>':''
 }
 function cardText(id,active){
- const notes09={63:'Uma vez, evita o afastamento por fogo, invasão, corte ou sobrecarga. O dano permanece.',88:'O animal volta debilitado na próxima rodada.',89:'O animal volta debilitado na próxima rodada.',87:'O animal volta saudável.'}
+ const {notes09}=EmaeDadosEQ
  return art[id].text+(active&&notes09[id]?' '+notes09[id]:'')
 }
 function patientTag(p,id,main=true){
@@ -225,7 +225,7 @@ function tile(id,on=false,event=null,bought=false,energy=gamePower(),editing=fal
  const c=art[id]
  const fit=event&&(qualifies(event,c)||c.shield?.includes(event.key))
  const signal=fit?'<span class="fit">'+(event.gate?'+1 '+names[event.axis]:'Defesa direta')+'</span>':''
- return '<button type="button" data-id="'+id+'" aria-pressed="'+on+'" class="card '+(on?'chosen':'')+'"><small class="tag '+c.kind+'">'+(on?'✓ ':'')+kinds[c.kind]+(c.family?' · '+c.family:'')+'</small>'+(energy?costLabel(id,state):'')+(bought?'<span class="fit">Nova na mão</span>':'')+'<b>'+c.name+'</b><span>'+points(c.v)+'</span>'+signal+'<span><strong>'+c.ability+'</strong> · '+cardText(id,editing?modern():networkGame())+'</span>'+(state?patientTag(state,id):editing&&modern()?linksUI(id,deck):'')+'</button>'
+ return '<button type="button" data-id="'+id+'" aria-pressed="'+on+'" class="card '+(on?'chosen':'')+'"><small class="tag '+c.kind+'">'+(on?'✓ ':'')+kinds[c.kind]+(c.family?' · '+c.family:'')+'</small>'+(energy?costLabel(id,state):'')+(editing&&mine?.has(id)?'<span class="eq-have">Na coleção</span>':'')+(bought?'<span class="fit">Nova na mão</span>':'')+'<b>'+c.name+'</b><span>'+points(c.v)+'</span>'+signal+'<span><strong>'+c.ability+'</strong> · '+cardText(id,editing?modern():networkGame())+'</span>'+(state?patientTag(state,id):editing&&modern()?linksUI(id,deck):'')+'</button>'
 }
 let available=lists
 function resetDecks(){
@@ -261,21 +261,61 @@ function deckNote(key,ids){
  return '<div class="deckNote"><b>'+(labels[key]||key)+'</b> · '+(plan?.tip||'Escolha cartas que se complementem nas três crises.')+
  '<div class="traits"><span>'+info.families+' famílias</span><span>'+info.plants+' formações vegetais</span><span>'+info.pairs+' pares de predador e presa</span><span>'+info.shields+' defesas de seca, fogo ou poluição</span></div>'+(usesPower()?'<p class="small">Custo de energia · '+[1,2,3].map(n=>ids.filter(id=>price(id)===n).length+' com custo '+n).join(' · ')+'</p>':'')+flowerMatches(ids)+readDeck(ids)+'</div>'
 }
+// A coleção é opcional. Os números filtram o construtor local, sem efeitos na conta.
+let mine=null
+const onlyMine=()=>mine!==null&&el('mineOnly').checked
+function legalPool(){
+ const all=poolFor(el('area').value,usesPower(),modern())
+ return onlyMine()?all.filter(id=>mine.has(id)):all
+}
+function applyCollection(){
+ if(onlyMine()){
+  const legal=legalPool()
+  const before=deck.filter(id=>legal.includes(id))
+  deck=before.concat(legal.filter(id=>!before.includes(id))).slice(0,18)
+  el('own').value='personalizado'
+ }
+ el('own').disabled=onlyMine()
+ el('search').value=''
+ pool()
+}
+el('mineOnly').onchange=applyCollection
+if(window.parent!==window)window.addEventListener('message',event=>{
+ if(event.source!==window.parent||event.data?.type!=='eq-owned'||mine!==null)return
+ const ids=event.data.ids
+ el('eqOwned').hidden=false
+ if(!Array.isArray(ids)||ids.length>Object.keys(art).length||!ids.every(id=>Number.isInteger(id)&&art[id])){
+  el('eqCount').textContent='Não foi possível ler suas cartas. Os baralhos livres continuam disponíveis.'
+  el('mineOnly').disabled=true
+  return
+ }
+ mine=new Set(ids)
+ pool()
+})
 function pool(){
+ if(mine){
+  const n=poolFor(el('area').value,true,true).filter(id=>mine.has(id)).length
+  el('eqCount').textContent=n+' cartas diferentes compatíveis com este cenário. '+(onlyMine()?
+   n<16?'Faltam '+(16-n)+'. Experimente Acervo misto ou desmarque Minha coleção e complete com cartas livres.':
+   'Somente suas cartas. A seleção inicial pode ser editada.':
+   'Marque para montar com suas cartas. Desmarcada, a mesa permite cartas livres.')
+ }
+
  el('deckNote').innerHTML=deckNote(el('own').value,deck)
  const q=normalize(el('search').value)
- el('pool').innerHTML=poolFor(el('area').value,usesPower(),modern()).filter(id=>normalize([art[id].name,art[id].ability,cardText(id,modern()),art[id].latin,notes[id],art[id].family,kinds[art[id].kind]].join(' ')).includes(q)).map(id=>tile(id,deck.includes(id),null,false,usesPower(),true)).join('')||'Nenhuma carta encontrada.'
+ el('pool').innerHTML=legalPool().filter(id=>normalize([art[id].name,art[id].ability,cardText(id,modern()),art[id].latin,notes[id],art[id].family,kinds[art[id].kind]].join(' ')).includes(q)).map(id=>tile(id,deck.includes(id),null,false,usesPower(),true)).join('')||'Nenhuma carta encontrada.'
  el('load').textContent=deck.length+' selecionadas · 16 a 20'+(deck.length<16?' · Faltam '+(16-deck.length):deck.length===20?' · Retire uma para incluir outra':'')
  el('begin').disabled=deck.length<deckRules.min||deck.length>deckRules.max
  el('eventNote').textContent=el('cadence').value==='livre'?'Cada rodada tem 50% de chance de oportunidade ou risco. Podem ocorrer sequências longas.':'Três oportunidades e três riscos, em ordem sorteada. No máximo dois do mesmo sinal seguidos.'
 }
 el('setup').onclick=()=>{el('seed').value=randomSeed();el('search').value='';pool();el('picker').showModal();el('picker').scrollTop=0}
 el('cancel').onclick=()=>el('picker').close()
-el('own').onchange=()=>{const ready=presetFor(true);if(ready)deck=ready;pool()}
+el('own').onchange=()=>{if(onlyMine())return;const ready=presetFor(true);if(ready)deck=ready;pool()}
 el('cadence').onchange=pool
 el('area').onchange=()=>{
  const custom=el('own').value==='personalizado',prev=deck.slice()
  resetDecks()
+ if(onlyMine())return applyCollection()
  el('mode').onchange()
  if(custom){
   deck=prev.filter(id=>poolFor(el('area').value,usesPower(),modern()).includes(id))
@@ -287,6 +327,7 @@ el('mode').onchange=()=>el('own').onchange()
 el('pool').onclick=e=>{
  const b=e.target.closest('[data-id]');if(!b)return
  const id=+b.dataset.id
+ if(!legalPool().includes(id))return
  if(!deck.includes(id)&&deck.length>=deckRules.max){el('load').textContent='Limite de 20 cartas. Retire uma para incluir outra.';return}
  deck=deck.includes(id)?deck.filter(n=>n!==id):deck.concat(id)
  el('own').value='personalizado';pool()
@@ -295,14 +336,14 @@ el('search').oninput=pool
 el('clear').onclick=()=>{deck=[];el('own').value='personalizado';pool()}
 for(const [button,size] of [['shortDeck',16],['fillDeck',18],['selectAll',20]]){
  el(button).onclick=()=>{
-  const poolIds=poolFor(el('area').value,usesPower(),modern()).filter(id=>!deck.includes(id))
+  const poolIds=legalPool().filter(id=>!deck.includes(id))
   deck=deck.concat(shuffle(poolIds,random(+el('seed').value+29))).slice(0,size)
   el('own').value='personalizado';pool()
  }
 }
 el('mix').onclick=()=>el('seed').value=randomSeed()
 el('begin').onclick=()=>{
- if(el('begin').disabled||!el('seed').value||!el('seed').reportValidity()||deck.length<deckRules.min||deck.length>deckRules.max)return
+ if(deck.some(id=>!legalPool().includes(id))||el('begin').disabled||!el('seed').value||!el('seed').reportValidity()||deck.length<deckRules.min||deck.length>deckRules.max)return
  seed=+el('seed').value
  const m=el('mode').value;sideId=0
  const bot=presetFor(false)

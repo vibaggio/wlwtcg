@@ -587,7 +587,7 @@
   const Face = React.memo(function Face({ c, lang, reveal, fieldInfo, notebookView, model }) {
     const studio = React.useContext(Studio);
     const index = resolve(model, c);
-    const field = notebookView && !notebookView.rules?.has(c.card_id) ? missing(notebookView, lang) : fieldInfo;
+    const field = notebookView?.equilibrio ? EmaeAcervo.stats(c,lang) : notebookView && !notebookView.rules?.has(c.card_id) ? missing(notebookView, lang) : fieldInfo;
     if (index === -1) {
       const info = typeof field === "string" ? h("div", { className: "cs-legacy-note" }, field) : field;
       return h(ClassicFace, { c, lang, reveal, fieldInfo: info });
@@ -857,7 +857,7 @@
       [error, fail] = React.useState(false),
       [attempt, retry] = React.useState(0);
     React.useEffect(() => {
-      if (!field || !owned || view || lookup) return;
+      if (globalThis.EmaeAcervo || !field || !owned || view || lookup) return;
       let live = true;
       fail(false);
       client
@@ -874,7 +874,7 @@
         live = false;
       };
     }, [field, owned, view, client, attempt, lookup]);
-    const notebook = field && owned ? view || { rules: lookup, failure: error, lang } : null;
+    const notebook = field && owned ? view || (globalThis.EmaeAcervo ? { equilibrio: true, lang } : { rules: lookup, failure: error, lang }) : null;
     React.useLayoutEffect(() => {
       const d = dialog.current,
         old = document.body.style.overflow;
@@ -1031,7 +1031,7 @@
                         field ? "field" : "super",
                         [
                           ["super", t("Super Trunfo", "Super Trump")],
-                          ["field", t("Caderno de Campo", "Field Notebook")],
+                          ["field", globalThis.EmaeAcervo ? "Equilíbrio" : t("Caderno de Campo", "Field Notebook")],
                         ],
                         (id) => setField(id === "field"),
                       ),
@@ -1095,7 +1095,7 @@
   }
   function StudioCard({ card, id, lang }) {
     const notebookView = React.useContext(NotebookView);
-    const info = notebookView ? notebookStats(notebookView.rules?.get(card.card_id), lang) : null;
+    const info = notebookView && !notebookView.equilibrio ? notebookStats(notebookView.rules?.get(card.card_id), lang) : null;
     return h(Face, { c: card, lang, fieldInfo: info, notebookView, model: id });
   }
   window.WildLensCards = Object.freeze({

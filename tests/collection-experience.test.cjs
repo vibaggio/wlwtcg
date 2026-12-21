@@ -27,11 +27,15 @@ test('the personal collection uses the existing card and the same specimen IDs',
  assert.match(home,/activeFilterCount/);
  assert.doesNotMatch(home,/app_create_card|app_duplicate_card|\.insert\(|\.update\(|\.delete\(/);
 });
-test('Super Trunfo and Field Notebook switch the same CardFace and modal context',()=>{
+test('Super Trunfo, Equilíbrio and the previous view share the specimen and modal context',()=>{
  assert.match(collection,/lang='pt'/);
  assert.match(collection,/client\.rpc\('app_field_notebook_cards'\)/);
  assert.match(collection,/localStorage\.setItem\(storageKey,next\)/);
- assert.match(collection,/value:mode==='campo'\?\{rules,failure,lang\}:null/);
+ assert.match(collection,/equilibrio:true,lang/);
+ assert.match(collection,/EmaeAcervo\.Shelf/);
+ assert.match(cardFace,/EmaeAcervo\.stats\(e,i\)/);
+ assert.match(notebook,/EmaeAcervo\.details\(card,view.lang\)/);
+ assert.match(collection,/mode==='campo'\?\{rules,failure,lang\}:null/);
  assert.match(cardFace,/React\.useContext\(NotebookView\)/);
  assert.match(cardFace,/notebookStats\(notebookView\.rules\?\.get\(e\.card_id\),i\)/);
  assert.match(cardModal,/React\.useContext\(NotebookView\)/);

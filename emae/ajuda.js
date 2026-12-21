@@ -28,12 +28,12 @@
  function questions(t){
   return [
    ['collection','colecao',0,t('Onde vejo minhas cartas?','Where are my cards?'),
-    t('Em Coleção, abra uma carta para ver a foto, os atributos e o nome de quem fotografou. Alterne entre Super Trunfo e Caderno de Campo para ver como usar o mesmo exemplar em cada modo.',
-      'Open a card in Collection to see the photo, attributes and photographer. Switch between Super Trump and Field Notebook to see how the same card works in each mode.'),
+    t('Em Coleção, abra uma carta para ver a foto, os atributos e o nome de quem fotografou. Alterne entre Super Trunfo e Equilíbrio para consultar energia, fatores e habilidades. Abra Meus apoios para ver as cartas extras.',
+      'Open a card in Collection to see the photo, attributes and photographer. Switch between Super Trump and Equilíbrio to see energy, factors and abilities. Open My support cards to see the extras.'),
     t('Abrir coleção','Open collection')],
    ['packs','pacotes',0,t('Como abro um pacote?','How do I open a pack?'),
-    t('Vá a Loja → Pacotes. O pacote básico gratuito traz cinco cartas. Confira quando o próximo fica disponível e revele as cartas para ver quais espécies chegaram.',
-      'Go to Shop → Packs. The free basic pack contains five cards. Check when the next one is available and reveal the cards to see which species you found.'),
+    t('Vá a Loja → Pacotes. Cada pacote traz cinco cartas de fauna. O pacote grátis inclui um apoio do Equilíbrio e o comprado com moedas, dois. O primeiro apoio é uma estrutura. As 30 cartas de apoio aparecem antes de se repetir. Confira quando o próximo fica disponível e revele as cartas para ver quais espécies chegaram.',
+      'Go to Shop → Packs. Every pack includes five wildlife cards. Free packs also give one Equilíbrio support and coin packs give two. A structure comes first. All 30 supports appear before repeats. Check when the next one is available and reveal the cards to see which species you found.'),
     t('Abrir pacotes','Open packs'),'gratis free primeiros passos getting started inicio comecar first cards'],
    ['albums','albuns',0,t('Como completo um álbum?','How do I finish an album?'),
     t('Abra Coleção → Álbuns e escolha um bioma. Confira as espécies que faltam. Antes de colar uma carta, confira qual exemplar vai para o álbum.',
@@ -62,8 +62,8 @@
     t('Monte um baralho de 16 a 20 cartas. Em seis rodadas, enfrente o robô ou coopere com ele. Use até 3 de energia por rodada para jogar uma principal e até dois reforços.',
       'Build a deck of 16 to 20 cards. Play six rounds with or against a bot. Spend up to 3 energy per round on one main card and up to two supporting cards. The board is in Portuguese.'),
     t('Jogar Equilíbrio','Play Equilíbrio'),'baralho deck caderno de campo pantanal cerrado hospital',
-    t('Em Aprender a jogar, acompanhe o resgate do Quati. A partida é local, com cartas livres e sem prêmios. Sair encerra a partida. Seu diário de expedições continua em Hoje.',
-      'Choose Aprender a jogar for a guided rescue. Decks are free and local. Leaving ends the session. Your expedition history stays in Today.')]:
+    t('Em Aprender a jogar, acompanhe o resgate do Quati. Em Nova partida, use Minha coleção para montar seu baralho ou jogue com cartas livres. A partida é local e não consome cartas. Sair encerra a partida. Seu diário de expedições continua em Hoje.',
+      'Choose Aprender a jogar for a guided rescue. Use Minha coleção in Nova partida to play with your own cards, or choose free play. Leaving ends the session. Your expedition history stays in Today.')]:
    ['field','caderno',1,t('Como jogo o Caderno de Campo?','How do I play Field Notebook?'),
     t('No Pantanal, monte 12 cartas com oito espécies, dois equipamentos e dois ambientes. Combine as espécies com o habitat e procure oportunidades de usar o disparo especial.',
       'In Pantanal, build a 12-card deck with eight species, two pieces of gear and two habitats. Match species to habitats and look for chances to use the special shot.'),

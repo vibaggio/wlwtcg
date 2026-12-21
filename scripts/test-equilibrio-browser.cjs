@@ -7,7 +7,16 @@ module.exports=async function testEquilibrio(browser){
  page.setDefaultTimeout(8000);
  page.on('pageerror',error=>{errors.push(error.message);console.error(error.message)});
  try{
-  await routeApp(page,writes);
+  await routeApp(page,writes,()=>{
+   const client=window.supabase.createClient(),from=client.from;
+   client.from=(table)=>{
+    const q=from(table);
+    if(table==='pack_openings'||table==='v_card_full')q.range=async()=>({data:table==='pack_openings'?
+     Array.from({length:15},(_,i)=>({id:'row'+i,source:'purchased',user_id:'fixture',opened_at:'order'+i})):
+     [{owner_id:'fixture',scientific_name:'Nasua nasua'},{owner_id:'other',scientific_name:'Panthera onca'}]});
+    return q;
+   };
+  });
   await page.goto(origin);
   await page.locator('.wl-welcome-dialog').waitFor();
   await page.keyboard.press('Escape');
@@ -23,10 +32,19 @@ module.exports=async function testEquilibrio(browser){
   await page.setViewportSize({width:390,height:844});
   assert.equal(await full.getAttribute('aria-pressed'),'true');
   await q('#setup').tap();
+  await q('#mineOnly').check();
+  await q('#area').selectOption('flores');
+  assert.equal(await q('#pool .eq-have').count(),31);
+  assert.equal(await q('#pool [data-id="43"]').count(),1);
   await q('#area').selectOption('cerrado');
+  assert.equal(await q('#pool [data-id="84"]').count(),0);
+  assert.equal(await q('#pool [data-id="91"]').count(),1);
+  assert.equal(await q('#pool button').count(),await q('#pool .eq-have').count());
   await q('#shortDeck').tap();
   assert.match(await q('#load').textContent(),/16 selecionadas/);
-  await q('#cancel').tap();
+  await q('#begin').tap();
+  assert.equal(await q('#hand [data-id]').count(),5);
+  await q('#setup').tap();await q('#mineOnly').uncheck();await q('#cancel').tap();
   await q('#demoHospital').tap();
   await q('#lockHand').tap();
   for(const [j,id] of [43,91,78,43,68,93].entries()){

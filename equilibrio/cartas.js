@@ -1,4 +1,6 @@
 'use strict'
+// Mesmos valores na coleção, no estúdio, nos pacotes e na mesa.
+const EmaeDadosEQ=(()=>{
 // Cartas próprias da partida local. IDs numéricos não são exemplares da coleção.
 const rehabCards=[
  {"id":90,"name":"Centro de recuperação","kind":"estrutura","base":"RRC","ability":"Acompanhamento permanente","rules":[],"text":"Fica ativo. Animais que retornam com o Centro em jogo chegam sem debilidade e têm duas rodadas para aproveitar o primeiro desconto.","key":"carta-90"},
@@ -114,3 +116,23 @@ const raw=[
 const scenarios={"pantanal":{"name":"Pantanal","fauna":[2,7,10,14,20,26,32,33,34,39,43],"region":"pulso"},"laboratorio":{"name":"Acervo misto","fauna":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55],"region":"livre"},"cerrado":{"name":"Cerrado","region":"mosaico","fauna":[3,8,9,11,14,15,17,23,24,27,28,30,31,52,53]}};
 const initial={"Varzea":[10,14,20,26,33,34,43,57,58,61,63,64,68,69,76,78,79,80],"Floresta":[2,7,14,26,32,33,34,43,56,57,58,62,64,66,39,68,69,76],"Margens":[14,10,32,33,34,39,43,58,59,60,62,65,66,67,76,77,80,81],"Brigada":[10,14,26,33,34,39,43,56,58,59,61,63,64,65,67,77,79,80],"Resgate":[7,10,14,20,26,33,39,57,61,63,65,66,67,68,76,77,78,80],"Corredores":[7,10,14,20,32,33,34,39,56,57,60,62,63,65,68,76,77,78]};
 const dry={"Campo":[3,9,11,14,24,30,31,56,58,59,60,62,63,67,68,69,76,80],"Galeria":[3,8,11,17,24,27,52,53,56,57,58,63,67,68,69,79,80,81],"Mosaico":[3,9,11,17,23,27,28,30,31,56,57,59,63,64,66,69,78,79],"Brigada":[8,9,17,23,24,27,52,56,58,60,63,64,65,67,69,78,79,80],"Resgate":[66,9,14,15,17,27,30,52,58,59,62,67,68,76,77,78,79,81],"Corredores":[3,9,11,14,15,17,27,28,30,61,63,64,66,68,69,76,77,81]};
+const major=Object.freeze([2,7,14,34,67])
+const light=Object.freeze([8,15,19,20,23,32,30,42,51,60,62,78,79,87,88,92])
+function cost(c){
+ const id=c.id
+ if(major.includes(id)||c.base.length>=4)return 3
+ if(light.includes(id))return 1
+ return 2
+}
+ const notes09={63:'Uma vez, evita o afastamento por fogo, invasão, corte ou sobrecarga. O dano permanece.',88:'O animal volta debilitado na próxima rodada.',89:'O animal volta debilitado na próxima rodada.',87:'O animal volta saudável.'}
+
+const all=raw.concat(flowers.cards,care,rehabCards)
+const cards=Object.freeze(all.map(c=>Object.freeze({
+ id:c.id,name:c.name,latin:c.latin,kind:c.kind,ability:c.ability,energy:cost(c),
+ points:Object.freeze(Array.from('ARCT',key=>c.base.split(key).length-1)),
+ effect:c.text+(notes09[c.id]?' '+notes09[c.id]:''),
+ areas:Object.freeze(Object.keys(scenarios).filter(a=>c.kind==='fauna'?scenarios[a].fauna.includes(c.id):
+   !flowers.cards.includes(c)).concat('flores'))
+})))
+return Object.freeze({rehabCards,rehabLists,notes,station,care,flowers,specialists,definitions,raw,scenarios,initial,dry,cost,cards,notes09})
+})()

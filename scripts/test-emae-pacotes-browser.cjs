@@ -9,6 +9,7 @@ function packs(){
  const id='00000000-0000-4000-8000-000000000001';
  const login=new URLSearchParams(location.search).has('login');
  const rpc=client.rpc;
+ if(new URLSearchParams(location.search).has('paid'))fixture.paid=true;
  client.auth.getSession=async()=>({data:{session:login?{user:{id},access_token:'fixture'}:null}});
  client.auth.getUser=async()=>({data:{user:{id}}});
  client.rpc=async(name,args)=>{
@@ -18,7 +19,13 @@ function packs(){
   if(name==='app_next_free_pack')return {data:new Date(Date.now()+3600000).toISOString()};
   return rpc(name,args);
  };
- const samples=()=>[0,1,2,5,7].map(i=>({...landingGalleryCards[i],image_url:'/test-image/'+i,
+ const when='2026-12-21T12:00:00+00:00',from=client.from;
+ client.from=table=>{
+  const q=from(table);
+  if(table==='pack_openings')q.range=async()=>({data:[{id:'opening-1',user_id:id,source:fixture.paid?'purchased':'free',opened_at:when}]});
+  return q;
+ };
+ const samples=()=>[0,1,2,5,7].map(i=>({...landingGalleryCards[i],minted_at:when,image_url:'/test-image/'+i,
   card_id:'00000000-0000-4000-8000-00000000001'+i,species_id:'s'+i,owner_id:id,frame_key:'atlas',serial_number:24,max_supply:500}));
  window.orders=[];
  window.supabase.createClient=(_url,_key,opts)=>!opts?.accessToken?client:{
@@ -140,6 +147,9 @@ async function test(){
     assert.equal(await q('.wl-opening-stage .pack-new').count(),0);
     await q('.pack-opening').getByRole('button',{name:'Revelar todas'}).click();
     await q('.pack-reward-counts').waitFor();
+    await q('.eq-receipt .eq-support[data-kind="estrutura"]').waitFor();
+    assert.equal(await q('.eq-receipt .eq-support').count(),1);
+    assert.equal(await q('.pack-grid .pack-slot').count(),5);
     assert.deepEqual(await q('.pack-reward-counts strong').allTextContents(),['1','4']);
     await page.waitForTimeout(500);
     for(const w of [1366,390,320]){await fit(w);await shot('summary'+w)}
@@ -168,6 +178,29 @@ async function test(){
    await page.close();
   }
   assert.deepEqual(scenes[0],scenes[1]);
+  // Uma compra simulada com moedas. Esta página usa a mesma interceptação local.
+  const paid=await browser.newPage({viewport:{width:1366,height:850},reducedMotion:'reduce'});
+  try{
+   paid.setDefaultTimeout(7000);
+   paid.on('pageerror',err=>errors.push(err.message));
+   await routeApp(paid,writes,packs);
+   await paid.goto(origin+'?login&paid');
+   const q=s=>paid.locator(s);
+   await q('.wl-welcome-dialog').waitFor();await paid.keyboard.press('Escape');
+   const group=q('.atlas-list [data-group=loja]');
+   if(await group.getAttribute('aria-expanded')!=='true')await group.click();
+   await q('#atlas-loja').getByRole('button',{name:'Pacotes',exact:true}).click();
+   await q('.eq-offer').filter({hasText:'2 apoios'}).waitFor();
+   paid.once('dialog',d=>d.accept());
+   await q('.wl-pack-details>button').click();
+   await q('.wl-envelope-trigger').click();
+   await q('.pack-opening').getByRole('button',{name:'Revelar todas'}).click();
+   await q('.eq-receipt .eq-support').first().waitFor();
+   assert.equal(await q('.pack-grid .pack-slot').count(),5);
+   assert.equal(await q('.eq-receipt .eq-support').count(),2);
+   assert.equal(await q('.eq-receipt .eq-support[data-kind=estrutura]').count(),1);
+   assert.deepEqual(await paid.evaluate(()=>orders.map(o=>[o.p_free,o.p_quantity,o.p_price])),[[false,1,50]]);
+  }finally{await paid.close()}
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
   console.log('PASS preview and shop parity, motion, mobile, keyboard, Escape, resume, confirmed discoveries and summary');
  }finally{await browser.close()}

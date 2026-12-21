@@ -1,0 +1,59 @@
+/* As cinco métricas ocupam o espaço dos atributos em todas as molduras. */
+:is(.cs-specimen .cs-field,.tcard) .statrow.eq-stats {
+ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.55cqw;
+ width:100%; align-items:center; color:var(--ink); box-sizing:border-box
+}
+:is(.cs-specimen .cs-field,.tcard) .statrow.eq-stats .stat {
+ border:0; padding:1.3cqw 0; min-width:0; background:none; text-align:center; border-radius:1.2cqw; color:inherit
+}
+.cs-specimen .cs-field .eq-stats .stat+.stat{border-inline-start:.25cqw solid var(--line)}
+.tcard .statrow.eq-stats .stat{color:#fff;background:#143e39}
+:is(.cs-specimen .cs-field,.tcard) .statrow.eq-stats .stat:first-child{color:#523000;background:#ffdc84}
+:is(.cs-specimen .cs-field,.tcard) .statrow.eq-stats .stat .v{
+ color:inherit;font:800 5.9cqw/1 DM,system-ui;letter-spacing:0
+}
+:is(.cs-specimen .cs-field,.tcard) .statrow.eq-stats .stat .l {
+ color:inherit; font:700 3.28cqw/1.14 DM,system-ui; letter-spacing:-.03em;
+ text-transform:none; margin-top:.6cqw; overflow-wrap:normal;white-space:nowrap
+}
+.eq-library,.eq-receipt,.eq-rule{font:400 15px/1.43 var(--ea-sans,system-ui);min-width:0;overflow-wrap:anywhere;text-align:start}
+#root .wl-book .eq-library,.pack-opening .eq-receipt{
+ margin:12px 0 18px; background:var(--ea-tint,#ecf2eb); color:var(--ea-ink,#153f38);
+ border:1px solid var(--ea-line,#ccd9ce); border-radius:15px; padding:10px 14px
+}
+#root .wl-book .eq-library summary{
+ font:700 1rem/1.35 var(--ea-sans,system-ui);cursor:pointer; padding:12px 0; min-height:44px;
+ color:inherit; text-align:left; list-style:revert;overflow-wrap:anywhere
+}
+.eq-library label select{max-width:100%;min-height:44px;margin:4px 0}
+.eq-receipt>strong{display:block;margin:8px 0;font-size:17px}
+.eq-receipt>p,.eq-library>p{margin:6px 0;line-height:1.42}
+.eq-shelf{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(232px,100%),1fr));margin:12px 0;align-items:stretch}
+.eq-shelf .eq-support{
+ display:flex;flex-direction:column;min-width:0;max-width:334px;width:100%;justify-self:center;
+ background:#fff9e9; color:#1a372e; border-radius:16px; overflow:hidden; box-sizing:border-box;
+ border:4px solid var(--eq-ink); box-shadow:0 3px 6px #00201517; font:400 14px/1.36 var(--ea-sans,system-ui)
+}
+.eq-support svg{display:block;width:100%;height:auto;max-height:none;flex:none}
+.eq-support .eq-copy{padding:12px;flex:1;display:flex;flex-direction:column;gap:7px}
+.eq-support .eq-copy>strong{font:700 21px/1.1 var(--ea-serif,Georgia);color:#18342d;overflow-wrap:anywhere}
+.eq-support .eq-copy>b{color:var(--eq-ink);font-size:14px}
+.eq-support .eq-copy>p{margin:0;color:#21372f;line-height:1.42;font-size:14px;text-align:start}
+.eq-support .eq-copy>small{color:#54675b;margin-top:auto;font-size:12px}
+.eq-caption,.eq-stamp{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.eq-support .eq-caption,.eq-support .eq-stamp{background:var(--eq-ink);color:#fff;padding:7px 10px;font-size:12px;font-weight:700}
+.eq-support .eq-stamp{letter-spacing:.06em}
+.eq-caption>b{background:#ffe5a0;color:#4b3210;border-radius:8px;padding:3px 7px;font-size:13px}
+.eq-points{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;container-type:inline-size}
+.eq-points>span{display:grid;align-content:center;gap:2px;padding:6px 0;text-align:center;border-radius:6px;
+ background:#cde6f4;color:#154169; font:700 clamp(10px,5cqw,13px)/1.24 var(--ea-sans,system-ui);letter-spacing:-.025em}
+.eq-points>span[data-factor="1"]{background:#d8eacb;color:#26522d}
+.eq-points>span[data-factor="2"]{background:#eddef9;color:#573572}
+.eq-points>span[data-factor="3"]{background:#f8d9be;color:#713809}
+.eq-points>span[data-empty="true"]{background:#edece3;color:#5d645b}
+.eq-points>span b{font-size:17px;color:inherit}
+.eq-rule .eq-points{margin:10px 0}
+.eq-rule details{margin-top:8px}
+.eq-rule summary{min-height:44px;cursor:pointer;padding:10px 0}
+#root .wl-book .wl-pack-details .eq-offer{margin:4px 0 8px;font:600 .93rem/1.35 var(--ea-sans,system-ui);overflow-wrap:anywhere;color:inherit}
+@media(max-width:440px){.eq-receipt .eq-shelf{grid-template-columns:minmax(0,1fr)}.eq-support .eq-copy{padding:9px}}

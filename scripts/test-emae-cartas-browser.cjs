@@ -17,6 +17,7 @@ function specimens(){
  }));
  client.from=table=>{
    const query=from(table);
+   if(table==='pack_openings')query.range=async()=>({data:Array.from({length:15},(_,i)=>({id:'paid'+i,user_id:'fixture',source:'purchased',opened_at:'receipt'+i}))});
    if(table==='v_card_full')query.then=(res,rej)=>Promise.resolve({data:rows()}).then(res,rej);
    return query;
  };
@@ -104,9 +105,24 @@ function specimens(){
    if(i===6)assert.equal(await dialog.locator('.ea-author').innerText(),'Joares May');
    await esc();await focus(cards.nth(i));
   }
-  await q('.notebook-view-switch button').last().click();await open(0);
-  await dialog.locator('.ea-spec-field').getByText('Habitats',{exact:true}).waitFor();
-  assert.match(await info.innerText(),/Rio/);assert.equal(await dialog.locator('.ea-spec-stats').count(),0);
+  await q('.notebook-view-switch').getByRole('button',{name:'Equilíbrio',exact:true}).click();
+  assert.equal(await q('.notebook-view-switch').getByText('Caderno de Campo').count(),0);
+  await q('.eq-library summary').click();
+  await q('.eq-library article').first().waitFor();
+  assert.equal(await q('.eq-library article').count(),30);
+  await q('.eq-library select').selectOption('estrutura');
+  assert.equal(await q('.eq-library article').count(),2);
+  for(const w of [320,390,1366]){
+   await page.setViewportSize({width:w,height:850});
+   assert.ok(await q('.eq-library').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }
+  await q('.eq-library summary').click();
+  assert.equal(await q('.wl-collection-cards .eq-stats').count(),7);
+  await open(0);
+  await dialog.locator('.ea-spec-field').getByText('Equilíbrio',{exact:true}).waitFor();
+  assert.equal(await dialog.locator('.eq-points span').count(),4);
+  await fit(320);await fit(1366);
+  assert.match(await info.innerText(),/Energia [123]/);assert.equal(await dialog.locator('.ea-spec-stats').count(),0);
   await shot('field');await esc();await q('.notebook-view-switch button').first().click();
   await q('.wl-fold').click();await open(0);await fit(1024);await fit(1366);
   await btn('Devolver carta').click();await focus(btn('Cancelar'));
@@ -139,6 +155,6 @@ function specimens(){
   await btn('Paste into album').click();await btn('Cancel').click();
   await fit(320);await shot('english');await page.mouse.click(1,1);await dialog.waitFor({state:'detached'});
   assert.equal((await ops()).length,5);assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
-  console.log('PASS cartas • sete molduras, álbum, devolução, destaques, Caderno, foto, teclado, largura, foco, PT/EN');
+  console.log('PASS cartas • sete molduras, álbum, devolução, destaques, Equilíbrio, foto, teclado, largura, foco, PT/EN');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
