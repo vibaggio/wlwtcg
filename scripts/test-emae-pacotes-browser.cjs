@@ -199,6 +199,15 @@ async function test(){
    assert.equal(await q('.pack-grid .pack-slot').count(),5);
    assert.equal(await q('.eq-receipt .eq-support').count(),2);
    assert.equal(await q('.eq-receipt .eq-support[data-kind=estrutura]').count(),1);
+   for(const width of [320,390,851,1366]){
+    await paid.setViewportSize({width,height:850});
+    const standard=await q('.pack-grid .pack-turn').first().boundingBox();
+    for(const support of await q('.eq-receipt .eq-support').all()){
+     const size=await support.boundingBox();
+     assert.ok(Math.abs(size.height-size.width*88/63)<1);
+     assert.ok(Math.abs(size.width-standard.width)<1,'Largura no pacote '+width+' • '+size.width+' / '+standard.width);
+    }
+   }
    assert.deepEqual(await paid.evaluate(()=>orders.map(o=>[o.p_free,o.p_quantity,o.p_price])),[[false,1,50]]);
   }finally{await paid.close()}
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);

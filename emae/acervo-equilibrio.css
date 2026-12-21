@@ -54,13 +54,9 @@
 .tcard.cs-specimen.cs-bleed:has(.eq-face) .cs-photograph img{height:calc(var(--end) + 4cqw)}
 .tcard.fullart:has(.eq-face) .fa-scrim{background:linear-gradient(transparent,#071c18ed 18%,#061613 100%);padding-top:14cqw;color:white}
 .tcard.framed:has(.eq-face) .plate{gap:1.2cqw}
-:root .revista-shell .wl-collection-view[data-mode="campo"] .wl-collection-cards.grid:has(.eq-face){
- grid-template-columns:repeat(auto-fill,minmax(min(100%,278px),1fr))
-}
 .eq-library,.eq-receipt,.eq-rule{font:400 15px/1.43 var(--ea-sans,system-ui);min-width:0;overflow-wrap:anywhere;text-align:start}
 #root .wl-book .eq-library,.pack-opening .eq-receipt{
- margin:12px 0 18px; background:var(--ea-tint,#ecf2eb); color:var(--ea-ink,#153f38);
- border:1px solid var(--ea-line,#ccd9ce); border-radius:15px; padding:10px 14px
+ margin:12px 0 18px;color:var(--ea-ink,#153f38)
 }
 #root .wl-book .eq-library summary{
  font:700 1rem/1.35 var(--ea-sans,system-ui);cursor:pointer; padding:12px 0; min-height:44px;
@@ -69,24 +65,67 @@
 .eq-library label select{max-width:100%;min-height:44px;margin:4px 0}
 .eq-receipt>strong{display:block;margin:8px 0;font-size:17px}
 .eq-receipt>p,.eq-library>p{margin:6px 0;line-height:1.42}
-.eq-shelf{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(268px,100%),1fr));margin:12px 0;align-items:stretch}
-.eq-shelf .eq-support{
- display:flex;flex-direction:column;min-width:0;max-width:334px;width:100%;justify-self:center;
- background:#fff9e9; color:#1a372e; border-radius:16px; overflow:hidden; box-sizing:border-box;
- border:4px solid var(--eq-ink); box-shadow:0 3px 6px #00201517; font:400 14px/1.36 var(--ea-sans,system-ui)
+/* Mesmo tabuleiro de miniaturas da coleção e dos pacotes. Reservar as colunas
+   vazias evita que uma carta sozinha cresça ao filtrar por tipo. */
+.eq-shelf{
+ display:grid;gap:clamp(14px,2vw,25px);align-items:start;min-width:0;
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,222px),1fr));margin:12px 0
 }
-.eq-support>svg{display:block;width:100%;height:auto;max-height:none;flex:none}
-.eq-support .eq-copy{padding:12px;flex:1;display:flex;flex-direction:column;gap:10px}
-.eq-support .eq-copy>strong{font:700 22px/1.1 var(--ea-serif,Georgia);color:#18342d;overflow-wrap:anywhere}
-.eq-support .eq-copy>small{color:#54675b;margin-top:auto;font-size:12px}
-.eq-caption,.eq-stamp{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
-.eq-support .eq-caption,.eq-support .eq-stamp{background:var(--eq-ink);color:#fff;padding:7px 10px;font-size:12px;font-weight:700}
-.eq-support .eq-stamp{letter-spacing:.06em}
-.eq-support .eq-caption{font:700 11px/1.3 DM,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.12em}
-.eq-caption span+span{opacity:.8;font-size:10px}
-.eq-support .eq-face{container-type:inline-size}
-.eq-support .eq-stats{--eq-label:clamp(8px,4.65cqw,12px);--eq-cost:clamp(10px,5cqw,13px);--eq-gap:clamp(2px,1.4cqw,4px)}
+@media(max-width:600px){.eq-library .eq-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 10px}}
+.pack-opening .eq-receipt .eq-shelf{
+ gap:14px 10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(150px,calc((100% - 41px)/5))),1fr))
+}
+.pack-opening .eq-receipt .eq-support{max-width:246px}
+@media(max-width:660px){.pack-opening .eq-receipt .eq-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 9px}}
+.pack-opening:has(.cs-pack-large) .eq-receipt .eq-shelf{
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px
+}
+.pack-opening:has(.cs-pack-large) .eq-receipt .eq-support{max-width:390px}
+
+/* A dimensão externa é a mesma de .tcard, inclusive no zoom. Nada na
+   composição usa a altura do conteúdo para definir o tamanho da carta. */
+:is(.eq-shelf,.eq-zoom) .eq-support{
+ display:flex;flex-direction:column;align-self:start;justify-self:center;position:relative;
+ width:100%;aspect-ratio:63/88;min-width:0;min-height:0;container-type:inline-size;
+ box-sizing:border-box;border:0;border-radius:4.1% / 3%;overflow:hidden;
+ background:var(--eq-ink);color:#1a372e;text-align:start;box-shadow:0 3px 6px #00201517;
+ font-family:DM,var(--ea-sans,system-ui),sans-serif
+}
+.eq-support>svg{display:block;width:calc(100% - 2.4cqw);height:auto;max-height:none;flex:none;margin:0 1.2cqw}
+.eq-support .eq-copy{
+ margin:0 1.2cqw;background:#fff9e9;padding:3.65cqw;flex:1;min-height:0;
+ display:flex;flex-direction:column;gap:2.5cqw
+}
+.eq-support .eq-copy>strong{
+ color:#18342d;font:700 6.7cqw/1.1 var(--ea-serif,Georgia);letter-spacing:-.02em;overflow-wrap:anywhere
+}
+.eq-support .eq-face{
+ --eq-number:5.45cqw;--eq-label:3.6cqw;--eq-cost:4cqw;--eq-gap:1cqw;--eq-pad:1.65cqw;
+ --eq-title:4.65cqw;--eq-body:4.4cqw;--eq-leading:1.25;--eq-space:2.7cqw
+}
+.eq-support .eq-face[data-length=long]{--eq-body:4.16cqw}
+.eq-support .eq-copy>small{color:#54675b;margin-top:auto;font:400 3.65cqw/1.15 DM,system-ui,sans-serif}
+.eq-support .eq-caption,.eq-support .eq-stamp{
+ display:flex;align-items:center;justify-content:space-between;gap:1cqw;flex:none;
+ color:#fff;padding:0 4.2cqw;height:9.55cqw;letter-spacing:.06em;font:700 3.6cqw/1.2 DM,system-ui,sans-serif
+}
+.eq-support .eq-caption{font-size:3.4cqw;text-transform:uppercase;letter-spacing:.12em}
+.eq-caption span+span{opacity:.82;font-size:3.1cqw}
+#root .eq-support button.eq-enlarge{
+ position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:inherit;min-height:0;
+ padding:0;margin:0;background:transparent;border:none;cursor:zoom-in;box-shadow:none;transform:none
+}
+#root .eq-support button.eq-enlarge:focus-visible{outline:1.2cqw solid #ffdf87;outline-offset:-1.3cqw}
+#root dialog.eq-zoom{
+ padding:0;border:0;overflow:visible;width:min(92vw,calc(65dvh - 40px),410px);margin:auto;
+ max-width:none;max-height:none;background:transparent;box-shadow:none
+}
+#root dialog.eq-zoom::backdrop{background:#061914da}
+#root dialog.eq-zoom .eq-support{max-width:none}
+#root dialog.eq-zoom .eq-close{
+ display:block;margin:12px auto 0;padding:10px 20px;min-height:44px;background:#fff9e9;
+ color:#18342d;border:0;border-radius:24px;font:700 16px/1.1 DM,system-ui,sans-serif
+}
 .eq-rule details{margin-top:8px}
 .eq-rule summary{min-height:44px;cursor:pointer;padding:10px 0}
 #root .wl-book .wl-pack-details .eq-offer{margin:4px 0 8px;font:600 .93rem/1.35 var(--ea-sans,system-ui);overflow-wrap:anywhere;color:inherit}
-@media(max-width:440px){.eq-receipt .eq-shelf{grid-template-columns:minmax(0,1fr)}.eq-support .eq-copy{padding:9px}}

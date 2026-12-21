@@ -159,23 +159,35 @@
    h('circle',{cx:120,cy:50,r:39,fill:ink,stroke:'#fff2d5',strokeWidth:2}),
    h('path',{transform:'translate(120 50)',d:motifs[c.id],strokeWidth:3.1,stroke:'#fff4d7',fill:'none',strokeLinecap:'round',strokeLinejoin:'round'}));
  }
- function Support({id,copy,en}){
+ function Support({id,copy,en,enlarge}){
   const c=byId.get(id);
   return h('article',{className:'eq-support','data-kind':c.kind,style:{'--eq-ink':palettes[c.kind][0]}},
    h('div',{className:'eq-caption'},h('span',null,types[c.kind]),h('span',null,'Equilíbrio')),
    illustration(c),h('div',{className:'eq-copy'},h('strong',null,c.name),face(c,en),
     h('small',null,c.areas.length===1?areas[c.areas[0]]:en?'All scenarios':'Todos os cenários')),
-   h('div',{className:'eq-stamp'},h('span',null,'EQ · '+String(id).padStart(3,'0')),h('b',null,copy>1?'× '+copy:en?'Collected':'Obtida')));
+   h('div',{className:'eq-stamp'},h('span',null,'EQ · '+String(id).padStart(3,'0')),h('b',null,copy>1?'× '+copy:en?'Collected':'Obtida')),
+   enlarge&&h('button',{className:'eq-enlarge',type:'button',onClick:enlarge,
+    'aria-label':(en?'Enlarge card ':'Ampliar carta ')+c.name,'aria-haspopup':'dialog'}));
  }
- function list(items,en){
-  return h('div',{className:'eq-shelf'},items.map((item,i)=>h(Support,{...item,en,key:i})));
+ function Zoom({item,en,close}){
+  const ref=React.useRef(null);
+  React.useEffect(()=>{const el=ref.current;el.showModal();return ()=>el.close()},[]);
+  return h('dialog',{className:'eq-zoom',ref,'aria-label':byId.get(item.id).name,
+   onCancel:e=>{e.preventDefault();close()},onClick:e=>{if(e.target===ref.current)close()}},
+   h(Support,{...item,en}),h('button',{className:'eq-close',type:'button',onClick:close},en?'Close':'Fechar'));
+ }
+ function SupportList({items,en}){
+  const [current,setCurrent]=React.useState(null);
+  return h(React.Fragment,null,
+   h('div',{className:'eq-shelf'},items.map((item,i)=>h(Support,{...item,en,key:i,enlarge:()=>setCurrent(item)}))),
+   current&&h(Zoom,{item:current,en,close:()=>setCurrent(null)}));
  }
  function Receipt({client,userId,lang,cards,free}){
   const en=lang==='en',v=useInventory(client,userId);
   const items=v.data&&forReceipt(v.data,cards,free);
   return h('section',{className:'eq-receipt'},h('strong',null,en?'Equilíbrio · Support cards':'Equilíbrio · Cartas de apoio'),
    !v.data?status(v,en):!items?h('p',null,en?'See your support cards in Collection → Equilíbrio.':'Confira seus apoios em Coleção → Equilíbrio.'):
-   h(React.Fragment,null,h('p',null,(en?'Added to your support cards · ':'Apoios recebidos · ')+items.length),list(items,en)));
+   h(React.Fragment,null,h('p',null,(en?'Added to your support cards · ':'Apoios recebidos · ')+items.length),h(SupportList,{items,en})));
  }
  function Shelf({client,userId,en}){
   const v=useInventory(client,userId),[filter,set]=React.useState('all');
@@ -187,7 +199,7 @@
    !v.data?status(v,en):items.length?h(React.Fragment,null,
     h('label',null,en?'Type ':'Tipo ',h('select',{value:filter,onChange:e=>set(e.target.value)},
      h('option',{value:'all'},en?'All':'Todos'),Object.keys(types).map(k=>h('option',{key:k,value:k},types[k])))),
-    filtered.length?list(filtered,en):h('p',null,en?'No cards of this type yet.':'Você ainda não tem cartas desse tipo.')):
+    filtered.length?h(SupportList,{items:filtered,en}):h('p',null,en?'No cards of this type yet.':'Você ainda não tem cartas desse tipo.')):
     h('p',null,en?'Open a pack to start.':'Abra um pacote para começar.'));
  }
  globalThis.EmaeAcervo=Object.freeze({animal,stats,details,Support,Shelf,Receipt,inventory,playable,forReceipt,collection,sequence});

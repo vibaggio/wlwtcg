@@ -118,7 +118,12 @@ function specimens(){
     const box=el=>el.getBoundingClientRect(),card=node.closest('.tcard,.eq-support');
     const cost=node.querySelector('.eq-cost'),last=node.querySelector('.stat:last-of-type');
     const effect=node.querySelector('.eq-effect'),end=card.querySelector('.cs-meter,.eq-stamp,.floatbar');
-    const faults=[];
+    const faults=[],size=box(card),standard=box(document.querySelector('.wl-collection-cards .tcard'));
+    if(Math.abs(size.width-standard.width)>1||Math.abs(size.height-standard.height)>1||
+       Math.abs(size.height-size.width*88/63)>1)faults.push(['dimensões',size.width,size.height,standard.width,standard.height]);
+    const scenario=card.querySelector('.eq-copy>small');
+    if(scenario&&box(scenario).top<box(effect).bottom-1)faults.push('cenário');
+    if(scenario&&box(scenario).bottom>box(end).top+1)faults.push('rodapé');
     if(!effect.innerText.trim()||!box(effect).height||(end&&box(effect).bottom>box(end).top+1))faults.push('texto');
     if(node.querySelectorAll('.stat').length!==4||!/^Energia [123]$/.test(cost.ariaLabel)||
        box(cost).left<box(last).right-1||box(cost).height>=box(last).height)faults.push('custo');
@@ -150,7 +155,7 @@ function specimens(){
   }
   await preview.evaluate(el=>el.remove());
   await q('.wl-collection-cards .tcard').first().screenshot({path:path.join(shots,'eq-fauna.png'),animations:'disabled'});
-  for(const width of [320,390,1366]){
+  for(const width of [320,390,600,601,850,1366]){
    await page.setViewportSize({width,height:850});
    await checkFaces('.eq-library',30);
    await checkFaces('.wl-collection-cards',7);
@@ -188,6 +193,15 @@ function specimens(){
   assert.equal(geometry.total,57*7*2);
   assert.deepEqual(geometry.failures,[]);
   console.log('Equilíbrio • '+geometry.total+' frentes de fauna com efeito integral');
+  await page.setViewportSize({width:320,height:750});
+  await q('.eq-library .eq-enlarge').first().tap();
+  const zoomed=q('dialog.eq-zoom[open] .eq-support');
+  await zoomed.waitFor();
+  assert.equal(await zoomed.locator('.eq-effect').innerText(),await q('.eq-library .eq-shelf .eq-effect').first().innerText());
+  const zoomSize=await zoomed.boundingBox();
+  assert.ok(Math.abs(zoomSize.height-zoomSize.width*88/63)<1);
+  await q('dialog.eq-zoom .eq-close').tap();
+  await zoomed.waitFor({state:'detached'});
   const structure=q('.eq-library article[data-kind=estrutura]');
   assert.equal(await structure.count(),2);
   await q('.eq-library select').selectOption('estrutura');
@@ -195,6 +209,7 @@ function specimens(){
   for(const w of [320,390,1366]){
    await page.setViewportSize({width:w,height:850});
    assert.ok(await q('.eq-library').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await checkFaces('.eq-library',2);
   }
   await q('.eq-library summary').click();
   assert.equal(await q('.wl-collection-cards .eq-stats').count(),7);
