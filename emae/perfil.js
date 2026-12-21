@@ -457,10 +457,12 @@ function SettingsTab({session,profile,profileTab,onChanged,lang,onNavigate=field
  return h('section',{className:'ea-personal ea-account'},
   h('header',null,h('h1',null,t('Minha conta','My account'))),
   h('div',{className:'ea-sections',role:'group',ref:tabs,'aria-label':t('Conta','Account')},
-   [['profile',t('Perfil','Profile')],['access',t('Acesso','Sign-in')],['family',t('Família','Family')]].map(([id,title])=>
+   [['profile',t('Perfil','Profile')],['access',t('Acesso','Sign-in')],['family',t('Família','Family')],
+    ...(typeof EmaePhotography==='function'?[['photo',t('Sou fotógrafo','I’m a photographer')]]:[])].map(([id,title])=>
     h('button',{type:'button',key:id,'data-page':id,'aria-pressed':page===id,onClick:()=>setPage(id)},title))),
   page==='profile'&&(profile?.username?h(MyProfileHeader,{session,profile,onNavigate,onProfileChanged:onChanged,lang,edit}):
    h('button',{onClick:edit},t('Definir nome de jogador','Set player name'))),
   page==='access'&&h(AccessFields,{session,profile,onChanged,lang}),
-  page==='family'&&h(FamilyPanel,{lang}));
+  page==='family'&&h(FamilyPanel,{lang}),
+  page==='photo'&&h(EmaePhotography,{lang,user:session.user.id,key:session.user.id}));
 }

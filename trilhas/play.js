@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const asset = 'trilhas/campo-v5.json';
-  const digest = '7b0ca6df021f3c0a1395c81d32f70ab70627db6c34fbd4a5288703cc98add692';
+  const asset = 'trilhas/campo-v6.json';
+  const digest = '542ca7c360db734b3ee5c3659f6074e08510ccebe29cbcf06d01d69421d4a894';
   const available = ['tripod','monopod','binoculars'];
   const endKey = 'wl.trilhas.fim40';
 
@@ -20,6 +20,19 @@
     return available.filter(item => data.owned.includes(item)).join(',');
   }
 
+  async function additionalSpecies(client,signal){
+    // Compatibilidade com instalações anteriores. Uma indisponibilidade não bloqueia a base original.
+    const ctrl=new AbortController(),cancel=()=>ctrl.abort();
+    signal.addEventListener('abort',cancel,{once:true});
+    const timeout=setTimeout(cancel,4500);
+    try{
+      const call=client.rpc('app_species_expansion',{p_mode:'trilhas'});
+      const {data,error}=await (call.abortSignal?call.abortSignal(ctrl.signal):call);
+      return !error&&Array.isArray(data)?data:[];
+    }catch{return []}
+    finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel)}
+  }
+
   async function readGame(signal) {
     const response = await fetch(asset,{signal,credentials:'omit',redirect:'error'});
     if (!response.ok) throw Error('load');
@@ -27,7 +40,7 @@
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     if (Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') !== digest) throw Error('load');
     const payload = JSON.parse(new TextDecoder().decode(bytes));
-    if (payload.version !== 5 || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_ECO__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
+    if (payload.version !== 6 || !payload.document.includes('__WL_SPECIES__') || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_ECO__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
     return payload.document;
   }
 
@@ -258,8 +271,8 @@
         starting = true;
         watchdog = setTimeout(()=>stop('load'),30000);
         try {
-          const html = await readGame(life.signal);
-          if (!closed) setSource(html.replace('__WL_THEME__',document.documentElement.dataset.theme==='dark'?'dark':'light').replace('__WL_ECO__',encodeURIComponent(JSON.stringify(factors))).replace('__WL_EQUIPMENT__',kit).replace('__WL_WALLET__',encodeURIComponent(JSON.stringify(account))));
+          const [html,extra] = await Promise.all([readGame(life.signal),additionalSpecies(client,life.signal)]);
+          if (!closed) setSource(html.replace('__WL_SPECIES__',()=>encodeURIComponent(JSON.stringify(extra))).replace('__WL_THEME__',document.documentElement.dataset.theme==='dark'?'dark':'light').replace('__WL_ECO__',encodeURIComponent(JSON.stringify(factors))).replace('__WL_EQUIPMENT__',kit).replace('__WL_WALLET__',encodeURIComponent(JSON.stringify(account))));
         } catch { if (!closed) stop('load'); }
       }
       const onVisibility = () => document.hidden ? conceal() : start();
