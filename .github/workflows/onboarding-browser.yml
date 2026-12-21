@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - emae/**
+      - equilibrio/**
+      - scripts/test-equilibrio-browser.cjs
       - revista.css
       - field-observation.js
       - expedition-diary.js
@@ -78,6 +80,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --ignore-scripts --package-lock=false react@18.3.1 react-dom@18.3.1 playwright@1.51.1
       - run: npx playwright install --with-deps chromium
+      - run: node scripts/test-equilibrio-browser.cjs
       - run: node scripts/test-onboarding-browser.cjs
       - run: node scripts/test-shop-checkout-browser.cjs
       - run: node scripts/test-today-browser.cjs

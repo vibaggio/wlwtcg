@@ -174,8 +174,13 @@ async function test(){
   await page.evaluate(()=>document.documentElement.dataset.theme='light');await sizes('game-en');
   await go(1,'quiz');await sizes('quiz-en');
   await fit(390);await q('.atlas-strip [data-group=jogar]').tap();await shot('menu');
-  assert.match(await q('.atlas-flyout').innerText(),/Pantanal/);
-  await q('.atlas-flyout button').last().tap();await q('.ea-field-cover').waitFor();
+  const gameLink=q('.atlas-flyout button').last();
+  assert.match(await gameLink.innerText(),/Equilíbrio/);
+  assert.match(await gameLink.innerText(),/Conservation · PT/);
+  await gameLink.tap();
+  await page.frameLocator('.ea-equilibrio iframe').locator('#demoHospital').waitFor();
+  await q('.eq-tools').getByRole('button',{name:'Full view',exact:true}).waitFor();
+  assert.equal(await q('.ea-field-cover').count(),0);
   await q('.atlas-strip [data-group=jogar]').tap();await q('.atlas-flyout').getByText('Trilhas',{exact:false}).first().click();
   await q('.trails-start').waitFor();
   await q('.atlas-strip [data-group=hoje]').tap();await q('main[data-view=hoje]').waitFor();
@@ -187,7 +192,7 @@ async function test(){
    if(flag==='lock'){await q('[data-mode=ranked]').click();await page.getByText(/autorização do responsável/).waitFor()}
   }
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
-  console.log('PASS Jogar PT/EN, 8 widths, themes, quiz retry, timer, single answer, rank, team, bonus, 5 rounds, restrictions, Trilhas and Pantanal');
+  console.log('PASS Jogar PT/EN, 8 widths, themes, quiz retry, timer, single answer, rank, team, bonus, 5 rounds, restrictions, Trilhas and Equilíbrio');
  }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1});

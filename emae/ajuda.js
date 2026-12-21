@@ -57,6 +57,13 @@
     t('Escolha cinco cartas para cinco rodadas de Super Trunfo. Leia o desafio antes de jogar. Se a rodada pede o animal mais leve, por exemplo, procure a menor massa.',
       'Pick five cards for five rounds of Super Trump. Read the challenge first. If the round asks for the lightest animal, look for the lowest mass.'),
     t('Abrir Desafios','Open Challenges'),'partida arena'],
+   globalThis.EmaeEquilibrio?.active?
+   ['field','caderno',1,t('Como jogo Equilíbrio?','How do I play Equilíbrio?'),
+    t('Monte um baralho de 16 a 20 cartas. Em seis rodadas, enfrente o robô ou coopere com ele. Use até 3 de energia por rodada para jogar uma principal e até dois reforços.',
+      'Build a deck of 16 to 20 cards. Play six rounds with or against a bot. Spend up to 3 energy per round on one main card and up to two supporting cards. The board is in Portuguese.'),
+    t('Jogar Equilíbrio','Play Equilíbrio'),'baralho deck caderno de campo pantanal cerrado hospital',
+    t('Em Aprender a jogar, acompanhe o resgate do Quati. A partida é local, com cartas livres e sem prêmios. Sair encerra a partida. Seu diário de expedições continua em Hoje.',
+      'Choose Aprender a jogar for a guided rescue. Decks are free and local. Leaving ends the session. Your expedition history stays in Today.')]:
    ['field','caderno',1,t('Como jogo o Caderno de Campo?','How do I play Field Notebook?'),
     t('No Pantanal, monte 12 cartas com oito espécies, dois equipamentos e dois ambientes. Combine as espécies com o habitat e procure oportunidades de usar o disparo especial.',
       'In Pantanal, build a 12-card deck with eight species, two pieces of gear and two habitats. Match species to habitats and look for chances to use the special shot.'),
@@ -132,7 +139,7 @@
  const areas=[['Coleção','Collection'],['Enciclopédia','Encyclopedia'],['Desafios de Campo','Field Challenges'],
   ['Ranqueada','Ranked'],['Mercado','Market'],['Quiz','Quiz'],['Conquistas','Achievements'],['Álbuns','Albums'],
   ['Pacotes','Packs'],['Cartas','Cards'],['Conta e login','Account and login'],['Trilhas','Trilhas'],
-  ['Caderno de Campo','Field Notebook'],['Trocas','Trades'],['Outro','Other']];
+  globalThis.EmaeEquilibrio?.active?['Equilíbrio','Equilíbrio']:['Caderno de Campo','Field Notebook'],['Trocas','Trades'],['Outro','Other']];
  function History({lang,revision}){
   const t=tr(lang),[result,set]=useState(null),[attempt,retry]=useState(0);
   useEffect(()=>{
