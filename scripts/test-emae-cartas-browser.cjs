@@ -116,18 +116,18 @@ function specimens(){
    assert.equal(await faces.count(),total);
    const issues=await faces.evaluateAll(nodes=>nodes.flatMap(node=>{
     const box=el=>el.getBoundingClientRect(),card=node.closest('.tcard,.eq-support');
-    const cost=node.querySelector('.eq-cost'),last=node.querySelector('.stat:last-of-type');
+    const cost=node.querySelector('.eq-cost'),last=node.querySelector('[data-factor="3"]');
     const effect=node.querySelector('.eq-effect'),end=card.querySelector('.cs-meter,.eq-stamp,.floatbar');
     const faults=[],size=box(card),standard=box(document.querySelector('.wl-collection-cards .tcard'));
     if(Math.abs(size.width-standard.width)>1||Math.abs(size.height-standard.height)>1||
        Math.abs(size.height-size.width*88/63)>1)faults.push(['dimensões',size.width,size.height,standard.width,standard.height]);
-    const scenario=card.querySelector('.eq-copy>small');
-    if(scenario&&box(scenario).top<box(effect).bottom-1)faults.push('cenário');
+    const scenario=card.querySelector('.eq-byline');
+    if(scenario&&box(scenario).bottom>box(node.querySelector('.eq-stats')).top+1)faults.push('cenário');
     if(scenario&&box(scenario).bottom>box(end).top+1)faults.push('rodapé');
     if(!effect.innerText.trim()||!box(effect).height||(end&&box(effect).bottom>box(end).top+1))faults.push('texto');
     if(node.querySelectorAll('.stat').length!==4||!/^Energia [123]$/.test(cost.ariaLabel)||
-       box(cost).left<box(last).right-1||box(cost).height>=box(last).height)faults.push('custo');
-    if(node.scrollWidth>node.clientWidth+1||box(effect).bottom>box(card).bottom+1)faults.push('moldura');
+       box(cost).left<box(last).right-1||box(cost.querySelector('b')).height>=box(last.querySelector('b')).height)faults.push('custo');
+    if(card.scrollWidth>card.clientWidth+1||box(effect).bottom>box(card).bottom+1)faults.push('moldura');
     return faults.length?[[card.className,effect.textContent,faults]]:[];
    }));
    assert.deepEqual(issues,[],'frente em '+page.viewportSize().width);
@@ -161,7 +161,7 @@ function specimens(){
    await checkFaces('.wl-collection-cards',7);
   }
   // Todas as fichas de fauna, inclusive as maiores, nas sete molduras
-  // e nos dois formatos. O medidor e os créditos não podem cortar a leitura.
+  // e nos quatro formatos. O medidor e os créditos não podem cortar a leitura.
   const geometry=await page.evaluate(async()=>{
    const host=document.createElement('div'),h=React.createElement;
    host.style.cssText='position:fixed;inset:0 auto auto 0;pointer-events:none;opacity:0;width:300px';
@@ -171,7 +171,7 @@ function specimens(){
    const failures=[];
    let total=0;
    for(const model of ['legacy','atlas','kraft','jade','film','water','sun']){
-    for(const art_style_key of ['common_frame','full_art']){
+    for(const art_style_key of ['common_frame','full_art','holographic','holo_full_art']){
      ReactDOM.flushSync(()=>root.render(fauna.map(c=>h(WildLensCards.Face,{
       model,key:c.id,lang:'pt',notebookView:{equilibrio:true,lang:'pt'},
       c:{...landingGalleryCards[0],image_url:null,art_style_key,common_name:c.name,scientific_name:c.latin}
@@ -179,7 +179,7 @@ function specimens(){
      await document.fonts.ready;
      const bounds=el=>el.getBoundingClientRect();
      host.querySelectorAll('.tcard').forEach((card,i)=>{
-      const effect=card.querySelector('.eq-effect'),stop=card.querySelector('.cs-meter,.floatbar');
+      const effect=card.querySelector('.eq-effect'),stop=card.querySelector('.eq-stamp');
       const ok=effect&&effect.textContent===fauna[i].effect&&bounds(effect).height>0&&
        bounds(effect).bottom<=bounds(card).bottom+1&&(!stop||bounds(effect).bottom<=bounds(stop).top+1);
       if(!ok)failures.push([model,art_style_key,fauna[i].name]);
@@ -190,7 +190,7 @@ function specimens(){
    root.unmount();host.remove();
    return {total,failures};
   });
-  assert.equal(geometry.total,57*7*2);
+  assert.equal(geometry.total,57*7*4);
   assert.deepEqual(geometry.failures,[]);
   console.log('Equilíbrio • '+geometry.total+' frentes de fauna com efeito integral');
   await page.setViewportSize({width:320,height:750});

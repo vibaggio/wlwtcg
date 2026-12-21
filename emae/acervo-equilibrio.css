@@ -1,59 +1,3 @@
-/* A frente de Equilíbrio é comum a fauna e apoios. O custo é um selo
-   menor, no canto da faixa. Cada fator continua visível mesmo quando vale 0. */
-.eq-face{
- --eq-number:18px;--eq-label:12px;--eq-cost:13px;--eq-gap:4px;--eq-pad:6px;
- --eq-title:15px;--eq-body:14px;--eq-leading:1.36;--eq-space:10px;
- width:100%; min-width:0; text-align:left; color:inherit;
- font-family:DM,var(--ea-sans,system-ui),sans-serif; letter-spacing:normal;
- text-transform:none; white-space:normal; overflow-wrap:anywhere
-}
-.eq-face .statrow.eq-stats{
- display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) auto;
- width:100%; border:0; gap:var(--eq-gap); align-items:start; margin:0 0 var(--eq-space); padding:0
-}
-.eq-face .statrow.eq-stats .stat{
- display:block; min-width:0; padding:var(--eq-pad) 0; border:0; border-radius:var(--eq-pad);
- background:#cde6f4; color:#154169; text-align:center; box-sizing:border-box
-}
-.eq-face .statrow.eq-stats .stat[data-factor="1"]{background:#d8eacb;color:#26522d}
-.eq-face .statrow.eq-stats .stat[data-factor="2"]{background:#eddef9;color:#573572}
-.eq-face .statrow.eq-stats .stat[data-factor="3"]{background:#f8d9be;color:#713809}
-.eq-face .statrow.eq-stats .stat[data-empty="true"]{background:#edece3;color:#5d645b}
-.eq-face .statrow.eq-stats .stat :is(.v,.l){
- color:inherit; font:700 var(--eq-number)/1.06 DM,system-ui,sans-serif;
- letter-spacing:0; text-transform:none; margin:0; padding:0; white-space:nowrap; overflow:visible
-}
-.eq-face .statrow.eq-stats .stat .l{font-size:var(--eq-label);letter-spacing:-.035em;margin-top:calc(.65 * var(--eq-gap))}
-.eq-face .eq-cost{
- display:inline-flex; gap:.25em; align-items:center; padding:.35em .5em; border-radius:2em;
- color:#523504; background:#ffdf87; font:800 var(--eq-cost)/1 DM,system-ui,sans-serif;
- box-shadow:inset 0 0 0 1px #a2651733; white-space:nowrap
-}
-.eq-face .eq-cost svg{display:block; width:.72em; height:1.08em; flex:none}
-.eq-face .eq-skill{display:block;color:var(--eq-ink,inherit);font:700 var(--eq-title)/1.12 DM,system-ui,sans-serif;margin:0 0 var(--eq-gap)}
-.eq-face .eq-effect{font-size:var(--eq-body);font-weight:400;line-height:var(--eq-leading);margin:0;text-wrap:pretty}
-
-/* A carta de fauna mede 100 × 139,68 em unidades da largura da moldura.
-   Reposicionar foto, selo e nome juntos preserva o rodapé e o medidor. */
-.tcard .eq-face{
- --eq-number:5.45cqw;--eq-label:3.42cqw;--eq-cost:4cqw;--eq-gap:.85cqw;--eq-pad:1.22cqw;
- --eq-title:4.7cqw;--eq-body:4.35cqw;--eq-leading:1.21;--eq-space:2.4cqw;
- color:inherit
-}
-.tcard .eq-face[data-length=medium]{--eq-body:4.24cqw}
-.tcard .eq-face[data-length=long]{--eq-body:4.06cqw}
-/* O espaço que sobra em efeitos de duas linhas volta para a fotografia. */
-.tcard.cs-specimen:has(.eq-face){--rules:38cqw;--end:calc(103cqw - var(--rules))}
-.tcard.cs-specimen:has(.eq-face[data-length=medium]){--rules:43cqw}
-.tcard.cs-specimen:has(.eq-face[data-length=long]){--rules:48cqw}
-.tcard.cs-specimen:has(.eq-face) .cs-emblem{width:13cqw;top:calc(var(--end) - 13cqw)}
-.tcard.cs-specimen:has(.eq-face) .cs-caption{bottom:calc(var(--rules) + 16.6cqw)}
-.tcard.cs-specimen:has(.eq-face) .cs-name{font-size:6.1cqw!important;line-height:1.01}
-.tcard.cs-specimen .cs-wl-stats.cs-field:has(.eq-face){height:var(--rules);align-items:flex-start;border-top:0}
-.tcard.cs-specimen.cs-bleed:has(.eq-face) .cs-baseplate{inset:calc(var(--end) - 14cqw) 0 0;background:linear-gradient(transparent,var(--paper) 15cqw)}
-.tcard.cs-specimen.cs-bleed:has(.eq-face) .cs-photograph img{height:calc(var(--end) + 4cqw)}
-.tcard.fullart:has(.eq-face) .fa-scrim{background:linear-gradient(transparent,#071c18ed 18%,#061613 100%);padding-top:14cqw;color:white}
-.tcard.framed:has(.eq-face) .plate{gap:1.2cqw}
 .eq-library,.eq-receipt,.eq-rule{font:400 15px/1.43 var(--ea-sans,system-ui);min-width:0;overflow-wrap:anywhere;text-align:start}
 #root .wl-book .eq-library,.pack-opening .eq-receipt{
  margin:12px 0 18px;color:var(--ea-ink,#153f38)
@@ -82,35 +26,7 @@
 }
 .pack-opening:has(.cs-pack-large) .eq-receipt .eq-support{max-width:390px}
 
-/* A dimensão externa é a mesma de .tcard, inclusive no zoom. Nada na
-   composição usa a altura do conteúdo para definir o tamanho da carta. */
-:is(.eq-shelf,.eq-zoom) .eq-support{
- display:flex;flex-direction:column;align-self:start;justify-self:center;position:relative;
- width:100%;aspect-ratio:63/88;min-width:0;min-height:0;container-type:inline-size;
- box-sizing:border-box;border:0;border-radius:4.1% / 3%;overflow:hidden;
- background:var(--eq-ink);color:#1a372e;text-align:start;box-shadow:0 3px 6px #00201517;
- font-family:DM,var(--ea-sans,system-ui),sans-serif
-}
-.eq-support>svg{display:block;width:calc(100% - 2.4cqw);height:auto;max-height:none;flex:none;margin:0 1.2cqw}
-.eq-support .eq-copy{
- margin:0 1.2cqw;background:#fff9e9;padding:3.65cqw;flex:1;min-height:0;
- display:flex;flex-direction:column;gap:2.5cqw
-}
-.eq-support .eq-copy>strong{
- color:#18342d;font:700 6.7cqw/1.1 var(--ea-serif,Georgia);letter-spacing:-.02em;overflow-wrap:anywhere
-}
-.eq-support .eq-face{
- --eq-number:5.45cqw;--eq-label:3.6cqw;--eq-cost:4cqw;--eq-gap:1cqw;--eq-pad:1.65cqw;
- --eq-title:4.65cqw;--eq-body:4.4cqw;--eq-leading:1.25;--eq-space:2.7cqw
-}
-.eq-support .eq-face[data-length=long]{--eq-body:4.16cqw}
-.eq-support .eq-copy>small{color:#54675b;margin-top:auto;font:400 3.65cqw/1.15 DM,system-ui,sans-serif}
-.eq-support .eq-caption,.eq-support .eq-stamp{
- display:flex;align-items:center;justify-content:space-between;gap:1cqw;flex:none;
- color:#fff;padding:0 4.2cqw;height:9.55cqw;letter-spacing:.06em;font:700 3.6cqw/1.2 DM,system-ui,sans-serif
-}
-.eq-support .eq-caption{font-size:3.4cqw;text-transform:uppercase;letter-spacing:.12em}
-.eq-caption span+span{opacity:.82;font-size:3.1cqw}
+.eq-shelf .eq-support{align-self:start;justify-self:center}
 #root .eq-support button.eq-enlarge{
  position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:inherit;min-height:0;
  padding:0;margin:0;background:transparent;border:none;cursor:zoom-in;box-shadow:none;transform:none

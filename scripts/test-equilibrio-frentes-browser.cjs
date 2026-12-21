@@ -1,0 +1,130 @@
+// Auditoria local do catálogo. Intercepta os pedidos antes de abrir a aplicação.
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const path=require('node:path');
+const fs=require('node:fs');
+
+async function inspect(nodes){
+ const checks=[],errors=[];
+ const bounds=n=>n.getBoundingClientRect();
+ const whole=n=>{const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect()};
+ await document.fonts.ready;
+ for(const card of nodes){
+  const q=s=>card.querySelector(s);
+  const c=EmaeFrenteEQ.get(Number(card.dataset.eq));
+  const info=(why,...details)=>errors.push([c.id,why,...details]);
+  const frame=bounds(card),width=frame.width;
+  const pos=s=>bounds(q(s)),axis=s=>(pos(s).top-frame.top)/width;
+  const effect=q('.eq-effect'),skill=q('.eq-skill');
+  const end=pos('.eq-stamp'),stats=pos('.eq-stats');
+  if(!width||Math.abs(frame.height-width*88/63)>1)info('proporção',width,frame.height);
+  if(Math.abs(pos('.eq-photo').height-width*.71)>1||Math.abs(pos('.eq-photo').width-width)>1)info('imagem');
+  if(Math.abs(axis('.eq-stats')-.8715)>.003||Math.abs(axis('.eq-rules')-1.0255)>.003)info('posição');
+  if(q('.eq-title').textContent!==c.name||effect.textContent!==c.effect||effect.innerText.trim()==='')info('efeito');
+  if((skill?.textContent||'')!==(c.name===c.ability?'':c.ability))info('habilidade');
+  if([...card.querySelectorAll('.stat b')].map(x=>x.textContent).join()!==c.points.join())info('fatores');
+  if(q('.eq-cost b').textContent!==String(c.energy))info('custo');
+  for(const name of ['.eq-title','.eq-byline','.eq-rules','.eq-effect','.eq-stamp']){
+   const node=q(name),box=bounds(node),text=whole(node);
+   if(!box.height||text.left<frame.left-.8||text.right>frame.right+.8||text.bottom>frame.bottom+1||
+    node.scrollWidth>node.clientWidth+1)info(name,'limites',node.scrollWidth-node.clientWidth);
+  }
+  for(const group of ['.eq-stamp','.eq-stats','.eq-byline']){
+   const children=[...q(group).children].map(whole).sort((a,b)=>a.left-b.left);
+   if(children.some((n,i)=>i&&n.left<children[i-1].right-.55))info(group,'colisão');
+  }
+  const body=whole(effect),line=whole(q('.eq-byline'));
+  if(body.bottom>end.top+.5||bounds(effect).bottom>end.top+.5)info('rodapé',Math.round((body.bottom-end.top)*10)/10);
+  if(line.bottom>stats.top+.6||whole(q('.eq-title')).bottom>line.top+1)info('subtítulo');
+  if(pos('.eq-rules').top<stats.bottom-.5)info('faixa');
+  if(getComputedStyle(effect).overflow==='hidden'||getComputedStyle(effect).textOverflow==='ellipsis')info('corte');
+  checks.push(c.id);
+ }
+ return {checks,errors};
+}
+module.exports=async function auditFaces(browser){
+ const out=process.env.WL_ARTIFACTS;
+ const page=await browser.newPage({viewport:{width:1366,height:860},hasTouch:true,reducedMotion:'reduce'});
+ const writes=[],errors=[],failures=[];
+ let total=0;
+ page.setDefaultTimeout(9000);
+ try{
+  page.on('pageerror',e=>errors.push(e.message));
+  await routeApp(page,writes);
+  // Espelha o cabeçalho de fontes do site também no iframe de origem opaca.
+  await page.route('**/*.woff',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'font/woff',
+   path:path.join(__dirname,'..',new URL(route.request().url()).pathname)}));
+  await page.goto(origin+'/?modo=equilibrio');
+  await page.locator('.wl-welcome-dialog').waitFor();await page.keyboard.press('Escape');
+  const board=page.frameLocator('.ea-equilibrio iframe');
+  const pick=s=>board.locator(s);
+  await pick('#setup').waitFor();
+  await pick('#setup').click();
+  await pick('#area').selectOption('flores');
+  const group=pick('#pool .eq-print');
+  const actual=await pick('#pool').evaluate(()=>{
+   const cards=[...document.querySelectorAll('#pool .eq-print')];
+   return cards.every(el=>{
+    const id=Number(el.dataset.eq),metadata=EmaeFaunaEQ[id],photo=el.querySelector('img');
+    if(!metadata)return photo.getAttribute('src')==='pixel/'+id+'.webp';
+    if(!metadata.credit)return !photo;
+    return photo.getAttribute('src')==='fauna/'+id+'.webp'&&el.querySelector('.eq-credit').innerText.includes(metadata.credit);
+   });
+  });
+  assert.ok(actual);
+  assert.equal(await group.count(),87);
+  await group.evaluateAll(async all=>{
+   await Promise.all(all.map(el=>el.querySelector('img')).filter(Boolean).map(img=>{img.loading='eager';return img.decode()}));
+   await document.fonts.ready;
+  });
+  const check=async (list,kind,w)=>{
+   const result=await list.evaluateAll(inspect);
+   assert.equal(new Set(result.checks).size,87);
+   total+=result.checks.length;
+   if(result.errors.length)failures.push([kind,w,result.errors.length,result.errors.slice(0,8)]);
+  };
+  if(out)fs.mkdirSync(out,{recursive:true});
+  for(const width of [1366,850,600,412,390,360,320]){
+   await page.setViewportSize({width,height:850});
+   await check(group,'mesa',width);
+   assert.ok(await pick('#picker').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   if(out&&[1366,390,320].includes(width)){
+    await pick('#pool').evaluate(el=>el.parentElement.scrollTop=el.offsetTop-82);
+    await page.screenshot({path:path.join(out,'mesa-'+width+'.png')});
+   }
+  }
+  await pick('#cancel').click();
+  await page.evaluate(()=>{
+   const host=document.createElement('div');
+   host.id='review-eq';
+   host.style.cssText='position:absolute;left:0;top:0;z-index:100000;background:#efece2';
+   document.querySelector('#root .wl-book').append(host);
+   const root=ReactDOM.createRoot(host),h=React.createElement;
+   window.populate=(model,art_style_key,lang)=>{
+    ReactDOM.flushSync(()=>root.render(EmaeDadosEQ.cards.map(c=>c.kind==='fauna'?
+     h(WildLensCards.Face,{model,lang,key:c.id,notebookView:{equilibrio:true,lang},
+      c:{...landingGalleryCards[0],image_url:null,art_style_key,serial_number:12345,max_supply:50000,
+       photographer:'Felipe Peters',primary_biome:'Mata Atlântica',family:'Thraupidae',
+       common_name:c.name,scientific_name:c.latin}}):h(EmaeAcervo.Support,{id:c.id,key:c.id,en:lang==='en',copy:12}))));
+   };
+  });
+  const host=page.locator('#review-eq'),list=host.locator('.eq-print');
+  for(const model of ['legacy','atlas','kraft','jade','film','water','sun']){
+   for(const type of ['common_frame','holographic','full_art','holo_full_art']){
+    await page.evaluate(([m,t])=>populate(m,t,t==='full_art'?'en':'pt'),[model,type]);
+    for(const width of [128,143,178,248,300,390,520]){
+     await host.evaluate((el,w)=>el.style.width=w+'px',width);
+     await check(list,model+' '+type,width);
+    }
+   }
+  }
+  console.log('Frentes conferidas',total,'grupos com falha',failures.length,JSON.stringify(failures.slice(0,8)));
+  assert.deepEqual(failures.slice(0,1),[]);
+  assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
+ }finally{await page.close()}
+};
+if(require.main===module)(async()=>{
+ const browser=await chromium.launch();
+ try{await module.exports(browser)}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

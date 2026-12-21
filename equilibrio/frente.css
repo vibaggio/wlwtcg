@@ -1,0 +1,80 @@
+/* Mesma grade 63 × 88 na mão, na coleção, no pacote e na ampliação. */
+:is(#root,body) .eq-print,:is(#root,body) .eq-print *{box-sizing:border-box;margin:0;padding:0;border:0;font-style:normal;line-height:normal;letter-spacing:normal;text-align:left;text-shadow:none;text-transform:none;white-space:normal;min-width:0}
+:is(#root,body) .eq-print{
+ --deep:#113e32;--text:#172d25;--muted:#40584e;--rule:#c3cfc4;--sheet:#fffef7;--accent:#9a5319;
+ position:relative;display:block;min-height:0;height:auto;isolation:isolate;width:100%;aspect-ratio:63/88;container-type:inline-size;
+ border-radius:4.1%/3%;background:var(--sheet);color:var(--text);overflow:hidden;
+ box-shadow:0 0 0 1px #163a2826,0 2px 3px #1a2f210e,0 7px 16px -6px #182c2326;
+ font:400 16px/1 DM,Arial,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+:is(#root,body) .eq-print .eq-photo{position:absolute;inset:0 0 auto;height:71cqw;overflow:hidden;background:#d0d4c3}
+:is(#root,body) .eq-print .eq-photo img{display:block;position:absolute;width:100%;height:100%;inset:0;object-fit:cover;max-width:none}
+:is(#root,body) .eq-print .eq-photo:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 .25cqw #26251315;pointer-events:none}
+:is(#root,body) .eq-print .eq-identity{position:absolute;left:4.3cqw;right:4.3cqw;top:71cqw;height:16.15cqw;display:grid;grid-template-rows:8.2cqw 5.4cqw;row-gap:.86cqw;align-items:center;align-content:center}
+:is(#root,body) .eq-print .eq-title{font:700 7.27cqw/1.05 EmaeSerif,Georgia,serif;letter-spacing:-.045em;white-space:nowrap;color:var(--deep);display:block}
+:is(#root,body) .eq-print .eq-title.eq-wide{font-size:6.78cqw}
+:is(#root,body) .eq-print .eq-title.eq-long{font-size:5.63cqw;letter-spacing:-.052em}
+:is(#root,body) .eq-print .eq-byline{display:flex;align-items:center;gap:1cqw;color:var(--muted);font:400 3.91cqw/1.1 DM,Arial,sans-serif;letter-spacing:-.02em}
+:is(#root,body) .eq-print .eq-byline>*{font:inherit;white-space:nowrap;letter-spacing:-.02em}
+:is(#root,body) .eq-print .eq-byline i{font:italic 400 4.01cqw/1.08 DM,Arial,sans-serif;letter-spacing:-.025em}
+:is(#root,body) .eq-print .eq-byline .eq-end{margin-left:auto}
+:is(#root,body) .eq-print .eq-byline .eq-status{font:bold 3.35cqw/1.02 DM,Arial,sans-serif;padding:.28cqw .63cqw;color:var(--deep);border:.32cqw solid;border-radius:.75cqw}
+:is(#root,body) .eq-print .eq-byline .eq-tag{display:flex;align-items:center;gap:.8cqw;font:bold 3.8cqw/1.12 DM,Arial,sans-serif;color:var(--deep)}
+:is(#root,body) .eq-print .eq-byline .eq-warn{color:#904015}
+:is(#root,body) .eq-print .eq-byline svg{width:4.6cqw;height:4.6cqw}
+:is(#root,body) .eq-print .eq-stats{position:absolute;top:87.15cqw;left:3.75cqw;right:3.75cqw;height:13.65cqw;display:grid;grid-template-columns:repeat(4,1fr) .88fr;gap:0;align-items:center;box-shadow:inset 0 .32cqw var(--rule),inset 0 -.32cqw var(--rule)}
+:is(#root,body) .eq-print .eq-factor{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.38cqw;color:var(--deep);font-family:DM,Arial,sans-serif;border:none;background:none;margin:0;padding:0;min-height:0}
+:is(#root,body) .eq-print .eq-factor+.eq-factor{box-shadow:inset .25cqw 0 var(--rule)}
+:is(#root,body) .eq-print .eq-factor b{display:flex;align-items:center;gap:1.24cqw;font:700 6.15cqw/1 DM,Arial,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+:is(#root,body) .eq-print .eq-factor svg{width:6.05cqw;height:6.05cqw;flex:none;color:var(--ink)}
+:is(#root,body) .eq-print .eq-factor span{font:700 3.69cqw/1 DM,Arial,sans-serif;letter-spacing:-.035em}
+:is(#root,body) .eq-print .eq-factor.eq-cost{background:#f5e8cb;color:#693b10;box-shadow:none;border-radius:1.5cqw;gap:.36cqw;padding:.56cqw 0;margin-left:.55cqw}
+:is(#root,body) .eq-print .eq-cost b{font-size:4.95cqw;gap:.65cqw}
+:is(#root,body) .eq-print .eq-cost svg{width:4.8cqw;height:4.8cqw}
+:is(#root,body) .eq-print .eq-cost span{font-size:3.35cqw}
+:is(#root,body) .eq-print .eq-rules{position:absolute;left:4.3cqw;right:4.3cqw;top:102.55cqw;font-family:DM,Arial,sans-serif;color:var(--text)}
+:is(#root,body) .eq-print .eq-skill{display:block;font:700 4.67cqw/1.08 DM,Arial,sans-serif;letter-spacing:-.023em;margin-bottom:.65cqw;color:var(--deep)}
+:is(#root,body) .eq-print .eq-effect{display:block;font:400 4.26cqw/1.15 DM,Arial,sans-serif;letter-spacing:-.014em;overflow-wrap:normal;word-break:normal}
+:is(#root,body) .eq-print .eq-effect strong{font:inherit;font-weight:700;letter-spacing:inherit;color:var(--deep)}
+:is(#root,body) .eq-print[data-eq="89"] .eq-effect,:is(#root,body) .eq-print[data-eq="88"] .eq-effect{font-size:4.02cqw;line-height:1.11;letter-spacing:-.021em}
+:is(#root,body) .eq-print[data-eq="63"] .eq-effect{font-size:4.13cqw;line-height:1.14}
+:is(#root,body) .eq-print[data-short=true] .eq-effect{font-size:4.85cqw;line-height:1.26}
+:is(#root,body) .eq-print .eq-stamp{position:absolute;bottom:0;left:0;right:0;height:8.3cqw;display:flex;justify-content:space-between;align-items:center;padding:0 4.3cqw;background:var(--deep);color:#fffdf1;gap:1cqw}
+:is(#root,body) .eq-print .eq-stamp>*{white-space:nowrap}
+:is(#root,body) .eq-print .eq-stamp .eq-word{display:flex;align-items:center;gap:.55cqw;font:700 4.77cqw/1 EmaeSerif,Georgia,serif;letter-spacing:-.056em}
+:is(#root,body) .eq-print .eq-stamp .eq-word svg{width:4.65cqw;height:4.65cqw}
+:is(#root,body) .eq-print .eq-stamp .eq-number{font:400 3.36cqw/1 Mono,monospace;letter-spacing:-.05em}
+:is(#root,body) .eq-print .eq-stamp .eq-credit{font:400 3.39cqw/1 DM,Arial,sans-serif;letter-spacing:-.018em}
+:is(#root,body) .eq-print svg{display:block;flex:none;overflow:visible}
+:is(#root,body) .eq-print .eq-title{height:7.65cqw;line-height:7.65cqw}
+:is(#root,body) .eq-print .eq-factor[data-factor="0"]{--ink:#176487}
+:is(#root,body) .eq-print .eq-factor[data-factor="1"]{--ink:#2b6a43}
+:is(#root,body) .eq-print .eq-factor[data-factor="2"]{--ink:#634799}
+:is(#root,body) .eq-print .eq-factor[data-factor="3"]{--ink:#9a481c}
+:is(#root,body) .eq-print .eq-cost{--ink:#693b10}
+:is(#root,body) .eq-print .eq-byline .eq-type b{font:inherit;font-weight:700}
+:is(#root,body) .eq-print .eq-byline[data-dense=true]>*{font-size:3.55cqw}
+:is(#root,body) .eq-print .eq-stamp .eq-credit[data-dense=true]{font-size:3.12cqw}
+:is(#root,body) .eq-print .eq-number{order:1;display:grid;justify-items:end;gap:.17cqw}
+:is(#root,body) .eq-print .eq-number>*{white-space:nowrap;font:inherit;letter-spacing:inherit;color:inherit}
+:is(#root,body) .eq-print .eq-number b{font-size:3cqw}
+:is(#root,body) .eq-print .eq-effect .eq-warn{color:#903d13}
+:is(#root,body) .eq-print .eq-placeholder{width:100%;height:100%;display:grid;justify-items:center;align-content:center;gap:3cqw;
+ font:700 5.6cqw/1.2 EmaeSerif,Georgia,serif;color:var(--deep);background:repeating-linear-gradient(0deg,#c7d6be55 0 .25cqw,transparent .25cqw 6cqw),#e5eddd}
+:is(#root,body) .eq-print .eq-placeholder svg{width:23cqw;height:23cqw}
+:is(#root,body) .eq-print .eq-photo img[hidden]{display:none}
+:is(#root,body) .eq-print .eq-signal{font:700 3.55cqw/1 DM,sans-serif;letter-spacing:-.03em;color:#ffec96}
+:is(#root,body) .eq-print[data-frame=legacy]{--deep:#193c35;--sheet:#fdf9ee;--rule:#c8c8ac}
+:is(#root,body) .eq-print[data-frame=kraft]{--deep:#56381d;--sheet:#fcf1db;--rule:#cbb68e}
+:is(#root,body) .eq-print[data-frame=jade]{--deep:#064e45;--sheet:#f1fbf3;--rule:#86b6a2}
+:is(#root,body) .eq-print[data-frame=film]{--deep:#22272d;--sheet:#fcfaf1;--rule:#bbbbb5}
+:is(#root,body) .eq-print[data-frame=water]{--deep:#134463;--sheet:#f3fcff;--rule:#a0c3ce}
+:is(#root,body) .eq-print[data-frame=sun]{--deep:#793411;--sheet:#fff8e0;--rule:#dfb976}
+:is(#root,body) .eq-print[data-frame=kraft] .eq-stamp{background:repeating-linear-gradient(95deg,#ffffff0b 0 1px,transparent 1px 4px),var(--deep)}
+:is(#root,body) .eq-print[data-frame=jade] .eq-stamp{box-shadow:inset 0 .55cqw #c2a661}
+:is(#root,body) .eq-print[data-frame=film] .eq-stamp{border-block:.61cqw dashed #f3e7c4ab}
+:is(#root,body) .eq-print[data-frame=water] .eq-stamp{background:linear-gradient(120deg,#0a3d5f,#176363)}
+:is(#root,body) .eq-print[data-frame=sun] .eq-stamp{background:linear-gradient(105deg,#632408,#923e0e 60%,#75390b)}
+:is(#root,body) .eq-print:is([data-style=full_art],[data-style=holo_full_art]) .eq-identity{
+ background:linear-gradient(to right,transparent,var(--rule),transparent) 50% 0/100% .55cqw no-repeat}
+:is(#root,body) .eq-print .cs-foil{pointer-events:none;opacity:.55}

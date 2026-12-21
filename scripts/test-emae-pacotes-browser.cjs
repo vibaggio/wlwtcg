@@ -199,6 +199,15 @@ async function test(){
    assert.equal(await q('.pack-grid .pack-slot').count(),5);
    assert.equal(await q('.eq-receipt .eq-support').count(),2);
    assert.equal(await q('.eq-receipt .eq-support[data-kind=estrutura]').count(),1);
+   const fronts=q('.pack-grid .eq-print');
+   assert.equal(await fronts.count(),5);
+   const effects=await fronts.locator('.eq-effect').allTextContents();
+   assert.ok(effects.every(Boolean));
+   await q('.eq-pack-view').click();
+   assert.equal(await fronts.count(),0);
+   assert.equal(await q('.pack-grid .tcard').count(),5);
+   await q('.eq-pack-view').click();
+   assert.deepEqual(await fronts.locator('.eq-effect').allTextContents(),effects);
    for(const width of [320,390,851,1366]){
     await paid.setViewportSize({width,height:850});
     const standard=await q('.pack-grid .pack-turn').first().boundingBox();

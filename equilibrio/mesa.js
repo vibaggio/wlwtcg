@@ -15,10 +15,6 @@ function networkState(p){
  if(n.hospital==='encerrado')items.push('Prazo de internação encerrado')
  return items.length?'<div class="services">'+items.map(x=>'<span>'+x+'</span>').join('')+'</div>':''
 }
-function cardText(id,active){
- const {notes09}=EmaeDadosEQ
- return art[id].text+(active&&notes09[id]?' '+notes09[id]:'')
-}
 function patientTag(p,id,main=true){
  if(!p.network)return ''
  const base=price(id),cost=actualPrice(p,id,main),token=p.network.passes.find(t=>t.id===id)
@@ -53,11 +49,10 @@ function watchCare(p,m){
  return notices.map(x=>'<p class="note09">'+x+'</p>').join('')
 }
 function linksUI(id,list){
- const v=planCard(id,list)
- const seq=sequenceFor(id,list)
- if(seq)return '<span class="cardTip"><b>'+seq.stage+'</b> · Abra com '+art[seq.id].name+' e feche com esta carta para +'+seq.bonus+' em '+names[seq.axis]+'. '+v.caution+'</span>'
- const link=v.partner
- return '<span class="cardTip"><b>'+v.stage+'</b> · '+(link?art[link.other].name+' · '+link.effect+'. ':'')+v.caution+'</span>'
+ // O valor e a condição do bônus já estão impressos na habilidade.
+ const v=planCard(id,list),seq=sequenceFor(id,list)
+ const suggestion=seq?'Abra com '+art[seq.id].name:v.partner?'Combina com '+art[v.partner.other].name:v.caution
+ return '<span class="cardTip"><b>'+(seq?.stage||v.stage)+'</b> · '+suggestion+'</span>'
 }
 function readDeck(ids){
  if(!modern())return ''
@@ -175,13 +170,18 @@ function showPower(){
   if(extra.some(n=>art[n].visitors||[82,83,4,5,44].includes(n)))forecast+='<p class="small">'+(a.ecology.links.some(l=>art[l.source].pollination&&!p.matured.includes(l.source))&&g.k<2?'Polinização · troca após o fechamento.':'A visita só pontua na última crise, com a planta ativa.')+'</p>'
  }
  const usable=free>=0
- el('special').innerHTML='<div class="box planBox"><div class="row"><b>'+card.name+'</b><b class="spend '+(usable?'':'short')+'">'+cost+' / '+p.energy+' energia</b></div><div>'+points(card.v)+'</div>'+(networkGame()&&usable?'<p class="small" role="status">Saldo após a jogada · '+free+(g.round<5?' &nbsp; Próxima rodada · '+refill(free)+' antes de eventuais respostas':' · Última rodada')+'</p>':'')+'<p class="small">'+cardText(choice,networkGame())+'</p>'+patientTag(p,choice)+taxonomy(choice)+
+ el('special').innerHTML='<div class="box planBox"><div class="row"><b>'+card.name+'</b><b class="spend '+(usable?'':'short')+'">'+cost+' / '+p.energy+' energia</b></div><div class="eq-plan-front">'+printTile(choice,actualPrice(p,choice),eventBonus(choice,cue))+'</div>'+(networkGame()&&usable?'<p class="small" role="status">Saldo após a jogada · '+free+(g.round<5?' &nbsp; Próxima rodada · '+refill(free)+' antes de eventuais respostas':' · Última rodada')+'</p>':'')+patientTag(p,choice)+taxonomy(choice)+
   (chosen?'<div class="selectedPlus">'+chosen+'</div>':'')+
   (usable?'<div class="allies">'+(allies?'<b>Acrescentar reforço</b><p class="small">Escolha um fator por carta. O reforço entra em jogo e ativa suas habilidades.</p>'+allies:'<small>'+(free?'Nenhum outro reforço cabe no saldo.':'Toda a energia está comprometida.')+'</small>')+'</div>'+controls+forecast:'<p class="notice">Energia insuficiente. Escolha outra carta ou use uma ação de campo.</p>')+
   '<div class="actions"><button id="confirm" class="go" '+(usable?'':'disabled')+'>Jogar '+extra.length+(extra.length===1?' carta':' cartas')+'</button><button id="cancelPlan">Desfazer seleção</button></div>'+
   '<div class="fieldActions"><small>Alternativa · descarte apenas a principal por 2 de energia. Sem reforços, resgate ou habilidade.</small><div class="actions">'+goals[g.k].map(j=>'<button data-field="'+j+'" '+(draft.plus.length||2+Number(draft.reserve)>p.energy?'disabled':'')+'>+2 '+names[j]+'</button>').join('')+'</div></div></div>'
- for(const b of el('hand').children){
-  const on=extra.includes(+b.dataset.id)
+ for(const b of el('hand').querySelectorAll('button[data-id]')){
+  const id=+b.dataset.id,on=extra.includes(id),main=!on||id===choice
+  const stamp=printTile(id,actualPrice(p,id,main),eventBonus(id,cue,main))
+  if(b.dataset.use!==(main?'main':'ally')){
+   b.querySelector('.eq-print').outerHTML=stamp
+   b.dataset.use=main?'main':'ally'
+  }
   b.classList.toggle('chosen',on);b.setAttribute('aria-pressed',String(on))
  }
  if(el('reserve'))el('reserve').onchange=()=>{draft.reserve=el('reserve').checked;showPower()}
@@ -220,13 +220,67 @@ const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})
 const pill=(i,n)=>'<span class="pill a'+i+'">'+names[i]+' '+n+'</span>'
 const points=a=>a.map((n,i)=>n?pill(i,n):'').join('')
 const tag=x=>'<span class="tag">'+x+'</span>'
+// A mesa funciona sem React. O documento inerte serializa apenas nós e texto
+// do catálogo local, sem fazer downloads durante a montagem do baralho.
+const inert=document.createElement('template').content.ownerDocument
+function element(tag,props,...children){
+ const svg=['svg','path','circle'].includes(tag)
+ const node=svg?inert.createElementNS('http://www.w3.org/2000/svg',tag):inert.createElement(tag)
+ for(const [name,value] of Object.entries(props||{})){
+  if(value==null||name==='key')continue
+  if(name==='style'){Object.assign(node.style,value);continue}
+  const attr=name==='className'?'class':name==='referrerPolicy'?'referrerpolicy':name.replace(/^stroke([A-Z])/,(_,letter)=>'stroke-'+letter.toLowerCase())
+  node.setAttribute(attr,value)
+ }
+ for(const child of children.flat())if(child!=null&&child!==false)node.append(child)
+ return node
+}
+const prints=new Map()
+function printTile(id,cost,signal){
+ const key=[id,cost,signal].join('|')
+ if(!prints.has(key)){
+  const species=EmaeFaunaEQ[id]
+  const meta=species?{...species,src:species.credit?'fauna/'+id+'.webp':null}:{}
+  const front=EmaeFrenteEQ.print(element,EmaeFrenteEQ.get(id),{board:true,meta,cost,signal})
+  prints.set(key,front.outerHTML)
+ }
+ return prints.get(key)
+}
+function eventBonus(id,event,main=true){
+ if(!event)return ''
+ if(event.gate)return main&&qualifies(event,art[id])?'+1 '+names[event.axis]:''
+ return art[id].shield?.includes(event.key)?'Defesa direta':''
+}
 function tile(id,on=false,event=null,bought=false,energy=gamePower(),editing=false){
  const state=!editing&&networkGame()?g.players[sideId]:null
- const c=art[id]
- const fit=event&&(qualifies(event,c)||c.shield?.includes(event.key))
- const signal=fit?'<span class="fit">'+(event.gate?'+1 '+names[event.axis]:'Defesa direta')+'</span>':''
- return '<button type="button" data-id="'+id+'" aria-pressed="'+on+'" class="card '+(on?'chosen':'')+'"><small class="tag '+c.kind+'">'+(on?'✓ ':'')+kinds[c.kind]+(c.family?' · '+c.family:'')+'</small>'+(editing&&mine?.has(id)?'<span class="eq-have">Na coleção</span>':'')+(bought?'<span class="fit">Nova na mão</span>':'')+'<b>'+c.name+'</b><span class="card-factors"><span>'+points(c.v)+'</span>'+(energy?costLabel(id,state):'')+'</span>'+signal+'<span>'+(c.ability===c.name?'':'<strong>'+c.ability+'</strong> · ')+cardText(id,editing?modern():networkGame())+'</span>'+(state?patientTag(state,id):editing&&modern()?linksUI(id,deck):'')+'</button>'
+ const c=art[id],face=printTile(id,energy?actualPrice(state,id):null,eventBonus(id,event))
+ const owned=editing&&mine?.has(id)?'<span class="eq-have">Na coleção</span>':''
+ const extra=state?patientTag(state,id):editing&&modern()?linksUI(id,deck):''
+ return '<div class="eq-slot"><button type="button" data-id="'+id+'" data-use="main" aria-pressed="'+on+'" class="card '+(on?'chosen':'')+'">'+
+  face+owned+(bought?'<span class="fit">Nova na mão</span>':'')+extra+'</button>'+
+  '<button type="button" class="eq-read" aria-haspopup="dialog" aria-label="Ampliar '+c.name+'">Ampliar</button></div>'
 }
+// A lupa nunca seleciona, troca ou joga a carta. O custo e o bônus vêm da
+// própria frente já renderizada e acompanham o estado atual da partida.
+const lens=document.createElement('dialog')
+lens.className='eq-lens'
+lens.innerHTML='<div></div><button type="button" autofocus>Fechar</button>'
+document.body.append(lens)
+lens.querySelector('button').onclick=()=>lens.close()
+lens.onclose=()=>lens.firstElementChild.replaceChildren()
+document.addEventListener('click',event=>{
+ const read=event.target.closest('.eq-read')
+ if(!read)return
+ event.stopPropagation()
+ const front=read.parentElement.querySelector('.eq-print').cloneNode(true)
+ lens.setAttribute('aria-label',front.querySelector('.eq-title').textContent)
+ lens.firstElementChild.replaceChildren(front)
+ lens.showModal()
+},true)
+document.addEventListener('error',event=>{
+ const img=event.target
+ if(img.matches?.('.eq-photo img'))img.hidden=true
+},true)
 let available=lists
 function resetDecks(){
  available=tableLists(el('area').value,usesPower(),modern())
@@ -303,7 +357,7 @@ function pool(){
 
  el('deckNote').innerHTML=deckNote(el('own').value,deck)
  const q=normalize(el('search').value)
- el('pool').innerHTML=legalPool().filter(id=>normalize([art[id].name,art[id].ability,cardText(id,modern()),art[id].latin,notes[id],art[id].family,kinds[art[id].kind]].join(' ')).includes(q)).map(id=>tile(id,deck.includes(id),null,false,usesPower(),true)).join('')||'Nenhuma carta encontrada.'
+ el('pool').innerHTML=legalPool().filter(id=>normalize([art[id].name,art[id].ability,EmaeFrenteEQ.get(id).effect,art[id].latin,notes[id],art[id].family,kinds[art[id].kind]].join(' ')).includes(q)).map(id=>tile(id,deck.includes(id),null,false,usesPower(),true)).join('')||'Nenhuma carta encontrada.'
  el('load').textContent=deck.length+' selecionadas · 16 a 20'+(deck.length<16?' · Faltam '+(16-deck.length):deck.length===20?' · Retire uma para incluir outra':'')
  el('begin').disabled=deck.length<deckRules.min||deck.length>deckRules.max
  el('eventNote').textContent=el('cadence').value==='livre'?'Cada rodada tem 50% de chance de oportunidade ou risco. Podem ocorrer sequências longas.':'Três oportunidades e três riscos, em ordem sorteada. No máximo dois do mesmo sinal seguidos.'
@@ -530,7 +584,7 @@ function exchangePanel(){
 }
 function showSelection(){
  const limit=g.phase==='nursery'?1:exchangeLimit,full=marked.size===limit
- for(const button of el('hand').children){
+ for(const button of el('hand').querySelectorAll('button[data-id]')){
   const active=marked.has(+button.dataset.id)
   button.classList.toggle('chosen',active)
   button.setAttribute('aria-pressed',String(active))

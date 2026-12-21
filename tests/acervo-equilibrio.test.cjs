@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const context=vm.createContext({structuredClone,EmaeEquilibrio:{active:true}});
 const load=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
-for(const file of ['equilibrio/cartas.js','equilibrio/motor.js','emae/acervo-equilibrio.js'])vm.runInContext(load(file),context);
+for(const file of ['equilibrio/cartas.js','equilibrio/motor.js','equilibrio/frente.js','equilibrio/fauna.js','emae/acervo-equilibrio.js'])vm.runInContext(load(file),context);
 const {api,book,cards,price,poolFor}=vm.runInContext('({api:EmaeAcervo,book,cards:EmaeDadosEQ.cards,price,poolFor})',context);
 const row=(id,source='purchased',time=id,owner='p')=>({id:String(id),source,opened_at:String(time),user_id:owner});
 const fauna=(n,when)=>Array.from({length:5*n},()=>({minted_at:String(when)}));
@@ -67,20 +67,47 @@ test('Efeito completo na frente de 57 animais e 30 apoios, sem duplicação no p
  const createElement=(tag,props,...children)=>({tag,props,children:children.flat().filter(x=>x!=null&&x!==false)});
  const ui=vm.createContext({EmaeEquilibrio:{active:true},React:{createElement}});
  vm.runInContext(load('equilibrio/cartas.js'),ui);
+ vm.runInContext(load('equilibrio/frente.js'),ui);
  vm.runInContext(load('emae/acervo-equilibrio.js'),ui);
+ ui.iucnBadge=()=>null;ui.cardAuthor=s=>s;
+ const notes09=vm.runInContext('EmaeDadosEQ.notes09',ui);
  const parts=el=>typeof el!=='object'?[el]:[el,...el.children.flatMap(parts)];
  for(const c of cards){
   const card={scientific_name:c.latin};
   const fauna=c.kind==='fauna',view=ui.EmaeAcervo;
-  const front=parts(fauna?view.stats(card,'pt'):view.Support({id:c.id,copy:1}));
-  assert.equal(front.filter(x=>x===c.effect).length,1,c.name);
+  const front=parts(fauna?view.Fauna({card,lang:'pt'}):view.Support({id:c.id,copy:1}));
+  const texts=front.filter(x=>x.props?.className==='eq-effect');
+  assert.equal(texts.length,1,c.name);
+  const visible=parts(texts[0]).filter(x=>typeof x==='string').join('');
+  assert.equal(visible,book.dict[c.id].text+(notes09[c.id]?' '+notes09[c.id]:''),c.name);
+  assert.equal(visible,c.effect,c.name);
   assert.equal(front.filter(x=>x===c.ability).length,1,c.name);
-  const stats=front.find(x=>x.props?.className==='statrow eq-stats');
-  assert.deepEqual(stats.children.slice(0,4).map(x=>x.children[0].children[0]),[...c.points]);
+  const stats=front.find(x=>x.props?.className==='eq-stats card-factors');
+  assert.deepEqual(stats.children.slice(0,4).map(x=>x.children[0].children.at(-1)),[...c.points]);
   assert.equal(stats.children[4].props['aria-label'],'Energia '+c.energy);
   if(fauna){
    const details=parts(view.details(card,'pt'));
    assert.ok(!details.includes(c.effect)&&!details.includes(c.ability));
   }
+ }
+});
+
+test('Cada apoio tem uma arte local única. A mesa só utiliza fotos com crédito.',()=>{
+ const catalog=vm.runInContext('EmaeFaunaEQ',context),assets=new Set();
+ for(const c of cards){
+  const animal=c.kind==='fauna';
+  if(animal)assert.ok(catalog[c.id]?.family,c.name);
+  const file=path.join(__dirname,'..','equilibrio',animal?'fauna':'pixel',c.id+'.webp');
+  if(animal&&!catalog[c.id].credit){assert.ok(!fs.existsSync(file));continue}
+  const bytes=fs.readFileSync(file);
+  assert.equal(bytes.toString('ascii',8,12),'WEBP');
+  assert.ok(bytes.length>500);
+  const key=bytes.toString('base64');
+  assert.ok(!assets.has(key),c.name);assets.add(key);
+ }
+ for(const page of [load('index.html'),load('equilibrio/index.html')]){
+  assert.ok(page.includes('frente.css?v='));
+  const data=page.indexOf('equilibrio/cartas.js?v=')>=0?'equilibrio/cartas.js?v=':'src="cartas.js?v=';
+  assert.ok(page.includes(data)&&page.indexOf('frente.js?v=')>page.indexOf(data));
  }
 });
