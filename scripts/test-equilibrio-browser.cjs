@@ -13,7 +13,8 @@ module.exports=async function testEquilibrio(browser){
     const q=from(table);
     if(table==='pack_openings'||table==='v_card_full')q.range=async()=>({data:table==='pack_openings'?
      Array.from({length:15},(_,i)=>({id:'row'+i,source:'purchased',user_id:'fixture',opened_at:'order'+i})):
-     [{owner_id:'fixture',scientific_name:'Nasua nasua'},{owner_id:'other',scientific_name:'Panthera onca'}]});
+     [{owner_id:'fixture',scientific_name:'Nasua nasua',frame_key:'jade',art_style_key:'holo_full_art'},
+      {owner_id:'other',scientific_name:'Panthera onca'}]});
     return q;
    };
   });
@@ -36,10 +37,24 @@ module.exports=async function testEquilibrio(browser){
   await q('#area').selectOption('flores');
   assert.equal(await q('#pool .eq-have').count(),31);
   assert.equal(await q('#pool [data-id="43"]').count(),1);
+  const owned='#pool [data-id="43"] .eq-print[data-frame=jade][data-style=holo_full_art]';
+  assert.equal(await q(owned+' .eq-glint').count(),1);
+  assert.equal(await q(owned+' .eq-bleed').count(),1);
+  await q('#mineOnly').uncheck();
+  assert.equal(await q('#pool [data-id="43"] .eq-print[data-frame=atlas][data-style=common_frame]').count(),1);
+  await q('#mineOnly').check();
+  assert.equal(await q(owned).count(),1);
   await q('#area').selectOption('cerrado');
   assert.equal(await q('#pool [data-id="84"]').count(),0);
-  assert.equal(await q('#pool [data-id="91"]').count(),1);
-  assert.equal(await q('#pool button').count(),await q('#pool .eq-have').count());
+  assert.equal(await q('#pool [data-id="91"] .card-factors .coin').count(),1);
+  assert.match(await q('#pool [data-id="91"]').innerText(),/Uma internação por partida/);
+  assert.equal(await q('#pool button.card').count(),await q('#pool .eq-have').count());
+  assert.equal(await q('#pool button.eq-read').count(),await q('#pool .eq-have').count());
+  const selection=await q('#load').innerText();
+  await q('#pool button[aria-label="Ampliar Hospital veterinário"]').tap();
+  assert.match(await q('.eq-lens[open] .eq-effect').innerText(),/Uma internação por partida/);
+  await q('.eq-lens button').tap();
+  assert.equal(await q('#load').innerText(),selection);
   await q('#shortDeck').tap();
   assert.match(await q('#load').textContent(),/16 selecionadas/);
   await q('#begin').tap();
@@ -47,8 +62,11 @@ module.exports=async function testEquilibrio(browser){
   await q('#setup').tap();await q('#mineOnly').uncheck();await q('#cancel').tap();
   await q('#demoHospital').tap();
   await q('#lockHand').tap();
+  assert.equal(await q('#hand [data-id="43"] .eq-print[data-frame=atlas][data-style=common_frame]').count(),1);
   for(const [j,id] of [43,91,78,43,68,93].entries()){
    await q('#hand [data-id="'+id+'"]').tap();
+   assert.equal(await q('#special .eq-effect').innerText(),await q('#hand [data-id="'+id+'"] .eq-effect').innerText());
+   if(j===3)assert.equal(await q('#special .eq-cost b').textContent(),'1');
    if(j===2)await q('[data-reinforce="20"][data-axis="2"]').tap();
    if(j===3)assert.match(await q('#special').textContent(),/De 2 por 1 até R4/);
    assert.ok(await q('html').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'largura da mesa na rodada '+(j+1));
@@ -74,6 +92,6 @@ module.exports=async function testEquilibrio(browser){
 if(require.main===module){
  (async()=>{
   const browser=await require('playwright').chromium.launch({headless:true});
-  try{await module.exports(browser)}finally{await browser.close()}
+  try{await module.exports(browser);await require('./test-equilibrio-frentes-browser.cjs')(browser)}finally{await browser.close()}
  })().catch(error=>{console.error(error);process.exitCode=1});
 }

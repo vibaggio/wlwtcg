@@ -33,7 +33,7 @@ function specimens(){
 (async()=>{
  const browser=await chromium.launch();
  try{
-  const page=await browser.newPage({viewport:{width:1366,height:840},hasTouch:true,reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport:{width:1366,height:840},deviceScaleFactor:2,hasTouch:true,reducedMotion:'reduce'});
   const writes=[],errors=[],out=process.env.WL_ARTIFACTS;
   page.setDefaultTimeout(6000);
   page.on('pageerror',e=>errors.push(e.message));
@@ -110,19 +110,118 @@ function specimens(){
   await q('.eq-library summary').click();
   await q('.eq-library article').first().waitFor();
   assert.equal(await q('.eq-library article').count(),30);
+  // Nada de depender do modal para consultar preço, fatores e efeito.
+  const checkFaces=async(selector,total)=>{
+   const faces=q(selector+' .eq-face');
+   assert.equal(await faces.count(),total);
+   const issues=await faces.evaluateAll(nodes=>nodes.flatMap(node=>{
+    const box=el=>el.getBoundingClientRect(),card=node.closest('.tcard,.eq-support');
+    const cost=node.querySelector('.eq-cost'),last=node.querySelector('[data-factor="3"]');
+    const effect=node.querySelector('.eq-effect'),end=card.querySelector('.cs-meter,.eq-stamp,.floatbar');
+    const faults=[],size=box(card),standard=box(document.querySelector('.wl-collection-cards .tcard'));
+    if(Math.abs(size.width-standard.width)>1||Math.abs(size.height-standard.height)>1||
+       Math.abs(size.height-size.width*88/63)>1)faults.push(['dimensões',size.width,size.height,standard.width,standard.height]);
+    const scenario=card.querySelector('.eq-byline');
+    if(scenario&&box(scenario).bottom>box(node.querySelector('.eq-stats')).top+1)faults.push('cenário');
+    if(scenario&&box(scenario).bottom>box(end).top+1)faults.push('rodapé');
+    if(!effect.innerText.trim()||!box(effect).height||(end&&box(effect).bottom>box(end).top+1))faults.push('texto');
+    if(node.querySelectorAll('.stat').length!==4||!/^Energia [123]$/.test(cost.ariaLabel)||
+       box(cost).left<box(last).right-1||box(cost.querySelector('b')).height>=box(last.querySelector('b')).height)faults.push('custo');
+    if(card.scrollWidth>card.clientWidth+1||box(effect).bottom>box(card).bottom+1)faults.push('moldura');
+    return faults.length?[[card.className,effect.textContent,faults]]:[];
+   }));
+   assert.deepEqual(issues,[],'frente em '+page.viewportSize().width);
+  };
+  // Folhas de revisão com os próprios elementos renderizados e exemplares fictícios.
+  const shots=path.join(__dirname,'..','qa-shop-screens');
+  await page.evaluate(async()=>{
+   const shelf=document.querySelector('.eq-library .eq-shelf');
+   const gallery=shelf.cloneNode(false);
+   gallery.id='review-apoios';
+   gallery.style.cssText='position:fixed;inset:0 auto auto 0;z-index:2147483646;margin:0;padding:22px;background:#f5f2e8;grid-template-columns:repeat(3,324px);gap:18px;width:max-content';
+   shelf.parentNode.append(gallery);
+   await document.fonts.ready;
+  });
+  const preview=q('#review-apoios');
+  const groups=[[90,87,56],[91,88,89],[92,93,77],[64,65,66],[67,68,69],
+   [76,80,81],[57,59,58],[60,61,62],[63,78,79],[84,85,86]];
+  for(const ids of groups){
+   await preview.evaluate((el,ids)=>{
+    const entries=[...el.parentNode.querySelectorAll('.eq-shelf:not(#review-apoios) article')];
+    el.replaceChildren(...ids.map(id=>entries.find(e=>e.querySelector('.eq-stamp span').textContent.endsWith(String(id))).cloneNode(true)));
+   },ids);
+   await preview.evaluate(el=>{el.style.height='auto';el.style.height=Math.ceil(el.getBoundingClientRect().height)+'px'});
+   await preview.screenshot({path:path.join(shots,'eq-'+ids.join('-')+'.png'),animations:'disabled'});
+  }
+  await preview.evaluate(el=>el.remove());
+  await q('.wl-collection-cards .tcard').first().screenshot({path:path.join(shots,'eq-fauna.png'),animations:'disabled'});
+  for(const width of [320,390,600,601,850,1366]){
+   await page.setViewportSize({width,height:850});
+   await checkFaces('.eq-library',30);
+   await checkFaces('.wl-collection-cards',7);
+  }
+  // Todas as fichas de fauna, inclusive as maiores, nas sete molduras
+  // e nos quatro formatos. O medidor e os créditos não podem cortar a leitura.
+  const geometry=await page.evaluate(async()=>{
+   const host=document.createElement('div'),h=React.createElement;
+   host.style.cssText='position:fixed;inset:0 auto auto 0;pointer-events:none;opacity:0;width:300px';
+   document.body.append(host);
+   const root=ReactDOM.createRoot(host);
+   const fauna=EmaeDadosEQ.cards.filter(c=>c.kind==='fauna');
+   const failures=[];
+   let total=0;
+   for(const model of ['legacy','atlas','kraft','jade','film','water','sun']){
+    for(const art_style_key of ['common_frame','full_art','holographic','holo_full_art']){
+     ReactDOM.flushSync(()=>root.render(fauna.map(c=>h(WildLensCards.Face,{
+      model,key:c.id,lang:'pt',notebookView:{equilibrio:true,lang:'pt'},
+      c:{...landingGalleryCards[0],image_url:null,art_style_key,common_name:c.name,scientific_name:c.latin}
+     }))));
+     await document.fonts.ready;
+     const bounds=el=>el.getBoundingClientRect();
+     host.querySelectorAll('.tcard').forEach((card,i)=>{
+      const effect=card.querySelector('.eq-effect'),stop=card.querySelector('.eq-stamp');
+      const ok=effect&&effect.textContent===fauna[i].effect&&bounds(effect).height>0&&
+       bounds(effect).bottom<=bounds(card).bottom+1&&(!stop||bounds(effect).bottom<=bounds(stop).top+1);
+      if(!ok)failures.push([model,art_style_key,fauna[i].name]);
+      total++;
+     });
+    }
+   }
+   root.unmount();host.remove();
+   return {total,failures};
+  });
+  assert.equal(geometry.total,57*7*4);
+  assert.deepEqual(geometry.failures,[]);
+  console.log('Equilíbrio • '+geometry.total+' frentes de fauna com efeito integral');
+  await page.setViewportSize({width:320,height:750});
+  await q('.eq-library .eq-enlarge').first().tap();
+  const zoomed=q('dialog.eq-zoom[open] .eq-support');
+  await zoomed.waitFor();
+  assert.equal(await zoomed.locator('.eq-effect').innerText(),await q('.eq-library .eq-shelf .eq-effect').first().innerText());
+  const zoomSize=await zoomed.boundingBox();
+  assert.ok(Math.abs(zoomSize.height-zoomSize.width*88/63)<1);
+  await q('dialog.eq-zoom .eq-close').tap();
+  await zoomed.waitFor({state:'detached'});
+  const structure=q('.eq-library article[data-kind=estrutura]');
+  assert.equal(await structure.count(),2);
   await q('.eq-library select').selectOption('estrutura');
   assert.equal(await q('.eq-library article').count(),2);
   for(const w of [320,390,1366]){
    await page.setViewportSize({width:w,height:850});
    assert.ok(await q('.eq-library').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await checkFaces('.eq-library',2);
   }
   await q('.eq-library summary').click();
   assert.equal(await q('.wl-collection-cards .eq-stats').count(),7);
   await open(0);
   await dialog.locator('.ea-spec-field').getByText('Equilíbrio',{exact:true}).waitFor();
-  assert.equal(await dialog.locator('.eq-points span').count(),4);
+  const front=dialog.locator('.face.front .eq-face');
+  assert.equal(await front.locator('.stat').count(),4);
+  const text=await q('.wl-collection-cards .eq-effect').first().textContent();
+  assert.equal(await front.locator('.eq-effect').textContent(),text);
+  assert.ok(!(await info.innerText()).includes(text));
   await fit(320);await fit(1366);
-  assert.match(await info.innerText(),/Energia [123]/);assert.equal(await dialog.locator('.ea-spec-stats').count(),0);
+  assert.equal(await info.locator('.eq-cost,.eq-effect,.eq-skill').count(),0);assert.equal(await dialog.locator('.ea-spec-stats').count(),0);
   await shot('field');await esc();await q('.notebook-view-switch button').first().click();
   await q('.wl-fold').click();await open(0);await fit(1024);await fit(1366);
   await btn('Devolver carta').click();await focus(btn('Cancelar'));

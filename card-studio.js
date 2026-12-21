@@ -45,7 +45,8 @@
   const Studio = React.createContext(null);
   const Pack = React.createContext(false);
   function PackFrames({ children }) {
-    return h(Pack.Provider, { value: true }, children);
+    const [equilibrio, setEquilibrio] = React.useState(!!globalThis.EmaeAcervo);
+    return h(Pack.Provider, { value: { equilibrio, setEquilibrio } }, children);
   }
   function PackLabel({ card, lang }) {
     const id = issued(card);
@@ -91,6 +92,8 @@
       h(
         "div",
         { className: "cs-pack-actions" },
+        globalThis.EmaeAcervo && button(active.equilibrio ? (en ? "View Super Trump" : "Ver Super Trunfo") : (en ? "View Equilíbrio" : "Ver Equilíbrio"), () => active.setEquilibrio((v) => !v),
+          "eq-pack-view"),
         button(
           zoom ? (en ? "Back to grid" : "Voltar à grade") : (en ? "Enlarge cards" : "Ampliar cartas"),
           () => setZoom((v) => !v),
@@ -587,6 +590,23 @@
   const Face = React.memo(function Face({ c, lang, reveal, fieldInfo, notebookView, model }) {
     const studio = React.useContext(Studio);
     const index = resolve(model, c);
+    const pack = React.useContext(Pack);
+    if ((notebookView?.equilibrio || pack?.equilibrio) && globalThis.EmaeAcervo?.animal(c)) {
+      const holo = isFoil(c);
+      const motion = studio?.motion ?? !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const props = {
+        className: [holo && "cs-specular", reveal && "reveal", !motion && "cs-static"].filter(Boolean).join(" "),
+        "data-tier": c.rarity_tier,
+        style: { "--eq-rarity": rarityOf(c.rarity_tier).color },
+        onPointerMove: holo && motion ? trace : undefined,
+        onPointerLeave: holo && motion ? reset : undefined,
+        onPointerDown: holo && motion ? touch : undefined,
+      };
+      return h(EmaeAcervo.Fauna, { card: c, lang, frame: styles[index]?.id || "legacy", props,
+        engraving: index > 0 ? symbol("engrave", "art", index) : null,
+        emblem: index > 0 ? symbol("seal", "seal", index) : null,
+        foil: holo ? foil(Math.max(0, index)) : null });
+    }
     const field = notebookView?.equilibrio ? EmaeAcervo.stats(c,lang) : notebookView && !notebookView.rules?.has(c.card_id) ? missing(notebookView, lang) : fieldInfo;
     if (index === -1) {
       const info = typeof field === "string" ? h("div", { className: "cs-legacy-note" }, field) : field;
