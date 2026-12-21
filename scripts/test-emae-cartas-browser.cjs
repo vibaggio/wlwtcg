@@ -145,6 +145,7 @@ function specimens(){
     const entries=[...el.parentNode.querySelectorAll('.eq-shelf:not(#review-apoios) article')];
     el.replaceChildren(...ids.map(id=>entries.find(e=>e.querySelector('.eq-stamp span').textContent.endsWith(String(id))).cloneNode(true)));
    },ids);
+   await preview.evaluate(el=>{el.style.height='auto';el.style.height=Math.ceil(el.getBoundingClientRect().height)+'px'});
    await preview.screenshot({path:path.join(shots,'eq-'+ids.join('-')+'.png'),animations:'disabled'});
   }
   await preview.evaluate(el=>el.remove());
@@ -154,6 +155,39 @@ function specimens(){
    await checkFaces('.eq-library',30);
    await checkFaces('.wl-collection-cards',7);
   }
+  // Todas as fichas de fauna, inclusive as maiores, nas sete molduras
+  // e nos dois formatos. O medidor e os créditos não podem cortar a leitura.
+  const geometry=await page.evaluate(async()=>{
+   const host=document.createElement('div'),h=React.createElement;
+   host.style.cssText='position:fixed;inset:0 auto auto 0;pointer-events:none;opacity:0;width:300px';
+   document.body.append(host);
+   const root=ReactDOM.createRoot(host);
+   const fauna=EmaeDadosEQ.cards.filter(c=>c.kind==='fauna');
+   const failures=[];
+   let total=0;
+   for(const model of ['legacy','atlas','kraft','jade','film','water','sun']){
+    for(const art_style_key of ['common_frame','full_art']){
+     ReactDOM.flushSync(()=>root.render(fauna.map(c=>h(WildLensCards.Face,{
+      model,key:c.id,lang:'pt',notebookView:{equilibrio:true,lang:'pt'},
+      c:{...landingGalleryCards[0],image_url:null,art_style_key,common_name:c.name,scientific_name:c.latin}
+     }))));
+     await document.fonts.ready;
+     const bounds=el=>el.getBoundingClientRect();
+     host.querySelectorAll('.tcard').forEach((card,i)=>{
+      const effect=card.querySelector('.eq-effect'),stop=card.querySelector('.cs-meter,.floatbar');
+      const ok=effect&&effect.textContent===fauna[i].effect&&bounds(effect).height>0&&
+       bounds(effect).bottom<=bounds(card).bottom+1&&(!stop||bounds(effect).bottom<=bounds(stop).top+1);
+      if(!ok)failures.push([model,art_style_key,fauna[i].name]);
+      total++;
+     });
+    }
+   }
+   root.unmount();host.remove();
+   return {total,failures};
+  });
+  assert.equal(geometry.total,57*7*2);
+  assert.deepEqual(geometry.failures,[]);
+  console.log('Equilíbrio • '+geometry.total+' frentes de fauna com efeito integral');
   const structure=q('.eq-library article[data-kind=estrutura]');
   assert.equal(await structure.count(),2);
   await q('.eq-library select').selectOption('estrutura');

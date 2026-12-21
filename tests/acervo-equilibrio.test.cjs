@@ -67,7 +67,7 @@ test('Efeito completo na frente de 57 animais e 30 apoios, sem duplicação no p
  const createElement=(tag,props,...children)=>({tag,props,children:children.flat().filter(x=>x!=null&&x!==false)});
  const ui=vm.createContext({EmaeEquilibrio:{active:true},React:{createElement}});
  vm.runInContext(load('equilibrio/cartas.js'),ui);
- vm.runInContext(load('emae/acervo-equilibrio.js').replace('Object.freeze({animal,','Object.freeze({Support,animal,'),ui);
+ vm.runInContext(load('emae/acervo-equilibrio.js'),ui);
  const parts=el=>typeof el!=='object'?[el]:[el,...el.children.flatMap(parts)];
  for(const c of cards){
   const card={scientific_name:c.latin};

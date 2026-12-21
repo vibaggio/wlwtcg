@@ -93,7 +93,8 @@
  function face(c,en){
   const words=en?['Water','Shelter','Link','Web']:factors;
   const label=(en?'Energy ':'Energia ')+c.energy;
-  return h('div',{className:'eq-face','data-long':c.effect.length>125},
+  const length=c.effect.length<73?'short':c.effect.length<115?'medium':'long';
+  return h('div',{className:'eq-face','data-length':length},
    h('div',{className:'statrow eq-stats'},
     c.points.map((v,i)=>h('div',{className:'stat',key:i,'data-factor':i,'data-empty':!v},
      h('div',{className:'v'},v),h('div',{className:'l'},words[i]))),
@@ -189,5 +190,5 @@
     filtered.length?list(filtered,en):h('p',null,en?'No cards of this type yet.':'Você ainda não tem cartas desse tipo.')):
     h('p',null,en?'Open a pack to start.':'Abra um pacote para começar.'));
  }
- globalThis.EmaeAcervo=Object.freeze({animal,stats,details,Shelf,Receipt,inventory,playable,forReceipt,collection,sequence});
+ globalThis.EmaeAcervo=Object.freeze({animal,stats,details,Support,Shelf,Receipt,inventory,playable,forReceipt,collection,sequence});
 })();

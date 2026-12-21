@@ -37,17 +37,21 @@
    Reposicionar foto, selo e nome juntos preserva o rodapé e o medidor. */
 .tcard .eq-face{
  --eq-number:5.45cqw;--eq-label:3.42cqw;--eq-cost:4cqw;--eq-gap:.85cqw;--eq-pad:1.22cqw;
- --eq-title:4.55cqw;--eq-body:4.03cqw;--eq-leading:1.18;--eq-space:1.9cqw;
+ --eq-title:4.7cqw;--eq-body:4.35cqw;--eq-leading:1.21;--eq-space:2.4cqw;
  color:inherit
 }
-.tcard .eq-face[data-long=true]{--eq-body:3.78cqw}
-.tcard.cs-specimen:has(.eq-face){--end:53cqw}
+.tcard .eq-face[data-length=medium]{--eq-body:4.24cqw}
+.tcard .eq-face[data-length=long]{--eq-body:4.06cqw}
+/* O espaço que sobra em efeitos de duas linhas volta para a fotografia. */
+.tcard.cs-specimen:has(.eq-face){--rules:38cqw;--end:calc(103cqw - var(--rules))}
+.tcard.cs-specimen:has(.eq-face[data-length=medium]){--rules:43cqw}
+.tcard.cs-specimen:has(.eq-face[data-length=long]){--rules:48cqw}
 .tcard.cs-specimen:has(.eq-face) .cs-emblem{width:13cqw;top:calc(var(--end) - 13cqw)}
-.tcard.cs-specimen:has(.eq-face) .cs-caption{bottom:66.6cqw}
+.tcard.cs-specimen:has(.eq-face) .cs-caption{bottom:calc(var(--rules) + 16.6cqw)}
 .tcard.cs-specimen:has(.eq-face) .cs-name{font-size:6.1cqw!important;line-height:1.01}
-.tcard.cs-specimen .cs-wl-stats.cs-field:has(.eq-face){height:50cqw;align-items:flex-start;border-top:0}
-.tcard.cs-specimen.cs-bleed:has(.eq-face) .cs-baseplate{inset:39cqw 0 0;background:linear-gradient(0deg,var(--paper) 0 84%,transparent)}
-.tcard.cs-specimen.cs-bleed:has(.eq-face) .cs-photograph img{height:43%}
+.tcard.cs-specimen .cs-wl-stats.cs-field:has(.eq-face){height:var(--rules);align-items:flex-start;border-top:0}
+.tcard.cs-specimen.cs-bleed:has(.eq-face) .cs-baseplate{inset:calc(var(--end) - 14cqw) 0 0;background:linear-gradient(transparent,var(--paper) 15cqw)}
+.tcard.cs-specimen.cs-bleed:has(.eq-face) .cs-photograph img{height:calc(var(--end) + 4cqw)}
 .tcard.fullart:has(.eq-face) .fa-scrim{background:linear-gradient(transparent,#071c18ed 18%,#061613 100%);padding-top:14cqw;color:white}
 .tcard.framed:has(.eq-face) .plate{gap:1.2cqw}
 :root .revista-shell .wl-collection-view[data-mode="campo"] .wl-collection-cards.grid:has(.eq-face){
