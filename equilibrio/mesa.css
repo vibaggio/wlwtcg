@@ -105,3 +105,12 @@ dialog.eq-lens>button{flex:none}
 }
 @font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url("../brand/type/barlow-condensed-700.woff") format("woff")}
 @font-face{font-family:Caveat;font-weight:700;font-display:swap;src:url("../brand/type/caveat-700.woff") format("woff")}
+/* A quantidade de apoios é independente do botão que amplia a carta. */
+.eq-copies{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:2px;
+ border-radius:12px;background:#e2ece2;color:#143f31;text-align:center;font:700 14px/1.2 DM,system-ui}
+.eq-copies button{display:grid;place-items:center;color:#fff;background:#17604d;border:0;
+ width:44px;min-height:44px;margin:0;padding:0;border-radius:12px;font:600 24px/1 system-ui}
+.eq-copies button:disabled{background:#d5dfd7;color:#627668;opacity:1;cursor:default}
+.eq-copies button:focus-visible{outline:3px solid #a55b1b;outline-offset:1px}
+.eq-copies span{font-variant-numeric:tabular-nums}
+@media(max-width:400px){.eq-copies span{font-size:12px;letter-spacing:-.03em}}

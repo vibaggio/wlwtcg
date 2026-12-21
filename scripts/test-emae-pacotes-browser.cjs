@@ -19,10 +19,10 @@ function packs(){
   if(name==='app_next_free_pack')return {data:new Date(Date.now()+3600000).toISOString()};
   return rpc(name,args);
  };
- const when='2026-12-21T12:00:00+00:00',from=client.from;
+ const when='2026-12-22T12:00:00+00:00',from=client.from;
  client.from=table=>{
   const q=from(table);
-  if(table==='pack_openings')q.range=async()=>({data:[{id:'opening-1',user_id:id,source:fixture.paid?'purchased':'free',opened_at:when}]});
+  if(table==='pack_openings')q.range=async()=>({data:[{id:fixture.paid?'f1234567-9999-4000-8000-000000000001':'41234567-9999-4000-8000-000000000002',user_id:id,source:fixture.paid?'purchased':'free',opened_at:when}]});
   return q;
  };
  const samples=()=>[0,1,2,5,7].map(i=>({...landingGalleryCards[i],minted_at:when,image_url:'/test-image/'+i,
@@ -179,7 +179,7 @@ async function test(){
   }
   assert.deepEqual(scenes[0],scenes[1]);
   // Uma compra simulada com moedas. Esta página usa a mesma interceptação local.
-  const paid=await browser.newPage({viewport:{width:1366,height:850},reducedMotion:'reduce'});
+  const paid=await browser.newPage({hasTouch:true,viewport:{width:1366,height:850},reducedMotion:'reduce'});
   try{
    paid.setDefaultTimeout(7000);
    paid.on('pageerror',err=>errors.push(err.message));
@@ -194,8 +194,33 @@ async function test(){
    paid.once('dialog',d=>d.accept());
    await q('.wl-pack-details>button').click();
    await q('.wl-envelope-trigger').click();
-   await q('.pack-opening').getByRole('button',{name:'Revelar todas'}).click();
+   const next=q('.wl-reveal-next'),stage=q('.wl-opening-stage');
+   await paid.setViewportSize({width:360,height:780});
+   await q('progress.ea-open-progress[max="7"]').waitFor();
+   for(let i=1;i<=5;i++){
+    assert.equal(await stage.locator('.wl-single .tcard').count(),1);
+    assert.match(await stage.locator('.ea-reveal-name').textContent(),new RegExp('^'+i+' / 7'));
+    await next.tap();
+   }
+   const supports=[];
+   for(const kind of ['estrutura','equipe']){
+    const card=stage.locator('.wl-single .eq-support');
+    await card.waitFor();
+    await card.locator('img').evaluate(image=>image.decode());
+    assert.doesNotMatch(await card.textContent(),/1 por baralho|1 per deck/);
+    assert.equal(await card.getAttribute('data-kind'),kind);
+    assert.equal(await stage.locator('.tcard').count(),0);
+    assert.ok(await card.locator('.eq-effect').innerText());
+    assert.equal(await stage.locator('.pack-new').innerText(),'Novo apoio');
+    assert.equal(await stage.evaluate(s=>s.scrollWidth<=s.clientWidth+1),true);
+    supports.push(await card.getAttribute('data-eq'));
+    if(out)await paid.screenshot({path:path.join(out,'apoio-'+kind+'.png')});
+    await next.tap();
+   }
    await q('.eq-receipt .eq-support').first().waitFor();
+   assert.deepEqual(await q('.eq-receipt .eq-support').evaluateAll(a=>a.map(e=>e.dataset.eq)),supports);
+   assert.ok(await q('.pack-grid').evaluate(grid=>!!(grid.compareDocumentPosition(document.querySelector('.eq-receipt'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+   await paid.setViewportSize({width:1366,height:850});
    assert.equal(await q('.pack-grid .pack-slot').count(),5);
    assert.equal(await q('.eq-receipt .eq-support').count(),2);
    assert.equal(await q('.eq-receipt .eq-support[data-kind=estrutura]').count(),1);

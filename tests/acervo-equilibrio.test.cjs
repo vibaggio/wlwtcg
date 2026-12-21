@@ -189,3 +189,96 @@ test('Cada apoio tem uma arte local única. A mesa só utiliza fotos com crédit
   assert.ok(page.includes(data)&&page.indexOf('frente.js?v=')>page.indexOf(data));
  }
 });
+
+test('Sorteio estável de 70/30 por abertura, nas duas origens e em lote, sem alterar o histórico',()=>{
+ const before='2026-12-21T12:00:00Z',after='2026-12-22T00:00:00Z';
+ const opening=(n,source,time=after)=>row(n.toString(16).padStart(8,'0')+'-1111-4000-8000-000000000001',source,time);
+ for(const source of ['free','purchased']){
+  const bins=[0,0,0];
+  for(let i=0;i<10000;i++){
+   const entry=opening(Math.floor((i+.5)/10000*2**32),source);
+   bins[api.supportCount(entry)]++;
+  }
+  assert.deepEqual(bins,[0,7000,3000]);
+  assert.equal(api.supportCount(opening(0xb3333333,source)),1);
+  assert.equal(api.supportCount(opening(0xb3333334,source)),2);
+  assert.equal(api.supportCount(opening(0xffffffff,source,before)),source==='free'?1:2);
+  const rows=[opening(1,source,before),opening(123,source),opening(0xf0010100,source)];
+  const old=api.collection(rows.slice(0,1),'p'),data=api.collection(rows,'p');
+  assert.deepEqual(data.items.slice(0,old.items.length),old.items);
+  assert.deepEqual(api.collection(rows.concat(rows),'p').items,data.items);
+  const matches=api.forReceipt(data,fauna(2,after),source==='free');
+  assert.equal(matches.length,3);
+  assert.equal(new Set(matches.map(x=>x.opening+'-'+x.slot)).size,3);
+  assert.equal(api.forReceipt(data,fauna(1,after),source==='free'),null);
+  assert.equal(api.forReceipt(data,fauna(2,after),source!=='free'),null);
+ }
+});
+test('Cópias disponíveis no baralho sem transmitir dados da conta nem duplicar fauna',async()=>{
+ const rows=Array.from({length:31},(_,i)=>row('anterior-'+i,'purchased','2026-12-01T00:00:00Z'));
+ const client={from(table){return {select(){return this},eq(){return this},in(){return this},order(){return this},
+  async range(){return {data:table==='pack_openings'?rows:[]}}}}};
+ const deck=await api.loadDeck(client,'p');
+ assert.equal(deck.ids.length,30);
+ assert.equal(deck.copies.length,30);
+ assert.equal(deck.copies.reduce((n,[,x])=>n+x,0),62);
+ assert.ok(deck.copies.every(([id,n])=>book.dict[id].kind!=='fauna'&&Number.isInteger(n)));
+ assert.doesNotMatch(JSON.stringify(deck),/anterior|opening|user_id/);
+});
+test('Cada apoio conserva o custo, o efeito e sua vez de jogar. Trocar ou gastar uma cópia preserva as demais',()=>{
+ const c=vm.createContext({structuredClone,assert});
+ for(const name of ['cartas','motor'])vm.runInContext(load('equilibrio/'+name+'.js'),c);
+ vm.runInContext(`
+ const list=poolFor('flores',true,true);
+ const cfg=deck=>({area:'flores',energy:true,rehab:true,seed:32,decks:[deck,deck]});
+ assert.equal(list.length,87);
+ assert.equal(Object.keys(book.dict).length,87);
+ for(const id of list){
+  const deck=Array(20).fill(id);
+  if(book.dict[id].kind==='fauna'){
+   assert.throws(()=>start(cfg(deck)),/espécie/);continue
+  }
+  let g=start(cfg(deck));
+  const first=g.players[0].hand[0],second=g.players[0].hand[1];
+  const slots=g.players[0].hand.concat(g.players[0].pile);
+  assert.equal(new Set(slots).size,20);
+  for(const slot of slots){
+   assert.equal(printedId(book.dict[slot]),id);
+   assert.equal(price(slot),price(id));
+   assert.equal(book.dict[slot].text,book.dict[id].text);
+  }
+  g=step(g,[{swap:[second]},{swap:[]}]).state;
+  assert.equal(g.players[0].hand.length,5);
+  assert.ok(g.players[0].hand.includes(first)&&!g.players[0].hand.includes(second));
+  assert.equal(g.players[0].pile.at(-1),second);
+  const other=g.players[0].hand[1];
+  const axis=book.dict[id].v.findIndex(Boolean);
+  const move=price(id)===1?{id:first,plus:[{id:other,axis}]}:{id:first};
+  const played=step(g,[move,{id:g.players[1].hand[0]}]).state;
+  assert.equal(played.players[0].hand.length,price(id)===1?4:5);
+  assert.ok(!played.players[0].hand.includes(first));
+  assert.equal(played.players[0].hand.includes(other),price(id)!==1);
+  assert.throws(()=>step(played,[{id:first},{id:played.players[1].hand[0]}]),/indisponível/);
+  assert.throws(()=>start(cfg([slotId(id,1),...deck.slice(1)])),/indisponível/);
+ }
+ // Uma segunda vaga não substitui um paciente. Dois rádios cobrem duas respostas.
+ let p={network:newNetwork(),hand:[],discard:[{id:33},{id:37}]};
+ const add=(p,id)=>beforeNext(p,{...p},{id},[id],[],book);
+ p=add(p,91);
+ assert.equal(p.network.beds[0].id,33);
+ p=add(p,slotId(91,1));
+ assert.deepEqual(p.hand,[33]);
+ assert.equal(p.network.beds[0].id,37);
+ p=add(p,92);
+ assert.deepEqual(p.hand,[33,37]);
+ p=add(p,slotId(92,1));
+ assert.equal(p.network.radio,2);
+ const q={...p};
+ completeNetwork(q,p,{}, {id:56});
+ assert.equal(q.network.radio,1);
+ assert.equal(p.network.radio,2);
+ assert.equal(replyPrice(q),0);
+ const animal=aidPlan({discard:[{id:37,cause:'fogo'}]},{id:slotId(88,1)});
+ assert.equal(animal.assistance[0].source,88);
+ `,c);
+});
