@@ -7,7 +7,10 @@ const app=read('app.min.js'),index=read('index.html'),play=read('trilhas/play.js
 const asset=read('trilhas/campo-v5.json');
 
 test('Trilhas is a separate destination in both Play menus',()=>{
-  assert.match(app,/\["jogar",en\?"Play":"Jogar",\["trilhas","quiz","jogar","caderno"\]\]/);
+  const mobile=app.slice(app.indexOf('function AtlasMobile('),app.indexOf('function AtlasNav('));
+  assert.match(mobile,/menuGroups=items\.map/);
+  assert.ok(mobile.includes('(item.items||[item]).map(child=>child.key)'));
+  assert.ok(app.includes('h(AtlasMobile,{items,current,pick,label,badges,en,account})'));
   assert.ok(app.includes('key:"jogar",items:[{key:"trilhas"},{key:"quiz"},{key:"jogar"},{key:"caderno"}]'));
   assert.equal(app.split('tab_trilhas:"Trilhas"').length,3);
   assert.ok(app.includes('a==="trilhas"&&React.createElement(window.WildLensTrilhas||TrilhasUnavailable,{key:e.user.id,userId:e.user.id,client:db'));

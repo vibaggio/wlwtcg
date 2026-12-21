@@ -8,14 +8,15 @@ const app=read('app.min.js'),css=read('app-experience.css'),html=read('index.htm
 const mobile=app.slice(app.indexOf('function AtlasMobile('),app.indexOf('function AtlasNav('));
 const main=app.slice(app.indexOf('function Main('),app.indexOf('function AuthCallback('));
 test('app bundle parses',()=>new vm.Script(app));
-test('mobile navigation has exactly four primary destinations and a separate More menu',()=>{
- const expected=['colecao','hoje','jogar','loja'];let previous=-1;
- for(const key of expected){const next=mobile.indexOf('["'+key+'"');assert.ok(next>previous,key);previous=next}
+test('mobile and desktop share the five primary destinations and a persistent profile',()=>{
+ const primary=Array.from(main.matchAll(/type:"(?:tab|group)",key:"(\w+)"/g),entry=>entry[1]);
+ assert.deepEqual(primary,['hoje','colecao','jogar','loja','mais']);
  assert.doesNotMatch(mobile,/["']explorar["']|["']expedition["']/);
- assert.match(mobile,/\["colecao","albuns","especies"\]/);
- assert.match(mobile,/menuGroups=\[\.\.\.groups,\["mais"/);
- assert.match(mobile,/className:"atlas-mobile-tools"/);
- assert.match(mobile,/moreKeys=\[\.\.\.destinations/);
+ assert.match(mobile,/menuGroups=items\.map/);
+ assert.match(mobile,/className:"atlas-strip".*menuGroups\.map\(toggle\)/);
+ assert.doesNotMatch(mobile,/className:"atlas-mobile-tools"/);
+ assert.match(app,/className:"ea-nav-head".*h\(JournalMark\),\s*h\(AtlasPlayer,/);
+ assert.doesNotMatch(main.slice(main.indexOf('const account='),main.indexOf('const [accessFailed')),/h\(AtlasPlayer|el\(Avatar/);
  assert.match(mobile,/"aria-expanded":id === "hoje" \? undefined : open === id/);
  assert.match(mobile,/"aria-haspopup":id === "hoje" \? undefined : "dialog"/);
  assert.match(mobile,/onClick:\(\) => id === "hoje" \? navigate\(id\) : setOpen\(id\)/);
@@ -23,7 +24,7 @@ test('mobile navigation has exactly four primary destinations and a separate Mor
 });
 test('desktop navigation preserves all secondary routes',()=>{
  const start=main.indexOf('p=['),end=main.indexOf('];return',start),nav=main.slice(start,end);
- assert.ok(nav.startsWith('p=[{type:"group",key:"colecao",items:[{key:"colecao"},{key:"albuns"},{key:"especies"}]'));
+ assert.ok(nav.startsWith('p=[{type:"tab",key:"hoje"},{type:"group",key:"colecao",items:[{key:"colecao"},{key:"albuns"},{key:"especies"}]'));
  assert.doesNotMatch(nav,/key:"explorar"|key:"expedition"/);
  for(const key of ['colecao','hoje','jogar','loja','mais','instrucoes','conquistas','ranking','conta','feedback','sobre','admin'])assert.ok(nav.includes('key:"'+key+'"'),key);
 });
@@ -57,7 +58,7 @@ test('homepage reduces first-visit copy and prioritizes activity, collection and
  assert.doesNotMatch(app,/Em três passos você já entra no jogo|Three steps and you're in the game/);
 });
 test('responsive styles and cache version are present',()=>{
- assert.match(css,/repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(read('emae/inicio.css'),/repeat\(5,minmax\(0,1fr\)\)/);
  assert.match(css,/@media\(max-width:850px\)/);
  assert.match(css,/@media\(max-width:760px\)/);
  assert.match(css,/prefers-reduced-motion/);

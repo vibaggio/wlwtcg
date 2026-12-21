@@ -118,23 +118,27 @@ async function test(){
   const fit=async width=>{
    await page.setViewportSize({width,height:width<700?844:850});
    const mobile=width<=850;
-   const mark=mobile?'.atlas-mobile-tools .wl-signature':'.atlas-list .wl-signature';
+   const mark='.ea-nav-head .wl-signature';
    await q(mark).waitFor();
    await logo(mark);
    const boxes=await page.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect();
-    const a=rect('.ea-hello'),b=rect('.ea-today>div'),c=rect('.wl-record .ea-copy'),d=rect('.wl-record h2');
-    return [document.documentElement.scrollWidth<=innerWidth+1,a.right<=b.left,c.right<=d.left,c.width>60,d.right<=innerWidth];
+    const a=rect('.ea-hello'),b=rect('.ea-player'),c=rect('.wl-record .ea-copy'),d=rect('.wl-record h2');
+    return [document.documentElement.scrollWidth<=innerWidth+1,a.right<=innerWidth && (a.left>=b.right || a.top>=b.bottom),c.right<=d.left,c.width>60,d.right<=innerWidth];
    });
    assert.deepEqual(boxes,[true,true,true,true,true],'largura '+width);
-   assert.equal(await q('.atlas-strip button:visible').count(),mobile?4:0);
+   assert.equal(await q('.atlas-strip button:visible').count(),mobile?5:0);
+   assert.equal(await q('.ea-nav-head .wl-signature + .ea-player:visible').count(),1);
+   assert.deepEqual(await q('.ea-player .ea-funds b').allTextContents(),['145','18']);
+   assert.deepEqual(await q('.ea-player progress').evaluate(el=>[el.value,el.max]),[15,60]);
+   assert.ok(await q('.ea-player').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   };
   await page.evaluate(()=>Promise.all([...document.querySelectorAll('.wl-record img,.wl-plate img')].map(i=>i.decode())));
   await fit(1366);
   assert.ok(await q('.wl-entry-link').evaluate(e=>parseFloat(getComputedStyle(e).paddingRight)>=12));
   await shot('desktop');
   await q('.wl-fold').click();
-  assert.equal(await q('.atlas-list .wl-signature svg').isVisible(),true);
+  assert.equal(await q('.ea-nav-head .wl-signature svg').isVisible(),true);
   await q('.wl-fold').click();
   await button('Próximo destaque').click();
   await q('.wl-feature-copy[data-post=true]').waitFor();
@@ -276,7 +280,8 @@ async function test(){
   await q('.atlas-list [data-group=mais]').click();
   await q('.atlas-list .wl-prefs').getByText('PT',{exact:true}).click();
   await page.keyboard.press('Escape');
-  assert.equal(await q('.atlas-list [data-group]').first().getAttribute('data-group'),'colecao');
+  assert.deepEqual(await q('.atlas-list > button:not(.wl-fold) .wl-nav-label,.atlas-list > section > button .wl-nav-label').allTextContents(),
+   ['Hoje','Coleção','Jogar','Loja','Mais']);
   assert.equal(await q('[data-group=explorar]').count(),0);
   await q('.atlas-list [data-group=colecao]').click();
   await q('#atlas-colecao').getByText('Enciclopédia',{exact:true}).click();

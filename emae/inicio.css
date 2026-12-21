@@ -40,17 +40,124 @@
   background:var(--ea-ink); color:var(--ea-paper);
 }
 #root .wl-book .atlas-nav button:focus-visible { outline:3px solid var(--ea-focus); outline-offset:-3px }
+/* Uma única identificação, independente da rolagem dos destinos. */
+#root .wl-book .ea-nav-head {
+  display:grid; justify-items:stretch; gap:14px; flex:none; min-width:0;
+  padding:18px 0; margin-bottom:14px; border-bottom:1px solid var(--ea-line);
+}
+#root .wl-book .atlas-nav .ea-player {
+  --gold:#ffcd6b; --forest:#153b30;
+  display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px;
+  align-items:center; position:relative; isolation:isolate; overflow:hidden;
+  width:100%; min-width:0; padding:10px; margin:0; text-align:start;
+  border:1px solid #b9ac76; border-radius:15px; box-shadow:none;
+  font:400 13px/1.25 var(--ea-sans); text-transform:none; letter-spacing:0;
+  background:var(--forest); color:#fbf6e4; font-variant-numeric:tabular-nums;
+  cursor:pointer;
+}
+#root .wl-book .ea-player::before {
+  content:""; position:absolute; z-index:-1; top:0; right:0; width:52%; height:64px;
+  background:linear-gradient(90deg,var(--forest) 2%,transparent 74%),url(entardecer.svg) top right / cover;
+  mask-image:linear-gradient(black 70%,transparent);
+}
+#root .wl-book .atlas-nav .ea-player:hover { border-color:var(--gold); box-shadow:inset 0 0 0 1px var(--gold); filter:none }
+#root .wl-book .atlas-nav .ea-player:focus-visible { outline:3px solid var(--gold); outline-offset:-3px }
+.ea-player .fs-avatar { box-shadow:0 0 0 1px #e7d699 }
+.ea-player-progress { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:2px }
+.ea-player-progress bdi {
+  font-weight:700; font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  max-width:calc(100% - 42px); text-shadow:0 1px 3px #0c2b22;
+}
+.ea-player-progress progress {
+  display:block; appearance:none; width:100%; min-width:0; margin-top:4px;
+  height:6px; background:#d5dfd9; border:0; border-radius:10px; overflow:hidden;
+}
+.ea-player-progress progress::-webkit-progress-bar { background:#d5dfd9 }
+.ea-player-progress progress::-webkit-progress-value { background:#edae31; border-radius:10px }
+.ea-player-progress progress::-moz-progress-bar { background:#edae31; border-radius:10px }
+.ea-balances { grid-column:1/-1; display:flex; min-width:0; gap:6px; justify-content:space-between; flex-wrap:wrap }
+.ea-funds { display:flex; align-items:center; gap:3px; font-size:11px; min-width:0 }
+.ea-funds svg { color:var(--gold); flex:none }
+.ea-funds b { overflow-wrap:anywhere; min-width:0; font-size:12px; margin-left:auto }
+#root .wl-book .atlas-nav .wl-player { font-family:var(--ea-sans) }
+#root .wl-book .atlas-nav .wl-prefs { gap:4px }
+#root .wl-book .atlas-nav .wl-player .wl-prefs button {
+  border:0; border-radius:10px; box-shadow:none; font-weight:700; font-size:14px; justify-content:center;
+}
+#root .wl-book .atlas-nav .wl-prefs button[aria-pressed=true] { color:var(--ea-paper); background:var(--ea-ink) }
+#root .wl-book .atlas-nav .atlas-flyout button { color:var(--ea-ink); border-color:var(--ea-line); font-family:var(--ea-sans) }
+#root .wl-book .atlas-nav .atlas-flyout button:is(:enabled:hover,[aria-current]) { background:var(--ea-tint); color:var(--ea-ink) }
+#root .wl-book .atlas-nav .atlas-flyout h2 { color:var(--ea-ink); font-family:var(--ea-serif) }
 @media(min-width:851px) {
-  #root .wl-book .atlas-nav { border-right:1px solid var(--ea-line); padding-bottom:20px }
-  #root .wl-book .atlas-list .wl-signature { padding:22px 0; margin-bottom:16px }
-  #root .wl-book [data-compact=true] .wl-signature { font-size:2rem }
+  #root .wl-book .atlas-nav { display:flex; flex-direction:column; padding-bottom:8px; border-right:1px solid var(--ea-line) }
+  #root .wl-book .atlas-list {
+    grid-template-columns:minmax(0,1fr); overflow:auto; scrollbar-width:thin;
+    align-content:start; min-height:80px; overscroll-behavior:contain;
+  }
+  #root .wl-book .atlas-list section { grid-template-columns:minmax(0,1fr) }
+  #root .wl-book .atlas-list button { overflow-wrap:anywhere; min-width:0 }
+  #root .wl-book .atlas-nav[data-compact=false] + main[data-view=hoje] > .ea-today > div { display:none }
+  #root .wl-book .atlas-nav .ea-player { padding-inline:8px }
+  .ea-player .ea-balances { gap:5px 7px }
+  .ea-player .ea-funds { flex:auto; max-width:100%; gap:2px; font-size:12px }
+  .ea-player .ea-funds span { margin-right:2px }
+  .ea-player .ea-funds svg { width:14px }
+  @media(min-width:1450px) {
+    .ea-player .ea-funds { font-size:11px; letter-spacing:-.15px }
+  }
+  #root .wl-book .atlas-nav[data-compact=true] {
+    & .wl-signature { font-size:2rem }
+    & .ea-player { grid-template-columns:minmax(0,1fr); padding:6px 3px; gap:6px; justify-items:center; border-radius:12px }
+    & .ea-player::before, & .ea-player-progress bdi, & .ea-funds span { display:none }
+    & .ea-player .fs-avatar { width:40px!important; height:40px!important }
+    & .ea-player-progress { width:100%; font-size:11px; text-align:center }
+    & .ea-balances { flex-direction:column; gap:4px }
+    & .ea-funds { flex-direction:column; gap:1px; max-width:44px }
+    & .ea-funds b { font-size:11px; margin:0; text-align:center }
+    & .ea-funds b[data-short] { font-size:0 }
+    & .ea-funds b[data-short]::before { content:attr(data-short); font-size:11px }
+  }
+}
+@media(min-width:851px) and (max-height:720px) {
+  #root .wl-book .ea-nav-head { padding:10px 0; gap:9px; margin-bottom:8px }
+  #root .wl-book .ea-nav-head .wl-signature { font-size:2rem }
+}
+@media(min-width:851px) and (max-height:320px) {
+  #root .wl-book .ea-nav-head .wl-signature { display:none }
+  #root .wl-book .atlas-nav[data-compact=true] .ea-funds { flex-direction:row }
 }
 @media(max-width:850px) {
-  #root .wl-book .atlas-mobile-tools .wl-signature { font-size:2.1rem }
-  #root .wl-book .atlas-strip { border-top-width:1px; padding-inline:6px }
-  #root .wl-book .atlas-strip button { flex-direction:column; gap:2px; padding:4px 1px }
+  /* A marca pode sair da tela. O cartão fica no topo e os cinco atalhos no rodapé. */
+  html:has(.ea-nav-head) { scroll-padding-top:76px }
+  #root .wl-book .atlas-nav { position:sticky; top:-48px; z-index:20; border-bottom:1px solid var(--ea-line) }
+  #root .wl-book .ea-nav-head {
+    grid-template-rows:48px auto; gap:0; margin:0; border:none; padding:0 12px 6px;
+  }
+  #root .wl-book .ea-nav-head .wl-signature { font-size:1.95rem }
+  #root .wl-book .atlas-nav .ea-player { padding:7px 10px; grid-template-columns:auto minmax(0,1fr) auto; gap:9px }
+  #root .wl-book .ea-player::before { display:none }
+  .ea-player-progress { position:relative }
+  .ea-player-progress::before {
+    content:""; position:absolute; z-index:-1; inset:-9px 0 -5px auto; width:min(75%,115px);
+    background:linear-gradient(90deg,var(--forest),transparent 60%,var(--forest)),url(entardecer.svg) center / cover;
+    opacity:.46;
+  }
+  #root .wl-book .ea-player .fs-avatar { width:44px!important; height:44px!important }
+  .ea-player-progress bdi { max-width:100%; font-size:15px }
+  .ea-player-progress { gap:0; font-size:12px }
+  .ea-player-progress progress { height:5px; margin-top:3px }
+  .ea-balances { grid-column:auto; display:grid; gap:4px }
+  .ea-funds { font-size:12px; gap:4px }
+  .ea-funds b { font-size:13px }
+  #root .wl-book .atlas-nav .atlas-strip { grid-template-columns:repeat(5,minmax(0,1fr)); border-top-width:1px; padding-inline:6px }
+  #root .wl-book .atlas-strip button { flex-direction:column; gap:2px; padding:4px 1px; min-width:0 }
   #root .wl-book .atlas-strip button > span { display:block; font:700 clamp(10px,3vw,13px)/1.25 var(--ea-sans) }
   #root .wl-book .atlas-nav .atlas-flyout { background:var(--ea-panel); color:var(--ea-ink) }
+  #root .wl-book main[data-view=hoje] > .ea-today > div { display:none }
+  #root .wl-book main[data-view=jogar] .ea-team-bar:not(:has(details[open])) { top:74px }
+}
+@media(max-width:389px) {
+  .ea-funds span { display:none }
 }
 
 /* Hoje. As variáveis dos outros destinos e dos modais de jogo são preservadas. */

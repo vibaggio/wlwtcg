@@ -447,9 +447,11 @@ function AccessFields({session,profile,lang,onChanged}){
     h('label',{className:'ea-check'},h('input',{type:'checkbox',checked:shown,onChange:e=>show(e.target.checked)}),t('Mostrar senhas','Show passwords')),
     submit(t('Salvar senha','Save password')),message('password'))));
 }
-function SettingsTab({session,profile,onChanged,lang,onNavigate=fieldAccountNav.go,editInitially=fieldAccountNav.editing()}){
+function SettingsTab({session,profile,profileTab,onChanged,lang,onNavigate=fieldAccountNav.go,editInitially=fieldAccountNav.editing()}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [page,setPage]=React.useState(editInitially?'access':'profile');
+ // O atalho do menu também volta ao perfil a partir das abas Acesso e Família.
+ React.useImperativeHandle(profileTab,()=>()=>setPage('profile'),[]);
  const tabs=React.useRef(null);
  function edit(){setPage('access');tabs.current?.querySelector('[data-page=access]')?.focus()}
  return h('section',{className:'ea-personal ea-account'},

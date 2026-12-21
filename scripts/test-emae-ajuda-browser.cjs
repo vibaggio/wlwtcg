@@ -141,7 +141,7 @@ async function test(){
    category:'outro',message:'TextoLongo'.repeat(23)+i,created_at:'2026-12-19T15:00:00Z',area:'Área'.repeat(20),status:i?'visto':'resolvido'}))});
   await footer('Feedback').tap();await view('feedback');await q('.ea-history summary').tap();await fit(320);
   assert.equal(await q('.ea-history article:visible').count(),10);
-  await q('.atlas-mobile-tools [data-group=mais]').tap();await q('.atlas-flyout').getByText('Instruções',{exact:true}).tap();
+  await q('.atlas-strip [data-group=mais]').tap();await q('.atlas-flyout').getByText('Instruções',{exact:true}).tap();
   await view('instrucoes');await fit(1366);await q('.atlas-list [data-group=mais]').evaluate(el=>{if(el.getAttribute('aria-expanded')!=='true')el.click()});
   await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();await btn('Show welcome').waitFor();
   await sizes('guideEN');await footer('Feedback').click();await q('.ea-history article').first().waitFor();await sizes('formEN');

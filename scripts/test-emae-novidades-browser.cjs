@@ -55,7 +55,7 @@ function bulletin(){
    await page.setViewportSize({width,height:840});
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page '+width);
-   assert.equal(await q('.atlas-strip button:visible').count(),width<=850?4:0);
+   assert.equal(await q('.atlas-strip button:visible').count(),width<=850?5:0);
    for(const box of [feed,reader,reader.locator('article')]){
     if(await box.isVisible())assert.ok(await box.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'overflow '+box+' '+width);
    }
