@@ -405,7 +405,12 @@ const FieldSprites = (() => {
     }
     return grid;
   }
-  function tool(key) {
+  const cameraFinishes = {
+    'cam-musgo': ['#476143', '#a8cc60', '#ddeb92', '#293d36'],
+    'cam-cobre': ['#99442b', '#f8aa54', '#ffe2ae', '#5d3028'],
+    'cam-azul': ['#264571', '#57cee3', '#c5f9fe', '#1e3053'],
+  };
+  function tool(key, camera) {
     const { grid, stamp } = surface(16, key === 'rede' ? 24 : 18);
     const images = {
       camera: [
@@ -548,10 +553,11 @@ const FieldSprites = (() => {
         '.XXXXXXXXXX.',
       ],
     };
+    const finish = key === 'camera' && Object.hasOwn(cameraFinishes, camera) ? cameraFinishes[camera] : null;
     stamp(0, 0, images[key] || [], {
       X: ink,
-      w: white,
-      g: '#758794',
+      w: finish ? finish[1] : white,
+      g: finish ? finish[0] : '#758794',
       b: '#38435d',
       e: '#1b2b47',
       l: cyan,
@@ -566,6 +572,29 @@ const FieldSprites = (() => {
       p: '#376855',
       d: '#244245',
     });
+    if (finish) {
+      // A woven wrist loop passes under the base and ends behind the thumb.
+      // Keep the lens reflection, shutter and supporting fingers unobstructed.
+      const [body, trim, glint, shade] = finish;
+      stamp(0, 0, [
+        '.............',
+        '..tt..hh.....',
+        '.............',
+        '.hh.....hh...',
+        '.ss......stt.',
+        '..........gs.',
+        '.........tgt.',
+        '..........gs.',
+        '..........ss.',
+        '.........ss..',
+        '..........XhX',
+        '..XgX.....XtX',
+        '..XhX....XtX.',
+        '...XtXXXXgX..',
+        '....XgthtX...',
+        '.....XXXX....',
+      ], { X: ink, g: body, t: trim, h: glint, s: shade });
+    }
     return grid;
   }
   function gear(key) {
@@ -1061,14 +1090,14 @@ const FieldSprites = (() => {
     cantil: [34, 29, 'side'],
     bussola: [33, 26, 'palm'],
   };
-  function hold(s, key, tone) {
+  function hold(s, key, tone, camera) {
     const { box, line, layer, dot } = s;
     const [x, y, grip] = grips[key];
     const { skin, shade: shadow, glint: bright } = tone;
     line(32, 38, 35, 36, ink, 6);
     line(33, 39, 36, 37, shadow, 4);
     line(33, 39, 36, 37, skin, 3);
-    layer(tool(key), x, y);
+    layer(tool(key, camera), x, y);
     if (grip === 'rod') {
       // A bent thumb at the top, curled fingers reaching around the shaft.
       box(34, 36, 6, 6, ink, 1);
@@ -1141,7 +1170,7 @@ const FieldSprites = (() => {
       hat: c.cabeca || 'none',
       eyes: c.olhos || 'none',
     });
-    if (held) hold(s, c.mao, tone);
+    if (held) hold(s, c.mao, tone, c.camera);
     return s.grid;
   }
   // Palette, silhouette, headwear, eyewear and field jacket for each portrait.
@@ -1266,7 +1295,7 @@ const FieldSprites = (() => {
       className: 'fs-piece',
     });
   }
-  function Portrait({ akey, size = 40, onClick, lang }) {
+  function Portrait({ akey, size = 40, onClick, lang, frame, stage, still = false }) {
     const h = React.createElement,
       level = /^lvl/.test(akey),
       special = level || /^ins_/.test(akey);
@@ -1285,6 +1314,7 @@ const FieldSprites = (() => {
         style: { width: size, height: size, '--av-edge': border },
       },
       h(Pixel, { draw: () => portrait(akey), token: akey }),
+      frame && typeof FieldRewardArt !== 'undefined' && h(FieldRewardArt.Frame, { frame, stage, still }),
       special && h('span', { className: 'fs-medal', 'aria-hidden': true }, level ? akey.slice(3) : '✦'),
     );
   }

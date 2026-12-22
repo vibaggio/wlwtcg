@@ -92,7 +92,7 @@ function Demo({view,lang}){
    view==='shop'?h(VisualCosmetics,props):view==='gear'?h(EquipmentStore,props):
    h(React.Fragment,null,h(Avatar,{akey:'av1',lang,onClick:()=>toggle(true)}),opened&&h(view==='avatar'?AvatarPicker:CharacterPanel,props))));
 }
-let seq=0;window.mount=(view='shop',lang='pt',theme='light')=>{document.documentElement.dataset.theme=theme;appRoot.render(h(Demo,{view,lang,key:++seq}))};
+let seq=0;window.mount=(view='shop',lang='pt',theme='light')=>{document.documentElement.dataset.theme=theme;ReactDOM.flushSync(()=>appRoot.render(h(Demo,{view,lang,key:++seq})))};
 `;
 async function load(p) {
   await p.route('**/*', (route) => {

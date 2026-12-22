@@ -77,6 +77,7 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
  const [input,write]=React.useState(""),[owner,visit]=React.useState(""),[revision,refresh]=React.useReducer(n=>n+1,0);
  const [loaded,setBook]=React.useState(null),[error,fail]=React.useState(""),[group,groupBy]=React.useState("biome");
  const book=loaded?.owner===owner&&loaded.userId===userId?loaded:null;
+ const worn=FieldRewards.useWear(),covers=FieldRewards.useDisplays([owner&&book?.title]);
  const [picker,choose]=React.useState(null),[saving,lock]=React.useState(false),[message,notify]=React.useState("");
  const [query,setQuery]=React.useState(""),[onlyReady,setOnlyReady]=React.useState(false);
  const guard=React.useRef(false),focusAfterPaste=React.useRef(null);
@@ -164,7 +165,7 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
    h("div",{className:"nm"},sp.common_name));
  }
  return h("section",{className:"sticker-book wl-album-page"},
-  h("header",{className:"wl-album-hero"},
+  h("header",{className:"wl-album-hero","data-cover":owner?covers[book?.title]?.cover:worn.cover},
    h("figure",null,h("img",{src:"brand/naturalismo/rabo-branco.webp",
     alt:t("Rabo-branco-de-garganta-rajada pousado em um galho","Scale-throated hermit perched on a branch"),
     onError:event=>{event.currentTarget.parentElement.hidden=true}}),h("figcaption",null,"© Alan da Costa")),
