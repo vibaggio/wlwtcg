@@ -1,0 +1,84 @@
+/* Passport, stamps and photographic journal. The printed areas keep their paper tones in dark mode. */
+#root .wl-book main .ea-personal :is(.hz-root,.hz-public,.hz-book) {
+  container:horizons / inline-size; width:100%; max-width:100%; min-width:0; outline:none;
+  --hz-color:#205e4d; --hz-paper:#fff6da; --hz-brown:#593b25;
+  & * {min-width:0; box-sizing:border-box}
+  & button {cursor:pointer; touch-action:manipulation; height:auto}
+  & button:enabled:is(:focus-visible,:hover) {outline:2px solid #ce8937; outline-offset:1px}
+  & button:disabled {cursor:default}
+  & .hz-seal {display:block; width:54px; height:54px; flex:none; transform:rotate(-7deg)}
+  & canvas {display:block; width:100%; height:auto; aspect-ratio:360/162; image-rendering:pixelated}
+  & :is(.hz-switch,.hz-line) {display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; justify-content:space-between}
+  & .hz-switch {padding-bottom:13px; margin-bottom:15px; border-bottom:1px solid var(--ea-line); gap:7px}
+  & .hz-switch button {flex:1 1 190px}
+  & :is(button.hz-primary,.hz-switch button[aria-pressed=true]) {background:#174c40; color:#fffbdf; border:1px solid #91b491}
+  & small {display:block; color:inherit; font-size:.8rem; line-height:1.3; font-weight:400}
+  & .hz-cover {border:1px solid #b69e69; border-radius:18px; outline:1px dashed #e3ca896b; outline-offset:-7px;
+    background:linear-gradient(96deg,#522f27 0%,#774733 8%,#693d29 50%,#402a26 100%); color:var(--hz-paper);
+    display:grid; padding:20px; align-items:center; gap:14px; grid-template-columns:auto 1fr auto;
+    & .hz-seal {color:#ffdc8c; width:76px; height:76px}
+    & small {letter-spacing:.09em; font-size:.74rem; font-weight:700; color:#ffda90}
+    & h3 {font-size:clamp(1.4rem,4.5cqi,2rem); margin:3px 0}
+    & p {color:var(--hz-paper)}
+    & button.hz-primary {background:#ffdb88; border-color:#ffdb88; color:#3d2a18}
+  }
+  & :is(.hz-col,.hz-choices) {display:grid; grid-template-columns:minmax(0,1fr);gap:12px}
+  & .hz-choices {gap:6px}
+  & :is(.hz-grid,.hz-journal) {display:grid; gap:13px; grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .hz-place {display:block; text-align:left; border-radius:14px; padding:0; width:100%; overflow:hidden;
+    color:var(--hz-brown); background:linear-gradient(120deg,#fff7db,#f6eac6); border:1px solid #c8aa78}
+  & .hz-caption {display:grid; grid-template-columns:1fr; padding:12px 15px; gap:5px; font-size:.87rem}
+  & .hz-caption strong {font:700 1.33rem/1.15 var(--ea-serif); color:var(--hz-color)}
+  & .hz-stamps {display:flex; padding-top:8px; border-top:1px dashed #c5ab73; justify-content:space-between}
+  & .hz-stamps .hz-seal {height:auto; width:clamp(25px,6cqi,38px)}
+  & .hz-stamps>span[data-active=true] {color:var(--hz-color)}
+  & .hz-stamps>span[data-active=false] {color:#836d4c;opacity:.36}
+  & .hz-picture {border-radius:15px; overflow:hidden; color:#fffae9; background:var(--hz-color)}
+  & .hz-picture .hz-line {padding:14px}
+  & .hz-picture small {margin-bottom:4px; color:#ffedbe}
+  & .hz-back {border:none; padding:8px 0; background:none}
+  & .hz-goals {list-style:none; margin:0; padding:0; display:grid;gap:9px}
+  & .hz-goals li {border:1px solid var(--ea-line); background:var(--ea-panel);
+    display:grid; grid-template-columns:auto 1fr;gap:12px; align-items:center; border-radius:12px; padding:12px}
+  & .hz-goals [data-state=next] {background:var(--hz-paper); color:var(--hz-brown); border-color:#bc8e46}
+  & .hz-goals [data-state=done] .hz-seal {color:#529759}
+  & .hz-goals [data-state=later] .hz-seal {opacity:.42}
+  & .hz-meter {font-size:.9rem; display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:5px}
+  & .hz-meter span {flex:1 1 126px}
+  & .hz-meter progress {appearance:none; background:#bca78b55; height:6px; width:100%; border:none; border-radius:6px; overflow:hidden; accent-color:#48854e}
+  & .hz-meter progress::-webkit-progress-bar {background:transparent}
+  & .hz-meter progress::-webkit-progress-value {background:#559456; border-radius:6px}
+  & .hz-notes {background:var(--ea-tint); border-radius:12px; padding:14px; display:grid; gap:7px}
+  & .hz-journal {gap:9px; background:linear-gradient(90deg,#9b633a 0 5px,#d2b183 5px 9px,#ecdbb8 9px);
+    padding:12px 12px 12px 21px; border-radius:12px; border:1px solid #c0986c}
+  & .hz-post {display:flex; gap:10px; align-items:center; padding:12px; text-align:left; width:100%; border-radius:5px;
+    border:1px solid #cdb990; background:#fff9e9; color:#51311e; box-shadow:0 2px 3px #512e1c23; overflow-wrap:anywhere}
+  & .hz-post b {font:700 1.1rem/1.14 var(--ea-serif)}
+  & .hz-post small {margin-top:5px}
+  & .hz-post .hz-seal {color:#a25e36; width:49px; height:49px}
+  & .hz-post[aria-pressed=true] {background:#e1efd5; border-color:#608451; color:#1e4434; box-shadow:inset 0 0 0 2px #608451}
+  & .hz-post[aria-pressed=true] .hz-seal {color:#276447}
+  & .hz-post[aria-pressed=true] small:last-child {font-weight:700}
+  & .hz-locked {background:#f5ebd1; border:1px dashed #b9a580}
+  & .hz-locked .hz-seal {opacity:.52}
+  & .hz-save {padding:10px; background:var(--ea-panel); position:sticky; bottom:0; border-radius:12px; gap:8px; border:1px solid var(--ea-line)}
+  & .hz-save button {padding-inline:10px; flex:1 1 120px}
+  & .hz-msg:not(:empty) {padding:12px; background:var(--ea-tint); border-radius:12px; margin-bottom:9px}
+}
+#root .wl-book main .ea-personal .hz-public h3 {margin-bottom:12px}
+@container horizons (max-width:570px){
+ #root .wl-book main .ea-personal :is(.hz-root,.hz-book,.hz-public) {
+  & .hz-cover {grid-template-columns:auto 1fr; gap:10px; padding:16px}
+  & .hz-cover .hz-seal {width:50px; height:50px}
+  & .hz-choices {grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(114px,100%),1fr))}
+  & .hz-choices button {padding-inline:6px}
+  & :is(.hz-grid,.hz-journal) {grid-template-columns:1fr}
+  & .hz-stamps .hz-seal {width:clamp(25px,10cqi,40px)}
+  & .hz-goals li {padding:9px;gap:8px}
+  & .hz-goals .hz-seal {width:36px;height:36px}
+  & .hz-save {font-size:.9rem}
+  & .hz-save b {flex-basis:100%}
+  & .hz-save button {font-size:.85rem;padding:8px 4px}
+ }
+}
+@media(max-height:540px){#root .wl-book main .ea-personal .hz-book .hz-save {position:static}}
