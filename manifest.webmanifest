@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Ema'ẽ · Cartas e expedições fotográficas",
+  "short_name": "Ema'ẽ",
+  "description": "Fotografe animais nas trilhas do Brasil, colecione cartas e desafie outros jogadores. Requer internet.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#153f34",
+  "background_color": "#153f34",
+  "categories": ["games", "education"],
+  "icons": [
+    {"src": "emae/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "emae/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "emae/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

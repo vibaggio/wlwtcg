@@ -455,7 +455,8 @@ function SettingsTab({session,profile,profileTab,onChanged,lang,onNavigate=field
  const tabs=React.useRef(null);
  function edit(){setPage('access');tabs.current?.querySelector('[data-page=access]')?.focus()}
  return h('section',{className:'ea-personal ea-account'},
-  h('header',null,h('h1',null,t('Minha conta','My account'))),
+  h('header',null,h('h1',null,t('Minha conta','My account')),
+   h('emae-instalar',{lang:en?'en':'pt-BR',hidden:true})),
   h('div',{className:'ea-sections',role:'group',ref:tabs,'aria-label':t('Conta','Account')},
    [['profile',t('Perfil','Profile')],['access',t('Acesso','Sign-in')],['family',t('Família','Family')],
     ...(typeof EmaePhotography==='function'?[['photo',t('Sou fotógrafo','I’m a photographer')]]:[])].map(([id,title])=>

@@ -17,7 +17,7 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=3';
+   css.href='emae/entrada.css?v=3-app-1';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
@@ -123,6 +123,7 @@ function heroText(){
  <p>${t('Fotografe animais nas trilhas, monte sua coleção e desafie outros jogadores.','Photograph wildlife on the trails, build your collection and challenge other players.')}</p></div>
  <div class="actions">
  ${go(icon('play')+t('Jogar agora','Play now'),'gold play-now')}
+ <emae-instalar capa lang="${en?'en':'pt-BR'}" hidden></emae-instalar>
  <button class="under try-pack" data-act="pack" aria-haspopup="dialog">${icon('pack')}<span>${t('Abrir pacote de teste','Open a sample pack')}</span></button></div>`;
 }
 function draw(){
