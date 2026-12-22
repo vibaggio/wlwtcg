@@ -17,12 +17,12 @@ const cat = {
     { key: 'lvl30', name: 'Marco nivel 30', category: 'level', sort_order: 30 },
     { key: 'lvl40', name: 'Marco nivel 40', category: 'level', sort_order: 40 },
     { key: 'lvl50', name: 'Marco nivel 50', category: 'level', sort_order: 50 },
-    { key: 'ins_saber', name: 'Sábio', category: 'insignia', sort_order: 101 },
+    { key: 'ins_saber', name: 'Sabedoria', category: 'insignia', sort_order: 101 },
     { key: 'ins_especie', name: 'Especialista', category: 'insignia', sort_order: 102 },
-    { key: 'ins_arena', name: 'Campeão', category: 'insignia', sort_order: 103 },
-    { key: 'ins_familia', name: 'Guardião da família', category: 'insignia', sort_order: 104 },
-    { key: 'ins_bioma', name: 'Guardião do bioma', category: 'insignia', sort_order: 105 },
-    { key: 'ins_colecao', name: 'Colecionador', category: 'insignia', sort_order: 106 },
+    { key: 'ins_arena', name: 'Pódio', category: 'insignia', sort_order: 103 },
+    { key: 'ins_familia', name: 'Família completa', category: 'insignia', sort_order: 104 },
+    { key: 'ins_bioma', name: 'Vida no bioma', category: 'insignia', sort_order: 105 },
+    { key: 'ins_colecao', name: 'Coleção', category: 'insignia', sort_order: 106 },
     { key: 'ins_completo', name: 'Complecionista', category: 'insignia', sort_order: 107 },
   ],
   cosmetics: [
@@ -59,7 +59,7 @@ const api={items:fixture.cosmetics.map(i=>({...i,owned:['comum','colete','jaleco
  avatars:fixture.avatars.map(i=>({...i,owned:i.category==='base'||i.key==='lvl10',selected:i.key==='av1'})),
  rights:{show_purchases:true,allow_purchases:true},equipment:{price:5,owned:['tripod']},writes:[],coins:1200};
 const supabase={createClient:()=>({
- from(){return {select:()=>({not:()=>({data:[{title:'Mestre da Fauna',reward_avatar_key:'ins_saber'}]})})}},
+ from(){return {select:()=>({not:()=>({data:[{title:'Maestria em fauna',reward_avatar_key:'ins_saber'}]})})}},
  async rpc(name,args){
  if(name==='app_my_character')return {data:{character:api.character,items:api.items,...api.catalogue}};
  if(name==='app_my_avatars')return {data:api.avatars};
@@ -195,7 +195,7 @@ async function load(p) {
     assert.ok(await button('Bloqueado').isDisabled());
     await button('Conquistas').click();
     assert.equal(await loc('.fs-face').count(), 7);
-    await p.getByText(/Mestre da Fauna/).waitFor();
+    await p.getByText(/Maestria em fauna/).waitFor();
     await button('Iniciais').click();
     await button('Cerrado').click();
     assert.equal(await count(), 0);
@@ -208,12 +208,15 @@ async function load(p) {
     await button('Personagem').click();
     await loc('.fs-item').first().waitFor();
     assert.equal(await loc('[data-piece=poncho]').count(), 0);
-    await button('Masculino').click();
+    assert.equal(await loc('[data-shape]').count(),5);
+    assert.equal(await p.getByRole('button',{name:/^(Masculino|Feminino|Não binário|Male|Female|Non-binary)$/}).count(),0);
+    await click('[data-shape=d]');
     await button('Restaurar visual salvo').click();
     assert.ok(await button('Salvar visual').isDisabled());
     await button('Sortear entre minhas peças').click();
     assert.ok(await button('Salvar visual').isEnabled());
     await button('Restaurar visual salvo').click();
+    await button('Roupas').click();
     await click('[data-piece=jaleco]');
     await button('Salvar visual').click();
     await p.getByText('Visual salvo.').waitFor();
@@ -290,10 +293,10 @@ async function load(p) {
     assert.ok(await button('Comprar por 320 moedas').isDisabled());
     await mount('profile');
     assert.equal(await loc('.fs-scene-name').innerText(), 'Mata');
-    await button('Masculino').click();
+    await click('[data-shape=d]');
     await button('Salvar visual').click();
     await p.getByText(/Não foi possível confirmar/).waitFor();
-    assert.equal(await p.evaluate(() => api.character.body), 'fem');
+    assert.equal(await p.evaluate(() => api.character.shape), 'a');
     await mount('avatar');
     await button('Rio').click();
     await button('Usar avatar').click();
@@ -320,10 +323,10 @@ async function load(p) {
     await mount('shop');
     await p.setViewportSize({width:360,height:780});
     await click('[data-look=sertao]');
-    await button('Não binário').click();
+    await button('Corpo').click(); await click('[data-shape=e]');
     await button('Cabelo').click();
-    assert.equal(await loc('[data-hair]').count(), 10);
-    assert.equal(await loc('[data-hairstyle]').count(), 9);
+    assert.equal(await loc('[data-hair]').count(), 12);
+    assert.equal(await loc('[data-hairstyle]').count(), 11);
     await button('Vermelho').click();
     await button('Crespo longo').click();
     await button('Pele').click();
@@ -361,7 +364,7 @@ async function load(p) {
     assert.equal(await p.evaluate(() => api.character.scene), 1);
     await button('Visuais').click();
     await click('[data-look=sertao]');
-    await button('Não binário').click();
+    await button('Corpo').click(); await click('[data-shape=e]');
     await button('Pele').click();
     await button('Tom 7').click();
     await button('Cabelo').click();
@@ -383,7 +386,8 @@ async function load(p) {
     await mount('profile','en','dark');
     assert.equal(await loc('.fs-scene-name').innerText(),'Caatinga in bloom');
     assert.ok(await button('Save outfit').isDisabled());
-    assert.equal(await button('Non-binary').getAttribute('aria-pressed'),'true');
+    assert.equal(await loc('[data-shape=e]').getAttribute('aria-pressed'),'true');
+    assert.equal(await p.evaluate(()=>Object.hasOwn(api.character,'body')),false);
     await p.setViewportSize({width:320,height:710});
     await button('Skin').click();
     assert.equal(await button('Tone 7').getAttribute('aria-pressed'),'true');
@@ -393,9 +397,9 @@ async function load(p) {
     assert.equal(await button('Long curly').getAttribute('aria-pressed'),'true');
     await fit('English cuts');
     await button('Twin buns').click();
-    await button('Male').click();
+    await button('Body').click(); await click('[data-shape=a]'); await button('Hair').click();
     assert.equal(await button('Twin buns').getAttribute('aria-pressed'),'true');
-    await button('Non-binary').click();
+    await button('Body').click(); await click('[data-shape=e]'); await button('Hair').click();
     await button('Long curly').click();
     assert.ok(await button('Save outfit').isDisabled());
     assert.equal(await count(),3);
@@ -418,7 +422,35 @@ async function load(p) {
     await button('Confirmar compra').click();
     await p.getByText(/Compra não confirmada/).waitFor();
     assert.equal(await button('Salvar visual').count(),0);
-    console.log('Set pricing, separate scenes, color, non-binary character, stale and mismatched receipts passed');
+    console.log('Set pricing, separate scenes, color, independent appearance choices, stale and mismatched receipts passed');
+    // Restore the simulated inventory after deliberately testing a stale purchase.
+    await p.evaluate(()=>{api.wrong=false;api.items.forEach(i=>{if(['safari','ambar'].includes(i.key))i.owned=true})});
+    await mount('profile');
+    await button('Corpo').click();
+    await fit('all silhouettes');
+    await p.setViewportSize({width:720,height:1050});
+    await p.evaluate(()=>document.documentElement.style.zoom='200%');
+    await fit('body at 200%');
+    const round=button('Tronco arredondado');
+    await round.focus(); await p.keyboard.press('Space');
+    assert.equal(await round.getAttribute('aria-pressed'),'true');
+    assert.doesNotMatch(await loc('.fs-rack').innerText(),/masculino|feminino|não binário|gênero/i);
+    await button('Detalhes').click(); await fit('details at 200%');
+    await button('Cabelo').click(); await fit('hair at 200%');
+    await p.evaluate(()=>document.documentElement.style.zoom='');
+    await p.setViewportSize({width:360,height:780});
+    await button('Corpo').click();
+    for (const key of 'abcde') await click('[data-shape='+key+']');
+    await button('Postura').click(); await click('[data-stance=lean]');
+    await button('Detalhes').click(); await button('Finas').click();
+    await button('Discretos').click(); await button('Turquesa').click(); await button('Dobrada').click();
+    await fit('detail groups');
+    await button('Cabelo').click(); await button('Trança lateral').click(); await button('Ameixa').click();
+    await button('Salvar visual').click(); await p.getByText('Visual salvo.').waitFor();
+    await mount('profile');
+    const look=await p.evaluate(()=>api.character);
+    for (const [key,value] of Object.entries({shape:'e',stance:'lean',brows:'line',lashes:false,stud:'aqua',cuffs:true,hairstyle:'tranca_lateral',skin:7,hair:'ameixa'})) assert.equal(look[key],value);
+    assert.ok(await button('Salvar visual').isDisabled());
     assert.deepEqual(errors, []);
     console.log(
       'Owned-only saves, avatar unlocks, cancellation, focus, double-click, equipment, permissions, balance and RPC errors passed',

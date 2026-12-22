@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const h = React.createElement;
-  const href = 'pantanal.html?v=031-contato-1';
+  const href = 'pantanal.html?v=031-contato-1-visual1';
   function Training({userId, client, cards, failed, busy, lang}) {
     const en = lang === 'en';
     const t = (pt, eng) => en ? eng : pt;
@@ -123,7 +123,7 @@
       h('section',{className:'ptl-invite','aria-label':t('Treino do Pantanal','Pantanal practice')},
         h('div',null,
           h('h2',null,t('Treino local','Local practice')),
-          h('p',null,t('Sozinho ou em dupla neste aparelho.','Play alone or share a device. The game is in Portuguese.')),
+          h('p',null,t('Jogue em modo solo ou em dupla neste aparelho.','Play alone or share a device. The game is in Portuguese.')),
           h('details',null,h('summary',null,t('Sobre o treino','About practice')),
             h('small',null,t('Monte um baralho de 12 cartas com oito espécies, dois equipamentos e dois ambientes. Experimente o disparo especial em cinco dias no Pantanal. Use suas cartas ou empréstimos. Sem custo, recompensas ou ranking.',
               'Play with eight species, two pieces of gear and two habitats. Try the special shot over five days in the Pantanal. Use your cards or loan cards. No fees, rewards or ranking.')))),

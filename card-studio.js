@@ -702,7 +702,7 @@
       return h(
         "div",
         { className: "cs-sent", role: "status" },
-        h("strong", null, t("Opinião recebida. Obrigado!", "Thanks for your feedback!")),
+        h("strong", null, t("Agradecemos sua opinião!", "Thanks for your feedback!")),
         button(t("Avaliar outro modelo", "Rate another design"), () => {
           status("");
           rate("");

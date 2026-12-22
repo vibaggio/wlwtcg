@@ -92,7 +92,7 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
     owner?Promise.resolve({data:[]}):db.from("v_card_full").select("species_id,primary_biome")]);
    if(!live)return;
    if(catalog.error||entries.error||inventory.error)throw Error();
-   if(owner&&!entries.data?.available){fail(t("Álbum privado ou jogador não encontrado.","Private album or player not found."));return}
+   if(owner&&!entries.data?.available){fail(t("O álbum é privado ou o perfil não foi encontrado.","Private album or player not found."));return}
    const deposits=new Map(),bySpecies=new Map(),ready=new Set(inventory.data.map(c=>c.species_id+"|"+c.primary_biome));
    for(const entry of owner?entries.data.stickers:entries.data){
     const key=entry.species_id+"|"+entry.biome;
@@ -183,7 +183,7 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
    h("details",{className:"ea-visit",key:"visit"},
     h("summary",null,albumIcon("visit"),t("Visitar álbum","Visit album")),
     h("form",{className:"field-row",onSubmit:e=>{e.preventDefault();if(input.trim())changeAlbum(input.trim())}},
-     h("label",null,t("Nome do jogador","Player name"),h("input",{value:input,onChange:e=>write(e.target.value),maxLength:100,autoComplete:"off"})),
+     h("label",null,t("Nome no jogo","In-game name"),h("input",{value:input,onChange:e=>write(e.target.value),maxLength:100,autoComplete:"off"})),
      h("button",{disabled:!input.trim()},t("Visitar","Visit")))),
    owner&&h("button",{type:"button",className:"ghost ea-return",onClick:()=>changeAlbum("")},t("Voltar ao meu álbum","Back to my album"))),
   error?h("p",{role:"alert"},error," ",h("button",{type:"button",onClick:refresh},t("Atualizar","Retry"))):

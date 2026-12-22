@@ -102,7 +102,7 @@ const EmaePhotography=(()=>{
      h('p',null,t('Você mantém a autoria e pode licenciar a foto a outras pessoas. O Ema’ẽ usará a imagem aprovada no jogo com o crédito informado.',
        'You retain authorship and may license the photo to others. Ema’ẽ will use the approved photo in the game with your credit.')),
      h('p',{className:'ep-payment'},h('strong',null,t('Licença gratuita nesta fase. ','Free license at this stage. ')),
-       t('O plano é remunerar os fotógrafos assim que o retorno financeiro do jogo puder sustentar o programa. Ainda não há garantia de pagamento, valor, percentual ou data.',
+       t('O plano é remunerar quem fotografa assim que o retorno financeiro do jogo puder sustentar o programa. Ainda não há garantia de pagamento, valor, percentual ou data.',
          'We plan to compensate photographers once the game can financially sustain the program. Payment, amount, percentage and start date are not guaranteed.')),
      h('p',null,t('O envio direto é para quem tem 18 anos ou mais. A foto aprovada e seu crédito poderão ficar públicos, inclusive no alfa.',
        'You must be at least 18 to submit directly. Approved photos and credits may be public, including during the alpha.')),
@@ -136,7 +136,7 @@ const EmaePhotography=(()=>{
      },en);
    }
    return h('div',{className:'ep-grid'},
-    h('section',{className:'ep-box'},h('h2',null,t('Cadastro de fotógrafo','Photographer registration')),
+    h('section',{className:'ep-box'},h('h2',null,t('Credenciamento para enviar fotos','Apply to submit photos')),
      h('p',null,t('Use sua conta atual. A equipe vai analisar a apresentação antes de liberar os envios.',
         'Use your current account. Our team reviews your introduction before enabling uploads.')),
      h(Terms,{source:contract,en,registration:true}),
@@ -204,7 +204,7 @@ const EmaePhotography=(()=>{
        h('p',null,t('Informe pelo menos um nome. Evite locais precisos. Uma espécie nova abre uma ficha de pesquisa e avisa a equipe.','Enter at least one name. Avoid precise locations. New species start a research file and notify the team.')),
        field(t('Nome popular','Common name'),'common',{maxLength:100,minLength:2}),field(t('Nome científico, se souber','Scientific name, if known'),'scientific',{maxLength:120,minLength:3})),
       h(Terms,{source:contract,en}),
-      check(t('Tenho 18 anos ou mais, sou autor desta foto, li e aceito o contrato de licença para este envio e entendo que não há pagamento garantido.',
+      check(t('Tenho 18 anos ou mais, esta foto é de minha autoria, li e aceito o contrato de licença para este envio e entendo que não há pagamento garantido.',
               'I am at least 18, took this photo, have read and accept the license for this submission and understand that payment is not guaranteed.'),
         'consent',{required:true,checked:authorized,disabled:busy||!preview||!doc,onChange:e=>accept(e.target.checked?doc.hash:null)}),
       h('button',{className:'ea-primary',disabled:busy||!authorized},t('Enviar para análise','Submit for review')),feedback));
@@ -334,7 +334,7 @@ const EmaePhotography=(()=>{
     check('Conferi a identificação, o crédito e a autorização de uso desta fotografia.','rights',{checked:rights,onChange:e=>confirm(e.target.checked)}),
     btn(pending?'Aprovar e publicar':'Concluir publicação',publish,{className:'ea-primary',disabled:busy||!rights||!image.data}),
     pending&&h('details',null,h('summary',null,'Recusar foto'),
-     area('Motivo para o fotógrafo','reason',{value:reason,onChange:e=>reject(e.target.value),maxLength:500}),
+     area('Motivo que será enviado a quem fez a foto','reason',{value:reason,onChange:e=>reject(e.target.value),maxLength:500}),
      btn('Confirmar recusa',()=>run(async()=>{
        await rpc('review_submission',{p_id:s.id,p_accept:false,p_reason:reason.trim()});refresh('Foto recusada.');
      }),{disabled:busy||!reason.trim()})),feedback);
@@ -381,7 +381,7 @@ const EmaePhotography=(()=>{
      tell(message);set(0);bump(x=>x+1);changed();
    }
    return h('section',{className:'ep-panel'+(admin?' ea-personal ep-admin':'')},
-    h('header',null,h('strong',null,admin?'Administração · Fotografias':desk?.state==='aprovada'?t('Fotógrafo credenciado','Approved photographer'):t('Fotografia de natureza','Nature photography')),
+    h('header',null,h('strong',null,admin?'Administração · Fotografias':desk?.state==='aprovada'?t('Credenciamento aprovado','Application approved'):t('Fotografia de natureza','Nature photography')),
       btn(t('Atualizar','Refresh'),()=>refresh(),{disabled:read.loading})),
     notice&&h('p',{role:'status',className:'ea-message'},notice),h(FieldStatus,{state:read,en}),
     desk&&(admin?h(Editorial,{desk,refresh}):
