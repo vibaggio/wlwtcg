@@ -48,13 +48,18 @@ test('instructions are permanent, searchable and link to existing destinations',
  assert.match(main,/a==="instrucoes"&&React\.createElement\(InstructionsTab/);
  assert.match(main,/onReplay:\(\)=>setReplayWelcome\(true\)/);
 });
-test('homepage reduces first-visit copy and prioritizes activity, collection and check-in',()=>{
+test('homepage prioritizes daily tasks, calendar and news while keeping personal screens reachable',()=>{
  assert.match(app,/Jogar Trilhas/);
  assert.match(app,/wl-feature-action/);
- assert.match(app,/today-first-steps/);
- assert.match(app,/today-activities-panel/);
- assert.match(app,/today-checkin-panel/);
- assert.match(app,/today-collection-panel/);
+ const today=app.slice(app.indexOf('function HojeTab('),app.indexOf('const LADDER_META='));
+ assert.match(today,/today-activities-panel/);
+ assert.match(today,/today-news/);
+ assert.match(today,/!calendar&&React\.createElement\("div",\{className:"panel today-checkin-panel"/);
+ assert.match(read('emae/calendario.js'),/fc-trigger/);
+ assert.doesNotMatch(today,/today-first-steps|today-collection-panel|app_my_summary|DiscoveryDiaryHub|AlbumGoalToday|QuickLinks/);
+ assert.match(main,/a==="diario"&&React\.createElement\(DiscoveryDiaryHub/);
+ assert.match(main,/a==="jornada"&&React\.createElement\(PlayerJourney/);
+ assert.match(read('emae/mobile.js'),/row\('jornada'/);
  assert.doesNotMatch(app,/Em três passos você já entra no jogo|Three steps and you're in the game/);
 });
 test('responsive styles and cache version are present',()=>{
