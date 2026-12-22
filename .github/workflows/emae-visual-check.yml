@@ -17,3 +17,19 @@ jobs:
       - run: node scripts/test-field-studio-browser.cjs
       - if: always()
         run: node scripts/test-emae-perfil-browser.cjs
+      - if: always()
+        run: node scripts/test-emae-apoiador-browser.cjs
+      - if: always()
+        run: node scripts/test-emae-ajuda-browser.cjs
+      - if: always()
+        run: node scripts/test-emae-acesso-browser.cjs
+      - if: always()
+        run: node scripts/test-emae-jornada-browser.cjs
+      - if: always()
+        run: node scripts/test-field-rewards-browser.cjs
+      - if: always()
+        run: node scripts/test-emae-mobile-browser.cjs
+      - if: always()
+        run: node scripts/test-entrada-browser.cjs
+      - if: always()
+        run: node scripts/test-app-experience-browser.cjs

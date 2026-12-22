@@ -423,8 +423,11 @@ async function load(p) {
     await p.getByText(/Compra não confirmada/).waitFor();
     assert.equal(await button('Salvar visual').count(),0);
     console.log('Set pricing, separate scenes, color, independent appearance choices, stale and mismatched receipts passed');
+    // Restore the simulated inventory after deliberately testing a stale purchase.
+    await p.evaluate(()=>{api.wrong=false;api.items.forEach(i=>{if(['safari','ambar'].includes(i.key))i.owned=true})});
     await mount('profile');
     await button('Corpo').click();
+    await fit('all silhouettes');
     for (const key of 'abcde') await click('[data-shape='+key+']');
     await button('Postura').click(); await click('[data-stance=lean]');
     await button('Detalhes').click(); await button('Finas').click();

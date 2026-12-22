@@ -403,7 +403,7 @@ function FieldNotebook({ client, userId, lang, target, setTarget, onNavigate }) 
             }},t('Ver baralho','View deck')+' · '+ids.length+'/3 ↑')))))),
     code && !room && h('p',{role:'status'},t('Conectando à sala…','Connecting to the room…')),
     room?.waiting && h('div',{className:'field-waiting'},
-      h('h2',null,t('Convide outro jogador','Invite another player')),
+      h('h2',null,t('Convide alguém para jogar','Invite another player')),
       h('p',null,t('Envie o código. A partida começa quando a outra pessoa entrar.','Share this code. Play starts when the other player joins.')),
       h('strong',{className:'field-code'},code),
       h('button',{onClick:async()=>{

@@ -1226,6 +1226,86 @@ const FieldSprites = (() => {
     if (held) hold(s, c.mao, tone, c.camera, arm);
     return s.grid;
   }
+  // Compact images only. The sandbox never receives a profile, inventory or account identifiers.
+  function trailFrames(cfg = {}) {
+    const v=appearance(cfg), tone=skinPalette(v.skin), hair=hairColors[v.hair];
+    const fit=fits[v.shape], width=fit[9], long=v.hairstyle.endsWith('_longo');
+    const outfitKey=Object.hasOwn(cloths,cfg.outfit) ? cfg.outfit : 'comum';
+    const fabric=cloths[outfitKey], shade=tint(fabric,-.32), dark=tint(hair,-.28);
+    const front=person(cfg), base=person({...cfg,mao:'none'}), palette=[null];
+    function turn(side) {
+      const s=surface(), {box,dot,line,tile,oval,layer}=s;
+      // The original outline, crown and shoulders are retained. Redraw the face in profile
+      // or from behind. A side view has a narrower chest and a single visible sleeve.
+      layer(base);
+      const depth=Math.max(-1,Math.round(width/2)), left=12-depth, right=32+depth;
+      if(side){
+        for(let y=29;y<=44;y++)s.grid[y].fill(null);
+        tile(left,29,right-left,15,fabric,ink,3);
+        box(left+2,34,4,8,shade);box(right-4,33,2,7,tint(fabric,.26));
+        box(left+1,41,right-left-2,2,'#613b31');
+        tile(left-6,27,10,15,'#af5b35',ink,3);
+        box(left-4,30,6,4,'#eaa245');dot(left-1,33,gold);
+        tile(18,30,10,11,cfg.outfit==='regata'?tone.skin:fabric,ink,3);
+        box(19,37,8,2,shade);
+        if(Object.hasOwn(grips,cfg.mao)){
+          line(22,39,34,37,ink,6);line(23,40,35,38,tone.skin,4);
+          hold(s,cfg.mao,tone,cfg.camera,0);
+        }else tile(20,38,6,6,tone.skin,ink,2);
+      }else{
+        const r=8+Math.round(width/2);
+        tile(22-r,28,r*2,15,'#925232',ink,3);
+        box(23-r,29,2*r-2,7,'#d88243',2);
+        box(24-r,36,2*r-4,5,'#b76630',1);tile(20,34,4,4,gold);
+      }
+      oval(22,20,13,9,dark);oval(21,18,12,9,hair);
+      if(side){
+        box(23,14,12,14,tone.skin,4);box(27,25,6,3,tone.shade,1);
+        box(33,21,4,3,ink,1);box(33,21,3,2,tone.skin);
+        box(30,18,3,5,ink,1);dot(31,19,white);box(31,24,3,1,tone.mouth);
+        box(29,16,5,v.brows==='bold'?2:1,dark);
+        oval(21,22,3,3,tone.shade);oval(22,22,2,2,tone.skin);
+        if(v.stud!=='none')box(21,24,2,2,v.stud==='gold'?gold:cyan);
+        if(cfg.olhos && cfg.olhos!=='none'){
+          box(21,19,13,1,ink);tile(28,18,7,5,cfg.olhos==='sol'?'#263a55':'#88dada');dot(30,19,white);
+        }
+      }
+      const backX=side?14:22;
+      if(long) {
+        const w=side?6:11;
+        box(backX-w,17,w*2,18,ink,3);box(backX-w+1,16,w*2-2,18,hair,3);
+        for(let x=backX-w+3;x<backX+w;x+=4)line(x,20,x-1,31,dark);
+      }
+      if(v.hairstyle==='tranca_lateral'||v.hairstyle==='trancas') {
+        const locks=v.hairstyle==='trancas'&&!side?[14,30]:[side?11:19];
+        for(const x of locks)for(let i=0;i<5;i++){
+          const px=x+(i%2),py=23+3*i;
+          oval(px,py,3,3,ink);oval(px,py,2,2,hair);dot(px-1,py-1,tint(hair,.36));
+          if(i===4)box(px-2,py,5,2,gold);
+        }
+      }
+      // Match the fitted hat and the upper texture, without reintroducing the front eyes.
+      for(let y=0;y<15;y++)s.grid[y]=base[y].slice();
+      return s.grid;
+    }
+    function compact(grid) {
+      const rows=[];
+      for(let y=0;y<54;y+=2){
+        const row=[];
+        for(let x=0;x<48;x+=2){
+          const sample=[grid[y][x],grid[y][x+1],grid[y+1][x],grid[y+1][x+1]];
+          const solid=sample.filter(Boolean);
+          const color=solid.length<2?null:solid.find(k=>solid.filter(t=>k===t).length>=2)||solid[0];
+          if(!palette.includes(color))palette.push(color);
+          row.push(palette.indexOf(color));
+        }
+        rows.push(row);
+      }
+      return rows;
+    }
+    const frames=[compact(front),compact(turn(true)),compact(turn(false))];
+    return {frames,palette};
+  }
   // Palette, silhouette, headwear, eyewear and field jacket for each portrait.
   const portraits = {
     av1: [0, 0, 'short', 'chapeu', 'none', '459574', 'dd953e', 'comum'],
@@ -1371,7 +1451,7 @@ const FieldSprites = (() => {
       special && h('span', { className: 'fs-medal', 'aria-hidden': true }, level ? akey.slice(3) : '✦'),
     );
   }
-  return { person, appearance, portrait, piece, Character, Portrait, Item, Pixel, surface, hairColors, skinTones, skinOf, styles, styleOf };
+  return { person, appearance, trailFrames, portrait, piece, Character, Portrait, Item, Pixel, surface, hairColors, skinTones, skinOf, styles, styleOf };
 })();
 
 // Postcards behind the fitting room. Fixed seed keeps scenery still while changing pieces.

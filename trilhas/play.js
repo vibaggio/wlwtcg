@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const asset = 'trilhas/campo-v6.json';
-  const digest = '542ca7c360db734b3ee5c3659f6074e08510ccebe29cbcf06d01d69421d4a894';
+  const asset = 'trilhas/campo-v6.json?v=visual1';
+  const digest = '9669973ebe6dbc8e03067dba8a3a1a097b9508194611704e5ac4696834715c2d';
   const available = ['tripod','monopod','binoculars'];
   const endKey = 'wl.trilhas.fim40';
 
@@ -107,9 +107,10 @@
     });
   }
 
-  function Trilhas({client,userId,lang,onNavigate,onChanged}) {
+  function Trilhas({client,userId,lang,onNavigate,onChanged,character}) {
     const [balance,setBalance] = React.useState(null);
     const h = React.createElement, t = (pt,en) => lang === 'en' ? en : pt;
+    const camera = window.FieldRewards?.current()?.wear?.camera;
     const [playing,setPlaying] = React.useState(false);
     const [issue,setIssue] = React.useState('');
     const [source,setSource] = React.useState('');
@@ -273,7 +274,9 @@
         watchdog = setTimeout(()=>stop('load'),30000);
         try {
           const [html,extra] = await Promise.all([readGame(life.signal),additionalSpecies(client,life.signal)]);
-          if (!closed) setSource(html.replace('__WL_SPECIES__',()=>encodeURIComponent(JSON.stringify(extra))).replace('__WL_THEME__',document.documentElement.dataset.theme==='dark'?'dark':'light').replace('__WL_ECO__',encodeURIComponent(JSON.stringify(factors))).replace('__WL_EQUIPMENT__',kit).replace('__WL_WALLET__',encodeURIComponent(JSON.stringify(account))));
+          const look=typeof FieldSprites!=='undefined' && FieldSprites.trailFrames ?
+            FieldSprites.trailFrames({...character,camera}) : null;
+          if (!closed) setSource(html.replace('__WL_LOOK__',()=>encodeURIComponent(JSON.stringify(look))).replace('__WL_SPECIES__',()=>encodeURIComponent(JSON.stringify(extra))).replace('__WL_THEME__',document.documentElement.dataset.theme==='dark'?'dark':'light').replace('__WL_ECO__',encodeURIComponent(JSON.stringify(factors))).replace('__WL_EQUIPMENT__',kit).replace('__WL_WALLET__',encodeURIComponent(JSON.stringify(account))));
         } catch { if (!closed) stop('load'); }
       }
       const onVisibility = () => document.hidden ? conceal() : start();

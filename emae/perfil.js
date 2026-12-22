@@ -131,10 +131,10 @@ function FieldPublicProfile({username,lang,expanded=false}){
   h('h2',null,t('Cartas em destaque','Showcased cards')),
   p.showcase?.length?h(FieldGallery,{cards:p.showcase,lang,display:decor.display}):
    h('p',null,p.is_me?t('Abra uma carta na Coleção e escolha Destacar.','Open a card in Collection and choose Showcase.'):
-    t('Este jogador ainda não destacou cartas.','This player has no featured cards yet.')),
+    t('Ainda não há cartas em destaque.','This player has no featured cards yet.')),
   h('h2',null,t('Coleção','Collection')),
   !p.cards_public&&h('p',null,p.is_me?t('A coleção completa está visível só para você.','Only you can see your full collection.'):
-   t('Este jogador mantém a coleção privada.','This player keeps their collection private.')),
+   t('Esta coleção é privada.','This player keeps their collection private.')),
   (p.cards_public||p.is_me)&&(opened||expanded?h(FieldPlayerCards,{username,lang}):
    h('button',{type:'button',onClick:()=>open(true)},t('Ver toda a coleção','View full collection'))));
 }
@@ -145,7 +145,7 @@ function PublicProfileModal({username,onClose,lang}){
 function PlayerCollectionPage({username,onBack,lang}){
  const h=React.createElement,en=lang==='en';
  return h('section',{className:'ea-personal ea-player-page'},
-  h('header',null,h('h1',null,en?'Player profile':'Perfil do jogador'),h('button',{onClick:onBack},en?'Back':'Voltar')),
+  h('header',null,h('h1',null,username?(en?'Profile • ':'Perfil de ')+username:(en?'Profile':'Perfil')),h('button',{onClick:onBack},en?'Back':'Voltar')),
   h(FieldPublicProfile,{key:username,username,lang,expanded:true}));
 }
 function CardsPublicToggle({session,lang}){
@@ -315,7 +315,7 @@ function FamilyPanel({lang}){
  const lock=React.useRef(false);
  const family=useFieldProfile(async()=>fieldRows(await fieldResult(db.rpc('app_family_children'))),'family');
  const errors={
-  apenas_responsavel_adulto:t('Apenas um responsável adulto pode gerar convites.','Only an adult guardian can generate invites.'),
+  apenas_responsavel_adulto:t('Para gerar convites, você precisa ter 18 anos ou mais e ser responsável pela criança.','Only an adult guardian can generate invites.'),
   codigo_invalido:t('Código inválido ou expirado.','Invalid or expired code.'),
   proprio_codigo:t('Você não pode usar o próprio código.','You cannot use your own code.'),
   ja_vinculado:t('Sua conta já tem um responsável.','Your account already has a guardian.')
@@ -416,7 +416,7 @@ function AccessFields({session,profile,lang,onChanged}){
    e.preventDefault();
    if(lock.current)return;
    const warn=text=>tell({area,text,error:true});
-   if(area==='name'&&!name.trim())return warn(t('Informe um nome de jogador.','Enter a player name.'));
+   if(area==='name'&&!name.trim())return warn(t('Informe seu nome no jogo.','Enter your in-game name.'));
    if(area==='password'){
     if(password.length<6)return warn(t('Use pelo menos 6 caracteres.','Use at least 6 characters.'));
     if(password!==repeat)return warn(t('As senhas não coincidem.','The passwords do not match.'));
@@ -441,7 +441,7 @@ function AccessFields({session,profile,lang,onChanged}){
  function submit(label){return h('button',{type:'submit',className:'ea-primary',disabled:busy},label)}
  return h('div',{className:'ea-access-grid'},
   h('section',null,h('h2',null,t('Dados da conta','Account details')),
-   h('form',{onSubmit:save('name')},input(t('Nome de jogador','Player name'),'username',name,rename,'text','username'),
+   h('form',{onSubmit:save('name')},input(t('Nome no jogo','In-game name'),'username',name,rename,'text','username'),
     submit(t('Salvar nome','Save name')),message('name')),
    h('details',null,h('summary',null,t('Trocar e-mail','Change email')),
     h('form',{onSubmit:save('email')},
@@ -470,10 +470,10 @@ function SettingsTab({session,profile,profileTab,onChanged,lang,onNavigate=field
    h('emae-instalar',{lang:en?'en':'pt-BR',hidden:true})),
   h('div',{className:'ea-sections',role:'group',ref:tabs,'aria-label':t('Conta','Account')},
    [['profile',t('Perfil','Profile')],['access',t('Acesso','Sign-in')],['family',t('Família','Family')],
-    ...(typeof EmaePhotography==='function'?[['photo',t('Sou fotógrafo','I’m a photographer')]]:[])].map(([id,title])=>
+    ...(typeof EmaePhotography==='function'?[['photo',t('Fotografia','Photography')]]:[])].map(([id,title])=>
     h('button',{type:'button',key:id,'data-page':id,'aria-pressed':page===id,onClick:()=>setPage(id)},title))),
   page==='profile'&&(profile?.username?h(MyProfileHeader,{session,profile,onNavigate,onProfileChanged:onChanged,lang,edit}):
-   h('button',{onClick:edit},t('Definir nome de jogador','Set player name'))),
+   h('button',{onClick:edit},t('Escolher nome no jogo','Choose an in-game name'))),
   page==='access'&&h(AccessFields,{session,profile,onChanged,lang}),
   page==='family'&&h(FamilyPanel,{lang}),
   page==='photo'&&h(EmaePhotography,{lang,user:session.user.id,key:session.user.id}));

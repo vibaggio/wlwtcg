@@ -13,7 +13,7 @@ function SealPopup({title,onDismiss,locked,children,profile=false}) {
 }
 function ProfileSeals({data,en,editable=true}) {
  const h=React.createElement;
- const names=en?{alpha:'Alpha tester',photo:'Partner photographer',field:'Field notebook',quiz:'Quiz champion'}:{alpha:'Testador alfa',photo:'Fotógrafo parceiro',field:'Caderno de Campo',quiz:'Campeão do Quiz'};
+ const names=en?{alpha:'Alpha tester',photo:'Photography partner',field:'Field notebook',quiz:'Quiz champion'}:{alpha:'Participação no alfa',photo:'Fotografia parceira',field:'Caderno de Campo',quiz:'Destaque do Quiz'};
  const messages=en?{
    alpha:'Helped bring Ema\'ẽ to life from its very first days.',
    photo:'Shared a glimpse of wildlife through the lens and turned a real encounter into a card others can discover.',
@@ -41,7 +41,7 @@ function ProfileSeals({data,en,editable=true}) {
  return h('section',{className:'ea-seals'},h('h3',null,en?'Seals':'Selos'),
  h('div',{className:'ea-badges'},chosen.map(code=>h('button',{type:'button',key:code,'aria-label':names[code],'aria-haspopup':'dialog',title:names[code],onClick:event=>{event.stopPropagation();setDetail(code)}},h(FieldSeal,{code}))),Array.from({length:Math.max(0,3-chosen.length)},(_,i)=>h(FieldSeal,{key:i}))),
  chosen.includes(detail)&&h(SealPopup,{profile:true,title:names[detail],onDismiss:()=>setDetail(null)},h(FieldSeal,{code:detail}),h('p',null,messages[detail]),h('button',{type:'button',onClick:()=>setDetail(null)},en?'Close':'Fechar')),
- editable&&data.is_me&&!owned.includes('alpha')&&h('p',{className:'muted small'},en?'Check in and play on three different days to earn the alpha tester seal.':'Faça check-in e jogue em três dias diferentes para ganhar o selo de testador alfa.'),
+ editable&&data.is_me&&!owned.includes('alpha')&&h('p',{className:'muted small'},en?'Check in and play on three different days to earn the alpha tester seal.':'Faça check-in e jogue em três dias diferentes para ganhar o selo de participação no alfa.'),
  editable&&data.is_me&&owned.length>0&&h('button',{type:'button','aria-haspopup':'dialog',onClick:event=>{event.stopPropagation();setError('');setDraft(chosen)}},en?'Choose seals':'Escolher selos'),
  draft!==null&&h(SealPopup,{profile:true,title:en?'Choose seals':'Escolher selos',locked:busy,onDismiss:()=>setDraft(null)},h('fieldset',{disabled:busy,style:{minWidth:0,marginTop:8}},h('legend',null,en?'Choose up to three':'Escolha até três'),owned.map(code=>h('label',{key:code,className:'ea-seal-option'},h('input',{type:'checkbox',checked:draft.includes(code),disabled:!draft.includes(code)&&draft.length>=3,onChange:()=>setDraft(draft.includes(code)?draft.filter(v=>v!==code):draft.concat(code))}),h(FieldSeal,{code}),names[code]||code)),h('button',{type:'button',onClick:save},en?'Save':'Salvar'),' ',h('button',{type:'button',onClick:()=>{setDraft(null);setError('')}},en?'Cancel':'Cancelar')),error&&h('div',{role:'alert'},error)));
 }

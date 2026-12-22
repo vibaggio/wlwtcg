@@ -530,7 +530,7 @@ window.EmaeVersos=(()=>{
         h('span',null,t('Alfa · Nível 3','Alpha · Level 3')),
         picture(personal('alfa',t)),
         h('h3',{className:'vb-title'},'Sementes da Conexão')),
-      note(t("Ao alcançar o nível 3 durante o alfa, você ganhou este verso exclusivo. Obrigado por ajudar o Ema'ẽ a criar raízes!",
+      note(t("Ao alcançar o nível 3 durante o alfa, você ganhou este verso exclusivo. Agradecemos por ajudar o Ema'ẽ a criar raízes!",
         "You reached level 3 during the alpha and earned this exclusive card back. Thank you for helping Ema'ẽ take root!")),
       h('div',{className:'vb-foot'},button(t('Agora não','Not now'),close),
         primary(t('Ver em Meus versos','View my card backs'),()=>{close();openBacks()})));
