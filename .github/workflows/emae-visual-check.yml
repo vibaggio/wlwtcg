@@ -1,25 +1,49 @@
-name: Emae visual check
+name: Verificação da versão pública
 on:
   push:
     branches: [qa/visual-livre-integrado-2212]
 permissions:
   contents: read
 jobs:
-  check:
+  site:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: npm install --no-audit --no-fund --ignore-scripts --no-save playwright@1.56.1 react@18.3.1 react-dom@18.3.1
-      - run: ./node_modules/.bin/playwright install chromium --only-shell
-      - run: node scripts/test-notebook-deck-browser.cjs
+      - run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const origin='https://wildlens.com.br/';
+          const remote=async p=>{
+            const r=await fetch(new URL(p,origin),{signal:AbortSignal.timeout(15000)});
+            if(!r.ok)throw Error('HTTP '+r.status+' em '+p);
+            return Buffer.from(await r.arrayBuffer());
+          };
+          (async()=>{
+            for(let i=1;i<=14;i++) {
+              try{
+                const html=(await remote('?v=visual1&revisao='+i)).toString('utf8');
+                const paths=Array.from(html.matchAll(/(?:src|href)="([^"?]+)\?([^"]+)"/g),m=>[m[1],m[2]]);
+                const required=['field-studio.js','field-studio.css','field-sprites.js','trilhas/play.js','emae/perfil.js'];
+                for(const file of required){
+                  const q=paths.find(([name])=>name===file)?.[1];
+                  if(!q?.includes('visual1'))throw Error('Atualizando '+file);
+                  if(!(await remote(file+'?'+q)).equals(fs.readFileSync(file)))throw Error('Versão em cache de '+file);
+                }
+                const asset='trilhas/campo-v6.json';
+                if(!(await remote(asset+'?v=visual1')).equals(fs.readFileSync(asset)))throw Error('Versão da trilha');
+                console.log('PASS · editor, CSS, personagem, perfil e Trilhas disponíveis no domínio oficial');
+                return;
+              }catch(e){
+                console.log(i,e.message);
+                if(i===14)throw e;
+                await new Promise(resolve=>setTimeout(resolve,10000));
+              }
+            }
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - run: node scripts/test-emae-pacotes-browser.cjs
       - if: always()
-        run: node scripts/test-pantanal-browser.cjs
-      - if: always()
-        run: node scripts/test-emae-integracao-browser.cjs
-      - if: always()
-        run: node scripts/test-emae-loja-browser.cjs
-      - if: always()
-        run: node scripts/test-trilhas-pages-browser.cjs
+        run: node scripts/test-emae-browser.cjs
