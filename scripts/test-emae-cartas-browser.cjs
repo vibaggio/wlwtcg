@@ -229,7 +229,8 @@ function specimens(){
    await top.waitFor();
    assert.ok(await top.evaluate(button=>{
     const rect=el=>el.getBoundingClientRect(),r=rect(button),profile=rect(document.querySelector('.ea-player'));
-    return r.left>=profile.right&&r.top>=0&&r.bottom<=profile.bottom+1&&r.right<=innerWidth&&
+    const brand=rect(document.querySelector('.ea-nav-head .wl-signature'));
+    return r.left>=brand.right&&r.right<=profile.left&&r.top>=0&&r.bottom<=profile.bottom+1&&r.right<=innerWidth&&
      document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===button;
    }),'seta no cabeçalho '+width);
   }

@@ -138,7 +138,9 @@ async function load(p) {
     const mount = async (v, l = 'pt', mode = 'light') => {
       await p.evaluate(
         ([view, lang, theme]) => {
-          mount(view, lang, theme);
+          // Shop and profile can both contain .fs-item. Commit this mount
+          // before waiting for its items, so the old language cannot match.
+          ReactDOM.flushSync(() => mount(view, lang, theme));
         },
         [v, l, mode],
       );

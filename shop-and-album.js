@@ -165,7 +165,7 @@ function PackOpeningDialog({lang,busy,onPause,sourceRef,returnRef,panelRef,child
      h('div',{className:'wl-envelope-receipt',ref:panelRef},children)));
 }
 function PackShop(props){return React.createElement(PackShopAccount,{...props,key:props.userId})}
-function PackShopAccount({lang,coins,onChanged,onNavigate:navigate,allowBuy,userId,target,showExchange,goTrail:trail,onOpenDiary:diary}){
+function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,allowBuy,userId,target,showExchange,goTrail:trail,onOpenDiary:diary}){
  const h=shopH,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [offer,setOffer]=React.useState(null),[qty,setQty]=React.useState(1),[error,fail]=React.useState(''),[busy,lock]=React.useState(false),[reveal,setReveal]=React.useState(null),[now,tick]=React.useState(Date.now);
  const [pending,setPending]=React.useState(null),[storageReady,setStorageReady]=React.useState(false),guard=React.useRef(false);
@@ -290,6 +290,11 @@ function PackShopAccount({lang,coins,onChanged,onNavigate:navigate,allowBuy,user
    finally{guard.current=false;lock(false)}
  }
  const onNavigate=typeof navigate==='function'?view=>leave(()=>navigate(view)):undefined;
+ // The receipt shortcut uses the same acknowledgement as all other exits.
+ // Only card IDs travel with the route. The collection reloads current ownership.
+ const onViewPack=linkReceipt&&reveal&&onNavigate
+   ? ()=>leave(()=>navigate('colecao',{packIds:reveal.cards.map(card=>card.card_id)}))
+   : undefined;
  const goTrail=typeof trail==='function'?id=>leave(()=>trail(id)):undefined;
  const onOpenDiary=typeof diary==='function'?()=>leave(diary):undefined;
  // Closing the scene early is presentation-only; the same pending order remains recoverable.
@@ -320,7 +325,7 @@ function PackShopAccount({lang,coins,onChanged,onNavigate:navigate,allowBuy,user
    onNavigate&&h('button',{ref:buyButton,type:'button',disabled:busy,onClick:()=>onNavigate('colecao')},t('Ver coleção','View collection'))):
  h('button',{ref:buyButton,disabled:busy||!storageReady||(!pending&&(!offer||(free?!offer.basic.eligible:(!offer.paid.eligible||!allowBuy||max<1)))),onClick:()=>open()},buyLabel),error&&h('p',{role:'alert',className:'wl-shop-error'},error)))),
  h(PackLockedPreviews,{lang}))),
- reveal&&h(PackOpeningDialog,{lang,busy,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{lang,coins,onNavigate,userId,target,showExchange,goTrail,onOpenDiary,extraPrice:offer?.price??0,onOpenAnother:allowBuy&&offer?.paid.eligible?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
+ reveal&&h(PackOpeningDialog,{lang,busy,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{lang,coins,onNavigate,userId,target,showExchange,goTrail,onOpenDiary,onViewPack,extraPrice:offer?.price??0,onOpenAnother:allowBuy&&offer?.paid.eligible?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
 }
 
 function DepositedCard({card,lang}){

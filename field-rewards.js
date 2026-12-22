@@ -67,7 +67,7 @@ window.FieldRewards=(()=>{
   },[key]);
   return key===loaded?.key?loaded.data:{};
  }
- function Provider({children,account,view,profile,avatar,lang,navigate,refresh}){
+ function Provider({children,account,view,profile,avatar,lang,navigate,refresh,navigation}){
   const en=lang==='en',[data,set]=useState(null),[selected,focus]=useState(''),[fault,fail]=useState(false);
   const [trailHint,hint]=useState(null);
   const [news,announce]=useState(''),[busy,lock]=useState(false),version=useRef(0),active=useRef(true),writing=useRef(false),history=useRef(null);
@@ -104,7 +104,8 @@ window.FieldRewards=(()=>{
   function motion(){pause(!still);try{localStorage.setItem('emae-motion',still?'on':'off')}catch{}}
   const wear=data?{...data.wear,stage:data.owned[data.wear.frame],avatar}: {};
   return h(ctx.Provider,{value:{en,t,data,wear,open,call,profile,navigate:travel,trailHint,still,motion,busy,fault}},
-    h('div',{className:'wrap revista-shell wl-book','data-mat':wear.mat,'data-rest':still||undefined},
+    h(globalThis.EmaeMobile?.Shell||'div',{className:'wrap revista-shell wl-book','data-mat':wear.mat,'data-rest':still||undefined,
+     ...(navigation?{navigation,'data-handheld':navigation.mobile}:{})},
      children,
      news&&!selected&&h('aside',{className:'fr-notice',role:'status'},
        h('button',{type:'button',onClick:()=>open(news)},small(news,data.owned[news]),h('span',null,t('Nova conquista','New reward'),h('b',null,entries[news].name[+en]+' ›'))),

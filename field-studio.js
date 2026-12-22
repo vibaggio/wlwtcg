@@ -583,13 +583,18 @@ const FieldStudio = (() => {
     const en = lang === 'en',
       t = tr(en),
       { busy, run } = useLock();
+    const nav = globalThis.EmaeMobile?.useNavigation();
+    // Only the appearance and category travel between these two screens.
+    // Ownership, prices, balance and permissions always come from a fresh read.
+    const bridge = nav?.wardrobe.current;
+    const [resume] = useState(() => bridge?.next);
     const [view, show] = useState(initial),
       [data, set] = useState(null),
       [kit, setKit] = useState(null),
       [access, allow] = useState(null);
     const [epoch, refresh] = useState(0),
       [draft, wear] = useState(normalize);
-    const [filter, choose] = useState(shop ? 'looks' : 'outfit'),
+    const [filter, choose] = useState(resume?.category || (shop ? 'looks' : 'outfit')),
       [focus, inspect] = useState(null),
       [confirm, ask] = useState(null);
     const [notice, tell] = useState(''),
@@ -604,7 +609,13 @@ const FieldStudio = (() => {
           if (!Array.isArray(d.items)) throw Error();
           if (live) {
             set(d);
-            wear(normalize(d.character));
+            const saved = normalize(d.character);
+            const valid = (state) => state && same(saved, state.base) && !missing(d.items, state.draft).length;
+            const draftToUse = !epoch && valid(resume) ? resume : null;
+            wear(draftToUse ? draftToUse.draft : saved);
+            if (draftToUse && !same(saved, draftToUse.draft))
+              tell(t('Rascunho recuperado. Salve para usar.', 'Draft restored. Save to use it.'));
+            if (bridge && bridge.next === resume) delete bridge.next;
           }
         })
         .catch(() => {
@@ -709,6 +720,7 @@ const FieldStudio = (() => {
           const result = await rpc('app_set_character', { p_character: draft });
           if (!same(result.character || {}, draft)) throw Error();
           set({ ...data, character: result.character });
+          if (bridge) { delete bridge.mine; delete bridge.next; }
           tell(t('Visual salvo.', 'Outfit saved.'));
         } catch {
           fail(
@@ -1150,6 +1162,20 @@ const FieldStudio = (() => {
         ),
       );
     }
+    function switchScreen() {
+      if (!nav?.shop || busy || confirm) return;
+      const snapshot = data && { base, draft, category: filter };
+      if (shop) {
+        bridge.next = snapshot && !absent.length && changed
+          ? { ...snapshot, category: ['looks', 'all', 'gear'].includes(filter) ? 'outfit' : filter }
+          : bridge.mine;
+        nav.personal();
+      } else {
+        if (snapshot && !absent.length) bridge.next = bridge.mine = snapshot;
+        onClose();
+        nav.visitShop();
+      }
+    }
     const header = shop
       ? h(
           'header',
@@ -1187,6 +1213,11 @@ const FieldStudio = (() => {
       React.Fragment,
       null,
       header,
+      nav?.shop && h('button', {
+        type: 'button', className: 'ea-bridge', disabled: busy || !!confirm,
+        onClick: switchScreen, 'aria-haspopup': shop ? 'dialog' : undefined,
+      }, shop ? t('Personalizar', 'Customize') : t('Loja de cosméticos', 'Cosmetics shop'),
+        h('span', { 'aria-hidden': true }, ' →')),
       view === 'avatar' ? h(Gallery, { lang, onChanged, busy, run }) : wardrobe(),
       confirm &&
         h(Confirm, {

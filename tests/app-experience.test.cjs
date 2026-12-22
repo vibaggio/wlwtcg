@@ -15,7 +15,7 @@ test('mobile and desktop share the five primary destinations and a persistent pr
  assert.match(mobile,/menuGroups=items\.map/);
  assert.match(mobile,/className:"atlas-strip".*menuGroups\.map\(toggle\)/);
  assert.doesNotMatch(mobile,/className:"atlas-mobile-tools"/);
- assert.match(app,/className:"ea-nav-head".*h\(JournalMark\),\s*h\(AtlasPlayer,/);
+ assert.match(app,/className:"ea-nav-head".*h\(JournalMark,\{en,home:.*pick\("hoje"\).*\}\),\s*h\(AtlasPlayer,/);
  assert.doesNotMatch(main.slice(main.indexOf('const account='),main.indexOf('const [accessFailed')),/h\(AtlasPlayer|el\(Avatar/);
  assert.match(mobile,/"aria-expanded":id === "hoje" \? undefined : open === id/);
  assert.match(mobile,/"aria-haspopup":id === "hoje" \? undefined : "dialog"/);
