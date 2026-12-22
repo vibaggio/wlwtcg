@@ -11,9 +11,9 @@ const bodies = ['masc', 'fem', 'nb'];
 const hats = ['none', 'chapeu', 'bandana', 'gorro', 'palha', 'bone', 'capacete', 'viseira', 'touca', 'cangaceiro'];
 const eyes = ['none', 'oculos', 'sol', 'protecao', 'ambar'];
 
-test('all bodies retain a distinct hairstyle and all eight dyes under every hat', () => {
+test('all bodies retain a distinct hairstyle and all nine dyes under every hat', () => {
   const colors = ['natural', ...Object.keys(art.hairColors)];
-  assert.equal(colors.length, 9);
+  assert.equal(colors.length, 10);
   for (const cabeca of hats) {
     for (const olhos of eyes) {
       const heads = new Set();
@@ -71,5 +71,56 @@ test('each handheld object fits the existing sprite with a visible wrist and gri
         assert.equal(sprite[38][37], skin, mao);
       }
     }
+  }
+});
+
+test('nine cuts fit every hat, retain the hat artwork and leave the glasses visible', () => {
+  assert.equal(art.styles.length, 9);
+  // Shop icons are cropped to the outline. Pin the top-left of each one on the sprite.
+  const origin = {
+    chapeu: [4, 2], bandana: [4, 6], gorro: [8, 0], palha: [4, 2], bone: [9, 1],
+    capacete: [9, 1], viseira: [8, 7], touca: [8, 0], cangaceiro: [5, 2],
+  };
+  for (const body of bodies) for (const cabeca of hats) {
+    const cap = art.piece('cabeca', cabeca);
+    const closed = !['none', 'bandana', 'viseira'].includes(cabeca);
+    const crown = art.person({ body, cabeca }).slice(0, 12);
+    for (const olhos of eyes) {
+      const lens = art.piece('olhos', olhos);
+      const variants = new Set();
+      for (const hairstyle of art.styles) {
+        const g = art.person({ body, cabeca, olhos, hairstyle, hair: 'vermelho' });
+        assert.equal(g.length, 54);
+        assert.ok(g.every(row => row.length === 48 && !row[47]));
+        if (cabeca !== 'none') cap.forEach((row, y) => row.forEach((c, x) => {
+          if (c) assert.equal(g[y + origin[cabeca][1]][x + origin[cabeca][0]], c, cabeca);
+        }));
+        if (olhos !== 'none') lens.forEach((row, y) => row.forEach((c, x) => {
+          if (c) assert.equal(g[y + 18][x + 11], c, olhos);
+        }));
+        if (closed) assert.deepEqual(g.slice(0, 12), crown);
+        variants.add(JSON.stringify(g.slice(0, 40)));
+      }
+      assert.equal(variants.size, art.styles.length, [body, cabeca, olhos].join('/'));
+    }
+  }
+});
+
+test('tones apply to the face, neck, arms and both hands, with and without an object', () => {
+  assert.equal(new Set(art.skinTones).size, 8);
+  const hands = ['none', 'lupa', 'lanterna', 'camera', 'binoculo', 'prancheta', 'bussola', 'cantil', 'rede'];
+  for (const body of bodies) for (const mao of hands) {
+    art.skinTones.forEach((color, index) => {
+      const g = art.person({ body, skin: index + 1, mao, outfit: 'regata', hairstyle: 'liso_curto' });
+      for (const [x, y] of [[21, 20], [21, 30], [12, 34], [11, 40], [34, 39]]) {
+        assert.equal(g[y][x], color, [body, index, mao, x, y].join('/'));
+      }
+    });
+  }
+  assert.notEqual(art.hairColors.vermelho, art.hairColors.ruivo);
+  for (const body of bodies) {
+    const base = art.person({ body });
+    for (const skin of [0, '2', null, 9, 3.5, {}, false])
+      assert.deepEqual(art.person({ body, skin, hairstyle: 'constructor' }), base);
   }
 });

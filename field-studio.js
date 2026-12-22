@@ -14,6 +14,7 @@ const FieldStudio = (() => {
     looks: ['Visuais', 'Outfits'],
     scene: ['Cenários', 'Scenes'],
     hair: ['Cabelo', 'Hair'],
+    skin: ['Pele', 'Skin'],
     all: ['Tudo', 'All'],
   };
   const itemsEn = {
@@ -79,8 +80,16 @@ const FieldStudio = (() => {
   ];
   const hairs = {
     natural: ['Natural', 'Natural'], preto: ['Preto', 'Black'], castanho: ['Castanho', 'Brown'],
-    loiro: ['Loiro', 'Blond'], ruivo: ['Ruivo', 'Auburn'], grisalho: ['Grisalho', 'Silver'],
+    loiro: ['Loiro', 'Blond'], ruivo: ['Ruivo', 'Auburn'], vermelho: ['Vermelho', 'Red'],
+    grisalho: ['Grisalho', 'Silver'],
     azul: ['Azul', 'Blue'], violeta: ['Violeta', 'Violet'], rosa: ['Rosa', 'Pink'],
+  };
+  const cuts = {
+    original: ['Original', 'Original'],
+    liso_curto: ['Liso curto', 'Short straight'], liso_longo: ['Liso longo', 'Long straight'],
+    cacheado_curto: ['Cacheado curto', 'Short curly'], cacheado_longo: ['Cacheado longo', 'Long curly'],
+    crespo_curto: ['Crespo curto', 'Short coily'], crespo_longo: ['Crespo longo', 'Long coily'],
+    trancas: ['Duas tranças', 'Twin braids'], coques: ['Dois coques', 'Twin buns'],
   };
   // Preview-only fallback during rollout. The server supplies the purchasable sets.
   const looks = [
@@ -104,6 +113,8 @@ const FieldStudio = (() => {
     ...Object.fromEntries(Object.keys(empty).map((k) => [k, c?.[k] || empty[k]])),
     scene: sceneOf(c),
     hair: typeof c?.hair === 'string' && Object.hasOwn(hairs, c.hair) ? c.hair : 'natural',
+    hairstyle: FieldSprites.styleOf(c?.hairstyle),
+    skin: FieldSprites.skinOf(c?.skin),
   });
   const owns = (items, slot, key) =>
     key === empty[slot] || items.some((i) => i.slot === slot && i.key === key && i.owned === true);
@@ -764,7 +775,7 @@ const FieldStudio = (() => {
       });
     }
     function filters() {
-      const options = canSee ? ['looks', 'scene', 'hair', 'all', ...slots, 'gear'] : [...slots, 'scene', 'hair'];
+      const options = canSee ? ['looks', 'scene', 'hair', 'skin', 'all', ...slots, 'gear'] : [...slots, 'scene', 'hair', 'skin'];
       return h(Tabs, {
         value: filter,
         options: options.map((id) => [id, labels[id][+en]]),
@@ -772,16 +783,42 @@ const FieldStudio = (() => {
         label: t('Categorias', 'Categories'),
       });
     }
+    function appearance() {
+      const skin = filter === 'skin';
+      const setChoice = (field, key) => {
+        wear({ ...draft, [field]: key });
+        tell('');
+        fail('');
+      };
+      function portrait(field, key, title, tone) {
+        // The main preview keeps all the player's accessories. The smaller
+        // portraits reveal the cut and skin underneath the hat and glasses.
+        const cfg = { ...draft, [field]: key, cabeca: 'none', olhos: 'none', mao: 'none' };
+        return btn(h(React.Fragment, null,
+          h('span', { className: 'fs-hair-cut', 'aria-hidden': true }, h(Character, { cfg })),
+          h('b', null, title),
+          tone && h('span', { className: 'fs-tone', style: { backgroundColor: tone } })),
+        () => setChoice(field, key),
+        { key, ['data-' + field]: key, 'aria-pressed': draft[field] === key }, 'item');
+      }
+      if (skin) return h('div', { className: 'fs-catalog fs-hair-grid fs-tones',
+        role: 'group', 'aria-label': t('Tom de pele', 'Skin tone') },
+        FieldSprites.skinTones.map((tone, i) => portrait('skin', i + 1, t('Tom ', 'Tone ') + (i + 1), tone)));
+      return h(React.Fragment, null,
+        h('div', { className: 'fs-colors', role: 'group', 'aria-label': t('Cor do cabelo', 'Hair color') },
+          Object.entries(hairs).map(([key, names]) =>
+            btn(h('span', { className: 'fs-dye', 'aria-hidden': true,
+              style: { backgroundColor: FieldSprites.hairColors[key] } }),
+            () => setChoice('hair', key), { key, 'data-hair': key, title: names[+en],
+              'aria-label': names[+en], 'aria-pressed': draft.hair === key }, 'color'))),
+        h('div', { className: 'fs-between fs-caption' }, t('Estilo de cabelo', 'Hairstyle'),
+          h('small', null, t('Grátis', 'Free'))),
+        h('div', { className: 'fs-catalog fs-hair-grid', role: 'group',
+          'aria-label': t('Estilo de cabelo', 'Hairstyle') },
+          FieldSprites.styles.map((key) => portrait('hairstyle', key, cuts[key][+en]))));
+    }
     function catalogue() {
-      if (filter === 'hair')
-        return h('div', { className: 'fs-catalog fs-hair-grid' }, Object.entries(hairs).map(([key, names]) =>
-          btn(h(React.Fragment, null,
-            h('span', { className: 'fs-hair-cut' },
-              h(Character, { cfg: { ...draft, hair: key, cabeca: 'none', mao: 'none' } })),
-            h('b', null, h('span', { className: 'fs-swatch', 'aria-hidden': true,
-              style: { backgroundColor: FieldSprites.hairColors[key] } }), names[+en])),
-          () => { wear({ ...draft, hair: key }); tell(''); fail(''); },
-          { key, 'data-hair': key, 'aria-pressed': draft.hair === key }, 'item')));
+      if (filter === 'hair' || filter === 'skin') return appearance();
       if (isGear && canSee)
         return kit
           ? h(Equipment, { items: gear, en, onPick: preview, selected: picked?.key })
@@ -1084,13 +1121,15 @@ const FieldStudio = (() => {
               null,
               isGear
                 ? t('Equipamentos permanentes', 'Permanent equipment')
-                : filter === 'hair' ? t('Cor do cabelo · grátis', 'Hair color · free')
+                : filter === 'hair' ? t('Cor do cabelo · ', 'Hair color · ') + hairs[draft.hair][+en]
+                : filter === 'skin' ? t('Tom de pele · grátis', 'Skin tone · free')
                 : filter === 'scene' ? t('Cenários do perfil', 'Profile scenes')
                 : filter === 'looks' && canSee
                   ? t('Experimente uma combinação', 'Try a combination')
                   : t('Peças de personagem', 'Character items'),
             ),
-            !isGear && filter !== 'hair' &&
+            filter === 'hair' && h('small', null, t('Grátis', 'Free')),
+            !isGear && filter !== 'hair' && filter !== 'skin' &&
               h(
                 'small',
                 null,

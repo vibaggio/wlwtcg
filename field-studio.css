@@ -814,11 +814,15 @@ button.fs-badge-body {
   grid-template-columns: repeat(3, minmax(0,1fr));
   align-items: stretch;
 }
-.fs-root .fs-hair-grid .fs-item {grid-template-rows: auto 1fr; padding: 5px 5px 9px}
-.fs-root .fs-hair-grid b {font-size: 13px}
+.fs-root .fs-hair-grid .fs-item {grid-template-rows: auto 1fr; padding: 5px 4px 9px}
+.fs-root .fs-hair-grid b {font-size: 13px; text-wrap: balance; overflow-wrap: normal}
+.fs-root .fs-tones {grid-template-columns: repeat(4, minmax(0, 1fr))}
+.fs-root .fs-tones .fs-item {grid-template-rows: auto 1fr auto}
+.fs-root .fs-tone {width: 75%; height: 9px; border-radius: 5px; border: 1px solid #28202222}
 .fs-hair-cut {
   width: 100%;
   height: clamp(68px, 9vw, 104px);
+  container-type: inline-size;
   overflow: hidden;
   display: flex;
   justify-content: center;
@@ -826,19 +830,41 @@ button.fs-badge-body {
   border-radius: 9px;
 }
 .fs-hair-cut .fs-person {
-  height: 145% !important;
+  height: min(134%, 119cqw) !important;
   width: auto !important;
   max-width: none;
+  align-self: flex-start;
 }
-.fs-swatch {
-  display: inline-block;
-  width: .88em;
-  height: .88em;
-  margin-inline-end: 5px;
+.fs-root .fs-colors {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.fs-root .fs-color {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  background: var(--fs-tile);
   border: 1px solid var(--fs-line);
-  background: linear-gradient(125deg, #503033 30%, #9c4831 31% 63%, #49314a 64%);
-  vertical-align: -1px;
+  border-radius: 12px;
+  min-height: 44px;
+}
+.fs-root .fs-color[aria-pressed=true] {
+  border-color: var(--fs-ink);
+  box-shadow: inset 0 0 0 2px var(--fs-ink) !important;
+}
+.fs-root .fs-dye {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #fff6dc70;
+  box-shadow: inset 0 -5px 0 #25162b35, inset 0 4px 0 #fff3;
   border-radius: 50%;
+}
+.fs-root .fs-color[data-hair=natural] .fs-dye {
+  background: linear-gradient(125deg, #503033 30%, #9c4831 31% 63%, #49314a 64%);
+}
+@media(min-width: 1260px) {
+  .wl-cosmetics-shop.fs-root .fs-colors {grid-template-columns: repeat(10, minmax(0,1fr))}
 }
 .fs-root .fs-look {grid-template-rows:auto 1fr auto auto; gap: 5px}
 .fs-root .fs-look small {font-size: 12px; line-height: 1.25}
@@ -917,9 +943,13 @@ button.fs-badge-body {
   padding-inline: 5px;
 }
 @media (max-width: 520px) {
-  #root .wl-book main[data-view=loja] .fs-root .fs-rack .fs-tabs:has(> :nth-child(9)) .fs-tab {
-    flex-basis: 28%;
+  .fs-root .fs-rack .fs-tabs:has(> :nth-child(7)) {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+  .fs-root .fs-rack .fs-tabs:has(> :nth-child(7)) .fs-tab {grid-column: span 2; padding-inline: 3px}
+  .fs-root .fs-rack .fs-tabs:has(> :nth-child(7)) .fs-tab:nth-last-child(-n+4) {grid-column: span 3}
+  .fs-root .fs-tones {gap: 6px}
 }
 @media (max-width: 760px) {
   .fs-root .fs-preview > .fs-postcard {grid-row: 1; grid-column: 1}
@@ -933,7 +963,7 @@ button.fs-badge-body {
 }
 @media (max-width: 450px) {
   .fs-root .fs-hair-grid .fs-item b {font-size: 12px}
-  .fs-root .fs-hair-grid .fs-swatch {display: none}
+  .fs-root .fs-hair-grid {gap: 5px}
   .fs-root .fs-look-price {font-size: 13px}
   .fs-root .fs-preview > .fs-tabs .fs-tab {font-size: 12px}
   .fs-root .fs-preview .fs-scene-name {max-width:calc(100% - 8px)}

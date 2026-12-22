@@ -618,11 +618,221 @@ const FieldSprites = (() => {
     castanho: '#774337',
     loiro: '#e6a346',
     ruivo: '#c35530',
+    vermelho: '#cc1e37',
     grisalho: '#a8a8b7',
     azul: '#305da1',
     violeta: '#8151ab',
     rosa: '#cc5875',
   });
+  // Separate from the fixed portrait gallery. Tone 3 retains the original field palette.
+  const skinTones = Object.freeze([
+    '#ffe1ca', '#f7c7ab', '#ffc28c', '#dc935f', '#bb7149', '#99563c', '#743f32', '#512c29',
+  ]);
+  const styles = Object.freeze([
+    'original', 'liso_curto', 'liso_longo', 'cacheado_curto', 'cacheado_longo',
+    'crespo_curto', 'crespo_longo', 'trancas', 'coques',
+  ]);
+  const skinOf = (tone) => Number.isInteger(tone) && tone >= 1 && tone <= skinTones.length ? tone : 3;
+  const styleOf = (cut) => styles.includes(cut) ? cut : 'original';
+  function skinPalette(id) {
+    const skin = skinTones[id - 1];
+    return {
+      skin,
+      shade: id === 3 ? '#ce754e' : tint(skin, -0.24),
+      glint: id === 3 ? '#ffe3ac' : tint(skin, 0.26),
+      cheek: ['#f3a293', '#ed897c', '#e97c69', '#d46651', '#b55246', '#a64339', '#a14b42', '#88433c'][id - 1],
+      mouth: id > 6 ? '#190f1a' : id > 4 ? '#51212a' : '#742f30',
+    };
+  }
+  const openTop = (hat) => ['none', 'bandana', 'viseira'].includes(hat);
+
+  // Shape the crown before placing opaque headwear. Keep hair below the band,
+  // taper the sides below the brim, and leave the tops of visors open.
+  function fitCrown(grid, hatKey) {
+    if (openTop(hatKey)) return;
+    const brim = ['chapeu', 'palha'].includes(hatKey);
+    const edge = brim ? 14 : 12;
+    for (let y = 0; y < edge; ++y) grid[y].fill(null);
+    const margins = brim ? [6, 6, 5, 4, 3] : [9, 9, 8, 7, 6, 5, 4, 3];
+    margins.forEach((margin, i) => {
+      const row = grid[edge + i];
+      for (let x = 0; x < margin; ++x) {
+        row[x] = null;
+        row[44 - x] = null;
+      }
+      for (const x of [margin, 44 - margin]) if (row[x]) row[x] = ink;
+    });
+  }
+  function styledHair(s, cut, hair, headwear) {
+    const { box, line, dot, oval, stamp } = s;
+    const dark = tint(hair, -0.38), low = tint(hair, -0.2),
+      light = tint(hair, 0.24), shine = tint(hair, 0.46);
+    // Draw each lock in its own palette, with a narrow reflected edge on the left.
+    const palette = { '#': ink, d: dark, m: low, h: hair, l: light, s: shine };
+    const curl = (x, y, flip) => {
+      const rows = [
+        '..#####..', '.#llhhh#.', '#lshmmmh#', '#shmdlhm#', '#lhmhshd#',
+        '#hhmdhmd#', '.#hhmmd#.', '..#mdd#..', '...###...',
+      ];
+      stamp(x - 4, y - 4, flip ? rows.map((row) => [...row].reverse().join('')) : rows, palette);
+    };
+    const tuft = (x, y, r, accent) => {
+      oval(x, y, r, r, ink);
+      oval(x, y, r - 1, r - 1, dark);
+      oval(x, y - 1, r - 1, r - 2, hair);
+      box(x - 1, y - r + 1, 2, 1, light);
+      dot(x - 2, y - r + 2, accent ? shine : light);
+      dot(x + 1, y - 1, low);
+      dot(x, y, dark);
+      dot(x - 1, y, light);
+      if (r >= 4) {
+        dot(x + 2, y, light);
+        dot(x + 1, y + 1, hair);
+        dot(x - 2, y + 1, low);
+      }
+    };
+    function part() {
+      // Mirrored parting. The narrow centre opens above the eyebrows.
+      for (const sign of [-1, 1]) {
+        const x = (n) => 22 + n * sign;
+        line(x(1), 8, x(11), 15, dark, 3);
+        line(x(1), 6, x(11), 12, hair, 3);
+        line(x(2), 6, x(11), 11, light);
+        line(x(4), 8, x(7), 9, shine);
+        line(x(3), 10, x(9), 14, light);
+        line(x(11), 14, x(12), 19, dark, 2);
+      }
+      line(22, 6, 22, 10, dark);
+      dot(21, 7, light);
+    }
+    if (cut === 'liso_curto') {
+      // Side sweep, short tapered temples and an angled fringe.
+      box(10, 5, 25, 10, dark, 4);
+      box(13, 3, 18, 9, ink, 3);
+      box(13, 4, 17, 9, hair, 3);
+      for (const x of [9, 32]) {
+        box(x, 12, 4, 8, dark, 1);
+        box(x + 1, 13, 2, 5, hair);
+        dot(x + 1, 16, light);
+      }
+      line(26, 5, 10, 13, hair, 4);
+      line(26, 7, 14, 16, dark, 2);
+      line(25, 7, 15, 14, hair, 2);
+      line(24, 5, 13, 10, light, 2);
+      line(19, 7, 16, 8, shine);
+      line(26, 10, 21, 14, light);
+      line(29, 8, 33, 14, hair, 2);
+      line(30, 8, 33, 11, light);
+      return;
+    }
+    if (cut === 'liso_longo') {
+      // Long panels split at the shoulders, then turn inward at the tips.
+      for (const sign of [-1, 1]) {
+        const x = (n) => 22 + sign * n;
+        for (let y = 10; y <= 37; y++) {
+          const outer = y < 15 ? y + 2 : y < 28 ? 17 : y < 34 ? 18 : 18 - (y - 33);
+          const inner = y < 17 ? y - 6 : y < 26 ? 11 : y < 34 ? 10 : 11 + (y - 34);
+          for (let j = inner; j <= outer; j++) {
+            const edge = j === outer || j === inner;
+            dot(x(j), y, edge ? ink : j === outer - 1 || j < inner + 2 ? dark : hair);
+          }
+          if (y > 14 && y < 34) dot(x(outer - 3), y, y < 18 || (y > 22 && y < 26) ? shine : light);
+        }
+        line(x(12), 28, x(12), 34, light);
+        line(x(11), 34, x(12), 36, ink);
+        dot(x(15), 37, ink);
+      }
+      part();
+      return;
+    }
+    if (cut.startsWith('cacheado')) {
+      // Large ringlets with alternating winding directions and loose ends.
+      if (cut === 'cacheado_longo') {
+        for (const side of [-1, 1]) {
+          const x = (n) => 22 + n * side;
+          for (const [n, y] of [[15, 18], [16, 24], [15, 30], [12, 34], [13, 27], [13, 21]])
+            curl(x(n), y, (n + side + y) % 2);
+          line(x(12), 36, x(13), 38, dark);
+          dot(x(14), 38, light);
+        }
+      } else {
+        box(8, 12, 5, 9, dark, 2);
+        box(31, 12, 5, 9, dark, 2);
+        for (const x of [9, 34]) line(x, 16, x, 19, hair, 2);
+      }
+      for (const [x, y] of [[10, 12], [13, 8], [18, 6], [24, 5], [30, 8], [34, 12],
+        [28, 11], [16, 11], [22, 12], [10, 15], [34, 15]]) curl(x, y, x < 20);
+      return;
+    }
+    if (cut.startsWith('crespo')) {
+      // Fine, densely packed coils, with a continuous silhouette. Paint clusters
+      // before adding texture so adjacent coils share the same shadow.
+      const full = cut === 'crespo_longo';
+      const clusters = full
+        ? [[22, 7, 6], [16, 8, 6], [28, 8, 6], [11, 11, 6], [33, 11, 6],
+           [8, 15, 6], [36, 15, 6], [10, 21, 5], [34, 21, 5], [21, 10, 5]]
+        : [[22, 8, 5], [17, 9, 5], [27, 9, 5], [13, 11, 4], [31, 11, 4],
+           [10, 14, 3], [34, 14, 3], [18, 11, 3], [25, 11, 3]];
+      if (full) {
+        for (const side of [-1, 1])
+          for (const [n, y, r] of [[15, 20, 6], [15, 25, 6], [15, 30, 5], [13, 33, 4],
+            [11, 31, 3], [12, 27, 4], [13, 22, 4], [13, 17, 4]])
+            clusters.push([22 + side * n, y, r]);
+      } else {
+        for (const x of [9, 32]) {
+          box(x, 12, 4, 9, dark, 1);
+          box(x, 17, 4, 2, low, 1);
+          for (let j = 0; j < 3; j++) dot(x + 1 + j % 2, 17 + j, light);
+        }
+      }
+      for (const [x, y, r] of clusters) oval(x, y, r, r, ink);
+      for (const [x, y, r] of clusters) oval(x, y, r - 1, r - 1, dark);
+      for (const [x, y, r] of clusters) {
+        oval(x, y - 1, r - 1, r - 2, low);
+        oval(x - 1, y - 1, r - 2, r - 2, hair);
+        for (let i = 0; i < r; i++) {
+          const dx = (i * 3 + y) % (r + 1) - Math.floor(r / 2);
+          const dy = (i * 5 + x) % (r - 1) - Math.floor(r / 2);
+          dot(x + dx, y + dy, i % 2 ? dark : light);
+        }
+        line(x - 2, y - r + 2, x - 1, y - r + 1, light);
+        dot(x, y - r + 1, y < 14 ? shine : hair);
+        dot(x + 1, y + 1, hair);
+      }
+      return;
+    }
+    part();
+    if (cut === 'trancas') {
+      for (const sign of [-1, 1]) {
+        const x = (n) => 22 + sign * n;
+        line(x(12), 12, x(14), 19, dark, 3);
+        for (let j = 0; j < 5; j++) {
+          const y = 18 + 4 * j, a = x(14 - Math.floor(j / 2));
+          box(a - 3, y - 2, 7, 7, ink, 2);
+          box(a - 2, y - 1, 5, 5, dark, 1);
+          line(a - 2, y, a, y + 2, hair, 2);
+          line(a + 1, y - 1, a - 1, y + 1, light, 2);
+          dot(a + 1, y, shine);
+        }
+        box(x(12) - 2, 35, 5, 5, ink, 1);
+        box(x(12) - 1, 37, 3, 2, hair, 1);
+        box(x(12) - 2, 35, 5, 1, gold);
+        box(x(12) - 1, 35, 2, 1, white);
+      }
+    } else if (cut === 'coques') {
+      // Move the two puffs down to the nape under a closed crown.
+      const lowPuff = !openTop(headwear);
+      for (const sign of [-1, 1]) {
+        const x = 22 + sign * (lowPuff ? 16 : 15), y = lowPuff ? 22 : 8;
+        oval(x, y, 6, 6, ink);
+        oval(x, y, 5, 5, dark);
+        for (const [dx, dy] of [[0, -3], [-3, 0], [3, 0], [0, 3], [0, 0]])
+          tuft(x + dx, y + dy, 3, dy < 1);
+        box(x - sign * 5 - 1, y + (lowPuff ? -3 : 3), 3, 2, gold, 1);
+        dot(x - sign * 5, y + (lowPuff ? -3 : 3), white);
+      }
+    }
+  }
   function fieldHair(s, body, hair, headwear) {
     const { box, oval, line, dot } = s;
     const dark = tint(hair, -0.32),
@@ -709,14 +919,14 @@ const FieldSprites = (() => {
   }
   function face(s, p) {
     const { box, dot, oval, line, layer } = s,
-      skin = skins[p.skin],
+      skin = p.tone?.skin || skins[p.skin],
       shadow = tint(skin, -0.21),
       hi = tint(skin, 0.2);
     const hair = p.hairColor || portraitHair[p.hair],
       mid = tint(hair, 0.2),
       shine = tint(hair, 0.37);
     const long = ['tail', 'braid', 'wave'].includes(p.style);
-    if (p.body === 'fem') {
+    if (p.body === 'fem' && p.cut === 'original') {
       const dark = tint(hair, -0.34);
       for (const x of [11, 32]) {
         oval(x, 21, 6, 13, ink);
@@ -768,7 +978,9 @@ const FieldSprites = (() => {
     box(12, 13, 21, 15, skin, 4);
     box(13, 16, 18, 9, skin);
     box(14, 17, 3, 1, hi);
-    if (p.body) {
+    if (p.body && p.cut !== 'original') {
+      styledHair(s, p.cut, hair, p.hat);
+    } else if (p.body) {
       fieldHair(s, p.body, hair, p.hat);
     } else if (p.style !== 'bald') {
       box(10, 11, 24, 5, hair, 2);
@@ -800,17 +1012,17 @@ const FieldSprites = (() => {
       box(32, 13, 3, 8, hair, 1);
     }
     for (const x of [16, 27]) {
-      const brow = p.body ? tint(hair, -0.44) : hair;
+      const brow = p.tone && skin === skinTones[7] ? '#221521' : p.body ? tint(hair, -0.44) : hair;
       box(x - 1, 17, 4, 1, brow);
       if (p.body === 'masc') box(x, 16, 3, 1, brow);
       if (p.body === 'fem') dot(x + 1, 16, brow);
       box(x, 19, 3, 5, ink, 1);
-      box(x, 20, 3, 3, ink);
+      box(x, 20, 3, 3, p.tone && skin === skinTones[7] ? '#180f20' : ink);
       dot(x, 19, '#fffef5');
       dot(x + 1, 19, white);
       dot(x + 1, 23, '#734139');
       if (long || p.body === 'fem') dot(x === 16 ? x - 1 : x + 3, 19, ink);
-      box(x === 16 ? 13 : 29, 23, 3, 1, p.skin === 3 ? '#c56d52' : '#e97c69');
+      box(x === 16 ? 13 : 29, 23, 3, 1, p.tone?.cheek || (p.skin === 3 ? '#c56d52' : '#e97c69'));
     }
     if (p.beard) {
       line(12, 23, 16, 28, hair, 2);
@@ -821,9 +1033,9 @@ const FieldSprites = (() => {
     }
     box(22, 22, 2, 2, shadow);
     box(22, 22, 1, 1, hi);
-    box(21, 26, 4, 1, p.beard ? white : '#742f30');
-    dot(20, 25, p.beard ? white : '#742f30');
-    dot(25, 25, p.beard ? white : '#742f30');
+    box(21, 26, 4, 1, p.beard ? white : p.tone?.mouth || '#742f30');
+    dot(20, 25, p.beard ? white : p.tone?.mouth || '#742f30');
+    dot(25, 25, p.beard ? white : p.tone?.mouth || '#742f30');
     if (p.style === 'braid' || p.style === 'wave') {
       for (let y = 20; y < 36; y += 4) {
         const x = y % 8 === 4 ? 10 : 9;
@@ -833,6 +1045,7 @@ const FieldSprites = (() => {
       }
       box(8, 34, 4, 2, gold);
     }
+    if (p.body) fitCrown(s.grid, p.hat);
     if (p.hat !== 'none') layer(hat(p.hat, p.color), 5, 1, true);
     if (p.eyes !== 'none') layer(glasses(p.eyes), 11, 18);
   }
@@ -848,10 +1061,10 @@ const FieldSprites = (() => {
     cantil: [34, 29, 'side'],
     bussola: [33, 26, 'palm'],
   };
-  function hold(s, key, skin) {
+  function hold(s, key, tone) {
     const { box, line, layer, dot } = s;
     const [x, y, grip] = grips[key];
-    const shadow = '#ce754e', bright = '#ffe3ac';
+    const { skin, shade: shadow, glint: bright } = tone;
     line(32, 38, 35, 36, ink, 6);
     line(33, 39, 36, 37, shadow, 4);
     line(33, 39, 36, 37, skin, 3);
@@ -885,7 +1098,7 @@ const FieldSprites = (() => {
       fem = body === 'fem',
       s = surface(),
       { box, tile, layer, line, dot } = s;
-    const skin = skins[0];
+    const tone = skinPalette(skinOf(c.skin)), { skin } = tone;
     tile(6, 27, 13, 13, '#aa5838', ink, 2);
     box(7, 29, 3, 9, '#d5863d');
     tile(5, 32, 6, 7, '#974832');
@@ -916,18 +1129,19 @@ const FieldSprites = (() => {
     }
     const held = Object.hasOwn(grips, c.mao);
     for (const x of held ? [9] : [9, 31]) {
-      tile(x, 38, 6, 6, '#ce754e', ink, 2);
+      tile(x, 38, 6, 6, tone.shade, ink, 2);
       box(x + 1, 39, 4, 3, skin, 1);
     }
     face(s, {
-      skin: 0,
+      tone,
+      cut: styleOf(c.hairstyle),
       body,
       hair: fem ? 2 : body === 'nb' ? 3 : 0,
       hairColor: Object.hasOwn(hairColors, c.hair) ? hairColors[c.hair] : null,
       hat: c.cabeca || 'none',
       eyes: c.olhos || 'none',
     });
-    if (held) hold(s, c.mao, skin);
+    if (held) hold(s, c.mao, tone);
     return s.grid;
   }
   // Palette, silhouette, headwear, eyewear and field jacket for each portrait.
@@ -1074,7 +1288,7 @@ const FieldSprites = (() => {
       special && h('span', { className: 'fs-medal', 'aria-hidden': true }, level ? akey.slice(3) : '✦'),
     );
   }
-  return { person, portrait, piece, Character, Portrait, Item, Pixel, surface, hairColors };
+  return { person, portrait, piece, Character, Portrait, Item, Pixel, surface, hairColors, skinTones, skinOf, styles, styleOf };
 })();
 
 // Postcards behind the fitting room. Fixed seed keeps scenery still while changing pieces.
