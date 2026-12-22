@@ -57,15 +57,20 @@ test('six outfits use the existing catalogue and preview does not confer ownersh
   assert.equal(studio.owns([{ slot: 'mao', key: 'camera', owned: false }], 'mao', 'camera'), false);
   assert.equal(studio.owns([], 'olhos', 'none'), true);
   assert.deepEqual(Object.keys(studio.normalize({ gear: 'monopod', scene: 1 })).sort(), [
-    'body',
+    'brows',
     'cabeca',
+    'cuffs',
     'hair',
     'hairstyle',
+    'lashes',
     'mao',
     'olhos',
     'outfit',
     'scene',
+    'shape',
     'skin',
+    'stance',
+    'stud',
   ]);
 });
 test('starter scenes are profile choices, independent of item ownership', () => {
@@ -115,13 +120,18 @@ test('an outfit always lists its scene, prices only missing pieces and never sel
   assert.equal(quote().price, 0);
   assert.equal(studio.missing(items, { ...look.parts, scene: 4 }).length, 0);
   assert.equal(studio.normalize({ hair: 'violeta' }).hair, 'violeta');
-  assert.equal(studio.normalize({ hair: 'constructor' }).hair, 'natural');
+  assert.equal(studio.normalize({ hair: 'constructor' }).hair, 'cafe');
 });
 
 test('appearance is free and legacy profiles keep their original tone and cut', () => {
   const legacy = studio.normalize({ body: 'fem' });
   assert.equal(legacy.skin, 3);
-  assert.equal(legacy.hairstyle, 'original');
+  assert.equal(legacy.hairstyle, 'tranca_lateral');
+  assert.equal(legacy.hair, 'cobre');
+  assert.equal(legacy.stance, 'close');
+  assert.equal(legacy.stud, 'gold');
+  assert.equal(Object.hasOwn(legacy,'body'),false);
+  assert.deepEqual(art.person(legacy),art.person({body:'fem'}));
   for (const hairstyle of art.styles) for (const skin of [1,2,3,4,5,6,7,8]) {
     const cfg = { ...legacy, skin, hairstyle, hair: 'vermelho' };
     assert.deepEqual({ ...studio.normalize(cfg) }, cfg);

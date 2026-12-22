@@ -207,6 +207,8 @@ async function check(browser,flags={}){
     assert.ok(await page.evaluate(()=>window.scrollY>0));
     await logo();await view('hoje');
     await tap('.ea-shortcuts button:nth-child(2)');await overlay();
+    await tap('dialog [data-shape=d]');
+    await q('dialog').getByRole('button',{name:'Roupas',exact:true}).tap();
     await q('dialog .fs-item').filter({hasText:'Colete'}).tap();
     await tap('dialog .ea-bridge');await view('loja');
     await q('main .fs-item[aria-pressed=true]').filter({hasText:'Colete'}).waitFor();
@@ -214,6 +216,8 @@ async function check(browser,flags={}){
     await tap('main .ea-bridge');await overlay();
     await q('dialog .fs-item[aria-pressed=true]').filter({hasText:'Colete'}).waitFor();
     assert.equal(await q('dialog .fs-item').filter({hasText:'Poncho'}).count(),0);
+    await q('dialog').getByRole('button',{name:'Corpo',exact:true}).tap();
+    await q('dialog [data-shape=d][aria-pressed=true]').waitFor();
     await page.goBack();await closed();await view('loja');
     await logo();await view('hoje');
     await tap('.ea-shortcuts button:last-child');await overlay();

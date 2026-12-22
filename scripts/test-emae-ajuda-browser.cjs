@@ -119,7 +119,7 @@ async function test(){
    ['sugestao','Trilhas','Mais fotos','Lista',origin+'/']);
   await topic('future').click();await q('.ea-return textarea').fill('Rever meus álbuns');
   await update({refuse:true});await double(btn('Enviar resposta'));await q('.ea-return [role=alert]').waitFor();
-  await update({refuse:false});await double(btn('Enviar resposta'));await help.getByText(/Resposta recebida/).waitFor();
+  await update({refuse:false});await double(btn('Enviar resposta'));await help.getByText(/Agradecemos sua resposta/).waitFor();
   assert.equal((await events()).length,4);
   assert.deepEqual((await events())[3],['app_send_feedback',{p_category:'outro',p_area:'Outro',p_message:'Rever meus álbuns',p_context:{question:'return_intent_v1'}}]);
   await about();await view('sobre');

@@ -4,17 +4,17 @@
  const {createElement:h,useState,useRef,useEffect}=React;
  const tiers=[
   {name:['Semente','Seed'],benefits:[
-   ['seal','Selo de apoiador no perfil','Supporter badge on your profile'],
+   ['seal','Selo de apoio no perfil','Supporter badge on your profile'],
    ['pack','Um pacote grátis a mais por semana','One extra free pack per week'],
    ['credits','Seu nome nos créditos','Your name in the credits']]},
   {name:['Broto','Sprout'],benefits:[
    ['back','Um verso de carta exclusivo','An exclusive card back'],
    ['bird','Acesso antecipado a novas espécies','Early access to new species']]},
-  {name:['Guardião','Guardian'],benefits:[
+  {name:['Árvore','Tree'],benefits:[
    ['frame','Uma moldura de carta exclusiva','An exclusive card frame'],
    ['compass','Acesso antecipado a recursos','Early access to features'],
    ['calendar','Um pacote extra por mês','One extra pack per month']]},
-  {name:['Patrono','Patron'],benefits:[
+  {name:['Floresta','Forest'],benefits:[
    ['style','O conjunto completo de cosméticos','The full set of cosmetics'],
    ['star','Um selo especial no perfil','A special profile seal']]}
  ];

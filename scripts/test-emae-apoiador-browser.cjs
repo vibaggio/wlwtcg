@@ -25,7 +25,7 @@ async function test(){
    assert.deepEqual(wide,[],tag+' '+width);
    if(tag)await snapshot(tag+'-'+width);
   };
-  const enter=async(name='Apoiador')=>{
+  const enter=async(name='Apoio')=>{
    const group=q('.ea-tabs [data-group=loja]');
    await group.click();
    await q('.ea-hub-loja').getByRole('button',{name,exact:true}).click();
@@ -53,7 +53,7 @@ async function test(){
   for(const w of widths)await fit(w,'intro');
   await fit(1366);
   await fit(851,'compact');await fit(1366);
-  for(const [i,name] of ['Semente','Broto','Guardião','Patrono'].entries()){
+  for(const [i,name] of ['Semente','Broto','Árvore','Floresta'].entries()){
    if(!i)await levels.first().focus();else await page.keyboard.press('ArrowRight');
    assert.ok(await area.getByRole('radio',{name,exact:true}).isChecked());
    assert.equal(await panel.locator('h3').textContent(),name);
@@ -98,7 +98,7 @@ async function test(){
   await page.evaluate(()=>{localStorage.setItem('test-shop','yes');document.documentElement.dataset.theme='dark'});
   await q('.ea-tabs button[aria-label=Home]').click();await enter('Supporter');
   await area.locator('figure img').waitFor();
-  for(const [i,name] of ['Seed','Sprout','Guardian','Patron'].entries()){
+  for(const [i,name] of ['Seed','Sprout','Tree','Forest'].entries()){
    await area.locator('label').nth(i).click();
    assert.ok(await area.getByRole('radio',{name,exact:true}).isChecked());
    if(i)await panel.locator('summary').click();
@@ -111,7 +111,7 @@ async function test(){
   await modal.getByRole('checkbox').uncheck();await matrix([0,1]);
   await close(true);await fit(1366);
   await page.reload();await q('main[data-view=hoje]').waitFor();
-  await enter('Apoiador');await compare.click();await modal.waitFor();
+  await enter('Apoio');await compare.click();await modal.waitFor();
   await matrix([0,1,2,3]);await close(true);
   assert.deepEqual([writes,errors],[[],[]]);
   console.log('PASS Apoiador · PT/EN, 8 larguras, comparação, foco, toque e teclado, falha de foto, dois temas e acesso com e sem loja');

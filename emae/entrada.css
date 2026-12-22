@@ -449,7 +449,7 @@ nav a,nav button{white-space:nowrap}
 .pack-copy{padding:4rem 2rem;align-self:center}
 .pack-copy .btn{margin:.8rem 0 1rem}
 .pack-copy small{color:var(--body)}
-:host([data-theme=dark]){--green:#f5f2db;--body:#d4e3d8;--paper:#09231e;--line:#d5e1cd44;--ochre:#ffcf79;color-scheme:dark}
+:host([data-theme=dark]){--green:#f5f2db;--ink:#f5f2db;--soft:#d4e3d8;--body:#d4e3d8;--paper:#09231e;--line:#d5e1cd44;--ochre:#ffcf79;color-scheme:dark}
 :host([data-theme=dark]) #fotografos{background:#142f29}
 :host([data-theme=dark]) .pine{color:#102d22;background:var(--gold)}
 :host([data-theme=dark]) #step,:host([data-theme=dark]) #ticks [aria-pressed=true]{color:var(--gold)}
@@ -480,13 +480,14 @@ nav a,nav button{white-space:nowrap}
  .pack-copy{padding:1.4rem}
  .pack-copy .over{display:none}
  .pack-copy h2{font-size:1.85rem;margin-bottom:.4rem}
- .packet .pack-stage .wl-envelope-trigger{--wl-envelope-width:min(42vw,22svh,11rem)}
+ .packet .pack-stage{padding:10px 0 14px}
  #final .btn{min-height:48px;padding:.5rem .8rem;font-size:.94rem}
  .entry-actions{gap:.48rem}
 }
 @media(max-width:370px){
  #final .btn{font-size:.9rem;padding-inline:.55rem}
  #final .btn svg{display:none}
+ .pack-copy{padding:1rem}
  #sample .tools{gap:.4rem}
  #sample .tools .btn{padding-inline:.7rem;font-size:.87rem}
  #sample .card-tools{gap:.75rem}
