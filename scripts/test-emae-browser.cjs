@@ -189,6 +189,9 @@ async function test(){
   await page.keyboard.press('Escape');
   await click('.spread');await click('#scan');await one('#flip.turned').waitFor();
   await click('#scan');await click('#outside');
+  await one('#reader[open]').waitFor({state:'detached'});
+  await one('html[data-emae-modal]').waitFor({state:'detached'});
+  await one('#antas:focus').waitFor();
   assert.equal(page.url(),origin+'/');
   assert.equal(await page.locator('html[data-emae-modal]').count(),0);
   await login('#final .play-now');
