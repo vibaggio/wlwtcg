@@ -84,7 +84,7 @@ const out=process.env.WL_ARTIFACTS;
           {key:'mais',items:[{key:'instrucoes'}]}];
         mount.render(h(WildLensCards.Provider,{userId,key:++round},h('div',{className:'revista-shell wrap wl-book'},
           h('div',{className:'revista-layout'},h(AtlasNav,{player:{profile:props.profile,open:noop},items:groups,current:view,label:key=>tr(lang,key),badges:{},pick:noop,en:lang==='en'}),
-          h('main',{className:'revista-page','data-view':view},content,h(GameFooter,props))))));
+          h('main',{className:'revista-page','data-view':view},content)))));
       };
     });
     const show=async(view,...args)=>{

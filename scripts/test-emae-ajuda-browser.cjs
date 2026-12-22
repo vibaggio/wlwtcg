@@ -67,7 +67,15 @@ async function test(){
    if(await button.getAttribute('aria-expanded')!=='true')await button.click();
    await q('#atlas-mais>button').getByText(name,{exact:true}).click();
   };
-  const footer=name=>q('main .wl-footer-actions').getByText(name,{exact:true});
+  const contact=q('main .ea-contact');
+  async function about(en=false){
+   assert.equal(await q('.wild-footer,.wl-colophon').count(),0);
+   assert.equal(await contact.locator('.ea-contact-link').getAttribute('href'),'mailto:contato@wildlens.com.br');
+   await contact.locator('summary').click();
+   assert.equal(await contact.locator('.ea-credits a').count(),3);
+   await sizes(en?'credits-en':'credits-pt');
+   await btn(en?'About the project':'Sobre o projeto').click();
+  }
   await page.goto(origin+'/?view=example#anchor');await q('.wl-welcome-dialog').waitFor();
   await q('.wl-welcome-dialog').getByText('Ver instruções',{exact:true}).click();
   await view('instrucoes');await page.evaluate(()=>document.fonts.ready);
@@ -112,7 +120,7 @@ async function test(){
   await update({refuse:false});await double(btn('Enviar resposta'));await help.getByText(/Resposta recebida/).waitFor();
   assert.equal((await events()).length,4);
   assert.deepEqual((await events())[3],['app_send_feedback',{p_category:'outro',p_area:'Outro',p_message:'Rever meus álbuns',p_context:{question:'return_intent_v1'}}]);
-  await footer('Sobre').click();await view('sobre');
+  await about();await view('sobre');
   await sizes('about');
   assert.equal(await help.locator('blockquote').innerText(),'que tudo aquilo que a gente coleciona aqui, continue vivo lá fora');
   assert.match(await help.locator('figcaption').innerText(),/Alan da Costa/);
@@ -139,13 +147,13 @@ async function test(){
   assert.deepEqual((await events()).slice(4),[['app_request_data_action',{p_kind:'exclusao'}],['app_request_data_action',{p_kind:'exportacao'}]]);
   await page.evaluate(()=>{document.documentElement.dataset.theme='dark';helpFixture.rows=Array.from({length:12},(_,i)=>({
    category:'outro',message:'TextoLongo'.repeat(23)+i,created_at:'2026-12-19T15:00:00Z',area:'Área'.repeat(20),status:i?'visto':'resolvido'}))});
-  await footer('Feedback').tap();await view('feedback');await q('.ea-history summary').tap();await fit(320);
+  await q('.ea-tabs [data-group=mais]').tap();await q('.ea-hub [data-to=feedback]').tap();await view('feedback');await q('.ea-history summary').tap();await fit(320);
   assert.equal(await q('.ea-history article:visible').count(),10);
   await q('.atlas-strip [data-group=mais]').tap();await q('.atlas-flyout').getByText('Instruções',{exact:true}).tap();
   await view('instrucoes');await fit(1366);await q('.atlas-list [data-group=mais]').evaluate(el=>{if(el.getAttribute('aria-expanded')!=='true')el.click()});
   await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();await btn('Show welcome').waitFor();
-  await sizes('guideEN');await footer('Feedback').click();await q('.ea-history article').first().waitFor();await sizes('formEN');
-  await footer('About').click();await view('sobre');await topic('odds').click();await sizes('aboutEN');
+  await sizes('guideEN');await menu('Feedback and contact');await q('.ea-history article').first().waitFor();await sizes('formEN');
+  await about(true);await view('sobre');await topic('odds').click();await sizes('aboutEN');
   await page.route('**/brand/naturalismo/jaguarundi.webp',route=>route.abort());
   await menu('Instructions');await view('instrucoes');await q('.ea-start img').waitFor({state:'detached'});
   await search.fill('packs');await topic('packs').click();await btn('Open packs').click();await q('main[data-view=pacotes]').waitFor();

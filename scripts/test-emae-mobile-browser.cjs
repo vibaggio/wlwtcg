@@ -134,7 +134,8 @@ async function check(browser,flags={}){
     await tap('.ea-return');await view('hoje');
     await tap('.ea-bell');
     await q('details.today-news[open] summary:focus').waitFor();
-    await tap('.wl-footer-brand button');await view('hoje');await frames();
+    assert.equal(await q('.wl-colophon,.wild-footer').count(),0);
+    await logo();await view('hoje');await frames();
     assert.equal(await page.evaluate(()=>scrollY),0);
     await tab('colecao');await view('colecao');
     await tap('[data-filter=repeats]');

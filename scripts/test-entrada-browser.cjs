@@ -16,7 +16,7 @@ const out=process.env.WL_ARTIFACTS;
     const u=new URL(route.request().url());
     if(u.origin!=='https://wildlens.test')return route.abort();
     if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:doc});
-    if(!/^\/(?:[\w.-]+\.css|brand\/[\w\/-]+\.(?:webp|woff2?|svg))$/.test(u.pathname))return route.abort();
+    if(!/^\/(?:(?:emae\/)?[\w.-]+\.css|brand\/[\w\/-]+\.(?:webp|woff2?|svg))$/.test(u.pathname))return route.abort();
     return route.fulfill({path:path.join(root,u.pathname)});
   });
   const capture=async name=>{
@@ -68,37 +68,27 @@ const out=process.env.WL_ARTIFACTS;
   await capture('failed');
   await page.evaluate(()=>mount.render(React.createElement(AccessPending,{lang:'en',failed:true})));
   await page.getByRole('button',{name:'Try again'}).waitFor();
-  for(const logged of [false,true])for(const [width,height] of widths){
+  for(const [width,height] of widths){
     await page.setViewportSize({width,height});
-    await page.evaluate(logged=>{
+    await page.evaluate(()=>{
       const h=React.createElement;
       window.picked=null;
-      mount.render(h('div',{className:logged?'revista-shell wrap wl-book':'wl-field'},
-        h('main',{className:logged?'revista-page':'','data-view':'albuns'},
-          h('div',{style:{height:'130vh'}}),
-          h(GameFooter,{lang:'pt',onNavigate:logged?key=>window.picked=key:null}))));
-    },logged);
-    await page.locator('.wl-colophon').waitFor();
+      mount.render(h('div',{className:'revista-shell wrap wl-book'},
+        h('main',{className:'revista-page','data-view':'feedback'},
+          h('section',{className:'ea-help'},h(GameContact,{lang:'pt',onNavigate:key=>window.picked=key})))));
+    });
+    const contact=page.locator('.ea-contact');
+    await contact.waitFor();
     await stage.waitFor({state:'hidden'});
-    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-    await capture((logged?'book':'public')+'-'+width);
-    const footer=page.locator('.wl-colophon');
-    assert.equal(await footer.locator('.wl-contact').getAttribute('href'),'mailto:contato@wildlens.com.br');
-    if(logged){
-      for(const [name,view] of [['Sobre','sobre'],['Feedback','feedback']]){
-        await footer.getByRole('button',{name,exact:true}).click();
-        assert.equal(await page.evaluate(()=>picked),view);
-      }
-    }else{
-      await footer.locator('summary').click();
-      await footer.locator('details p').waitFor();
-      await capture('about-'+width);
-      await footer.locator('summary').click();
-    }
-    await footer.getByRole('button',{name:'Voltar ao topo'}).click();
-    await page.waitForFunction(()=>scrollY===0);
+    assert.equal(await page.locator('footer').count(),0);
+    assert.equal(await contact.locator('a').first().getAttribute('href'),'mailto:contato@wildlens.com.br');
+    await contact.locator('summary').click();
+    await capture('contact-'+width);
+    await contact.getByRole('button',{name:'Sobre o projeto',exact:true}).click();
+    assert.equal(await page.evaluate(()=>picked),'sobre');
+    await contact.locator('summary').click();
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS entry, slow and failed access, reduced motion, footer actions, public and signed-in layouts at five widths');
+  console.log('PASS entry, slow and failed access, reduced motion, contact actions and signed-in layouts at five widths');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

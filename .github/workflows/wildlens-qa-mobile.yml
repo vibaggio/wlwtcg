@@ -8,13 +8,13 @@ permissions: {}
 concurrency: wildlens-qa-login
 jobs:
   login:
-    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '42b64136cf7172610c155b755fde670a4f492e62')
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'd38f841fb82a6244cfea042fc62a5ba7fc152ae3')
     environment: wildlens-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 3
       matrix:
         profile: [BEGINNER, PLAYER, ADVANCED]
     steps:
@@ -39,6 +39,7 @@ jobs:
           const allowed=new Set(('legal_status_v2 my_access account_status is_admin alpha_status achievements_to_claim checkin_status missions_status next_free_pack free_pack_today quiz_status quiz_coins_today match_status my_summary my_character my_avatars my_progress field_display field_weather encyclopedia_photos extra_pack_price family_children knowledge_status encounter_odds expedition_history hand_layout_summary field_notebook_cards player_binder player_cards public_profile species_expansion species_field_history species_photo_options shop_offer visit_stickers pack_discoveries photo_alerts').split(' ').map(s=>'app_'+s));
           function safe(name,args){
            if(allowed.has(name))return true;
+           if(name==='app_photo_contract')return args.p_id===null&&['pt','en'].includes(args.p_lang);
            if(name==='app_photo_desk')return args.p_admin===false;
            if(name==='app_field_rewards')return ['view','today'].includes(args.p_action);
            if(name==='app_trilhas_wallet')return args.p_action==='status';
@@ -49,11 +50,11 @@ jobs:
            return false;
           }
           const dims=[[320,568],[360,800],[390,844],[412,915],[430,932],[768,1024],[844,390]];
-          const expectContact=false;
+          const expectContact=true;
           async function audit(){
            if(![site,site+'/'].includes(BASE)||!PASSWORD||EMAIL!=='qa-'+PROFILE.toLowerCase()+'@email.wildlens.com.br')throw Error();
            browser=await chromium.launch();
-           const p=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true,locale:'pt-BR',serviceWorkers:'block',reducedMotion:'reduce'});
+           const p=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true,locale:'pt-BR',reducedMotion:'reduce'});
            p.setDefaultTimeout(6500);
            const q=s=>p.locator(s),tap=s=>q(s).first().tap(),btn=n=>p.getByRole('button',{name:n,exact:true});
            const frame=async()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -62,7 +63,7 @@ jobs:
            const row=k=>tap('.ea-hub [data-to="'+k+'"]');
            const login=u=>u.origin===auth&&u.pathname==='/auth/v1/token'&&u.search==='?grant_type=password';
            const stopped=new Set(),http=new Set();
-           p.on('pageerror',()=>{errors++});
+           p.on('pageerror',()=>{console.log('QA javascript',stage);errors++});
            p.on('response',r=>{const u=new URL(r.url());if(u.origin===auth&&r.status()>=400)http.add(stage+'-'+r.status())});
            await p.route('**/*',route=>{
             const req=route.request(),u=new URL(req.url());
@@ -80,20 +81,28 @@ jobs:
             return route.abort();
            });
            stage='public';
-           for(let i=0;i<20;i++){
+           for(let i=0;i<36;i++){
             await p.goto(site+'/?qa_mobile='+i,{waitUntil:'domcontentloaded',timeout:30000});
             if(!expectContact||await q('script[src*="emae/entrada.js"][src*="contato-"]').count())break;
-            if(i===19)throw Error();await p.waitForTimeout(6000);
+            if(i===35)throw Error();await p.waitForTimeout(6000);
            }
            await q('.emae-entrada, [data-act=pack]').first().waitFor({state:'attached',timeout:15000});
            if(expectContact){
             if(await q('footer').count())issue('footer');
             if(await q('#menu').isVisible())await tap('#menu');
             await tap('[data-act="contact"]:visible');
-            await q('dialog[open] a[href="mailto:contato@wildlens.com.br"]').first().waitFor();await p.keyboard.press('Escape');
+            await q('dialog[open] a[href="mailto:contato@wildlens.com.br"]').first().waitFor();await tap('dialog[open] summary');
+            await q('dialog[open] a[href="emae/OFL.txt"]').waitFor();
+            await p.keyboard.press('Escape');await q('dialog[open]').waitFor({state:'hidden'});
+            console.log('QA public contact and credits');
            }
            await btn('Jogar agora').or(btn('Entrar no WildLens')).first().tap();
            if(new URL(p.url()).origin!==site)throw Error();
+           stage='entry';
+           const link=n=>p.getByRole('link',{name:n,exact:true}).tap();
+           await link('Cadastre-se');await btn('Criar conta').waitFor();await link('Entrar');
+           await link('Esqueceu a senha?');await btn('Enviar link de redefinição').waitFor();await link('Voltar ao login');
+           console.log('QA entry registration recovery');
            stage='authentication';
            await q('input[type=email]').fill(EMAIL);await q('input[type=password]').fill(PASSWORD);
            const alpha=p.waitForResponse(r=>r.url()===auth+'/rest/v1/rpc/app_alpha_status'&&r.request().method()==='POST',{timeout:23000}).catch(()=>null);
@@ -149,14 +158,22 @@ jobs:
             await tab('colecao');await view('colecao');
             const modes=q('.notebook-view-switch button');if(await modes.count()!==2)throw Error();
             await modes.first().tap();await q('.wl-collection-view[data-mode=super]').waitFor();
+            await q('.ea-first-pack:visible,.wl-collection-cards [role=button]').first().waitFor();
             await scan('super');
             const cards=q('.wl-collection-cards [role=button]');
-            if(await cards.count()){
+            const empty=await q('.ea-first-pack').isVisible();
+            if(!empty){
              await cards.first().tap();await scan('card','dialog.ea-specimen[open]');await close();
             }else console.log('QA conditional empty-collection');
             await modes.last().tap();await q('.eq-library summary').waitFor();await tap('.eq-library summary');await scan('equilibrio-collection');
             await tab('jogar');await tab('colecao');await q('.eq-library summary').waitFor();await modes.first().tap();
-            await tap('[data-filter=repeats]');await tap('.wl-collection-filters summary');await q('.wl-collection-filters[open]').waitFor();
+            if(empty){
+             await tap('.ea-first-pack');await view('pacotes');
+             await q('.wl-pack-details>button').first().waitFor();console.log('QA first pack reachable');
+            }else{
+             await tap('[data-filter=repeats]');await tap('.wl-collection-filters summary');await q('.wl-collection-filters[open]').waitFor();
+             console.log('QA filters reached');
+            }
            });
            for(const [n,key] of [[2,'albuns'],[3,'especies']])await test(key,async()=>{await tab('colecao');await tap('.ea-segments button:nth-child('+n+')');await view(key);await scan(key)});
            for(const [group,keys] of Object.entries({jogar:['trilhas','quiz','jogar','caderno'],loja:['pacotes','loja','versos','mercado','trocas','apoiador'],mais:['conquistas','ranking','instrucoes','sobre','feedback']})){
@@ -168,11 +185,26 @@ jobs:
              if(key==='trilhas')await q('.trails-start').first().waitFor();
              if(key==='caderno')await p.frameLocator('.ea-equilibrio iframe').locator('#demoHospital').waitFor({timeout:15000});
              if(key==='quiz'){await q('.quiz-daily-main button').waitFor();await tap('.quiz-mode .btn');await q('.quiz-mode input').waitFor()}
-             if(key==='jogar'){await p.waitForTimeout(300);console.log('QA game modes',await q('.wl-game-modes [data-mode]').count())}
+             if(key==='jogar'){
+              const modes=q('.wl-game-modes [data-mode]');
+              await modes.first().waitFor();console.log('QA game modes',await modes.count());
+              for(const mode of ['guide','ranked','solo']){
+               const pick=q('.wl-game-modes [data-mode='+mode+']');await pick.tap();
+               await q('.wl-game-modes [data-mode='+mode+'][aria-pressed=true]').waitFor();
+               if(mode!=='solo')await scan(mode);
+              }
+              await q('.wl-rules-toggle').waitFor();
+             }
              if(key==='feedback'){await q('.ea-composer textarea').waitFor();if(expectContact)await q('.ea-contact-link[href="mailto:contato@wildlens.com.br"]').waitFor()}
              await scan(key);
-             if(key==='loja'){await tap('main .ea-bridge');await q('dialog .ea-bridge').waitFor();await scan('personalizar','dialog.fs-modal[open]');await close()}
-             if(key==='versos'){await tap('.vb-store .vb-top button:text-is("Meus versos"),.vb-store button:text-is("My card backs")');await scan('mine','dialog.vb-picker[open]');await close()}
+             if(key==='feedback'&&expectContact){
+              await tap('.ea-contact summary');await q('.ea-contact a[href="emae/OFL.txt"]').waitFor();
+              await tap('.ea-contact button');await view('sobre');await q('[data-topic=terms]').waitFor();
+              await p.goBack();await view('feedback');await q('.ea-composer textarea').waitFor();
+              console.log('QA feedback credits about and back');
+             }
+             if(key==='loja'){await tap('main .ea-bridge');await q('dialog .ea-bridge').waitFor();await scan('personalizar','dialog.fs-modal[open]');await tap('dialog .ea-bridge');await view('loja');await q('dialog[open]').waitFor({state:'hidden'})}
+             if(key==='versos'){await tap('.vb-store .vb-top button:text-is("Meus versos"),.vb-store button:text-is("My card backs")');await scan('mine','dialog.vb-picker[open]');await tap('.vb-picker .ea-bridge');await view('versos');await q('dialog[open]').waitFor({state:'hidden'})}
             });
            }
            for(const key of ['profile','access','family','photo'])await test('account-'+key,async()=>{
@@ -181,12 +213,18 @@ jobs:
              await tap('.crh-actions button:text-is("Recompensas")');await scan('rewards','.fr-dialog[open]');await close()
             }
            });
+           await test('shortcuts',async()=>{
+            await tab('mais');await row('personal');await q('dialog.fs-modal[open] .ea-bridge').waitFor();
+            await tap('dialog .ea-bridge');await view('loja');await q('dialog[open]').waitFor({state:'hidden'});
+            await tab('mais');await row('mine');await tap('.vb-picker .ea-bridge');await view('versos');await q('dialog[open]').waitFor({state:'hidden'});
+            console.log('QA cross-links');
+           });
            await test('avatars',async()=>{await tab('mais');await row('avatar');await scan('avatars','dialog.fs-modal[open]');await close()});
            await test('diary',async()=>{await tab('mais');await row('especies');await view('hoje');await q('.discovery-diary-hub .diary-content').waitFor();await scan('diary')});
            await test('logo',async()=>{await tab('mais');await tap('.ea-nav-head button.wl-signature');await view('hoje')});
            console.log('QA blocked',Array.from(stopped).join(','),'HTTP',Array.from(http).join(','));
            console.log('QA totals',PROFILE,'screens',visits,'samples',samples,'issues',failures,'JS',errors);
-           stage='results';if(failures||errors)throw Error();
+           stage='results';if(failures||errors||http.size||Array.from(stopped).some(x=>x!=='app_card_backs'))throw Error();
           }
           audit().catch(()=>{console.error('QA stop',stage);process.exitCode=1}).finally(async()=>{if(browser)await browser.close()});
 
