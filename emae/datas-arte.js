@@ -74,8 +74,8 @@ window.EmaeDateArt=(()=>{
      s('M-10 -16 C-5 -13 7 -12 11 -8 M-10 13 C-6 10 5 9 9 5',mint,5.4),
      p('M7 -35Q13 -43 23 -36L27 -31Q22 -27 15 -28L8 -30Z',mint,deep,2.2),c(18,-34,1.65,deep));
  }
- // Two independent sheets. Fetch only the sheet containing the visible
- // prize, with the engraved vector card underneath if the art is offline.
+ // Sheet, column, row and descriptions. The first two sheets have two
+ // rows with baked-in borders. The paintings use one row and a fine rule.
  const goldScenes={
    brejo:[1,0,0,'Libélula sobre uma lagoa com nenúfares','Dragonfly above a lily pond'],
    agua:[1,1,0,'Uma cachoeira dentro de uma gota','Waterfall inside a raindrop'],
@@ -84,16 +84,25 @@ window.EmaeDateArt=(()=>{
    mangue:[2,0,0,'Guará entre as raízes do mangue','Scarlet ibis among mangrove roots'],
    vet:[2,1,0,'Arara em voo sob o emblema da Medicina Veterinária','Flying macaw beneath the veterinary emblem'],
    pantanal:[2,0,1,'Tuiuiú nas águas do Pantanal','Jabiru in the Pantanal wetlands'],
-   montanha:[2,1,1,'Araucárias e montanhas acima das nuvens','Araucarias and peaks above the clouds']
+   montanha:[2,1,1,'Araucárias e montanhas acima das nuvens','Araucarias and peaks above the clouds'],
+   coro:[3,0,0,'Rã sobre uma folha molhada à luz da lua','Frog on a wet leaf in the moonlight'],
+   atlantica:[3,1,0,'Borboleta-azul sobre uma bromélia na Mata Atlântica','Blue butterfly above a bromeliad in the Atlantic Forest'],
+   serie:[4,0,0,'Carta de onça-pintada sobre um álbum aberto','Jaguar card above an open album'],
+   mico:[4,1,0,'Mico-leão-dourado em um galho entre as copas','Golden lion tamarin on a branch in the canopy'],
+   cerrado:[5,0,0,'Lobo-guará junto a uma vereda com um buriti','Maned wolf beside a stream and a buriti palm'],
+   natal:[5,1,0,'Vaga-lumes formam uma árvore de Natal sobre o rio','Fireflies form a Christmas tree above the river']
  };
+ const painted=scene=>scene[0]>=3;
  function landscape(code,id){
-   const [sheet,x,y]=goldScenes[code];
+   const scene=goldScenes[code],[sheet,x,y]=scene;
    const cut=id+'frame',src='emae/versos/dias-de-campo/ouro-'+sheet+'.webp';
    return h('g',{key:code,'data-landscape':code},
      h('defs',null,h('clipPath',{id:cut},h('rect',{x:-126,y:-176,width:252,height:352,rx:12}))),
      h('g',{clipPath:'url(#'+cut+')'},
-       h('image',{href:src,width:508,height:708,x:-127-x*254,y:-177-y*354,preserveAspectRatio:'none',
+       h('image',{href:src,width:508,height:painted(scene)?354:708,x:-127-x*254,y:-177-y*354,preserveAspectRatio:'none',
          onError:e=>e.currentTarget.parentNode.setAttribute('visibility','hidden')}),
+       painted(scene)&&h('path',{d:'M-108-169H108L119-158V158L108 169H-108L-119 158V-158Z',
+         fill:'none',stroke:'#f4ca75',strokeWidth:1.6,strokeLinejoin:'round'}),
        code==='vet'&&h('g',{transform:'translate(0 -118) scale(.58)'},discipline('vet',true))));
  }
  function design(id,t){
@@ -137,7 +146,7 @@ window.EmaeDateArt=(()=>{
     profession?discipline(a.code):h(React.Fragment,null,...seq(12,(i,r)=>line('M0-66L3-60L0-54L-3-60Z',{key:i,transform:'rotate('+r+')',fill:i%3===0?cream:metal,strokeWidth:.6})),
     ring(50,{fill:ink,stroke:cream}),line(icons[a.code],{stroke:cream,strokeWidth:3.2,transform:'scale(1.15)'})),
     scene&&landscape(a.code,id),
-    scene&&h('g',{transform:'translate(0 148)'},
+    scene&&h('g',{transform:painted(scene)?'translate(0 157)':'translate(0 148)'},
      line('M-43 0L-33 -11H33L43 0L33 11H-33Z',{fill:'#182622',stroke:'#fedd8f',strokeWidth:1.4}),
      line('M-37 0L-33 -4L-29 0L-33 4Z M37 0L33 -4L29 0L33 4Z',{fill:'#ffc448',stroke:'none'}),
      h('text',{x:1,y:5.4,fontFamily:'serif',fontSize:16,fontWeight:700,letterSpacing:2.5,fill:'#ffe5a0',textAnchor:'middle'},a.year)),
