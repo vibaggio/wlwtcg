@@ -208,6 +208,16 @@ async function check(browser,flags={}){
     await logo();await view('hoje');
     await tap('.ea-shortcuts button:nth-child(2)');await overlay();
     await tap('dialog [data-shape=d]');
+    await q('dialog').getByRole('button',{name:'Cabelo',exact:true}).tap();
+    await tap('dialog [data-hair=violeta]');
+    await tap('dialog .ea-bridge');await view('loja');
+    const shopTabs=q('main .wl-cosmetics-shop .fs-rack > .fs-tabs');
+    await shopTabs.getByRole('button',{name:'Conjuntos',pressed:true}).waitFor();
+    assert.deepEqual(await shopTabs.locator('button').allTextContents(),
+      ['Conjuntos','Cenários','Tudo','Roupas','Cabeça','Óculos','Mãos','Expedição']);
+    assert.equal(await q('main [data-hair]').count(),0);
+    await tap('main .ea-bridge');await overlay();
+    await q('dialog [data-hair=violeta][aria-pressed=true]').waitFor();
     await q('dialog').getByRole('button',{name:'Roupas',exact:true}).tap();
     await q('dialog .fs-item').filter({hasText:'Colete'}).tap();
     await tap('dialog .ea-bridge');await view('loja');

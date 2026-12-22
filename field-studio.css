@@ -929,17 +929,24 @@ button.fs-badge-body {
 @media (max-width: 850px) {
   #root .wl-book .wl-cosmetics-shop .fs-preview {top: 74px}
 }
-#root .wl-book main[data-view=loja] .fs-root .fs-rack .fs-tabs:has(> :nth-child(9)) .fs-tab {
-  flex: 1 1 16%;
+#root .wl-book main[data-view=loja] .wl-cosmetics-shop .fs-rack > .fs-tabs .fs-tab {
+  flex: 1 1 22%;
   padding-inline: 5px;
 }
 @media (max-width: 520px) {
-  .fs-root .fs-rack .fs-tabs:has(> :nth-child(7)) {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+  #root .wl-book main[data-view=loja] .wl-cosmetics-shop .fs-rack > .fs-tabs .fs-tab {
+    flex-basis: 30%;
   }
-  .fs-root .fs-rack .fs-tabs:has(> :nth-child(7)) .fs-tab {grid-column: span 2; padding-inline: 3px}
-  .fs-root .fs-rack .fs-tabs:has(> :nth-child(7)) .fs-tab:nth-last-child(-n+4) {grid-column: span 3}
+  .fs-modal .fs-rack > .fs-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .fs-root .fs-rack > .fs-tabs {gap: 5px}
+  .fs-root .fs-rack > .fs-tabs .fs-tab {
+    min-height: 44px;
+    padding-inline: 3px;
+    overflow-wrap: anywhere;
+  }
   .fs-root .fs-tones {gap: 6px}
 }
 @media (max-width: 760px) {
@@ -991,8 +998,6 @@ button.fs-badge-body {
   color:white;width:17px;height:17px;margin:4px auto;line-height:1;font-size:13px;
 }
 @media(max-width:520px) {
-  .fs-root .fs-rack > .fs-tabs:has(> :nth-child(7)) {grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px}
-  .fs-root .fs-rack > .fs-tabs:has(> :nth-child(7)) .fs-tab:nth-child(n) {grid-column:auto;min-height:44px;overflow-wrap:anywhere}
   .fs-root .fs-forms {grid-template-columns:repeat(2,minmax(0,1fr))}
   .fs-root .fs-forms .fs-item {padding:5px 5px 9px}
   .fs-root .fs-colors {grid-template-columns:repeat(4,minmax(0,1fr))}
