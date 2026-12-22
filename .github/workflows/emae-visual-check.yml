@@ -1,46 +1,92 @@
-name: Verificação da versão pública
+name: Verificação móvel da personalização
 on:
   push:
     branches: [qa/visual-livre-integrado-2212]
 permissions:
   contents: read
 jobs:
-  site:
+  test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      ENGINE: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ca893e28c24189b41dcf327905bfe01fe0d96a5d
           persist-credentials: false
+      - run: npm install --no-audit --no-fund --ignore-scripts --no-save playwright@1.56.1 react@18.3.1 react-dom@18.3.1 axe-core@4.10.3
+      - run: ./node_modules/.bin/playwright install --with-deps "$ENGINE"
       - run: |
-          node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict');
-          const origin='https://wildlens.com.br/';
-          const remote=async p=>{
-            const r=await fetch(new URL(p,origin),{signal:AbortSignal.timeout(15000)});
-            if(!r.ok)throw Error('HTTP '+r.status+' em '+p);
-            return Buffer.from(await r.arrayBuffer());
-          };
+          sed '/^(async () => {/,$d' scripts/test-field-studio-browser.cjs > scripts/check-editor.cjs
+          cat >> scripts/check-editor.cjs <<'QUERIES'
+          // Use the same offline service and real editor as the studio integration suite.
+          const engine=process.env.ENGINE;
           (async()=>{
-            for(let i=1;i<=14;i++) {
-              try{
-                const html=(await remote('?v=visual1&revisao='+i)).toString('utf8');
-                const paths=Array.from(html.matchAll(/(?:src|href)="([^"?]+)\?([^"]+)"/g),m=>[m[1],m[2]]);
-                const required=['field-studio.js','field-studio.css','field-sprites.js','trilhas/play.js','emae/perfil.js'];
-                for(const file of required){
-                  const q=paths.find(([name])=>name===file)?.[1];
-                  if(!q?.includes('visual1'))throw Error('Atualizando '+file);
-                  if(!(await remote(file+'?'+q)).equals(fs.readFileSync(file)))throw Error('Versão em cache de '+file);
-                }
-                const asset='trilhas/campo-v6.json';
-                if(!(await remote(asset+'?v=visual1')).equals(fs.readFileSync(asset)))throw Error('Versão da trilha');
-                console.log('PASS · editor, CSS, personagem, perfil e Trilhas disponíveis no domínio oficial');
-                return;
-              }catch(e){
-                console.log(i,e.message);
-                if(i===14)throw e;
-                await new Promise(resolve=>setTimeout(resolve,10000));
+           const browser=await require('playwright')[engine].launch();
+           let issues=0;
+           try{
+            const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+            p.on('pageerror',e=>{issues++;console.error("PAGE",e.message.slice(0,120))});
+            await load(p);
+            await p.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+            p.setDefaultTimeout(5500);
+            const q=sel=>p.locator(sel), button=name=>p.getByRole('button',{name,exact:true});
+            for(const [width,height,lang,theme] of [[320,568,'pt','light'],[390,844,'en','dark'],[844,390,'pt','dark'],[768,1024,'en','light']]){
+             await p.setViewportSize({width,height});
+             await p.evaluate(([l,t])=>mount('profile',l,t),[lang,theme]);
+             await q('[data-shape=a]').waitFor();
+             const en=lang==='en';
+             const rows=[
+              ['Corpo','Body','[data-shape=e]',5,'[data-shape]'],
+              ['Postura','Stance','[data-stance=lean]',3,'[data-stance]'],
+              ['Cabelo','Hair','[data-hairstyle=coques]',11,'[data-hairstyle]'],
+              ['Cabelo','Hair','[data-hair=ameixa]',12,'[data-hair]'],
+              ['Pele','Skin','[data-skin="8"]',8,'[data-skin]'],
+              ['Detalhes','Details',null,10,'.fs-detail-list button']
+             ];
+             const problems=[];
+             for(const [pt,eng,choice,count,group] of rows){
+              const name=en?eng:pt;
+              if(await button(name).getAttribute('aria-pressed')!=='true')await button(name).tap();
+              const items=q(group);
+              assert.equal(await items.count(),count);
+              const target=choice?q(choice):button(en?'Turquoise':'Turquesa');
+              await target.tap();
+              assert.equal(await target.getAttribute('aria-pressed'),'true');
+              const ui=await p.evaluate(()=>{
+               let bad=[];
+               for(const el of document.querySelectorAll('.fs-root, .fs-rack, .fs-root button, .fs-root b')){
+                if(el.clientWidth&&el.scrollWidth>el.clientWidth+2)bad.push(el.className||el.textContent.slice(0,25))
+               }
+               const box=document.querySelector('.fs-preview .fs-postcard').getBoundingClientRect();
+               const sprite=document.querySelector('.fs-preview canvas.fs-person').getBoundingClientRect();
+               if(sprite.left<box.left-1||sprite.right>box.right+1||sprite.top<box.top-1||sprite.bottom>box.bottom+1)bad.push('clipped portrait');
+               return bad;
+              });
+              if(ui.length)problems.push([name,ui]);
+              if(width<=390){
+               const axeResult=await p.evaluate(async()=>{const result=await axe.run(document.querySelector('.fs-modal'),{runOnly:{type:'rule',values:['button-name','aria-valid-attr','aria-valid-attr-value','aria-allowed-attr','aria-hidden-focus','nested-interactive','color-contrast','target-size']}});return result.violations.map(a=>[a.id,a.nodes.length,a.nodes.slice(0,2).map(x=>x.target)])});
+               if(axeResult.length)problems.push([name,axeResult]);
               }
+             }
+             await button(en?'Save outfit':'Salvar visual').tap();
+             await p.getByText(en?'Outfit saved.':'Visual salvo.',{exact:true}).waitFor();
+             const result=await p.evaluate(()=>api.character);
+             for(const [key,value] of Object.entries({shape:'e',stance:'lean',hair:'ameixa',hairstyle:'coques',skin:8,stud:'aqua'}))assert.equal(result[key],value);
+             assert.equal('body' in result,false);
+             await p.evaluate(([l,t])=>mount('profile',l,t),[lang,theme]);
+             await q('[data-shape=e][aria-pressed=true]').waitFor();
+             assert.equal(await button(en?'Save outfit':'Salvar visual').isDisabled(),true);
+             console.log('REVIEW',engine,width,lang,theme,'touch, independent choices & reload OK',JSON.stringify(problems));
+             issues+=problems.length;
             }
-          })().catch(e=>{console.error(e.message);process.exitCode=1});
-          NODE
+            console.log('REVIEW complete',engine,'flags',issues);
+           }finally{await browser.close()}
+          })().catch(e=>{console.log("REVIEW ERROR",engine,e.message.slice(0,580),e.stack.split('\n').filter(t=>t.includes('check-editor')).slice(-2));process.exitCode=1});
+          QUERIES
+          node scripts/check-editor.cjs
