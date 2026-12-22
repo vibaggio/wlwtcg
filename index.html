@@ -108,6 +108,7 @@ html[data-emae-modal]{overflow:hidden}
     </noscript>
     <div id="startup-error" hidden>
       <p role="alert">Não foi possível carregar o Ema'ẽ. / Ema'ẽ could not load.</p>
+      <small id="startup-detail" hidden></small>
       <button type="button" id="startup-retry">Tentar novamente / Try again</button>
       <p><a href="mailto:contato@wildlens.com.br">contato@wildlens.com.br</a></p>
     </div>
@@ -178,23 +179,43 @@ window.WildLensArrival = (() => {
   const root = document.getElementById("root");
   const loading = document.getElementById("startup-loading");
   const error = document.getElementById("startup-error");
-  function showError() {
-    if (root.hasChildNodes()) return;
+  const detail = document.getElementById("startup-detail");
+  let first;
+  // Retain only the first startup failure in this tab. Never copy a URL,
+  // exception message, session or stack from the page into diagnostics.
+  function showError(code, line = 0, column = 0) {
+    if (root.hasChildNodes() || first) return;
+    first = code;
+    if (detail) {
+      detail.textContent = code;
+      detail.hidden = false;
+      console.warn("[WildLens startup]", code, line, column);
+    }
     window.WildLensArrival?.stop();
     loading.hidden = true;
     error.hidden = false;
   }
   document.getElementById("startup-retry").addEventListener("click", () => location.reload());
   window.addEventListener("error", event => {
-    if (event.target instanceof HTMLScriptElement && event.target.hasAttribute("data-startup")) showError();
+    const tag = event.target;
+    if (tag instanceof HTMLScriptElement && tag.hasAttribute("data-startup")) {
+      const dependency = tag.dataset?.dependency;
+      showError(({react:"WL-REACT",dom:"WL-REACT-DOM",supabase:"WL-SUPABASE"})[dependency] || "WL-SCRIPT");
+    } else if (tag === window && event.filename && !root.hasChildNodes()) {
+      // Only fatal bootstrap exceptions. A missing optional feature must
+      // not hide a functioning app or produce a misleading retry prompt.
+      const source = document.querySelectorAll("script[data-startup]");
+      if (Array.from(source).some(script => script.src === event.filename))
+        showError("WL-JS", event.lineno, event.colno);
+    }
   }, true);
-  window.addEventListener("load", () => setTimeout(showError, 10000), {once:true});
+  window.addEventListener("load", () => setTimeout(() => showError("WL-TIMEOUT"), 10000), {once:true});
 })();
 </script>
 
-<script data-startup crossorigin="anonymous" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-<script data-startup crossorigin="anonymous" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script data-startup crossorigin="anonymous" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script data-startup crossorigin="anonymous" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" data-dependency="react" src="assets/runtime/react-18.3.1/react.production.min.js"></script>
+<script data-startup crossorigin="anonymous" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" data-dependency="dom" src="assets/runtime/react-dom-18.3.1/react-dom.production.min.js"></script>
+<script data-startup crossorigin="anonymous" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" data-dependency="supabase" src="assets/runtime/supabase-js-2.120.0/supabase.js"></script>
 
 <script data-startup src="field-sprites.js?v=studio-1-biomas-1-cabelos-1-garden1-visual2"></script>
 <script data-startup src="field-landscapes.js?v=biomas-1"></script>

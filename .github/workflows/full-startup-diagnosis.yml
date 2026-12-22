@@ -4,6 +4,11 @@ on:
     paths:
       - scripts/test-full-startup-browser.cjs
       - .github/workflows/full-startup-diagnosis.yml
+      - assets/runtime/**
+      - scripts/check-frontend-integrity.cjs
+      - scripts/startup-diagnostics.cjs
+      - scripts/wait-for-pages.cjs
+      - .github/workflows/wildlens-qa-collection.yml
       - index.html
       - app.min.js
 permissions:
@@ -17,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check current CDN integrity
+      - name: Check pinned local libraries
         run: node scripts/check-frontend-integrity.cjs
       - run: npm install --no-save --ignore-scripts --package-lock=false playwright@1.51.1
       - run: npx playwright install --with-deps chromium

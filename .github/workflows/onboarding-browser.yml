@@ -62,6 +62,7 @@ on:
       - scripts/test-collection-experience-browser.cjs
       - tests/collection-experience.test.cjs
       - shop-and-album.js
+      - assets/runtime/**
       - index.html
       - scripts/test-onboarding-browser.cjs
       - scripts/test-shop-checkout-browser.cjs

@@ -17,12 +17,6 @@ async function test(){
    const req=route.request(),url=new URL(req.url()),p=url.pathname;
    if(req.method()!=='GET')writes.push(req.method());
    if(p.endsWith('/campo-v2.json'))games.push(p);
-   if(url.origin==='https://unpkg.com'){
-    const name=p.split('/').at(-1);
-    if(['react.production.min.js','react-dom.production.min.js'].includes(name)){
-     return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'application/javascript',path:path.join(repo,'node_modules',name.split('.')[0],'umd',name)});
-    }
-   }
    if(url.origin!==origin)return route.abort();
    if(p==='/'){
     const stub=`window.calls=[];
@@ -31,7 +25,7 @@ async function test(){
        onAuthStateChange:fn=>{window.changeSession=fn;return {data:{subscription:{unsubscribe(){}}}}}},
       rpc:name=>{window.calls.push(name);return new Promise(()=>{})}
      })};`;
-    return route.fulfill({contentType:'text/html',body:html.replace(/<script[^>]+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/[^"]+"[^>]*><\/script>/,'<script>'+stub+'</script>')});
+    return route.fulfill({contentType:'text/html',body:html.replace(/<script[^>]+data-dependency="supabase"[^>]*><\/script>/,'<script>'+stub+'</script>')});
    }
    if(p===missing||!/^\/[\w./-]+$/.test(p)||p.includes('..'))return route.abort();
    const file=path.join(repo,p);

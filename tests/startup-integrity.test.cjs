@@ -14,4 +14,17 @@ test("startup provides bilingual noscript and accessible recovery",()=>{assert.m
 test("essential resource failure shows retry immediately; irrelevant errors ignored",()=>{const s=setup();s.events.error({target:new s.Script(false)});s.events.error({target:{}});assert.equal(s.error.hidden,true);s.events.error({target:new s.Script(true)});assert.equal(s.loading.hidden,true);assert.equal(s.error.hidden,false);s.events.click();assert.equal(s.reloaded(),1)});
 test("timeout after load handles failed mount but never hides mounted app",()=>{for(const mounted of [true,false]){const s=setup(mounted);s.events.load();assert.equal(s.timers[0].ms,10000);s.timers[0].fn();assert.equal(s.error.hidden,mounted)}const s=setup();s.events.load();s.mount();s.timers[0].fn();assert.equal(s.error.hidden,true)});
 test("late script error does not replace an already mounted application",()=>{const s=setup(true);s.events.error({target:new s.Script(true)});assert.equal(s.error.hidden,true)});
-test("all three CDN scripts have exact versions, anonymous CORS and SHA-384",()=>{const tags=[...html.matchAll(/<script\b[^>]*\bsrc="https:\/\/[^"]+"[^>]*>/g)].map(m=>m[0]);assert.equal(tags.length,3);for(const tag of tags){assert.match(tag,/data-startup/);assert.match(tag,/crossorigin="anonymous"/);assert.match(tag,/integrity="sha384-[A-Za-z0-9+/]{64}"/);assert.match(tag,/@\d+\.\d+\.\d+\//)}assert.match(tags[2],/@supabase\/supabase-js@2\.120\.0\/dist\/umd\/supabase\.js/);assert.ok(html.indexOf('id="wl-startup-guard"')<html.indexOf(tags[0]));assert.match(html,/<script src="app\.min\.js[^"]*" data-startup>/)});
+const {verify,expected}=require('../scripts/check-frontend-integrity.cjs');
+test('three pinned same-origin scripts load in order after the startup guard',()=>{
+ assert.equal(verify().length,3);
+ assert.ok(html.indexOf('id="wl-startup-guard"')<html.indexOf(expected[0][1]));
+ assert.ok(html.indexOf(expected[2][1])<html.indexOf('src="field-sprites.js'));
+ assert.match(html,/<script src="app\.min\.js[^"]*" data-startup>/);
+ for(const [,file] of expected)assert.ok(fs.existsSync(path.join(__dirname,'..',path.dirname(file),'LICENSE.txt')));
+});
+test('the integrity check rejects modified bytes, external URLs, stale hashes and duplicates',()=>{
+ assert.throws(()=>verify(html,()=>Buffer.from('unexpected')),/mismatch/);
+ for(const url of ['https://example.test/other.js','//example.test/other.js'])assert.throws(()=>verify(html+'<script src="'+url+'"></script>'),/External/);
+ assert.throws(()=>verify(html.replace(expected[1][2],'old')),/tag/);
+ assert.throws(()=>verify(html+'<script src="'+expected[1][1]+'"></script>'),/tag/);
+});
