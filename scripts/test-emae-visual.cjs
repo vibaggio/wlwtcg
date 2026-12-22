@@ -9,7 +9,7 @@ const hats=['none','bone','capacete','gorro','palha','bandana','cangaceiro','tou
 const glasses=['none','sol','protecao','oculos','ambar'];
 const poses=['close','lean','wide'];
 const colors=Object.keys(art.hairColors);
-assert.deepEqual([art.styles.length,colors.length,art.skinTones.length],[11,12,8]);
+assert.deepEqual([art.styles.length,colors.length,art.skinTones.length],[12,12,8]);
 for(const [body,hair,hairstyle,stance,stud] of [['masc','cafe','topete','wide','none'],['fem','cobre','tranca_lateral','close','gold'],['nb','ameixa','cachos_laterais','lean','aqua']]){
  const legacy={body,hairstyle:'original',hair:'natural'};
  const full=art.appearance(legacy);
@@ -24,7 +24,7 @@ for(const hairstyle of art.styles)for(const hair of colors)for(let skin=1;skin<=
 let count=0;
 for(const shape of 'abcde')for(const outfit of outfits)for(const stance of poses)for(const mao of gear){
  const i=count++, cfg={shape,outfit,stance,mao,cabeca:hats[i%10],olhos:glasses[i%5],
-  hairstyle:art.styles[i%11],hair:colors[i%12],skin:1+i%8,cuffs:!!(i%2)};
+  hairstyle:art.styles[i%art.styles.length],hair:colors[i%12],skin:1+i%8,cuffs:!!(i%2)};
  const grid=art.person(cfg);
  assert.ok(grid.length===54&&grid.every(r=>r.length===48));
  assert.ok(grid[52].some(Boolean)&&!grid[53].some(Boolean),'ground line');
@@ -42,4 +42,4 @@ const hash=(data,encoding)=>crypto.createHash('sha256').update(data).digest(enco
 assert.ok(read('trilhas/play.js').includes(hash(payload,'hex')));
 assert.equal(doc.split('__WL_LOOK__').length,2);
 for(const [,script] of doc.matchAll(/<script>([\s\S]*?)<\/script>/g))assert.ok(doc.slice(0,5000).includes('sha256-'+hash(script,'base64')));
-console.log('PASS',count,'outfit, stance and tool combinations including miniatures, 1056 hair and skin selections, classic conversions and Trilhas integrity.');
+console.log('PASS',count,'outfit, stance and tool combinations including miniatures, 1152 hair and skin selections, classic conversions and Trilhas integrity.');

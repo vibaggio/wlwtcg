@@ -717,15 +717,6 @@ button.fs-badge-body {
   scroll-margin-top: 170px;
 }
 @media (max-width: 760px) and (min-height: 630px) {
-  .fs-root .fs-preview {
-    position: sticky;
-    top: 3px;
-    z-index: 2;
-    box-shadow: 0 3px 8px #162b2012;
-  }
-  .fs-root :is(.fs-rack button, .fs-look, .fs-item, .fs-gear) {
-    scroll-margin-top: 315px;
-  }
   .fs-root .fs-face {
     scroll-margin-top: 185px;
   }
@@ -988,6 +979,12 @@ button.fs-badge-body {
 .fs-root .fs-color {min-width:0}
 .fs-root .fs-dye {width:min(30px,100%);height:auto;aspect-ratio:1}
 .fs-root .fs-rack button {scroll-margin-block:12px}
+.fs-root .fs-rack .fs-jump {display:none}
+@media (max-width:760px) {
+  /* A single column must not cover the next row when focus or touch scrolls it. */
+  .fs-root .fs-preview {scroll-margin-block:12px}
+  .fs-root .fs-rack .fs-jump {display:block;min-height:44px;width:100%}
+}
 .fs-root .fs-rack button:focus-visible {outline:3px solid var(--fs-ink);outline-offset:2px}
 .fs-root .fs-rack button[aria-pressed=true].fs-color .fs-dye::after {
   content:'✓';display:grid;place-items:center;border-radius:50%;background:#10231cd9;

@@ -422,7 +422,7 @@ function evaluate(){
   '<fieldset><legend>Nota de 1 a 5</legend>'+[1,2,3,4,5].map(x=>'<label><input type="radio" required name="score" value="'+x+'"><span>'+x+'</span></label>').join('')+'</fieldset>'+
   '<label>Sobre o que quer falar?<select name="topic">'+['Experiência geral','Equilíbrio','Cartas e leitura','Regras','Disparo especial','Erro'].map(x=>'<option>'+x+'</option>').join('')+'</select></label>'+
   '<label>Comentário opcional<textarea name="note" rows="3" maxlength="800" placeholder="Algum apoio pareceu forte demais? O que mudaria?"></textarea></label>'+
-  (!online&&g.h===10?'<label class="consent"><input type="checkbox" name="summary">Incluir adversário, baralhos, espécies usadas, calendário, disparos e placar desta partida, sem os números das cartas.</label>':'')+
+  (!online&&g.h===10?'<label class="consent"><input type="checkbox" name="summary">Incluir rival, baralhos, espécies usadas, calendário, disparos e placar desta partida, sem os números das cartas.</label>':'')+
   small('Sua avaliação será enviada à equipe do WildLens pela sua conta.')+
   '<p role="alert" id="response"></p><button type="submit" class="go">Enviar avaliação</button></form>');
 }

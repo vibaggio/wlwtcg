@@ -322,13 +322,14 @@ function TrailAtlas({routes,current,title,choose,en}) {
 }
 function FieldScene({biome,gear,character,active,departure,fog,lang,trail,title,atlas}){
   const h=React.createElement;
+  const camera=globalThis.FieldRewards?.useWear?.()?.camera;
   const cls="field-scene"+(fog?" foggy":active?.event==="rain"?" rainy":"")+(departure?" depart":"");
   return h("figure",{className:cls,style:trailBackground(trail),"data-trail":trail},
     h("figcaption",{className:"expedition-scene-title","aria-live":"polite"},
       h("strong",null,biome),h("span",null,title(trail))),
     atlas,
     departure&&h("div",{className:"field-walker","aria-hidden":true},
-      h(PixelCharacter,{cfg:character,scale:3}),trailIcon(gear)));
+      h(PixelCharacter,{cfg:{...character,camera},scale:3}),trailIcon(gear)));
 }
 function expeditionRequestId(){if(typeof crypto.randomUUID==="function")return crypto.randomUUID();const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;const x=Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");return [x.slice(0,8),x.slice(8,12),x.slice(12,16),x.slice(16,20),x.slice(20)].join("-")}
 // WildLens Trilhas. O servidor da mesma origem valida a sessão e a revisão

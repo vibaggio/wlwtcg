@@ -179,9 +179,13 @@
     })));
   }
   const thumb=(src)=>h('img',{src,alt:'',decoding:'async',onError:e=>{e.currentTarget.hidden=true}});
+  function PersonalLook({character}){
+    const camera=globalThis.FieldRewards?.useWear?.()?.camera;
+    return h(PixelCharacter,{cfg:{...character,camera},scale:2});
+  }
   function art(key,profile){
     if(key==='profile')return h('span',{className:'ea-art','aria-hidden':true},icon('conta'));
-    if(key==='personal'||key==='loja')return h('span',{className:'ea-art ea-look','aria-hidden':true},h(PixelCharacter,{cfg:profile?.character,scale:2}));
+    if(key==='personal'||key==='loja')return h('span',{className:'ea-art ea-look','aria-hidden':true},h(PersonalLook,{character:profile?.character}));
     if(key==='versos'||key==='mine')return h('span',{className:'ea-art ea-fan','aria-hidden':true},
       ...['guara','legado','nascente'].map(id=>thumb('emae/versos/artes/mini/'+id+'.webp')));
     if(key==='pacotes')return h('span',{className:'ea-art ea-pack-art'},thumb('brand/packs/arara-fechado-v1.webp'));
