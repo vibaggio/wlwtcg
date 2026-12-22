@@ -59,19 +59,20 @@ test('six outfits use the existing catalogue and preview does not confer ownersh
   assert.deepEqual(Object.keys(studio.normalize({ gear: 'monopod', scene: 1 })).sort(), [
     'body',
     'cabeca',
+    'hair',
     'mao',
     'olhos',
     'outfit',
     'scene',
   ]);
 });
-test('scenes are profile choices, independent of item ownership', () => {
+test('starter scenes are profile choices, independent of item ownership', () => {
   for (const scene of [0, 1, 2]) {
     const draft = studio.normalize({ scene });
     assert.equal(draft.scene, scene);
     assert.equal(studio.missing([], draft).length, 0);
   }
-  for (const scene of [undefined, null, -1, 3, 1.5, '2', [], {}, true]) {
+  for (const scene of [undefined, null, -1, 9, 1.5, '2', [], {}, true]) {
     assert.equal(studio.sceneOf({ scene }), 0);
     assert.equal(studio.normalize({ scene }).scene, 0);
   }
@@ -80,7 +81,7 @@ test('scenes are profile choices, independent of item ownership', () => {
 test('script order, shop entry and profile entry are wired in the application', () => {
   const doc = read('index.html'),
     app = read('app.min.js');
-  const order = ['field-sprites.js', 'field-studio.js', 'app.min.js', 'shop-and-album.js'].map((k) =>
+  const order = ['field-sprites.js', 'field-landscapes.js', 'field-studio.js', 'app.min.js', 'shop-and-album.js'].map((k) =>
     doc.indexOf(k),
   );
   assert.ok(order.every((n, i) => n > 0 && (!i || n > order[i - 1])));
@@ -89,4 +90,28 @@ test('script order, shop entry and profile entry are wired in the application', 
   assert.match(app, /AvatarPicker,\{onClose:\(\)=>v\(!1\),onChanged:I,lang:t\}/);
   assert.match(read('shop-and-album.js'), /shopH\(FieldStudio\.Studio/);
   assert.match(read('field-journal.js'), /FieldStudio\.FieldEquipment/);
+});
+test('an outfit always lists its scene, prices only missing pieces and never sells a free scene', () => {
+  const look = { key: 'sertao', pt: 'Sertão em flor', en: 'Blooming backlands', scene: 4,
+    parts: { outfit: 'safari', cabeca: 'cangaceiro', olhos: 'ambar', mao: 'cantil' } };
+  const items = Object.entries({ ...look.parts, scene: 'scene_4' }).map(([slot, key], n) =>
+    ({ slot, key, price: [240, 200, 180, 180, 220][n], owned: false }));
+  const data = { items, look_discount_pct: 20, look_min_items: 2 };
+  const quote = () => studio.quoteLook(data, look);
+  assert.equal(quote().price, 816);
+  assert.equal(quote().savings, 204);
+  assert.equal(studio.missing(items, { ...look.parts, scene: 4 }).length, 5);
+  assert.equal(studio.quoteLook(data, { ...look, scene: 0 }).price, 640);
+  assert.equal(studio.quoteLook(data, { ...look, scene: 5 }), null);
+  items[4].owned = true;
+  assert.equal(quote().price, 640);
+  assert.ok(!quote().keys.includes('scene_4'));
+  for (let n = 0; n < 3; n++) items[n].owned = true;
+  assert.equal(quote().price, 180);
+  assert.equal(quote().bundle, false);
+  items[3].owned = true;
+  assert.equal(quote().price, 0);
+  assert.equal(studio.missing(items, { ...look.parts, scene: 4 }).length, 0);
+  assert.equal(studio.normalize({ hair: 'violeta' }).hair, 'violeta');
+  assert.equal(studio.normalize({ hair: 'constructor' }).hair, 'natural');
 });

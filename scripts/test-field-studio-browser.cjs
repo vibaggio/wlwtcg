@@ -61,11 +61,19 @@ const api={items:fixture.cosmetics.map(i=>({...i,owned:['comum','colete','jaleco
 const supabase={createClient:()=>({
  from(){return {select:()=>({not:()=>({data:[{title:'Mestre da Fauna',reward_avatar_key:'ins_saber'}]})})}},
  async rpc(name,args){
- if(name==='app_my_character')return {data:{character:api.character,items:api.items}};
+ if(name==='app_my_character')return {data:{character:api.character,items:api.items,...api.catalogue}};
  if(name==='app_my_avatars')return {data:api.avatars};
  if(name==='app_my_access')return {data:api.rights};
  if(name==='app_timed_expedition'&&!args?.p_action)return {data:api.equipment};
  api.writes.push([name,args]);if(api.reject)return {error:{message:'reject'}};
+ if(name==='app_buy_look'){
+   const {p_key:key,p_expected_items:items,p_expected_price:price}=args;
+   if(api.stale)return {error:{message:'quote_changed'}};
+   if(api.wrong)return {data:{ok:true,key,items:[],price}};
+   api.items=api.items.map(i=>items.includes(i.key)?{...i,owned:true}:i);
+   api.coins-=price;
+   return {data:{ok:true,key,items,price}};
+ }
  if(name==='app_set_character'){api.character=args.p_character;return {data:{character:api.character}}}
  if(name==='app_set_avatar'){api.avatars=api.avatars.map(a=>({...a,selected:a.key===args.p_key}));return {data:args.p_key}}
  if(name==='app_timed_expedition'&&args.p_action==='buy'){api.equipment.owned.push(args.p_tactic);api.coins-=api.equipment.price;return {data:{...api.equipment}}}
@@ -289,6 +297,98 @@ async function load(p) {
     await button('Usar avatar').click();
     await p.getByText(/Confira seu perfil/).waitFor();
     assert.equal(await p.evaluate(() => api.avatars.find((a) => a.selected).key), 'av2');
+    // Published sets include a scene. Changing color or character must keep the quoted pieces.
+    await p.evaluate(() => {
+      api.coins = 2000;
+      api.reject = false;
+      api.writes = [];
+      api.catalogue = { look_discount_pct: 20, look_min_items: 2, looks: [
+        { key: 'sertao', scene: 4, pt: 'Sertão em flor', en: 'Blooming backlands',
+          parts: { outfit: 'safari', cabeca: 'cangaceiro', olhos: 'ambar', mao: 'cantil' } },
+      ] };
+      api.items.push(...[
+        ['outfit','safari','Camisa de campo',240], ['cabeca','cangaceiro','Chapéu de couro',200],
+        ['olhos','ambar','Lentes âmbar',180], ['mao','cantil','Cantil',180],
+        ['scene','scene_4','Caatinga em flor',220], ['scene','scene_6','Pampa de geada',220],
+      ].map(([slot,key,name,price]) => ({ slot,key,name,price,owned:false })));
+    });
+    await mount('profile');
+    await button('Cenários').click();
+    assert.equal(await loc('.fs-item').count(), 3);
+    await mount('shop');
+    await p.setViewportSize({width:360,height:780});
+    await click('[data-look=sertao]');
+    await button('Não binário').click();
+    await button('Cabelo').click();
+    assert.equal(await loc('[data-hair]').count(), 9);
+    await click('[data-hair=violeta]');
+    await fit('hair palette');
+    const review=loc('[data-review-look=sertao]');
+    assert.match(await review.textContent(), /816 moedas/);
+    await review.click();
+    await fit('set receipt');
+    const bill=loc('.fs-breakdown');
+    assert.equal(await bill.locator('li').count(),5);
+    assert.match(await bill.innerText(), /Caatinga em flor.*220 moedas/s);
+    assert.match(await loc('.fs-saving b').innerText(), /−204 moedas/);
+    await button('Cancelar').click();
+    assert.equal(await count(), 0);
+    await button('Cenários').click();
+    await click('[data-piece=scene_4]');
+    assert.equal(await button('Comprar por 220 moedas').count(), 1);
+    assert.equal(await review.count(), 0);
+    await button('Restaurar visual salvo').click();
+    await button('Cenários').click();
+    assert.equal(await loc('.fs-item').count(), 5);
+    await click('[data-piece=scene_4]');
+    assert.equal(await button('Salvar visual').count(), 0);
+    await button('Comprar por 220 moedas').click();
+    await button('Confirmar compra').click();
+    await p.getByText('Compra concluída.').waitFor();
+    assert.equal(await p.evaluate(() => api.character.scene), 1);
+    await button('Visuais').click();
+    await click('[data-look=sertao]');
+    await button('Não binário').click();
+    await button('Cabelo').click();
+    await click('[data-hair=violeta]');
+    assert.match(await review.innerText(), /640 moedas/);
+    await review.click();
+    assert.match(await bill.innerText(), /Você já tem/);
+    await button('Confirmar compra').evaluate(b=>{b.click();b.click()});
+    await p.getByText('Compra concluída.').waitFor();
+    assert.equal(await count(),2);
+    assert.deepEqual(await p.evaluate(()=>api.writes.at(-1)), ['app_buy_look', {
+      p_key:'sertao',p_expected_price:640,p_expected_items:['ambar','cangaceiro','cantil','safari'],
+    }]);
+    assert.equal(await p.evaluate(()=>api.coins),1140);
+    assert.equal(await p.evaluate(()=>api.character.scene),1);
+    await button('Salvar visual').click();
+    await p.getByText('Visual salvo.').waitFor();
+    await mount('profile','en','dark');
+    assert.equal(await loc('.fs-scene-name').innerText(),'Caatinga in bloom');
+    assert.ok(await button('Save outfit').isDisabled());
+    assert.equal(await button('Non-binary').getAttribute('aria-pressed'),'true');
+    await button('Hair').click();
+    assert.equal(await button('Violet').getAttribute('aria-pressed'),'true');
+    await button('Scenes').click();
+    assert.equal(await loc('.fs-item').count(),4);
+    assert.equal(await loc('[data-piece=scene_6]').count(),0);
+    await p.evaluate(()=>{api.items.forEach(i=>{if(['safari','ambar'].includes(i.key))i.owned=false});api.stale=true});
+    await mount('shop');
+    await click('[data-look=sertao]');
+    await review.click();
+    await button('Confirmar compra').click();
+    await p.getByText(/Compra não confirmada/).waitFor();
+    assert.equal(await button('Salvar visual').count(),0);
+    assert.equal(await p.evaluate(()=>api.coins),1140);
+    await p.evaluate(()=>{api.stale=false;api.wrong=true});
+    await mount('shop');
+    await click('[data-look=sertao]');
+    await review.click();
+    await button('Confirmar compra').click();
+    await p.getByText(/Compra não confirmada/).waitFor();
+    assert.equal(await button('Salvar visual').count(),0);
+    console.log('Set pricing, separate scenes, color, non-binary character, stale and mismatched receipts passed');
     assert.deepEqual(errors, []);
     console.log(
       'Owned-only saves, avatar unlocks, cancellation, focus, double-click, equipment, permissions, balance and RPC errors passed',
