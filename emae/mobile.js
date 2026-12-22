@@ -247,7 +247,7 @@
     const subtitles={
       jogar:t('Super Trunfo · 5 cartas','Super Trump · 5 cards'),trilhas:t('Fotografia de natureza','Wildlife photography'),
       quiz:t('Individual ou em duelo','Solo or head-to-head'),caderno:globalThis.EmaeEquilibrio?.active?t('Conservação','Conservation · PT'):'Pantanal',
-      pacotes:t('Abrir e descobrir cartas','Open and discover cards'),loja:t('Experimentar visuais','Try on outfits'),
+      pacotes:t('Abrir e descobrir cartas','Open and discover cards'),loja:t('Experimentar conjuntos','Try on sets'),
       versos:t('Testar nas suas cartas','Try on your cards'),mercado:t('Comprar e anunciar','Buy and list cards'),
       trocas:t('Negociar com outras pessoas','Trade with players'),apoiador:t('Apoiar o projeto','Support the project'),
       conta:t('Perfil, acesso e família','Profile, sign-in and family')

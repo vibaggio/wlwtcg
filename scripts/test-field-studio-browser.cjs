@@ -150,6 +150,7 @@ async function load(p) {
     };
     const count = () => p.evaluate(() => api.writes.length);
     const click = (s) => loc(s).first().click();
+    const categories = () => loc('.fs-rack > .fs-tabs button').allTextContents();
     const fit = async (label) => {
       const bad = await p.evaluate(() => {
         const nodes = [
@@ -172,6 +173,9 @@ async function load(p) {
           await mount(view, lang, mode);
           await fit(view + ' ' + width + ' ' + lang);
           if (view === 'shop') {
+            assert.deepEqual(await categories(), lang === 'en'
+              ? ['Sets', 'Scenes', 'All', 'Clothes', 'Headwear', 'Eyewear', 'Hands', 'Expedition']
+              : ['Conjuntos', 'Cenários', 'Tudo', 'Roupas', 'Cabeça', 'Óculos', 'Mãos', 'Expedição']);
             assert.equal(await loc('.fs-look').count(), 6);
             await click('.fs-look');
             await fit('preview ' + width);
@@ -181,6 +185,10 @@ async function load(p) {
             await button(lang === 'en' ? 'Expedition' : 'Expedição').click();
             await click('.fs-gear');
             await fit('kit ' + width);
+          } else if (view === 'profile') {
+            assert.deepEqual(await categories(), lang === 'en'
+              ? ['Body', 'Stance', 'Hair', 'Skin', 'Details', 'Clothes', 'Headwear', 'Eyewear', 'Hands', 'Scenes']
+              : ['Corpo', 'Postura', 'Cabelo', 'Pele', 'Detalhes', 'Roupas', 'Cabeça', 'Óculos', 'Mãos', 'Cenários']);
           }
         }
       }
@@ -265,7 +273,15 @@ async function load(p) {
     await button('Confirmar compra').click();
     await loc('dialog').waitFor({ state: 'detached' });
     assert.equal(await count(), 6);
-    await p.evaluate(() => (api.rights.allow_purchases = false));
+    await p.evaluate(() => {
+      api.rights = { show_purchases: false, allow_purchases: false };
+      mount('shop');
+    });
+    await loc('.fs-item').first().waitFor();
+    assert.deepEqual(await categories(), ['Roupas', 'Cabeça', 'Óculos', 'Mãos', 'Cenários']);
+    assert.equal(await button('Roupas').getAttribute('aria-pressed'), 'true');
+    assert.equal(await loc('[data-piece=poncho]').count(), 0);
+    await p.evaluate(() => (api.rights.show_purchases = true));
     await mount('shop');
     await button('Roupas').click();
     await click('[data-piece=poncho]');
@@ -302,8 +318,12 @@ async function load(p) {
     await button('Usar avatar').click();
     await p.getByText(/Confira seu perfil/).waitFor();
     assert.equal(await p.evaluate(() => api.avatars.find((a) => a.selected).key), 'av2');
-    // Published sets include a scene. Changing color or character must keep the quoted pieces.
+    // Carry the draft into the shop without exposing the profile editor there.
     await p.evaluate(() => {
+      const wardrobe = { current: {} };
+      window.EmaeMobile = { useNavigation: () => ({
+        shop: true, wardrobe, visitShop: () => mount('shop'), personal: () => mount('profile'),
+      }) };
       api.coins = 2000;
       api.reject = false;
       api.writes = [];
@@ -320,9 +340,7 @@ async function load(p) {
     await mount('profile');
     await button('Cenários').click();
     assert.equal(await loc('.fs-item').count(), 3);
-    await mount('shop');
     await p.setViewportSize({width:360,height:780});
-    await click('[data-look=sertao]');
     await button('Corpo').click(); await click('[data-shape=e]');
     await button('Cabelo').click();
     assert.equal(await loc('[data-hair]').count(), 12);
@@ -341,6 +359,11 @@ async function load(p) {
     assert.equal(await button('Crespo longo').getAttribute('aria-pressed'), 'true');
     await click('[data-hair=violeta]');
     await fit('hair palette');
+    await click('.ea-bridge');
+    await click('[data-look=sertao]');
+    assert.equal(await button('Conjuntos').getAttribute('aria-pressed'), 'true');
+    assert.equal(await loc('[data-hair]').count(), 0);
+    assert.match(await loc('.fs-rack .fs-caption').innerText(), /1 conjunto/);
     const review=loc('[data-review-look=sertao]');
     assert.match(await review.textContent(), /816 moedas/);
     await review.click();
@@ -364,14 +387,17 @@ async function load(p) {
     await button('Confirmar compra').click();
     await p.getByText('Compra concluída.').waitFor();
     assert.equal(await p.evaluate(() => api.character.scene), 1);
-    await button('Visuais').click();
-    await click('[data-look=sertao]');
+    await click('.ea-bridge');
     await button('Corpo').click(); await click('[data-shape=e]');
     await button('Pele').click();
     await button('Tom 7').click();
     await button('Cabelo').click();
     await button('Cacheado longo').click();
     await button('Vermelho').click();
+    await click('.ea-bridge');
+    await button('Cenários').click();
+    await button('Conjuntos').click();
+    await click('[data-look=sertao]');
     assert.match(await review.innerText(), /640 moedas/);
     await review.click();
     assert.match(await bill.innerText(), /Você já tem/);

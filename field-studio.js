@@ -11,7 +11,7 @@ const FieldStudio = (() => {
     olhos: ['Óculos', 'Eyewear'],
     mao: ['Mãos', 'Hands'],
     gear: ['Expedição', 'Expedition'],
-    looks: ['Visuais', 'Outfits'],
+    looks: ['Conjuntos', 'Sets'],
     scene: ['Cenários', 'Scenes'],
     hair: ['Cabelo', 'Hair'],
     skin: ['Pele', 'Skin'],
@@ -132,6 +132,9 @@ const FieldStudio = (() => {
     ['cuffs', ['Barra da calça','Trouser cuffs'], [[false,'Reta','Straight'],[true,'Dobrada','Rolled']]],
   ];
   const free = ['shape','stance','hair','skin','details'];
+  const sharedCategories = [...slots, 'scene'];
+  const personalCategories = [...free, ...sharedCategories];
+  const shopCategories = ['looks', 'scene', 'all', ...slots, 'gear'];
   // Preview-only fallback during rollout. The server supplies the purchasable sets.
   const looks = [
     ['Safari fotográfico', 'Photo safari', 0, 'colete', 'chapeu', 'none', 'camera'],
@@ -635,7 +638,7 @@ const FieldStudio = (() => {
       [access, allow] = useState(null);
     const [epoch, refresh] = useState(0),
       [draft, wear] = useState(normalize);
-    const [filter, choose] = useState(resume?.category || (shop ? 'looks' : 'shape')),
+    const [category, choose] = useState(resume?.category),
       [focus, inspect] = useState(null),
       [confirm, ask] = useState(null);
     const [notice, tell] = useState(''),
@@ -665,7 +668,7 @@ const FieldStudio = (() => {
       if (shop) {
         rpc('app_my_access')
           .then((x) => {
-            if (live) { allow(x); if (!x?.show_purchases && !resume) choose('shape'); }
+            if (live) allow(x);
           })
           .catch(() => {
             if (live) allow(false);
@@ -688,6 +691,8 @@ const FieldStudio = (() => {
       changed = !same(base, draft);
     const gear = kit ? equipmentRows(kit, en) : [];
     const canSee = shop && access?.show_purchases === true,
+      categories = !shop ? personalCategories : canSee ? shopCategories : sharedCategories,
+      filter = categories.includes(category) ? category : categories[0],
       isGear = canSee && filter === 'gear';
     const scenery = scenes.map((_, id) => sceneItem(list, id)).filter((i) => i && (i.owned || canSee));
     const all = [...list.filter((i) => slots.includes(i.slot)), ...scenery, ...gear],
@@ -830,10 +835,9 @@ const FieldStudio = (() => {
       });
     }
     function filters() {
-      const options = canSee ? ['looks', 'scene', ...free, 'all', ...slots, 'gear'] : [...free, ...slots, 'scene'];
       return h(Tabs, {
         value: filter,
-        options: options.map((id) => [id, labels[id][+en]]),
+        options: categories.map((id) => [id, labels[id][+en]]),
         set: filterBy,
         label: t('Categorias', 'Categories'),
       });
@@ -1200,7 +1204,7 @@ const FieldStudio = (() => {
                 'small',
                 null,
                 filter === 'scene' ? scenery.filter((i) => i.owned).length + ' / ' + scenery.length :
-                  filter === 'looks' && canSee ? looksInStock.length + (looksInStock.length === 1 ? t(' visual', ' outfit') : t(' visuais', ' outfits')) :
+                  filter === 'looks' && canSee ? looksInStock.length + (looksInStock.length === 1 ? t(' conjunto', ' set') : t(' conjuntos', ' sets')) :
                   list.filter((i) => i.owned && slots.includes(i.slot)).length + ' / ' +
                   list.filter((i) => slots.includes(i.slot)).length + t(' peças', ' items'),
               ),
@@ -1223,7 +1227,7 @@ const FieldStudio = (() => {
       const snapshot = data && { base, draft, category: filter };
       if (shop) {
         bridge.next = snapshot && !absent.length && changed
-          ? { ...snapshot, category: ['looks', 'all', 'gear'].includes(filter) ? 'outfit' : filter }
+          ? { ...snapshot, category: sharedCategories.includes(filter) ? filter : bridge.mine?.category || 'outfit' }
           : bridge.mine;
         nav.personal();
       } else {
