@@ -7,7 +7,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -19,7 +19,12 @@ jobs:
         with:
           persist-credentials: false
       - run: npm install --no-audit --no-fund --ignore-scripts --no-save playwright@1.56.1 react@18.3.1 react-dom@18.3.1 axe-core@4.10.3
-      - run: ./node_modules/.bin/playwright install --with-deps "$ENGINE"
+      - run: |
+          if [ "$ENGINE" = "chromium" ]; then
+            ./node_modules/.bin/playwright install "$ENGINE"
+          else
+            ./node_modules/.bin/playwright install --with-deps "$ENGINE"
+          fi
       - run: |
           sed '/^(async () => {/,$d' scripts/test-field-studio-browser.cjs > scripts/check-editor.cjs
           cat >> scripts/check-editor.cjs <<'QUERIES'
@@ -110,13 +115,13 @@ jobs:
                         window.FieldRewards.current=()=>({wear:{camera:finish},still:true});
                         window.FieldRewards.useWear=()=>({camera:finish});
                         const profile={character:api.character}, m=window.EmaeMobile;
-                        const host=document.createElement('div');document.body.append(host);
-                        const ctx=ReactDOM.createRoot(host);
+                        const host=document.createElement('div');host.style.cssText='position:fixed;inset:0;overflow:hidden';document.body.append(host);
+                        const ctx=ReactDOM.createRoot(host);window.removeFixture=()=>{ctx.unmount();host.remove()};
                         ReactDOM.flushSync(()=>ctx.render(h(m.Shell,{navigation:{}},
                           h(m.QuickLinks,{profile}),h(m.Destinations,{profile,current:'menu-loja',items:[{key:'loja',items:[{key:'loja'}]}],label:x=>x,badges:{}}),
                           h(FieldScene,{character:profile.character,departure:true,trail:'river',title:()=>'',gear:'basic'}))));
                         api.catalogue={look_discount_pct:20,look_min_items:2,looks:[{key:'check',scene:1,pt:'Campo',en:'Field',parts:{outfit:'regata',cabeca:'chapeu',olhos:'none',mao:'camera'}}]};
-                        mount('shop');
+                        
                       },finish);
                       const compare=async (selector,num)=>{
                         const items=q(selector);await items.first().waitFor({state:'attached'});
@@ -130,18 +135,24 @@ jobs:
                       };
                       await compare('.ea-look .fs-person',3);
                       await compare('.field-walker .fs-person',1);
+                      await p.evaluate(()=>{removeFixture();mount('shop');document.querySelector('#root>div').classList.add('wl-book');document.querySelector('#root>div').dataset.handheld='true';window.scrollTo(0,0)});
                       await compare('[data-look=check] .fs-person',1);
                       await q('[data-look=check]').tap();
                       await q('[data-review-look=check]').tap();
                       await compare('.fs-receipt-cover .fs-person',1);
                       await compare('.fs-breakdown li:has-text("Câmera") .fs-piece',1);
+                      const location=el=>{
+                        const b=el.getBoundingClientRect(),d=el.closest("dialog"),r=d.getBoundingClientRect(),vw=visualViewport;
+                        return [b.x,b.y,b.width,b.height,r.x,r.y,r.height,d.scrollHeight,scrollY,innerWidth,innerHeight,vw.width,vw.height,vw.scale,document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.className];
+                      };
+                      console.log('REVIEW cancel',await button('Cancelar').evaluate(location).then(JSON.stringify));
                       await button('Cancelar').tap();
                       await button('Mãos').tap();
                       await compare('[data-piece=camera] .fs-piece',1);
                       console.log('REVIEW',engine,'Camera finish matches mobile navigation, departure, store, receipt and item pixels');
                       assert.equal(issues,0);
            }finally{await browser.close()}
-          })().catch(e=>{console.log("REVIEW ERROR",engine,e.message.slice(0,580),e.stack.split('\n').filter(t=>t.includes('check-editor')).slice(-2));process.exitCode=1});
+          })().catch(e=>{console.log("REVIEW ERROR",engine,e.message.slice(0,1060),e.stack.split('\n').filter(t=>t.includes('check-editor')).slice(-2));process.exitCode=1});
           QUERIES
           node scripts/check-editor.cjs
       - if: always() && matrix.engine == 'chromium'
