@@ -233,7 +233,7 @@ async function test(){
   await page.evaluate(()=>playerTest.reject=false);
   await double(saveLook);await page.getByText('Visual salvo.',{exact:true}).waitFor();
   assert.ok(await saveLook.isDisabled());
-  assert.deepEqual((await events()).slice(before),Array(2).fill(['app_set_character',{p_character:{...original,scene:2,hair:'natural',hairstyle:'original',skin:3}}]));
+  assert.deepEqual((await events()).slice(before),Array(2).fill(['app_set_character',{p_character:{outfit:original.outfit,cabeca:original.cabeca,mao:original.mao,olhos:original.olhos,scene:2,hair:'cobre',hairstyle:'tranca_lateral',skin:3,shape:'a',stance:'close',brows:'arch',lashes:true,cuffs:false,stud:'gold'}}]));
   await escape('.fs-modal');await toggle.waitFor();
   assert.ok(night===await sceneImage('.ea-portrait'));
   await shot('night-profile');

@@ -23,8 +23,8 @@ window.FieldRewards=(()=>{
  add('effect','vaga-lumes','Noite de vaga-lumes','Firefly night','trilhas','Publique três espécies diferentes na Revista, sem prazo. As luzes aparecem em Anoitecer e Manguezal ao luar.','Publish three different species in the magazine. Lights appear at Dusk and in Moonlit mangroves.');
  add('title','olhar','Olhar de campo','Field observer','quiz','Conclua um quiz fora do treino em três dias diferentes. Os dias não precisam ser seguidos.','Finish a non-practice quiz on three different days. They need not be consecutive.');
  add('title','naturalista','Naturalista','Naturalist','albuns','Cole cartas em três biomas diferentes.','Paste cards in three biomes.');
- add('title','ornitologo','Ornitólogo','Ornithologist','albuns','Cole cinco espécies de aves no álbum.','Paste five bird species into your album.');
- add('title','guardiao','Guardião das trilhas','Trail guardian','trilhas','Fotografe ao menos uma espécie em cada uma das sete trilhas.','Photograph a species on each of the seven trails.');
+ add('title','ornitologo','Olhar sobre as aves','Eye for birds','albuns','Cole cinco espécies de aves no álbum.','Paste five bird species into your album.');
+ add('title','guardiao','Sete trilhas','Seven trails','trilhas','Fotografe ao menos uma espécie em cada uma das sete trilhas.','Photograph a species on each of the seven trails.');
  add('stamp','noturna','Guardiões da Noite','Guardians of the Night','trilhas','Fotografe o bacurau-tesoura para receber a lua e a coruja.','Photograph a scissor-tailed nightjar to earn the moon and the owl.');
  add('stamp','insetos','Reino dos Insetos','Insect kingdom','colecao','Complete os três registros ilustrados abaixo para liberar o selo e as borboletas.','Complete all three illustrated records to earn the stamp and butterflies.');
  add('stamp','amazonia','Expedição Amazônica','Amazon expedition','trilhas','Fotografe três espécies diferentes em Copas da floresta, na Amazônia.','Photograph three species in Copas da floresta, in the Amazon.');
@@ -43,12 +43,12 @@ window.FieldRewards=(()=>{
  const descriptions={
  frame:['Emoldura seu avatar no menu e no perfil.','Decorates your menu and profile avatar.'],
  effect:['Uma camada animada sobre seu cenário de perfil.','Adds motion to your profile scenery.'],
- camera:['Acabamento da câmera de mão do personagem. Requer a peça Câmera equipada. Não altera Trilhas.','Finish for the handheld Camera item. Equip the camera on your character. No gameplay effects.'],
+ camera:['Acabamento da câmera de mão do personagem. Requer a peça Câmera equipada. Em Trilhas, só muda a aparência.','Finish for the handheld Camera item. Equip the camera on your character. No gameplay effects.'],
  cover:['Decora a capa do álbum, inclusive para visitantes autorizados.','Decorates the album for you and permitted visitors.'],
  display:['Fundo das suas cartas em destaque no perfil público.','Backdrop for showcased cards in your public profile.'],
  opening:['Animação ao romper o lacre. Não altera cartas nem probabilidades.','An animation when breaking the seal. Cards and odds are unchanged.'],
  mat:['Decora a mesa do Supertrunfo na sua tela.','Decorates the Top Trumps table on your screen.'],
- reaction:['Envie esta reação para o adversário em um duelo de quiz. Intervalo de oito segundos.','Send this reaction in a quiz duel. Eight seconds between reactions.']};
+ reaction:['Envie esta reação em um duelo de quiz. Intervalo de oito segundos.','Send this reaction in a quiz duel. Eight seconds between reactions.']};
  for(const [slot,rows] of Object.entries(shop))for(const [id,a,b] of rows)add(slot,id,a,b,null,...descriptions[slot]);
  const themes={noturna:['coruja','vaga-lumes','neblina','uau'],insetos:['borboletas','mata','herbario','folhas'],amazonia:['onca','chuva','cam-musgo','floresta'],aves:['beija-flor','ornitologo','penas','plumas','cam-azul'],micro:['olhar','lab','estacao','revelacao'],fosseis:['naturalista','fossil','museu','rastro']};
  const keys=Object.keys(entries);
@@ -279,7 +279,7 @@ window.FieldRewards=(()=>{
   }
   return h('div',{className:'fr-signals'},mine&&h('button',{type:'button',disabled:waiting,onClick:send},small(mine),
     error?c.t('Tente novamente','Try again'):waiting?c.t('Enviado','Sent'):entries[mine].name[+c.en]),
-   rival&&h('span',{role:'status'},small(rival),c.t('Adversário','Opponent')+' · '+entries[rival]?.name[+c.en]));
+   rival&&h('span',{role:'status'},small(rival),c.t('Rival','Opponent')+' · '+entries[rival]?.name[+c.en]));
  }
  return {Provider,Entry,Hint,Details,Scene,Identity,Signal,useWear,useDisplays,current,notify,entries};
 })();

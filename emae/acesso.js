@@ -133,7 +133,7 @@
         signup?h(React.Fragment,null,t('Já tem conta? ','Already have an account? '),switchTo('login',t('Entrar','Sign in'))):
           h(React.Fragment,null,t('Ainda não tem conta? ','New here? '),switchTo('signup',t('Cadastre-se','Create an account')))),
       h('form',{key:mode,method:'post',onSubmit:event=>{event.preventDefault();if(!busy)submit()},'aria-busy':busy},
-        signup && h(Field,{id:'player',kind:'text',autoComplete:'nickname',label:t('Nome de jogador','Player name'),placeholder:t('Ex. naturalista_01','E.g. naturalist_01'),value:props.player,change:props.setPlayer,en}),
+        signup && h(Field,{id:'player',kind:'text',autoComplete:'nickname',label:t('Nome no jogo','In-game name'),placeholder:t('Ex. naturalista_01','E.g. naturalist_01'),value:props.player,change:props.setPlayer,en}),
         h(Field,{id:'email',kind:'email',autoComplete:signup||forgot?'email':'username',label:t('E-mail','Email'),placeholder:t('seu@email.com','you@example.com'),value:props.email,change:props.setEmail,en}),
         !forgot && h(Field,{id:'password',kind:'password',autoComplete:signup?'new-password':'current-password',label:t('Senha','Password'),
           value:props.password,change:props.setPassword,en,

@@ -120,7 +120,7 @@ function heroText(){
  return `<div class="story">
  ${eyebrow('paw',t('Jogo de cartas · Alfa fechado','Card game · Closed alpha'))}
  <h1>${t('Explore o Brasil, <br>carta por carta.','Explore Brazil, <br>card by card.')}</h1>
- <p>${t('Fotografe animais nas trilhas, monte sua coleção e desafie outros jogadores.','Photograph wildlife on the trails, build your collection and challenge other players.')}</p></div>
+ <p>${t('Fotografe animais nas trilhas, monte sua coleção e convide alguém para uma partida.','Photograph wildlife on the trails, build your collection and challenge other players.')}</p></div>
  <div class="actions">
  ${go(icon('play')+t('Jogar agora','Play now'),'gold play-now')}
  <emae-instalar capa lang="${en?'en':'pt-BR'}" hidden></emae-instalar>

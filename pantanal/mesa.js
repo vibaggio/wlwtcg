@@ -113,7 +113,7 @@ function modal(heading,content){
   if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0;
 }
 const keyFor=(u,i)=>options(g,u).find(m=>m.i===i&&m.t==='foto')?.key;
-const name=u=>online?(u?safe(g.players[1]?.name||'Rival'):'Você'):cfg.mode===3?'Fotógrafo '+(u+1):u?profiles[cfg.mode]:'Você';
+const name=u=>online?(u?safe(g.players[1]?.name||'Rival'):'Você'):cfg.mode===3?'Pessoa '+(u+1):u?profiles[cfg.mode]:'Você';
 const past=()=>g.h===10||stage==='result'?g.h-1:g.h;
 const tag=(x,active=false)=>'<span class="tag'+(active?' on':'')+'">'+x+'</span>';
 const die=n=>'<span class="dice" role="img" aria-label="Face '+n+'">'+
@@ -298,8 +298,8 @@ function builder(top=false){
  '<p>Oito espécies, dois equipamentos e dois ambientes. Para trocar uma carta, retire a anterior.</p>'+
  (online?roomOptions():'<div class="buttons">'+tabs+'</div>'+small(['Direto estima um risco fixo de disputa.','Planejador considera a luz e os apoios revelados.','Marcador procura disputar locais prováveis.','Duas pessoas revezam o aparelho. O segundo baralho usa empréstimos.'][draft.mode])+
  '<div class="buttons">'+btn('riscomodo','Disparo especial · '+(draft.allowRisk?'permitido':'desativado'),'plain',false,draft.allowRisk)+btn('girar','Girar calendário','plain')+'</div>'+
- calendar(sky,-1)+'<hr><div class="buttons">'+btn('edit:1',draft.mode===3?'Fotógrafo 1':'Meu baralho','',false,setup===1)+
- btn('edit:2',draft.mode===3?'Fotógrafo 2':'Baralho do rival','',false,setup===2)+'</div>')+
+ calendar(sky,-1)+'<hr><div class="buttons">'+btn('edit:1',draft.mode===3?'Pessoa 1':'Meu baralho','',false,setup===1)+
+ btn('edit:2',draft.mode===3?'Pessoa 2':'Baralho do rival','',false,setup===2)+'</div>')+
  '<h3>Listas prontas</h3><div class="chips">'+presets+'</div>'+small(online?'Escolha uma lista e personalize as cartas abaixo.':'Uma lista substitui as 12 cartas do lado selecionado. A cópia preferida de cada espécie é preservada.')+
  (setup===1?inventory(v):'')+'<div class="spread"><h3>Fauna · '+n+'/8</h3><div class="chips">'+coverage+'</div></div>'+
  '<div class="roster">'+A.map((a,i)=>rosterCard(v,i)).join('')+'</div>'+
@@ -415,7 +415,7 @@ function leave(){
 function evaluate(){
  if(sending||net?.busy)return;
  if($('dialog').open&&$('review'))return $('review').querySelector('textarea').focus();
- if(sent)return modal('Avaliação enviada','<p>Obrigado por testar! Você pode avaliar novamente após iniciar outra partida.</p>');
+ if(sent)return modal('Avaliação enviada','<p>Agradecemos pelo teste! Você pode avaliar novamente após iniciar outra partida.</p>');
  if(stage==='pass'||side===1)return modal('Escolhas em andamento','<p>Avalie o treino depois que as duas fotos forem reveladas.</p>');
  modal(online?'Avaliar partida':'Avaliar treino',
   '<form id="review"><p>Como foi jogar o novo Caderno de Campo?</p>'+
@@ -444,14 +444,14 @@ $('dialog').addEventListener('submit',async e=>{
   sent=await host.review({score:Number(data.get('score')),topic:data.get('topic'),note:data.get('note').trim(),summary});
  }catch{sent=false}
  finally{sending=submit.disabled=close.disabled=false}
- if(sent)modal('Avaliação enviada','<p>Obrigado por ajudar a melhorar o Caderno de Campo!</p>');
+ if(sent)modal('Avaliação enviada','<p>Agradecemos por ajudar a melhorar o Caderno de Campo!</p>');
  else $('response').textContent='Não foi possível enviar. Sua resposta continua aqui para tentar novamente.';
 });
 $('dialog').addEventListener('cancel',e=>{if(sending)e.preventDefault()});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!$('dialog').open){e.preventDefault();leave()}
 });
-// A primeira coluna é sempre a da conta atual, inclusive para quem entrou como convidado.
+// A primeira coluna é sempre a da conta atual, inclusive para quem entrou por convite.
 function openDuel(){
  roomMode=online.mode;
  $('table').classList.add('online');
@@ -550,12 +550,12 @@ function applyRoom(r,prev){
  if(r.closedBy!==null){
   stage='closed';
   return roomPanel(r.waiting?'Convite cancelado':'Partida encerrada',r.waiting?'O código foi desativado.':
-   (r.closedBy===r.me?'Você encerrou a partida.':'O outro jogador encerrou a partida.')+' O histórico das fotos reveladas continua disponível até sair.',
+   (r.closedBy===r.me?'Você encerrou a partida.':'A outra pessoa encerrou a partida.')+' O histórico das fotos reveladas continua disponível até sair.',
    btn('sair','Voltar ao Caderno','go'));
  }
  if(r.waiting){
   stage='waiting';
-  return paint('<article class="paper duel-panel">'+title('Convite · 2 jogadores')+'<h2>Convide outra pessoa</h2>'+
+  return paint('<article class="paper duel-panel">'+title('Convite · 2 pessoas')+'<h2>Convide outra pessoa</h2>'+
     '<p>Envie o código para quem vai jogar. No Caderno de Campo, a outra pessoa escolhe <b>Entrar com código</b>.</p>'+
     '<strong class="duel-code">'+r.code+'</strong><div class="buttons">'+btn('copiar','Copiar código','go')+btn('opcoes','Opções da sala')+'</div>'+
     '<p class="live-note">Aguardando o outro baralho…</p>'+small('12 cartas · Disparo especial '+(r.special?'permitido':'desativado')+' · Sem ranking')+'</article>',true);
@@ -590,7 +590,7 @@ function roomAction(op){
  case 'sair':if(net.room?.step===10)online.save('');host.close();return true;
  case 'desistir':{
   const r=net.room;
-  modal(r.waiting?'Cancelar convite?':'Encerrar a partida para os dois?', '<p>'+(r.waiting?'Este código deixará de aceitar jogadores.':'As escolhas ainda secretas serão descartadas. Esta ação encerra o duelo para os dois jogadores.')+'</p>'+
+  modal(r.waiting?'Cancelar convite?':'Encerrar a partida para os dois?', '<p>'+(r.waiting?'Este código deixará de aceitar jogadores.':'As escolhas ainda secretas serão descartadas. Esta ação encerra o duelo para as duas pessoas.')+'</p>'+
     '<div class="buttons">'+btn('fechar','Voltar','go')+btn('encerrar','Confirmar encerramento','danger')+'</div>');
   return true;
  }

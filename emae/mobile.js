@@ -246,7 +246,7 @@
       quiz:t('Individual ou em duelo','Solo or head-to-head'),caderno:globalThis.EmaeEquilibrio?.active?t('Conservação','Conservation · PT'):'Pantanal',
       pacotes:t('Abrir e descobrir cartas','Open and discover cards'),loja:t('Experimentar visuais','Try on outfits'),
       versos:t('Testar nas suas cartas','Try on your cards'),mercado:t('Comprar e anunciar','Buy and list cards'),
-      trocas:t('Negociar com jogadores','Trade with players'),apoiador:t('Apoiar o projeto','Support the project'),
+      trocas:t('Negociar com outras pessoas','Trade with players'),apoiador:t('Apoiar o projeto','Support the project'),
       conta:t('Perfil, acesso e família','Profile, sign-in and family')
     };
     function row(key,title,action,sub){
