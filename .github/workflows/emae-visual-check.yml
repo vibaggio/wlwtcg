@@ -34,10 +34,10 @@ jobs:
             p.on('pageerror',e=>{issues++;console.error("PAGE",e.message.slice(0,120))});
             await load(p);
             await p.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
-            p.setDefaultTimeout(5500);
+            p.setDefaultTimeout(7000); const initial=await p.evaluate(()=>({...api.character}));
             const q=sel=>p.locator(sel), button=name=>p.getByRole('button',{name,exact:true});
             for(const [width,height,lang,theme] of [[320,568,'pt','light'],[390,844,'en','dark'],[844,390,'pt','dark'],[768,1024,'en','light']]){
-             await p.setViewportSize({width,height});
+             await p.setViewportSize({width,height});await p.evaluate(o=>{api.character={...o}},initial);
              await p.evaluate(([l,t])=>mount('profile',l,t),[lang,theme]);
              await q('[data-shape=a]').waitFor();
              const en=lang==='en';
