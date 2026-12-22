@@ -1,0 +1,65 @@
+/* A small calendar on Hoje and a full-width field plate inside the dialog. */
+#root .wl-book main :is(.cy-post,button.cy-banner,.cy-book) {
+  min-width:0; width:100%; max-width:100%; box-sizing:border-box; color:var(--ea-ink); text-align:left;
+  font:400 .97rem/1.4 var(--ea-sans); letter-spacing:normal; text-transform:none; overflow-wrap:anywhere;
+  & * {min-width:0;box-sizing:border-box}
+  & canvas {display:block; height:auto; width:100%; image-rendering:pixelated; aspect-ratio:320/120}
+  & small {display:block; font-size:.81rem; color:inherit; font-weight:500}
+}
+#root .wl-book main :is(button.cy-banner,.cy-post) {
+  display:grid; grid-template-columns:minmax(140px,25%) 1fr auto; gap:14px; align-items:center; padding:12px 18px 12px 12px;
+  background:#163f36; border:1px solid #6f8764; border-radius:16px; color:#fff9e7; height:auto; white-space:normal;
+  & canvas {border-radius:9px}
+  & small {color:#e8ebd0}
+  & b {display:block;font:700 clamp(1.15rem,2vw,1.45rem)/1.1 var(--ea-serif); margin-block:3px}
+  & span:last-child {color:#ffdb83; font-size:.95rem; font-weight:700}
+}
+#root .wl-book main button.cy-banner:enabled:hover {outline:2px solid #cca358;outline-offset:1px}
+#root .wl-book main[data-view=hoje] button.cy-banner {margin-block:14px}
+#root .wl-book main .ea-personal .cy-post {grid-template-columns:1fr; padding:0;overflow:hidden;gap:0;
+ & canvas {border-radius:0}
+ &>div {padding:14px}
+}
+#root .wl-book main .ea-personal .cy-book {
+  container:cycles / inline-size; display:grid; grid-template-columns:minmax(0,1fr); gap:14px; outline:none;
+  & button {height:auto; cursor:pointer;touch-action:manipulation}
+  & button:disabled {cursor:default}
+  & button:enabled:hover {outline:2px solid #cc904b;outline-offset:1px}
+  & :is(button.cy-action,button[aria-pressed=true]) {background:#184c3e; color:#fff9dc; border-color:#78a471}
+  & .cy-hero {background:#123d35; border-radius:15px; overflow:hidden; color:#fffae5}
+  & .cy-hero>div {padding:13px 18px}
+  & .cy-hero h3 {font-size:clamp(1.35rem,5.6cqi,2rem);margin:4px 0}
+  & .cy-hero b {color:#ffda87}
+  & .cy-date {font-weight:700; font-size:.9rem}
+  & .cy-row {display:flex; align-items:center; justify-content:space-between; gap:7px;flex-wrap:wrap}
+  & .cy-score {display:grid;gap:6px}
+  & progress {height:13px;width:100%; background:#b39b7955;appearance:none; border:0; border-radius:8px;overflow:hidden;accent-color:#488752}
+  & progress::-webkit-progress-bar {background:none}
+  & progress::-webkit-progress-value {background:linear-gradient(90deg,#318369,#a0bb50)}
+  & :is(.cy-steps,.cy-lanes,.cy-calendar) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  & .cy-steps {grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  & .cy-steps button {padding:8px 1px;font-size:.86rem}
+  & .cy-calendar {grid-template-columns:repeat(3,minmax(0,1fr))}
+  & .cy-calendar button {display:grid;gap:5px;align-content:start; text-align:start;padding:13px}
+  & .cy-calendar button b {font:700 1.12rem/1.15 var(--ea-serif)}
+  & .cy-calendar button span {font-size:.83rem}
+  & .cy-calendar button[aria-pressed=true] small {color:#ffdb87}
+  & .cy-lanes>div {border-radius:13px; background:var(--ea-tint); padding:14px}
+  & .cy-lanes p {margin-top:7px;font-size:.9rem}
+}
+@container cycles (max-width:610px){
+ #root .wl-book main .ea-personal .cy-book {
+  & .cy-calendar {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  & .cy-calendar button {padding:10px}
+  & .cy-lanes {grid-template-columns:1fr}
+ }
+}
+@container cycles (max-width:325px){
+ #root .wl-book main .ea-personal .cy-book .cy-calendar {grid-template-columns:1fr}
+}
+@media(max-width:760px){
+ #root .wl-book main button.cy-banner {
+  grid-template-columns:1fr; padding:10px; gap:8px; text-align:center;
+  & canvas {max-height:150px;object-fit:cover}
+ }
+}
