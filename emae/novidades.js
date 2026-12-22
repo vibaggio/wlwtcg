@@ -13,7 +13,8 @@
       return ()=>readers.delete(posts);
     },[posts,onRead]);
     return h(React.Fragment,null,h(Cover,props),
-     window.EmaeCycles&&h(EmaeCycles,{mode:'today',lang:props.lang}));
+     window.EmaeCycles&&h(EmaeCycles,{mode:'today',lang:props.lang}),
+     window.EmaeDates&&h(EmaeDates.Trigger,{place:'today'}));
   };
 
   function secureUrl(value){
@@ -49,7 +50,10 @@
     return image&&h('figure',null,image,post.image_credit&&h('figcaption',null,post.image_credit));
   }
 
-  NewsTab=function NewsList({posts,lang}){
+  NewsTab=function NewsWithCalendar(props){
+    return h(React.Fragment,null,window.EmaeDates&&h(EmaeDates.Trigger,{place:'news'}),h(NewsList,props));
+  };
+  function NewsList({posts,lang}){
     const en=lang==='en',list=useRef(null),target=useRef(null);
     const [limit,setLimit]=useState(batch);
     const items=posts?.filter(post=>post.is_published&&post.title?.trim());

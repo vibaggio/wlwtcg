@@ -153,7 +153,7 @@ window.EmaeVersos=(()=>{
   const known=key=>art.find(a=>a.id===key);
   function personal(key,t){
     if(key==='alfa')return {id:key,nome:'Sementes da Conexão'};
-    return known(key)||{id:'original',nome:t("Padrão do Ema'ẽ","Ema'ẽ original")};
+    return known(key)||window.EmaeDateArt?.design(key,t)||{id:'original',nome:t("Padrão do Ema'ẽ","Ema'ẽ original")};
   }
   const button=(label,click,extra={})=>h('button',{type:'button',className:'vb-btn',onClick:click,...extra},label);
   const primary=(label,click,extra)=>button(label,click,{className:'vb-btn vb-primary',...extra});
@@ -161,6 +161,7 @@ window.EmaeVersos=(()=>{
   const note=(s,role='status')=>h('p',{role,className:'vb-note'},s);
   function picture(a,mini=false){
     if(a.id==='original')return h(CardBack);
+    if(a.code&&window.EmaeDateArt)return h(EmaeDateArt.Plate,{a,key:a.id});
     const file=a.id==='alfa'?'pessoal/alfa':'artes/'+(mini?'mini/':'')+a.id;
     return h('img',{className:'vb-image',key:a.id,src:path+file+'.webp',width:63,height:88,alt:a.nome,
       loading:mini?'lazy':'eager',draggable:false});
@@ -227,7 +228,7 @@ window.EmaeVersos=(()=>{
     const old=card?(data.cards[card.card_id]||'inherit'):data.base;
     const current=key??(!card&&data.owned.includes(initial)?initial:old),count=Object.keys(data.cards).length;
     const active=personal(current==='inherit'?data.base:current,t);
-    const options=[...(card?['inherit']:[]),...data.owned.filter(k=>known(k)||['alfa','original'].includes(k))];
+    const options=[...(card?['inherit']:[]),...data.owned.filter(k=>known(k)||['alfa','original'].includes(k)||window.EmaeDateArt?.design(k,t))];
     const saveLabel=card?t('Salvar nesta carta','Save for this card'):t('Usar em todas','Use on all cards');
     async function save(){
       if(lock.current)return;
