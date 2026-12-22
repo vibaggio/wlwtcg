@@ -45,6 +45,14 @@ function specimens(){
   const btn=name=>dialog.getByRole('button',{name,exact:true});
   const esc=()=>page.keyboard.press('Escape'),ops=()=>page.evaluate(()=>specimens.ops);
   const focus=async el=>assert.ok(await el.evaluate(e=>e===document.activeElement),'focus '+el);
+  const checkTarget=async locator=>{
+   await locator.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+   assert.ok(await locator.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth&&
+      [r.top+3,r.top+r.height/2,r.bottom-3].every(y=>el.contains(document.elementFromPoint(r.left+r.width/2,y)));
+   }),'área de toque em '+page.viewportSize().width+' px para '+locator);
+  };
   const shot=async name=>{if(out){await page.waitForTimeout(125);await page.screenshot({path:path.join(out,'card-'+name+'.png')})}};
   const fit=async width=>{
    await page.setViewportSize({width,height:840});
@@ -107,6 +115,16 @@ function specimens(){
       });
    }),'seleção sobreposta ou acabamento ausente');
   }
+  const legend=q('.wl-rarity-legend > summary'),price=q('.wl-collection-bulk input[type=number]');
+  for(const [width,height] of [[320,568],[601,800],[768,1024],[844,390],[1366,768]]){
+   await page.setViewportSize({width,height});
+   await checkTarget(legend);await checkTarget(price);
+  }
+  await price.fill('237');await price.press('Tab');assert.equal(await price.inputValue(),'237');
+  assert.equal(await q('.wl-collection-cards .selcard.on').count(),2);
+  await legend.tap();await q('.wl-rarity-legend[open] .wl-rarity-items').waitFor();
+  await checkTarget(legend);await legend.press('Enter');
+  await q('.wl-rarity-legend[open]').waitFor({state:'detached'});
   await q('.wl-collection-toolbar').getByText('Sair da seleção',{exact:true}).tap();
   await page.setViewportSize({width:1366,height:840});
   await open(0);
@@ -124,11 +142,14 @@ function specimens(){
    for(const width of [1366,1024,850,851,768,390,360,320]){
     await fit(width);
     if([1366,768,390,320].includes(width))await shot(theme+width);
+    await checkTarget(dialog.locator('.ea-author a'));
+    await dialog.locator('.ea-spec-scroll').evaluate(el=>el.scrollTop=0);
    }
   }
   await btn('Ver o verso').tap();await dialog.locator('.flipped .ea-back-word').waitFor();
   await shot('back');await btn('Ver a frente').tap();
   await btn('Ver a foto').tap();await dialog.locator('figure img').evaluate(e=>e.decode());await fit(320);
+  await checkTarget(dialog.locator('.ea-spec-photo figcaption a'));
   await btn('Ampliar foto').tap();await focus(btn('Reduzir'));await shot('zoom');
   await esc();await focus(btn('Ampliar foto'));await btn('Ver a carta').tap();
   await btn('Ampliar carta').tap();await q('dialog.ea-specimen[data-zoom=true] .scene').waitFor();
@@ -301,6 +322,7 @@ function specimens(){
   assert.equal(await q('.wl-collection-cards .eq-stats').count(),7);
   await open(0);
   await dialog.locator('.ea-spec-field').getByText('Equilíbrio',{exact:true}).waitFor();
+  await checkTarget(dialog.locator('.ea-author a'));
   assert.match(await dialog.locator('.ea-habitat-list').innerText(),/Afloramentos rochosos/);
   assert.doesNotMatch(await dialog.locator('.face.front .eq-stamp').innerText(),/Pampa/);
   const front=dialog.locator('.face.front .eq-face');
