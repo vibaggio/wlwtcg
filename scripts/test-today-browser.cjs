@@ -46,7 +46,7 @@ const slice=(s,a,b)=>{const i=s.indexOf(a),j=b?s.indexOf(b,i+1):s.length;assert.
  await free.focus();await page.waitForTimeout(1200);assert.equal(await free.evaluate(el=>document.activeElement===el),true,'clock update must preserve focus');
  await free.click();assert.equal(await page.evaluate(()=>nav.at(-1)),'pacotes');
  await page.locator('.today-activity').filter({hasText:'Quiz da fauna'}).getByRole('button',{name:'Resgatar',exact:true}).click();
- await page.getByText('Recompensa resgatada. Mais 5 de moeda.',{exact:true}).waitFor();
+ await page.getByText('Você ganhou 5 moedas.',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>calls.filter(c=>c.name==='app_claim_mission'&&c.args.p_key==='quiz').length),1);
  await page.getByRole('button',{name:'Resgatar',exact:true}).last().click();
  await page.getByText('Check-in feito. Mais 5 de moeda, sequência de 3 dias.',{exact:true}).waitFor();

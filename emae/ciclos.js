@@ -163,7 +163,7 @@ window.EmaeCycles=(()=>{
      h('small',null,banner[2+l]+' · '+range(overview)),
      window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:data.clock,received:data.received,start:overview.start,end:overview.end,en})),h('span',null,t('Ver calendário','Calendar')+' →')):title,
     ()=>{show(true);read()},'cy-banner',{'aria-haspopup':'dialog'});
-  return h(React.Fragment,null,trigger,mode==='today'&&window.EmaeGuardians&&h(EmaeGuardians.Entry,{lang,place:mode}),open&&h(FieldProfileDialog,{title,close:()=>show(false),locked:busy,en},
+  return h(React.Fragment,null,trigger,open&&h(FieldProfileDialog,{title,close:()=>show(false),locked:busy,en},
    h('div',{className:'cy-book',ref:panel,tabIndex:-1},busy&&h('p',{role:'status'},t('Atualizando…','Updating…')),
     error&&h('div',{role:'alert'},t('Falha na conexão. ','Connection error. '),button(t('Recarregar ciclos','Reload cycles'),()=>read())),
     data&&body())))

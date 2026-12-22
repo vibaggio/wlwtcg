@@ -72,6 +72,7 @@ function specimens(){
   };
   const open=async i=>{await cards.nth(i).focus();await page.keyboard.press('Enter');await dialog.waitFor()};
   await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await esc();await page.evaluate(()=>document.fonts.ready);
+  await q('.ea-tabs [data-group=mais]').click();await q('.ea-hub [data-to=jornada]').click();
   const last=q('.wl-entry-link').first();await last.click();await dialog.waitFor();
   assert.equal(await dialog.locator('.ea-spec-actions button').count(),1);
   await esc();await focus(last);await collection();
@@ -254,9 +255,11 @@ function specimens(){
   // A seta no cabeçalho mantém a última coluna livre para toque e clique.
   for(const width of [320,390,432,851,1024,1366]){
    await page.setViewportSize({width,height:800});
+   await page.waitForFunction(()=>document.querySelector('.wl-book').dataset.handheld===String(innerWidth<=850));
    await page.evaluate(()=>window.scrollTo({top:600,behavior:'instant'}));
    const top=q('.wl-collection-top');
    await top.waitFor();
+   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
    assert.ok(await top.evaluate(button=>{
     const rect=el=>el.getBoundingClientRect(),r=rect(button),profile=rect(document.querySelector('.ea-player'));
     const brand=rect(document.querySelector('.ea-nav-head .wl-signature'));

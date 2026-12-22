@@ -12,16 +12,8 @@
       readers.set(posts,onRead);
       return ()=>readers.delete(posts);
     },[posts,onRead]);
-    return h(React.Fragment,null,h(Cover,props),!props.featureSpecies&&h(TodayEvents,{lang:props.lang}));
+    return h(Cover,props);
   };
-
-  // A capa e os atalhos formam uma única linha no computador. Os eventos
-  // vêm depois dos dois, inclusive quando os dados chegam em momentos diferentes.
-  function TodayEvents({lang}){
-    return h(React.Fragment,null,window.EmaeCycles&&h(EmaeCycles,{mode:'today',lang}),
-      window.EmaeDates&&h(EmaeDates.Trigger,{place:'today'}));
-  }
-  if(window.EmaeMobile)EmaeMobile.TodayEvents=TodayEvents;
 
   function secureUrl(value){
     if(!/^https:\/\//i.test(value))return null;

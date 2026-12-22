@@ -24,7 +24,7 @@ window.EmaeCalendar=(()=>{
    const c=useCalendar();if(!c)return null;
    const done=c.status?.can_checkin===false;
    const title=en?'Field calendar':'Calendário de campo';
-   return button(h(Icon,{done}),c.open,{className:'fc-trigger ea-nav-circle',title,'aria-haspopup':'dialog',
+   return button(h(Fragment,null,h(Icon,{done}),h('span',null,en?'Calendar':'Calendário')),c.open,{className:'fc-trigger ea-nav-circle',title,'aria-haspopup':'dialog',
      'aria-label':title+(done?(en?', checked in':', check-in feito'):'')});
  }
  async function rpc(name,args,signal){

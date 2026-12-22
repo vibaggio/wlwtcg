@@ -110,11 +110,12 @@ function service(){
   await q('.atlas-strip [data-group=mais]').tap();await q('.atlas-flyout').getByText('Meus versos').tap();
   await q('.vb-picker').waitFor();await fit(320);
   await esc();await page.evaluate(()=>{localStorage.levelFixture='2'});
-  await page.reload();await q('.today-checkin-panel button').waitFor();
+  await page.reload();await q('.fc-trigger').waitFor();
   await page.waitForFunction(()=>backs.ops.some(p=>p.p_operation==='level_notice'));
   assert.equal(await q('.vb-reward').count(),0);
   await page.evaluate(()=>{backs.mine.base='original'});
-  await q('.today-checkin-panel button').click();
+  await q('.fc-trigger').click();await q('.fc-entry .fc-pill').click();
+  await page.waitForFunction(()=>localStorage.levelFixture==='3');await esc();
   const reward=q('.vb-reward[open]');
   await reward.waitFor();await fit(320);
   assert.match(await reward.innerText(),/Sementes da Conexão/);

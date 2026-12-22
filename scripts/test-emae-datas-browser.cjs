@@ -113,6 +113,7 @@ async function run(driver=mock()){
    assert.match(await q('.dt-hours').innerText(),/08.09.2027.*00:00.*10.09.2027.*23:59/);
    assert.equal(await q('.dt-play').count(),0);
    await esc();assert.equal(await q('.dt-badge').first().innerText(),'1');
+   await tap('.today-news summary');
    await tap(banner);await q('.dt-play').waitFor();
    assert.equal(await q('[data-day]').count(),18);
    const designs=new Set(),landscapes=new Set(),sheets=new Set();

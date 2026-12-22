@@ -88,8 +88,9 @@ function session(){
  assert.equal(await q('.fc-entry button').count(),0);
  await p.evaluate(()=>document.documentElement.dataset.theme='dark');await shot('done');
  await p.keyboard.press('Escape');await q('#fc-sheet').waitFor({state:'detached'});
- assert.equal(await q('.today-checkin-panel button').isDisabled(),true);
- await click('.fc-short');await wait('[aria-current=date][data-check]');
+ assert.equal(await q('.today-checkin-panel,.today-collection-panel,.wl-entries,.discovery-diary-hub,.gg-entry').count(),0);
+ assert.match(await q('.fc-trigger').getAttribute('aria-label'),/check-in feito/);
+ await click('.fc-trigger');await wait('[aria-current=date][data-check]');
  await click('.fc-cap button');await click('.ea-tabs button:last-child');await click('[data-to=calendar]');
  await wait('.fc-grid');await p.goBack();await q('#fc-sheet').waitFor({state:'detached'});
  await p.evaluate(()=>{localStorage.setItem('EN','yes')});await p.reload();await wait('.fc-trigger');
@@ -100,8 +101,8 @@ function session(){
  await q('[data-day="2027-01-01"]').focus();await p.keyboard.press('ArrowLeft');await wait('[data-day="2026-12-31"][aria-pressed=true]');
  await click('.fc-cap button');
  await p.evaluate(()=>{calendarQA.now='2027-06-10'});
- await click('.today-checkin-panel button');
- await p.waitForFunction(()=>calendarQA.done);await click('.fc-trigger');await wait('.fc-grid');
+ await click('.fc-trigger');await click('.fc-entry .fc-pill');
+ await p.waitForFunction(()=>calendarQA.done);await wait('[aria-current=date][data-check]');
  assert.equal(await q('.fc-entry button').count(),0);assert.equal((await state()).writes,1);
  await wait('[aria-current=date][data-check]');
  await p.evaluate(()=>{calendarQA.now='2027-06-11';calendarQA.done=false;window.dispatchEvent(new Event('focus'))});
