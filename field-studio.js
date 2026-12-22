@@ -12,9 +12,21 @@ const FieldStudio = (() => {
     mao: ['Mãos', 'Hands'],
     gear: ['Expedição', 'Expedition'],
     looks: ['Visuais', 'Outfits'],
+    scene: ['Cenários', 'Scenes'],
+    hair: ['Cabelo', 'Hair'],
     all: ['Tudo', 'All'],
   };
   const itemsEn = {
+    anorak: 'Rain jacket',
+    safari: 'Field shirt',
+    pala: 'Gaucho poncho',
+    cangaceiro: 'Leather hat',
+    touca: 'Wool hat',
+    viseira: 'Sun visor',
+    ambar: 'Amber lenses',
+    bussola: 'Compass',
+    cantil: 'Canteen',
+    rede: 'Insect net',
     comum: 'Trail shirt',
     jaleco: 'Research coat',
     colete: 'Field vest',
@@ -58,7 +70,19 @@ const FieldStudio = (() => {
     ['Pantanal', 'Pantanal'],
     ['Mata', 'Forest'],
     ['Anoitecer', 'Nightfall'],
+    ['Amazônia na chuva', 'Amazon rain'],
+    ['Caatinga em flor', 'Caatinga in bloom'],
+    ['Cerrado dourado', 'Golden Cerrado'],
+    ['Pampa de geada', 'Frosty Pampa'],
+    ['Serra das Araucárias', 'Araucaria highlands'],
+    ['Manguezal ao luar', 'Moonlit mangrove'],
   ];
+  const hairs = {
+    natural: ['Natural', 'Natural'], preto: ['Preto', 'Black'], castanho: ['Castanho', 'Brown'],
+    loiro: ['Loiro', 'Blond'], ruivo: ['Ruivo', 'Auburn'], grisalho: ['Grisalho', 'Silver'],
+    azul: ['Azul', 'Blue'], violeta: ['Violeta', 'Violet'], rosa: ['Rosa', 'Pink'],
+  };
+  // Preview-only fallback during rollout. The server supplies the purchasable sets.
   const looks = [
     ['Safari fotográfico', 'Photo safari', 0, 'colete', 'chapeu', 'none', 'camera'],
     ['Na mata', 'Into the forest', 1, 'poncho', 'bandana', 'none', 'binoculo'],
@@ -79,17 +103,49 @@ const FieldStudio = (() => {
   const normalize = (c) => ({
     ...Object.fromEntries(Object.keys(empty).map((k) => [k, c?.[k] || empty[k]])),
     scene: sceneOf(c),
+    hair: typeof c?.hair === 'string' && Object.hasOwn(hairs, c.hair) ? c.hair : 'natural',
   });
   const owns = (items, slot, key) =>
     key === empty[slot] || items.some((i) => i.slot === slot && i.key === key && i.owned === true);
-  const missing = (items, c) => slots.filter((s) => !owns(items, s, c[s]));
+  function sceneItem(items, id) {
+    if (!Number.isInteger(id) || !scenes[id]) return null;
+    const key = 'scene_' + id;
+    const row = id < 3 ? { key, slot: 'scene', owned: true, price: 0, free: true }
+      : items.find((i) => i.slot === 'scene' && i.key === key);
+    return row ? { ...row, id, name: scenes[id][0] } : null;
+  }
+  function missing(items, c) {
+    const absent = slots.filter((s) => !owns(items, s, c[s]));
+    if (c.scene !== undefined && !sceneItem(items, c.scene)?.owned) absent.push('scene');
+    return absent;
+  }
+  // Quote only the missing pieces from a server-defined set. The RPC rechecks
+  // the exact keys and total under the same lock as the debit.
+  function quoteLook(data, look) {
+    if (!look?.parts || !look.pt || !look.en) return null;
+    const members = [sceneItem(data.items, look.scene)];
+    for (const slot of slots) {
+      const key = look.parts[slot];
+      if (key !== empty[slot]) members.push(data.items.find((i) => i.slot === slot && i.key === key));
+    }
+    if (members.some((i) => !i || (!i.owned && !costOk(i)))) return null;
+    const due = members.filter((i) => !i.owned);
+    const keys = due.map((i) => i.key).sort();
+    const subtotal = due.reduce((sum, i) => sum + i.price, 0);
+    const pct = data.look_discount_pct, min = data.look_min_items;
+    const bundle = !!look.key && Number.isInteger(pct) && pct > 0 && pct < 100 &&
+      Number.isInteger(min) && min >= 2 && keys.length >= min;
+    const savings = bundle ? Math.floor(subtotal * pct / 100) : 0;
+    return { ...look, slot: 'look', members, keys, bundle, subtotal, savings, pct, price: subtotal - savings };
+  }
+  const sameKeys = (a, b) => Array.isArray(a) && a.length === b.length && [...a].sort().every((k, n) => k === b[n]);
   const costOk = (i) => Number.isSafeInteger(i?.price) && i.price > 0;
   const keyOf = (i) => i.slot + '-' + i.key;
   const fmt = (n, en) =>
     n.toLocaleString(en ? 'en-US' : 'pt-BR') +
     (en ? (n === 1 ? ' coin' : ' coins') : n === 1 ? ' moeda' : ' moedas');
   const textOf = (i, en) =>
-    i.key === 'none' ? (en ? 'None' : 'Sem acessório') : en ? itemsEn[i.key] || i.name : i.name;
+    i.slot === 'scene' ? scenes[i.id][+en] : i.key === 'none' ? (en ? 'None' : 'Sem acessório') : en ? itemsEn[i.key] || i.name : i.name;
   const tr = (en) => (pt, english) => (en ? english : pt);
   const btn = (name, fn, opts = {}, cls = 'plain') =>
     h('button', { type: 'button', className: 'fs-' + cls, onClick: fn, ...opts }, name);
@@ -168,7 +224,7 @@ const FieldStudio = (() => {
       document.body,
     );
   }
-  function Postcard({ scene, cfg, change, en, mini = false }) {
+  function Postcard({ scene, cfg, change, en, mini = false, locked = false }) {
     const t = tr(en);
     return h(
       'div',
@@ -183,7 +239,7 @@ const FieldStudio = (() => {
           [-1, 1].map((step) =>
             btn(
               h(Icon, { id: step < 0 ? 'left' : 'right' }),
-              () => change((scene + step + scenes.length) % scenes.length),
+              () => change(step),
               {
                 key: step,
                 'aria-label':
@@ -197,8 +253,10 @@ const FieldStudio = (() => {
             {
               className: 'fs-scene-name',
               'aria-live': 'polite',
-              title: t('O cenário é salvo com o visual do perfil.', 'The scene is saved with your profile outfit.'),
+              title: locked ? t('Cenário em prévia', 'Scene preview') :
+                t('O cenário é salvo com o visual do perfil.', 'The scene is saved with your profile outfit.'),
             },
+            locked && h(Icon, { id: 'lock' }),
             scenes[scene][+en],
           ),
         ),
@@ -427,29 +485,58 @@ const FieldStudio = (() => {
         price: data.price,
         owned: key === 'basic' || data.owned.includes(key),
       }));
+  function Scenery({ item }) {
+    return h('span', { className: 'fs-landscape' },
+      h(Pixel, { className: 'fs-land', token: item.id, draw: () => fieldPostcard(item.id) }));
+  }
+  function Receipt({ look, en, cfg }) {
+    const t = tr(en);
+    return h(React.Fragment, null,
+      h('div', { className: 'fs-receipt-cover' },
+        h(Postcard, { scene: look.scene, cfg, en, mini: true }),
+        h('div', null, h('strong', null, en ? look.en : look.pt),
+          h('p', null, t('Você só paga pelo que falta.', 'Pay only for missing items.')))),
+      h('ul', { className: 'fs-breakdown' }, look.members.map((i) =>
+        h('li', { key: keyOf(i) },
+          i.slot === 'scene' ? h(Scenery, { item: i }) : h(Item, { item: i }),
+          h('span', null, textOf(i, en)),
+          h('b', null, i.free ? t('Grátis', 'Free') : i.owned ? t('Você já tem', 'Owned') : fmt(i.price, en))))),
+      h('div', { className: 'fs-between' },
+        h('span', null, t('Itens avulsos', 'Individual items')), h('b', null, fmt(look.subtotal, en))),
+      h('div', { className: 'fs-between fs-saving' },
+        h('span', null, t('Desconto', 'Discount') + ' · ' + look.pct + '%'),
+        h('b', null, '−' + fmt(look.savings, en))),
+      h('small', null, t('Após a compra, toque em Salvar visual para usar o conjunto.',
+        'After purchase, select Save outfit to wear the set.')));
+  }
   // The price and ownership checked here come from the current server snapshot.
-  function Confirm({ item, en, busy, cancel, confirm, coins, allowed, error }) {
+  function Confirm({ item, en, busy, cancel, confirm, coins, allowed, error, cfg }) {
     const t = tr(en),
-      gear = item.slot === 'gear';
+      gear = item.slot === 'gear', bundle = item.slot === 'look', scenic = item.slot === 'scene';
     return h(
       Dialog,
       { en, small: true, title: t('Confirmar compra', 'Confirm purchase'), close: cancel, locked: busy },
       h(
         'div',
         { className: 'fs-purchase' },
-        h('span', { className: 'fs-art' }, h(Item, { item })),
-        h('strong', null, textOf(item, en)),
-        h(
+        bundle ? h(Receipt, { look: item, cfg, en }) :
+          scenic ? h(Scenery, { item }) : h('span', { className: 'fs-art' }, h(Item, { item })),
+        !bundle && h('strong', null, textOf(item, en)),
+        !bundle && h(
           'p',
           null,
           gear
             ? expeditionGearNotes[item.key][+en] + t(' Sem efeito em Trilhas.', ' No effect in Trilhas.')
-            : t(
+            : scenic ? t('Este cenário fica disponível para todos os seus visuais.',
+              'Use this scene with any outfit.') : t(
                 'Esta peça muda apenas o visual do personagem.',
                 'This item only changes how your character looks.',
               ),
         ),
-        h('b', null, fmt(item.price, en)),
+        h('b', { className: 'fs-total' }, (bundle ? 'Total · ' : '') + fmt(item.price, en)),
+        Number.isFinite(coins) && coins < item.price &&
+          h('small', null, t('Saldo insuficiente. Faltam ', 'Insufficient balance. You need ') +
+            fmt(item.price - coins, en) + (en ? ' more.' : '.')),
         Number.isFinite(coins) &&
           coins >= item.price &&
           h('small', null, t('Saldo após a compra · ', 'Remaining balance · ') + fmt(coins - item.price, en)),
@@ -534,18 +621,19 @@ const FieldStudio = (() => {
     const list = data?.items || [],
       base = normalize(data?.character),
       changed = !same(base, draft);
-    function backdrop(scene) {
-      wear({ ...draft, scene });
-      tell('');
-      fail('');
-    }
     const gear = kit ? equipmentRows(kit, en) : [];
-    const all = [...list, ...gear],
+    const canSee = shop && access?.show_purchases === true,
+      isGear = canSee && filter === 'gear';
+    const scenery = scenes.map((_, id) => sceneItem(list, id)).filter((i) => i && (i.owned || canSee));
+    const all = [...list.filter((i) => slots.includes(i.slot)), ...scenery, ...gear],
       bySlot = (slot, key) => all.find((i) => i.slot === slot && i.key === key);
     const absent = missing(list, draft);
     const picked = focus && bySlot(focus.slot, focus.key);
-    const canSee = shop && access?.show_purchases === true,
-      isGear = canSee && filter === 'gear';
+    const looksInStock = canSee && data
+      ? (Array.isArray(data.looks) ? data.looks : looks).map((l) => quoteLook(data, l)).filter(Boolean)
+          .sort((a, b) => Number(b.scene >= 3) - Number(a.scene >= 3))
+      : [];
+    const selected = looksInStock.find((l) => draft.scene === l.scene && same(draft, l.parts));
     const canBuy = canSee && access?.allow_purchases === true && Number.isFinite(coins) && !unverified;
     const available = (i) => !!i && !i.owned && costOk(i) && canBuy && coins >= i.price;
     function retry() {
@@ -562,7 +650,11 @@ const FieldStudio = (() => {
       inspect(i);
       tell('');
       fail('');
-      if (i.slot !== 'gear') wear({ ...draft, [i.slot]: i.key });
+      if (i.slot !== 'gear') wear({ ...draft, [i.slot]: i.slot === 'scene' ? i.id : i.key });
+    }
+    function backdrop(step) {
+      const n = scenery.findIndex((i) => i.id === draft.scene);
+      preview(scenery[(n + step + scenery.length) % scenery.length]);
     }
     function filterBy(id) {
       choose(id);
@@ -623,8 +715,10 @@ const FieldStudio = (() => {
     }
     async function buy() {
       if (!confirm) return;
-      const i = bySlot(confirm.slot, confirm.key);
+      const bundle = confirm.slot === 'look';
+      const i = bundle ? selected : bySlot(confirm.slot, confirm.key);
       if (!available(i) || confirm.price !== i.price) return;
+      if (bundle && (!i.bundle || i.key !== confirm.key || !sameKeys(i.keys, confirm.keys))) return;
       await run(async () => {
         fail('');
         tell('');
@@ -633,6 +727,13 @@ const FieldStudio = (() => {
             const result = await rpc('app_timed_expedition', { p_action: 'buy', p_tactic: i.key });
             if (!result.owned?.includes(i.key)) throw Error();
             setKit(result);
+          } else if (bundle) {
+            const result = await rpc('app_buy_look', {
+              p_key: i.key, p_expected_price: i.price, p_expected_items: i.keys,
+            });
+            if (result.ok !== true || result.key !== i.key || result.price !== i.price ||
+                !sameKeys(result.items, i.keys)) throw Error();
+            set({ ...data, items: list.map((row) => i.keys.includes(row.key) ? { ...row, owned: true } : row) });
           } else {
             const result = await rpc('app_buy_cosmetic', { p_key: i.key });
             if (!result.ok || result.key !== i.key) throw Error();
@@ -662,11 +763,8 @@ const FieldStudio = (() => {
         }
       });
     }
-    const looksInStock = looks.filter((l) =>
-      slots.every((s) => l.parts[s] === empty[s] || bySlot(s, l.parts[s])),
-    );
     function filters() {
-      const options = shop && canSee ? ['looks', 'all', ...slots, 'gear'] : slots;
+      const options = canSee ? ['looks', 'scene', 'hair', 'all', ...slots, 'gear'] : [...slots, 'scene', 'hair'];
       return h(Tabs, {
         value: filter,
         options: options.map((id) => [id, labels[id][+en]]),
@@ -675,6 +773,15 @@ const FieldStudio = (() => {
       });
     }
     function catalogue() {
+      if (filter === 'hair')
+        return h('div', { className: 'fs-catalog fs-hair-grid' }, Object.entries(hairs).map(([key, names]) =>
+          btn(h(React.Fragment, null,
+            h('span', { className: 'fs-hair-cut' },
+              h(Character, { cfg: { ...draft, hair: key, cabeca: 'none', mao: 'none' } })),
+            h('b', null, h('span', { className: 'fs-swatch', 'aria-hidden': true,
+              style: { backgroundColor: FieldSprites.hairColors[key] } }), names[+en])),
+          () => { wear({ ...draft, hair: key }); tell(''); fail(''); },
+          { key, 'data-hair': key, 'aria-pressed': draft.hair === key }, 'item')));
       if (isGear && canSee)
         return kit
           ? h(Equipment, { items: gear, en, onPick: preview, selected: picked?.key })
@@ -686,21 +793,18 @@ const FieldStudio = (() => {
           'div',
           { className: 'fs-looks' },
           looksInStock.map((l) => {
-            const n = missing(list, l.parts).length,
-              total = slots.filter((s) => l.parts[s] !== empty[s]).length;
             return btn(
               h(
                 React.Fragment,
                 null,
                 h(Postcard, { scene: l.scene, cfg: { ...draft, ...l.parts }, mini: true, en }),
+                l.bundle && h('span', { className: 'fs-discount' }, '−' + l.pct + '%'),
                 h('b', null, en ? l.en : l.pt),
-                h(
-                  'small',
-                  null,
-                  n === 0
-                    ? t('Pronto para usar', 'Ready to wear')
-                    : t('Você tem ', 'You own ') + (total - n) + '/' + total,
-                ),
+                h('small', null, scenes[l.scene][+en] === (en ? l.en : l.pt)
+                  ? t('Cenário e peças', 'Scene and items') : scenes[l.scene][+en]),
+                h('span', { className: 'fs-look-price' },
+                  l.bundle && h('s', null, l.subtotal.toLocaleString(en ? 'en-US' : 'pt-BR')),
+                  l.keys.length ? fmt(l.price, en) : t('Pronto para usar', 'Ready to wear')),
               ),
               () => {
                 wear({ ...draft, ...l.parts, scene: l.scene });
@@ -708,15 +812,16 @@ const FieldStudio = (() => {
                 tell('');
                 fail('');
               },
-              { key: l.pt, 'aria-pressed': draft.scene === l.scene && same(draft, l.parts) },
+              { key: l.key || l.pt, 'data-look': l.key, 'aria-pressed': l === selected },
               'look',
             );
           }),
         );
       const slot = slots.includes(filter) ? filter : null;
-      const stock = list.filter(
+      const stock = filter === 'scene' ? scenery : list.filter(
         (i) => slots.includes(i.slot) && (!slot || i.slot === slot) && (i.owned || canSee),
       );
+      if (filter === 'all' && canSee) stock.push(...scenery);
       if (slot && slot !== 'outfit') stock.unshift({ slot, key: 'none', owned: true });
       return h(
         React.Fragment,
@@ -725,10 +830,10 @@ const FieldStudio = (() => {
           'div',
           { className: 'fs-catalog' },
           stock.map((i) => {
-            const active = draft[i.slot] === i.key;
+            const scenic = i.slot === 'scene', active = draft[i.slot] === (scenic ? i.id : i.key);
             const status =
-              active && i.owned
-                ? base[i.slot] === i.key
+              i.free ? t('Grátis', 'Free') : active && i.owned
+                ? base[i.slot] === (scenic ? i.id : i.key)
                   ? t('Em uso', 'In use')
                   : t('Na prévia', 'Preview')
                 : i.key === 'none'
@@ -742,7 +847,7 @@ const FieldStudio = (() => {
               h(
                 React.Fragment,
                 null,
-                h(
+                scenic ? h(Scenery, { item: i }) : h(
                   'span',
                   { className: 'fs-art' },
                   i.key === 'none' ? h(Icon, { id: 'clear' }) : h(Item, { item: i }),
@@ -770,11 +875,13 @@ const FieldStudio = (() => {
       );
     }
     function controls() {
-      const buyItem =
+      const individual = picked && !picked.owned && filter !== 'looks';
+      const bundle = !isGear && !individual && selected?.bundle ? selected : null;
+      const buyItem = bundle ? null :
         picked && !picked.owned
           ? picked
-          : !isGear && absent.length === 1 && (!picked || filter === 'looks')
-            ? bySlot(absent[0], draft[absent[0]])
+          : !isGear && absent.length === 1
+            ? absent[0] === 'scene' ? sceneItem(list, draft.scene) : bySlot(absent[0], draft[absent[0]])
             : null;
       const warning =
         buyItem &&
@@ -836,15 +943,20 @@ const FieldStudio = (() => {
               'For the original expeditions only. No effect in Trilhas.',
             ),
           ),
-        !isGear &&
+        bundle && h(React.Fragment, null,
+          h('small', null, t('Economize ', 'Save ') + fmt(bundle.savings, en)),
+          btn(t('Ver conjunto · ', 'Review set · ') + fmt(bundle.price, en), () => {
+            fail(''); ask(bundle);
+          }, { disabled: !canBuy, 'data-review-look': bundle.key }, 'primary')),
+        !isGear && !bundle &&
           absent.length > 0 &&
           !buyItem &&
           h(
             'p',
             null,
             t(
-              'Prévia · Selecione uma peça com cadeado para ver o preço.',
-              'Preview · Select a locked item to see its price.',
+              'Prévia · Selecione uma peça ou cenário para comprar.',
+              'Preview · Choose an item or scene to purchase.',
             ),
           ),
         buyItem &&
@@ -935,7 +1047,7 @@ const FieldStudio = (() => {
                 h('span', { className: 'fs-shadow' }),
                 h(Item, { item: picked || gear[0] }),
               )
-            : h(Postcard, { scene: draft.scene, cfg: draft, change: backdrop, en }),
+            : h(Postcard, { scene: draft.scene, cfg: draft, change: backdrop, en, locked: absent.includes('scene') }),
           !isGear &&
             h(Tabs, {
               value: draft.body,
@@ -947,6 +1059,7 @@ const FieldStudio = (() => {
               options: [
                 ['masc', t('Masculino', 'Male')],
                 ['fem', t('Feminino', 'Female')],
+                ['nb', t('Não binário', 'Non-binary')],
               ],
             }),
           controls(),
@@ -971,17 +1084,27 @@ const FieldStudio = (() => {
               null,
               isGear
                 ? t('Equipamentos permanentes', 'Permanent equipment')
+                : filter === 'hair' ? t('Cor do cabelo · grátis', 'Hair color · free')
+                : filter === 'scene' ? t('Cenários do perfil', 'Profile scenes')
                 : filter === 'looks' && canSee
                   ? t('Experimente uma combinação', 'Try a combination')
                   : t('Peças de personagem', 'Character items'),
             ),
-            !isGear &&
+            !isGear && filter !== 'hair' &&
               h(
                 'small',
                 null,
-                list.filter((i) => i.owned).length + ' / ' + list.length + t(' peças', ' items'),
+                filter === 'scene' ? scenery.filter((i) => i.owned).length + ' / ' + scenery.length :
+                  filter === 'looks' && canSee ? looksInStock.length + (looksInStock.length === 1 ? t(' visual', ' outfit') : t(' visuais', ' outfits')) :
+                  list.filter((i) => i.owned && slots.includes(i.slot)).length + ' / ' +
+                  list.filter((i) => slots.includes(i.slot)).length + t(' peças', ' items'),
               ),
           ),
+          filter === 'looks' && canSee && looksInStock.some((l) => l.bundle) &&
+            h('p', { className: 'fs-offer-note' },
+              t('O cenário faz parte do conjunto. Se faltarem dois ou mais itens, você ganha ',
+                'Each set includes its scene. If you need two or more items, save ') +
+              data.look_discount_pct + t('% sobre o que falta.', '% on the missing items.')),
           catalogue(),
         ),
       );
@@ -998,8 +1121,8 @@ const FieldStudio = (() => {
               'p',
               null,
               t(
-                'Experimente as peças e confirme cada compra separadamente.',
-                'Try items on and confirm each purchase separately.',
+                'Experimente à vontade. Você confirma a compra antes de gastar moedas.',
+                'Try everything on. Review your purchase before spending coins.',
               ),
             ),
           ),
@@ -1027,6 +1150,7 @@ const FieldStudio = (() => {
       confirm &&
         h(Confirm, {
           item: confirm,
+          cfg: draft,
           en,
           busy,
           coins,
@@ -1137,6 +1261,8 @@ const FieldStudio = (() => {
     missing,
     looks,
     sceneOf,
+    quoteLook,
+    sceneItem,
     normalize,
   };
 })();
