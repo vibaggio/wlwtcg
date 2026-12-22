@@ -210,6 +210,11 @@ async function load(p) {
     assert.equal(await p.evaluate(() => api.character.outfit), 'jaleco');
     assert.equal(await count(), 2);
     await mount('shop');
+    await loc('.fs-look').nth(2).click();
+    assert.equal(await loc('.fs-scene-name').innerText(), 'Anoitecer');
+    assert.equal(await button('Salvar visual').count(), 0);
+    await button('Restaurar visual salvo').click();
+    assert.equal(await loc('.fs-scene-name').innerText(), 'Pantanal');
     await click('.fs-look');
     assert.equal(await button('Salvar visual').count(), 0);
     await button('Comprar por 200 moedas').click();
@@ -225,9 +230,11 @@ async function load(p) {
     await p.getByText('Compra concluída.').waitFor();
     assert.equal(await count(), 3);
     assert.equal(await p.evaluate(() => api.character.outfit), 'jaleco');
+    await button('Próximo cenário').click();
     await button('Salvar visual').click();
     await p.getByText('Visual salvo.').waitFor();
     assert.equal(await p.evaluate(() => api.character.cabeca), 'chapeu');
+    assert.equal(await p.evaluate(() => api.character.scene), 1);
     await button('Expedição').click();
     await loc('.fs-gear').last().click();
     await button('Comprar por 5 moedas').click();
@@ -272,6 +279,7 @@ async function load(p) {
     assert.equal(await count(), 7);
     assert.ok(await button('Comprar por 320 moedas').isDisabled());
     await mount('profile');
+    assert.equal(await loc('.fs-scene-name').innerText(), 'Mata');
     await button('Masculino').click();
     await button('Salvar visual').click();
     await p.getByText(/Não foi possível confirmar/).waitFor();
