@@ -107,12 +107,31 @@ async function run(driver=mock()){
    await esc();assert.equal(await q('.dt-badge').first().innerText(),'1');
    await tap(banner);await q('.dt-play').waitFor();
    assert.equal(await q('[data-day]').count(),18);
-   const designs=new Set();
+   const designs=new Set(),landscapes=new Set(),sheets=new Set();
+   const goldByDay={'02-02':'brejo','03-22':'agua','04-28':'caatinga','06-05':'ambiente',
+     '07-26':'mangue','09-09':'vet','11-12':'pantanal','12-11':'montanha'};
    for(const day of await q('[data-day]').evaluateAll(nodes=>nodes.map(node=>node.dataset.day))){
      await tap('[data-day="'+day+'"]');await fit(320);
+     const gold=goldByDay[day.slice(5)],landscape=q('.dt-print [data-landscape]');
+     assert.equal(await landscape.count(),gold?1:0);
+     if(gold){
+       assert.equal(await landscape.getAttribute('data-landscape'),gold);
+       const img=landscape.locator('image'),url=await img.getAttribute('href');
+       assert.deepEqual(await img.evaluate(async el=>{
+         const file=new Image();file.src=el.getAttribute('href');await file.decode();
+         return [file.naturalWidth,file.naturalHeight]
+       }),[1060,1484]);
+       assert.notEqual(await img.evaluate(el=>el.parentNode.getAttribute('visibility')),'hidden');
+       sheets.add(url);
+       landscapes.add(JSON.stringify([url,await img.getAttribute('x'),await img.getAttribute('y')]));
+     }
+     const mark={'09-03':'biologia','09-09':'vet'}[day.slice(5)];
+     if(mark)for(const scope of ['.dt-hero .dt-seal','.dt-print']){
+       assert.equal(await q(scope).first().locator('[data-emblem="'+mark+'"]').count(),1);
+     }
      designs.add(await q('.dt-print').first().getAttribute('aria-label'));
    }
-   assert.equal(designs.size,18);
+   assert.equal(designs.size,18);assert.equal(landscapes.size,8);assert.equal(sheets.size,2);
    await tap('.dt-filters button:nth-child(2)');assert.equal(await q('[data-day]').count(),10);
    await tap('.dt-filters button:nth-child(3)');assert.equal(await q('[data-day]').count(),8);
    await esc();await advance('2027-09-09T14:00:00Z');
@@ -137,6 +156,11 @@ async function run(driver=mock()){
    await fit(320);await snap('verso','.vb-picker');
    await tap('.vb-picker .vb-primary');await q('.vb-modal').last().getByText('Confirmar',{exact:true}).click();
    await q('.vb-picker').waitFor({state:'detached'});assert.equal(await driver.base(),'data-vet-2027');
+   await q('.dt-use').nth(1).click();
+   await q('.vb-choice [data-landscape="vet"] image').waitFor();
+   await fit(390);await snap('verso-ouro','.vb-picker');
+   await tap('.vb-picker .vb-primary');await q('.vb-modal').last().getByText('Confirmar',{exact:true}).click();
+   await q('.vb-picker').waitFor({state:'detached'});assert.equal(await driver.base(),'data-vet-2027-ouro');
    arm=true;await advance('2027-09-11T02:59:59.400Z');clock='2027-09-11T03:00:00Z';
    await q('.dt-play').waitFor({state:'detached'});
    await q('.dt-hero').getByText(/Resultado/).waitFor();

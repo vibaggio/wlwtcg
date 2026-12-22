@@ -26,8 +26,6 @@ window.EmaeDateArt=(()=>{
   oceanos:'M0-7Q-12-27-34-21Q-31 2-13 3Q-7 6-8 18H8Q7 6 13 3Q31 2 34-21Q12-27 0-7Z M-21-13Q-6-11-3 5 M21-13Q6-11 3 5 M-25 23Q-19 18-13 23T0 23T13 23T25 23',
   mangue:'M-29 23Q-24 8-12 6Q-4 5-4-8L-16-21 M29 23Q24 8 12 6Q4 5 4-8L16-21 M0-14V-31 M-12 30L0 5L12 30 M-3-12Q-25-8-29-26Q-8-32-3-12Z M3-12Q25-8 29-26Q8-32 3-12Z M-28 18H28',
   foto:'M0-31A31 31 0 1 1-.1-31Z M-7-12H7L14 0L7 12H-7L-14 0Z M-7-12L-17-25 M7-12L16-26 M14 0H31 M7 12L17 25 M-7 12L-16 26 M-14 0H-31',
-  biologia:'M-24 26L-8 9 M-31 22L-20 33 M-2-24A21 21 0 1 1-2 6A21 21 0 0 1-2-24Z M5-2Q-1-17 21-18Q21 1 5-2L16-13 M5-2L0 4',
-  vet:'M0 27C-8 19-32 3-32-12C-32-33-10-34 0-18C10-34 32-33 32-12C32 3 8 19 0 27Z M-24-3H-12L-5-13L3 8L10-3H24',
   ave:'M-32 12Q-12 14-6 4Q-19-12-20-30Q-1-24 6-7Q14-19 20-9L35-13L21-4Q10 18-9 14L-25 24L-21 17Z M-9-16L4 0 M14-7H15',
   pantanal:'M-32 20Q-24 13-16 20T0 20T16 20T32 20 M-20 29Q-14 24-7 29T7 29T20 29 M-23 11Q0-1 23 11 M0 3V-15 M0-15Q-16-27-31-9Q-20-30 0-20Q18-32 30-10Q16-27 0-15 M0-20Q0-28-9-33 M0-20L11-32',
   onca:'M-20-18Q-34-33-33-11L-25-2Q-28 20 0 31Q28 20 25-2L33-11Q34-33 20-18Q0-28-20-18Z M-18-3L-8 2L-16 3Z M18-3L8 2L16 3Z M-6 11H6L0 16Z M0 16Q-4 23-10 18 M0 16Q4 23 10 18 M-4-14L0-9L4-14 M-17-13L-12-10 M17-13L12-10',
@@ -35,14 +33,83 @@ window.EmaeDateArt=(()=>{
   pampa:'M-31 18Q-14 4 0 12T31 14 M-27 25Q-11 14 0 21T24 24 M0 12Q-5-9 6-32 M1-27Q-14-27-10-14L0-17 M3-20Q20-31 20-17L0-9 M-1-5Q-24-18-23-4L0 6 M8 4Q13-10 30-8Q28 3 8 4'
  };
  const seq=(n,draw)=>Array.from({length:n},(_,i)=>draw(i,360*i/n));
+ // The two professions have distinct enamel emblems. They remain vectors
+ // down to the small stamp in the player's private profile.
+ function discipline(code,foil=false){
+   const p=(d,fill,stroke='none',width=1)=>h('path',{d,fill,stroke,strokeWidth:width,strokeLinecap:'round',strokeLinejoin:'round'});
+   const s=(d,color,width)=>p(d,'none',color,width);
+   const c=(cx,cy,r,fill)=>h('circle',{cx,cy,r,fill});
+   const ivory=foil?'#ffd466':'#fff3d0',mint=foil?'#ffecb5':'#a6e6a8',deep=foil?'#291b18':'#063c37';
+   const blue='#76e4f1',jade=foil?'#103c32':'#08745b';
+   if(code==='biologia')return h('g',{'data-emblem':code},
+     c(0,0,68,'#092e38'),h('circle',{r:66,stroke:'#8fded0',strokeWidth:2,fill:'none'}),
+     // Two leaves, a circinate frond and a central double helix.
+     p('M-4 54 Q-54 48 -55 -14 Q-17 -5 -10 36 Z','#6ebc61'),
+     p('M-4 54 Q-33 36 -55 -14 Q-17 -5 -10 36 Z','#bde888'),
+     s('M-3 54 Q-36 30 -49 -3 M-35 22 L-36 7 M-28 31 L-43 26',deep,2.6),
+     p('M-3 54 Q0 7 54 -18 Q57 44 -3 54 Z','#2fbb8e'),
+     p('M-3 54 Q7 24 54 -18 Q57 44 -3 54 Z','#80df97'),
+     s('M-2 55 C13 35 45 36 45 13 C45 -3 26 -2 24 12 C23 23 34 24 35 15',deep,4),
+     s('M-2 50 C-2 31 -19 20 -19 6 S19 -22 19 -44 M-19 -44 C-19 -22 19 -10 19 6 Q19 14 10 23', '#092e38',12),
+     s('M-16 -41H16 M-13 -32H13 M-10 -23H10 M-11 -4H11 M-17 6H17 M-12 16H12',blue,3),
+     s('M-19 -45 C-19 -23 19 -10 19 6 Q19 14 11 22',ivory,6.6),
+     s('M4 -17 Q-2 -12 -5 -11','#092e38',11),
+     s('M19 -45 C19 -22 -19 -9 -19 6 Q-19 15 -8 26',blue,6.6),
+     c(-19,-45,3.5,ivory),c(19,-45,3.5,blue),
+     p('M-40 -34 L-38 -28 L-32 -26 L-38 -24 L-40 -18 L-42 -24 L-48 -26 L-42 -28 Z M40 -39 L42 -33 L48 -31 L42 -29 L40 -23 L38 -29 L32 -31 L38 -33 Z',ivory));
+   // A single serpent winds around the staff. The dark outlines keep
+   // its crossings legible against the V at card and stamp sizes.
+   return h('g',{'data-emblem':code},
+     foil&&h('g',null,
+       ...seq(60,(i,a)=>h('path',{key:i,d:'M0 -58V-'+(i%5===0?79:i%2?72:75),stroke:i%5?'#e89b38':'#fff3ce',strokeWidth:i%5?1.1:1.9,transform:'rotate('+a+')'})),
+       ...seq(6,(i,a)=>h('path',{key:'gem'+i,d:'M81 0L87 -2L90 -9L93 -2L100 0L93 2L90 9L87 2Z',transform:'rotate('+a+')',fill:ivory}))),
+     p('M-32 -55H32L64 0L32 55H-32L-64 0Z',deep,ivory,3.2),
+     p('M-29 -50H29L58 0L29 50H-29L-58 0Z',jade,foil?'#dc9539':mint,foil?1.7:2.7),
+     p('M-39 -25H-15L-15 -20H-21L0 27L21 -20H15V-25H39V-20H34L6 40H-6L-34 -20H-39Z',ivory,deep,1.7),
+     s('M15 -32 C4 -37 -16 -35 -15 -22 C-14 -10 14 -14 14 -2 C14 9 -12 7 -12 17 Q-12 23 4 28 Q13 31 7 36',deep,10.3),
+     s('M15 -32 C4 -37 -16 -35 -15 -22 C-14 -10 14 -14 14 -2 C14 9 -12 7 -12 17 Q-12 23 4 28 Q13 31 7 36',mint,5.4),
+     p('M-4 -36H4L2 42L0 47L-2 42Z','#ffca6f',deep,2.4),
+     c(0,-39,6.8,deep),c(0,-39,4.5,'#ffdc8c'),
+     s('M-10 -16 C-5 -13 7 -12 11 -8 M-10 13 C-6 10 5 9 9 5',deep,10.8),
+     s('M-10 -16 C-5 -13 7 -12 11 -8 M-10 13 C-6 10 5 9 9 5',mint,5.4),
+     p('M7 -35Q13 -43 23 -36L27 -31Q22 -27 15 -28L8 -30Z',mint,deep,2.2),c(18,-34,1.65,deep));
+ }
+ // Two independent sheets. Fetch only the sheet containing the visible
+ // prize, with the engraved vector card underneath if the art is offline.
+ const goldScenes={
+   brejo:[1,0,0,'Libélula sobre uma lagoa com nenúfares','Dragonfly above a lily pond'],
+   agua:[1,1,0,'Uma cachoeira dentro de uma gota','Waterfall inside a raindrop'],
+   caatinga:[1,0,1,'Mandacaru em flor sob o céu do sertão','Flowering mandacaru cactus in the drylands'],
+   ambiente:[1,1,1,'Tucano entre as copas da floresta','Toucan among the treetops'],
+   mangue:[2,0,0,'Guará entre as raízes do mangue','Scarlet ibis among mangrove roots'],
+   vet:[2,1,0,'Arara em voo sob o emblema da Medicina Veterinária','Flying macaw beneath the veterinary emblem'],
+   pantanal:[2,0,1,'Tuiuiú nas águas do Pantanal','Jabiru in the Pantanal wetlands'],
+   montanha:[2,1,1,'Araucárias e montanhas acima das nuvens','Araucarias and peaks above the clouds']
+ };
+ function landscape(code,id){
+   const [sheet,x,y]=goldScenes[code];
+   const cut=id+'frame',src='emae/versos/dias-de-campo/ouro-'+sheet+'.webp';
+   return h('g',{key:code,'data-landscape':code},
+     h('defs',null,h('clipPath',{id:cut},h('rect',{x:-126,y:-176,width:252,height:352,rx:12}))),
+     h('g',{clipPath:'url(#'+cut+')'},
+       h('image',{href:src,width:508,height:708,x:-127-x*254,y:-177-y*354,preserveAspectRatio:'none',
+         onError:e=>e.currentTarget.parentNode.setAttribute('visibility','hidden')}),
+       code==='vet'&&h('g',{transform:'translate(0 -118) scale(.58)'},discipline('vet',true))));
+ }
  function design(id,t){
    const m=/^data-([a-z]+)-(\d{4})(-ouro)?$/.exec(id),b=m&&book[m[1]];
    if(!b)return null;
-   return {id,code:m[1],year:m[2],gold:!!m[3],nome:t(b.pt.title,b.en.title)+' · '+m[2]+(m[3]?t(' · Ouro',' · Gold'):'')};
+   const scene=m[3]&&goldScenes[m[1]];
+   const detail=scene?t(scene[3],scene[4]):m[1]==='vet'?
+     t('V, bastão e serpente em hexágono verde','V, staff and snake in a green hexagon'):m[1]==='biologia'?
+     t('Dupla hélice de DNA entre folhas e espiral','DNA double helix between leaves and a spiral'):undefined;
+   return {id,detail,code:m[1],year:m[2],gold:!!m[3],nome:t(b.pt.title,b.en.title)+' · '+m[2]+(m[3]?t(' · Ouro',' · Gold'):'')};
  }
  function Plate({a,stamp=false,cls='vb-image'}){
    const uid=React.useId().replace(/[^a-z0-9]/gi,''),id='dt'+uid;
    const [ink,mid,tint]=book[a.code].colors,metal=a.gold?'#ffe295':tint,cream='#fff1ca';
+   const profession=a.code==='vet'||a.code==='biologia';
+   const scene=!stamp&&a.gold&&goldScenes[a.code];
    const line=(d,props)=>h('path',{d,stroke:metal,strokeWidth:1.5,fill:'none',strokeLinecap:'round',strokeLinejoin:'round',...props});
    const ring=(r,props)=>h('circle',{r,stroke:metal,strokeWidth:1.5,fill:'none',...props});
    function spray(rot){
@@ -54,7 +121,7 @@ window.EmaeDateArt=(()=>{
          line('M-100-143L-93-151L-86-143L-93-135Z',{fill:metal}),
          line('M-93-151V-125 M-104-143H-82'))));
    }
-   return h('svg',{role:'img','aria-label':a.nome,className:cls,viewBox:stamp?'-92 -92 184 184':'-126 -176 252 352',
+   return h('svg',{role:'img','aria-label':a.nome,'aria-description':a.detail,className:cls,viewBox:stamp?'-92 -92 184 184':'-126 -176 252 352',
     xmlns:'http://www.w3.org/2000/svg',focusable:false},
     h('defs',null,h('linearGradient',{id,x1:0,x2:1,y1:0,y2:1},
      h('stop',{stopColor:mid}),h('stop',{offset:'.58',stopColor:ink}),h('stop',{offset:1,stopColor:a.gold?'#996129':mid}))),
@@ -67,9 +134,14 @@ window.EmaeDateArt=(()=>{
     ring(85,{strokeWidth:stamp?10:2,strokeDasharray:stamp?'3 4':undefined,fill:ink}),
     ring(78,{strokeWidth:4,strokeDasharray:a.gold?'8 3':'2 5'}),
     ring(70,{fill:'url(#'+id+')'}),
-    ...seq(12,(i,r)=>line('M0-66L3-60L0-54L-3-60Z',{key:i,transform:'rotate('+r+')',fill:i%3===0?cream:metal,strokeWidth:.6})),
-    ring(50,{fill:ink,stroke:cream}),line(icons[a.code],{stroke:cream,strokeWidth:3.2,transform:'scale(1.15)'}),
-    !stamp&&h('g',null,h('rect',{x:-34,y:125,width:68,height:22,rx:11,fill:ink,stroke:metal}),
+    profession?discipline(a.code):h(React.Fragment,null,...seq(12,(i,r)=>line('M0-66L3-60L0-54L-3-60Z',{key:i,transform:'rotate('+r+')',fill:i%3===0?cream:metal,strokeWidth:.6})),
+    ring(50,{fill:ink,stroke:cream}),line(icons[a.code],{stroke:cream,strokeWidth:3.2,transform:'scale(1.15)'})),
+    scene&&landscape(a.code,id),
+    scene&&h('g',{transform:'translate(0 148)'},
+     line('M-43 0L-33 -11H33L43 0L33 11H-33Z',{fill:'#182622',stroke:'#fedd8f',strokeWidth:1.4}),
+     line('M-37 0L-33 -4L-29 0L-33 4Z M37 0L33 -4L29 0L33 4Z',{fill:'#ffc448',stroke:'none'}),
+     h('text',{x:1,y:5.4,fontFamily:'serif',fontSize:16,fontWeight:700,letterSpacing:2.5,fill:'#ffe5a0',textAnchor:'middle'},a.year)),
+    !stamp&&!scene&&h('g',null,h('rect',{x:-34,y:125,width:68,height:22,rx:11,fill:ink,stroke:metal}),
      h('text',{x:1,y:141,fontFamily:'serif',fontSize:15,fontWeight:700,letterSpacing:3,fill:cream,textAnchor:'middle'},a.year),
      a.gold&&line('M-17-129L-23-146L-10-139L0-152L10-139L23-146L17-129Z',{fill:metal,stroke:ink})));
  }

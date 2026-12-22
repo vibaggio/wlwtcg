@@ -104,9 +104,19 @@ function session(){
  await esc();await tap('.dt-banner:not(.dt-info)');await q('.dt-play').waitFor();await snap('serie');
  assert.equal(await q('[data-day]').count(),29);
  const stamps=new Set();
- for(const [code,date] of dates){
+ const illustrated=new Set(['brejo','agua','caatinga','ambiente','mangue','vet','pantanal','montanha']);
+ for(const [code,date,,goal] of dates){
   await tap('[data-day="'+date+'"]');await fit(320);
-  stamps.add(await q('.dt-hero .dt-seal').first().locator('path[transform="scale(1.15)"]').getAttribute('d'));
+  const seal=q('.dt-hero .dt-seal').first();
+  const symbol=await seal.locator('path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d')).join('|'));
+  assert.ok(symbol);stamps.add(symbol);
+  if(code==='biologia'||code==='vet'){
+   assert.equal(await seal.locator('[data-emblem]').getAttribute('data-emblem'),code);
+  }
+  assert.equal(await q('.dt-print').count(),goal?2:1);
+  const scene=q('.dt-print [data-landscape]');
+  if(illustrated.has(code))assert.equal(await scene.getAttribute('data-landscape'),code);
+  else assert.equal(await scene.count(),0);
   assert.ok(await page.evaluate(c=>['pt','en'].every(lang=>['labels','clues'].every(k=>new Set(EmaeDateThemes[c][lang][k]).size===3)),code))
  }
  assert.equal(stamps.size,29);await esc();
