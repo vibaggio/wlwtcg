@@ -113,6 +113,8 @@ jobs:
            const row=k=>tap('.ea-hub [data-to="'+k+'"]');
            const login=u=>u.origin===auth&&u.pathname==='/auth/v1/token'&&u.search==='?grant_type=password';
            const stopped=new Set(),http=new Set();
+           // Opening the yearbook can award cosmetics. Never forward this RPC from QA.
+           let retryYearbook=false,yearbookFailures=0,yearbookReplies=0;
            const {watch}=require('./reviewed/scripts/startup-diagnostics.cjs');
            const photosQA=require('./reviewed/scripts/qa-photos.cjs').photoPolicy();
            monitor=watch(p,site,()=>stage);
@@ -123,6 +125,17 @@ jobs:
             if((req.isNavigationRequest()||req.resourceType()==='script')&&u.origin!==site)return route.abort();
             const handled=photosQA.handle(route);
             if(handled)return handled;
+            if(u.origin===auth&&u.pathname==='/rest/v1/rpc/app_guardians_2027'&&req.method()!=='OPTIONS'){
+             let args;try{args=req.postDataJSON()}catch{}
+             if(req.method()!=='POST'||u.search||!owner||args?.p_player!==owner||Object.keys(args).length!==1){
+              stopped.add('app_guardians_2027');return route.abort();
+             }
+             if(!retryYearbook){yearbookFailures++;return route.abort()}
+             yearbookReplies++;
+             return route.fulfill({status:200,headers:{'access-control-allow-origin':site},
+              json:{clock:'2027-01-02T12:00:00Z',cycles:[],dates:[],awards:{},tier:0,total:0,
+               stamps:0,played:0,points:0,s1:0,s2:0,recap:null}});
+            }
             if(['GET','HEAD','OPTIONS'].includes(req.method()))return route.continue();
             if(req.method()==='POST'&&u.origin===auth){
              if(!submitted&&login(u)){submitted=true;return route.continue()}
@@ -419,6 +432,16 @@ jobs:
              }
              if(key==='feedback'){await q('.ea-composer textarea').waitFor();if(expectContact)await q('.ea-contact-link[href="mailto:contato@wildlens.com.br"]').waitFor()}
              await scan(key);
+             if(key==='conquistas'){
+              await tap('.gg-entry[data-from="hub"]');
+              const retry=q('dialog[open] [role=alert]').getByRole('button',{name:'Tentar de novo',exact:true});
+              await retry.waitFor();ensure(yearbookFailures>0,'yearbook-interception');
+              retryYearbook=true;
+              await retry.tap();await q('dialog[open] .gg-book .gg-lead').waitFor();
+              ensure(yearbookReplies>0&&!await retry.isVisible(),'yearbook-retry');
+              await close();
+              console.log('QA yearbook simulated error and retry, no reward RPC forwarded');
+             }
              if(key==='feedback'&&expectContact){
               await tap('[data-topic=practice] summary');await q('[data-topic=practice][open] h3').first().waitFor();
               await tap('.ea-contact summary');await q('.ea-contact a[href="emae/OFL.txt"]').waitFor();
