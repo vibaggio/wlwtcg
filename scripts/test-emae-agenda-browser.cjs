@@ -80,6 +80,7 @@ function session(){
  await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await esc();
  await q('.cy-banner').getByText('Baías da vazante').waitFor();
  assert.match(await q('.cy-banner').first().innerText(),/Próxima expedição/);
+ assert.match(await q('.cy-banner .gg-clock').first().innerText(),/Abre em/);
  await tap('.cy-banner');await q('.cy-guide summary').waitFor();
  assert.equal(await q('.cy-score').count(),0);assert.equal(await q('.cy-calendar button').count(),12);
  assert.match(await q('.cy-date').innerText(),/18.*jun.*01.*jul.*23:59/);
@@ -121,8 +122,18 @@ function session(){
  }
  assert.equal(stamps.size,29);await esc();
  await page.evaluate(()=>localStorage.setItem('langQA','en'));now=time('2027-10-20');await page.reload();
- await q('.cy-banner').getByText('Moonlit cacti').waitFor();await tap('.cy-banner');await q('.cy-score').waitFor();
+ await q('.cy-banner').getByText('Moonlit cacti').waitFor();assert.match(await q('.cy-banner .gg-clock').first().innerText(),/Closes in/);await tap('.cy-banner');await q('.cy-score').waitFor();
  await tap('.cy-guide summary');await fit(320);assert.match(await q('.cy-guide li[data-live=true]').innerText(),/Moonlit cacti/);
+ for(const date of ['2027-01-02','2027-04-03','2027-07-01','2027-08-02','2027-11-01','2027-12-01']){
+   now=time(date);
+   await page.reload();await tap('.cy-banner');await tap('.cy-guide summary');
+   assert.equal(await q('.cy-guide select').inputValue(),date.slice(0,7));
+   await q('.cy-guide select').selectOption('2027-10');
+   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+   await page.waitForTimeout(80);
+   assert.equal(await q('.cy-guide select').inputValue(),'2027-10');
+   await esc();
+ }
  assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
  console.log('PASS 41 events, 12 cycles, 36 new scenes, 29 stamps, intervals, 8 widths, PT/EN, UTC+14, no writes')
  }finally{await b.close()}

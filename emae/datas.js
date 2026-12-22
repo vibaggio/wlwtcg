@@ -48,7 +48,8 @@ window.EmaeDates=(()=>{
        const items=data.items.filter(e=>Object.hasOwn(themes,e.code));
        const until=Date.parse(data.next)-Date.parse(data.clock)-(performance.now()-began);
        if(until<=0){set(null);pending.current=true;return}
-       set({items,pin:data.pin,expires:performance.now()+until});fail(false);
+       set({items,clock:data.clock,received:performance.now(),pin:data.pin,expires:performance.now()+until});fail(false);
+       if(play?.p_clue&&['correct','retry','already'].includes(data.status))window.dispatchEvent(new Event('emae-year-credit'));
        return data.status;
      }catch{
        if(mounted.current&&run.current===handle){set(null);fail(true)}
@@ -110,9 +111,9 @@ window.EmaeDates=(()=>{
      const next=notices.map(key).filter(k=>k===key(e)||seen.includes(k)||saved.includes(k));
      mark(next);try{localStorage.setItem('emae-dates:'+account,JSON.stringify(next))}catch{}
    }
-   const value={...dictionary(lang),account,lang,items,notices,load,error,read,busy,observe,pin:snapshot?.pin,
+   const value={...dictionary(lang),account,lang,clock:snapshot?.clock,received:snapshot?.received,items,notices,load,error,read,busy,observe,pin:snapshot?.pin,
     unread:notices.filter(e=>!seen.includes(key(e)))};
-   return h(ctx.Provider,{value},children)
+   return h(ctx.Provider,{value},window.EmaeGuardians?h(EmaeGuardians.Provider,{account,view,key:account},children):children)
  }
  function Badge(){
    const c=useContext(ctx);
@@ -144,6 +145,7 @@ window.EmaeDates=(()=>{
         h('b',null,feed?status(e)+' · '+b.occasion:b.title),
         h('span',null,(feed?date(e):b.occasion+' · '+span(e))+' · '+mode(e)),
         feed&&h('span',null,windowText(e)),
+        window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:c.clock,received:c.received,start:e.start,end:e.end,en:c.en}),
         result&&h('strong',null,won(e)?t('Verso conquistado','Card back earned'):t('Selo guardado','Stamp collected'),
          gold(e)&&t(' + edição ouro',' + gold edition'))),
        h('span',null,unread.includes(e)&&h('i',{'aria-label':t('Novo','New')}),live(e)?t('Jogar','Play'):t('Ver','View'),' →'))
@@ -161,7 +163,7 @@ window.EmaeDates=(()=>{
        h(Book,{initial:chosen})))
  }
  function Book({initial}){
-   const {items,copy,status,mode,date,span,t,account,lang,when,windowText,load,read,busy,error,observe,pin}=useContext(ctx);
+   const {clock,received,items,copy,status,mode,date,span,t,account,lang,when,windowText,load,read,busy,error,observe,pin}=useContext(ctx);
    const [selection,pick]=useState(initial),[filter,show]=useState('all'),[back,wear]=useState('');
    const top=useRef();
    const e=items.find(x=>x.date===selection)||items.find(live)||items.find(x=>x.phase!=='past')||items.at(-1);
@@ -193,6 +195,7 @@ window.EmaeDates=(()=>{
      h(Plate,{e,seal:true}),h('div',null,h('small',null,status(e)+' · '+mode(e)),h('h3',null,b.title),
       h('span',null,b.occasion+' · '+date(e)))),
     h('div',{className:'dt-hours'},h('strong',null,windowText(e)),h('small',null,t('Aviso inicial em ','First notice on ')+when(e.announce)+t(' · Brasília',' · Brasília time'))),
+    window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock,received,start:e.start,end:e.end,en:lang==='en'}),
     e.date==='2027-01-01'&&h('p',null,t('A edição de Ano-Novo abre em 6 de janeiro, depois do ciclo Retorno das águas.','The New Year event opens on 6 January, after Return of the waters.')),
     h('p',null,b.note),
     group&&h('div',{className:'dt-progress'},h('div',null,
@@ -255,7 +258,9 @@ window.EmaeDates=(()=>{
       first:day.format(new Date(e.start)).slice(0,7),last:day.format(new Date(e.end)-1).slice(0,7)}));
    const months=[...new Set(calendar.flatMap(e=>[e.first,e.last]))].sort();
    const now=calendar.find(e=>e.live)||calendar.find(e=>['scheduled','preview'].includes(e.phase));
-   const selected=month==='*'||months.includes(month)?month:now?.first||'*';
+   // The cycle can start in another month. The API clock takes priority over the device clock.
+   const current=c.clock?day.format(new Date(c.clock)).slice(0,7):null;
+   const selected=month==='*'||months.includes(month)?month:months.includes(current)?current:now?.first||'*';
    const list=calendar.filter(e=>selected==='*'||e.first<=selected&&selected<=e.last);
    return h('details',{className:'cy-guide'},
     h('summary',null,t('Agenda completa · Ciclos e Dias de campo','Full schedule · Nature Cycles and Field Days')),
