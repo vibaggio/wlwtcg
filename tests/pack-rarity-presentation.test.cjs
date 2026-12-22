@@ -9,24 +9,37 @@ test('all five official rarity tiers retain official colors and bilingual names'
 });
 test('unknown rarity never becomes common; art and conservation never determine rarity',()=>{
  for(const tier of [null,undefined,'epica','constructor','__proto__'])assert.equal(ctx.packRarityPresentation({rarity_tier:tier,alt_art:true,conservation_status:'CR'},'pt'),null);
- const v=ctx.PackRarityLabel({card:{alt_art:true,conservation_status:'CR'},lang:'pt',celebrate:true});assert.equal(v.children[0],null);assert.equal(v.children[1].children[0],'Arte alternativa');
- assert.equal(ctx.PackRarityLabel({card:{},lang:'pt'}),null);
+ const v=ctx.PackCardIdentity({card:{alt_art:true,conservation_status:'CR'},lang:'pt',showRarity:true});
+ assert.equal(v.children[0],null);
+ assert.equal(v.children[1].children[0],'Arte alternativa');
+ assert.equal(ctx.PackCardIdentity({card:{},lang:'pt',showRarity:true}),null);
 });
-test('celebration is only for the three existing higher rarities during individual reveal',()=>{
- for(const tier of ['comum','incomum','rara','lendaria','lendaria_reversa']){
- const card={rarity_tier:tier,alt_art:true},special=['rara','lendaria','lendaria_reversa'].includes(tier);
- assert.equal(ctx.PackRarityLabel({card,lang:'en',celebrate:true}).children[0].props.className.includes('pack-rarity-celebrate'),special);
- assert.equal(ctx.PackRarityLabel({card,lang:'en'}).children[0].props.className.includes('pack-rarity-celebrate'),false);
- }
- assert.match(app,/prefers-reduced-motion:reduce\)\{\.pack-opening \.pack-rarity-celebrate\{animation:none\}/);
- assert.match(app,/wl-rarity-emphasis \.55s ease-out 1/);
+test('only the text-only specimen list needs a rarity label; cards keep frame and alternate art',()=>{
+ const Frame=()=>null;
+ ctx.WildLensCards={PackLabel:Frame};
+ try{
+  for(const lang of ['pt','en'])for(const tier of ['comum','incomum','rara','lendaria','lendaria_reversa']){
+   const card={rarity_tier:tier,alt_art:true};
+   const face=ctx.PackCardIdentity({card,lang});
+   assert.equal(face.children[0],null);
+   assert.equal(face.children[1].children[0],lang==='en'?'Alternate art':'Arte alternativa');
+   assert.equal(face.children[2].type,Frame);
+   assert.equal(face.children[2].props.card,card);
+   const list=ctx.PackCardIdentity({card,lang,showRarity:true});
+   assert.equal(list.children[0].props['data-rarity'],tier);
+   assert.equal(list.children[0].children[1].children[0],(lang==='en'?'Card rarity: ':'Raridade da carta: ')+ctx.packRarityPresentation(card,lang).label);
+  }
+ }finally{delete ctx.WildLensCards}
+ assert.equal(ctx.PackCardIdentity({card:{rarity_tier:'rara'},lang:'pt'}),null);
 });
-test('both reveal paths use the same rarity presentation without altering CardFace',()=>{
+test('individual reveals and the summary share the card caption without a rarity strip',()=>{
  const stage=slice('function PackStage(','function packRewardStats(');
  assert.match(stage,/h\("div",\{key:"face:"\+card\.card_id,className:"wl-single"/);
- assert.match(stage,/h\(PackRarityLabel,\{key:"rarity:"\+card\.card_id,card,lang,celebrate:true\}\)/);
+ assert.match(stage,/h\(PackCardIdentity,\{key:"identity:"\+card\.card_id,card,lang\}\)/);
  assert.match(stage,/h\(DiscoveryFieldNote,\{key:"note:"\+card\.card_id,card,lang\}\)/);
  assert.doesNotMatch(stage,/key:card\.card_id/);
- assert.match(app,/React.createElement\(PackRarityLabel,\{card:c,lang\}\)/);
+ assert.match(app,/React.createElement\(PackCardIdentity,\{card:c,lang\}\)/);
+ assert.match(slice('function PackAdditionalGuide(','function PackReveal('),/PackCardIdentity,\{card:c,lang,showRarity:true\}/);
+ assert.doesNotMatch(app,/pack-rarity-celebrate|wl-rarity-emphasis/);
  new vm.Script(app);
 });

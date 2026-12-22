@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),app=read('app.min.js'),shop=read('shop-and-album.js');
 const slice=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i+1);assert.ok(i>=0&&j>i);return app.slice(i,j)};
 let selected=null;
-const ctx={React:{Fragment:'fragment',createElement:(type,props,...children)=>({type,props,children}),useState:()=>[selected,id=>{selected=id}]},PackRarityLabel:()=>null,CardModal:()=>null};
+const ctx={React:{Fragment:'fragment',createElement:(type,props,...children)=>({type,props,children}),useState:()=>[selected,id=>{selected=id}]},PackCardIdentity:()=>null,CardModal:()=>null};
 vm.runInNewContext(slice('function packRewardStats(','function PackRewardLabel(')+slice('function packAdditionalCards(','function PackReveal('),ctx);
 const cards=[{card_id:'a',species_id:'s',common_name:'Animal',serial_number:101},{card_id:'b',species_id:'s',common_name:'Animal',serial_number:102},{card_id:'c',species_id:'s',common_name:'Animal',serial_number:103}];
 const summary={discoveries:['a'],discoveriesKnown:true};
