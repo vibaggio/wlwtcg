@@ -764,5 +764,5 @@ window.FieldRewardArt = (() => {
     return h('span',{className:'fra-icon','aria-hidden':true},
       frame?h(Frame,{frame:item,stage,still:true}):extra?h(ExtraIcon,{item}):h(Sample,{item}));
   }
-  return { Layer,Frame,Icon };
+  return { Layer,Frame,Icon,stationVisitor:kind=>Object.hasOwn(visitors,kind)?sprite(kind):null };
 })();
