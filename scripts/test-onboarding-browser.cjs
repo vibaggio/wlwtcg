@@ -172,25 +172,26 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.evaluate(()=>{count=1;pack('pt')});
  assert.equal(await page.getByRole('button',{name:'Jogar com estas 5 cartas'}).count(),0);
  await page.getByRole('button',{name:'Romper o lacre'}).click();
- await page.getByText('Raridade da carta: Comum',{exact:true}).waitFor();
  await page.getByText('Arte alternativa',{exact:true}).waitFor();
  await page.getByText('Conheça esta espécie',{exact:true}).click();
  await page.getByText('Species 0',{exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Ver na Enciclopédia'}).count(),0);
- // The card, rarity and discovery note are siblings. Duplicate React keys used
+ // The card, frame and discovery note are siblings. Duplicate React keys used
  // to leave the previous specimen in the DOM when revealing the next one.
  for(let i=0;i<5;i++){
    const visible=page.locator('.wl-opening-stage .wl-single > .tcard');
    await page.locator('.wl-opening-stage [role=status]').filter({hasText:(i+1)+' / 5 · Animal '+i}).waitFor();
    assert.equal(await visible.count(),1,'exactly one card at reveal step '+i);
    assert.equal(await visible.textContent(),'Animal '+i);
+   assert.equal(await page.locator('.wl-opening-stage .pack-rarity-label').count(),0);
+   assert.equal(await page.locator('.wl-opening-stage .pack-card-identity').count(),i===0?1:0,'no empty wrapper without a frame or alternate art');
    if(i<4)await page.getByRole('button',{name:'Próxima carta',exact:true}).click();
  }
- await page.getByText('Raridade da carta: Lendária reversa',{exact:true}).waitFor();
- assert.equal(await page.locator('.pack-rarity-celebrate').evaluate(el=>getComputedStyle(el).animationName),'none');
  await page.getByRole('button',{name:'Ver resumo'}).click();
  await page.getByRole('heading',{name:'Suas cartas'}).waitFor();
  assert.equal(await page.locator('.wl-single').count(),0,'no orphan reveal card after summary');
+ assert.equal(await page.locator('.pack-grid .pack-rarity-label').count(),0);
+ assert.equal(await page.locator('.pack-grid .pack-alternate-label').innerText(),'Arte alternativa');
  assert.deepEqual(await page.locator('.pack-grid .tcard').allTextContents(),Array.from({length:5},(_,i)=>'Animal '+i));
  const shortcut=page.getByRole('button',{name:'Jogar com estas 5 cartas'});
  await shortcut.waitFor();
@@ -217,9 +218,9 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  assert.equal(await page.getByRole('button',{name:'Play with these 5 cards'}).count(),0);
  assert.equal(await page.getByText('First species record',{exact:true}).count(),1);
  assert.equal(await page.getByText('Additional specimen',{exact:true}).count(),4);
- assert.equal(await page.locator('.pack-grid .pack-rarity-label').count(),5);
- assert.equal(await page.locator('.pack-rarity-celebrate').count(),0);
- await page.locator('.pack-grid').getByText('Card rarity: Reverse legendary',{exact:true}).waitFor();
+ assert.equal(await page.locator('.pack-grid .pack-rarity-label').count(),0);
+ assert.doesNotMatch(await page.locator('.pack-grid').innerText(),/Card rarity:/);
+ assert.equal(await page.locator('.pack-grid .pack-alternate-label').innerText(),'Alternate art');
  await page.getByText('Meet this species',{exact:true}).click();
  await page.getByText('Species 0',{exact:true}).waitFor();
  await page.getByText('4 species from this pack may help your goal.').waitFor();
@@ -230,6 +231,7 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  assert.equal(await page.evaluate(()=>navigation),'diary');
  assert.equal(await page.getByRole('button',{name:'Browse market'}).count(),0);
  await page.getByText('Inspect received specimens',{exact:true}).click();
+ await page.locator('.pack-additional-list').getByText('Card rarity: Reverse legendary',{exact:true}).waitFor();
  await page.getByRole('button',{name:'View specimen Animal 2 #102'}).click();
  await page.getByText('Exact card: id2; manage=false',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Close specimen'}).click();
@@ -266,7 +268,7 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
    await page.locator('.wl-opening-stage [role=status]').filter({hasText:(i+1)+' / 5 · Animal '+i}).waitFor();
    const face=page.locator('.wl-opening-stage .wl-single > .tcard');
    assert.deepEqual(await face.allTextContents(),['Animal '+i]);
-   assert.equal(await page.locator('.wl-opening-stage .pack-rarity-label').count(),1);
+   assert.equal(await page.locator('.wl-opening-stage .pack-rarity-label').count(),0);
    assert.equal(await page.locator('.wl-opening-stage .discovery-field-note').count(),[0,1,3].includes(i)?1:0);
    const next=page.getByRole('button',{name:i===4?'Ver resumo':'Próxima carta',exact:true});
    await next.press('Enter');

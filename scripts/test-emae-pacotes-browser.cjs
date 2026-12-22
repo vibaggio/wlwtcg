@@ -217,6 +217,9 @@ async function test(){
    await q('progress.ea-open-progress[max="7"]').waitFor();
    for(let i=1;i<=5;i++){
     assert.equal(await stage.locator('.wl-single .tcard').count(),1);
+    assert.equal(await stage.locator('.pack-rarity-label').count(),0);
+    assert.equal(await stage.locator('.ea-rank[role=img]').count(),1);
+    assert.equal(await stage.locator('.cs-pack-label').count(),1);
     assert.match(await stage.locator('.ea-reveal-name').textContent(),new RegExp('^'+i+' / 7'));
     await next.tap();
    }
@@ -249,6 +252,10 @@ async function test(){
    await q('dialog.eq-zoom[open] .eq-support[data-style=holo_full_art] .cs-foil').waitFor();
    await q('dialog.eq-zoom[open] .eq-close').click();
    assert.equal(await q('.eq-receipt .eq-support[data-kind=estrutura]').count(),1);
+   assert.equal(await q('.pack-grid .pack-rarity-label').count(),0);
+   assert.doesNotMatch(await q('.pack-grid').innerText(),/Raridade da carta:|Card rarity:/);
+   assert.equal(await q('.pack-grid .cs-pack-label').count(),5);
+   assert.equal(await q('.pack-grid .pack-new,.pack-grid .pack-extra').count(),5);
    const fronts=q('.pack-grid .eq-print');
    assert.equal(await fronts.count(),5);
    const effects=await fronts.locator('.eq-effect').allTextContents();
