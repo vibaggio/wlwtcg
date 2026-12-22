@@ -3,12 +3,40 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/wildlens-qa-collection.yml]
 permissions: {}
 concurrency: wildlens-qa-login
 jobs:
+  published:
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main'
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      html: ${{ steps.release.outputs.html }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Wait for Pages and verify this commit on wildlens.com.br
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/wait-for-pages.cjs
+      - name: Check public startup without external scripts on mobile and desktop
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false playwright@1.56.1
+          ./node_modules/.bin/playwright install chromium --only-shell
+          node scripts/test-full-startup-browser.cjs --published
   login:
-    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '35364f8846422654387e3b5001d1ad8364bc790a')
+    needs: published
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && needs.published.result == 'success'
+    permissions:
+      contents: read
     environment: wildlens-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -18,12 +46,21 @@ jobs:
       matrix:
         profile: [BEGINNER, PLAYER, ADVANCED]
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: reviewed
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /index.html
+            /scripts/startup-diagnostics.cjs
       - name: Install Playwright
         run: |
           npm install --ignore-scripts --no-audit --no-fund --save-exact playwright@1.56.1
           ./node_modules/.bin/playwright install chromium --only-shell
       - name: Check mobile features on the official site
         env:
+          EXPECTED_HTML: ${{ needs.published.outputs.html }}
           BASE: ${{ secrets.QA_BASE_URL }}
           EMAIL: ${{ secrets[format('QA_{0}_EMAIL', matrix.profile)] }}
           PASSWORD: ${{ secrets[format('QA_{0}_PASSWORD', matrix.profile)] }}
@@ -31,14 +68,16 @@ jobs:
         run: |
           node <<'JS'
           const {chromium}=require('playwright');
+          const {createHash}=require('node:crypto');
           const {BASE,EMAIL,PASSWORD,PROFILE}=process.env;
           for(const k of ['BASE','EMAIL','PASSWORD'])delete process.env[k];
           const site='https://wildlens.com.br',auth='https://jpwaszlegloctkrfvpca.supabase.co';
-          let browser,stage='configuration',submitted=false,failures=0,visits=0,samples=0,errors=0;
+          let owner,monitor,browser,stage='configuration',submitted=false,failures=0,visits=0,samples=0,errors=0;
           const issue=(problem)=>{console.log('QA issue',stage,problem);failures++};
           const allowed=new Set(('legal_status_v2 my_access account_status is_admin alpha_status achievements_to_claim checkin_status missions_status next_free_pack free_pack_today quiz_status quiz_coins_today match_status my_summary my_character my_avatars my_progress field_display field_weather encyclopedia_photos extra_pack_price family_children knowledge_status encounter_odds expedition_history hand_layout_summary field_notebook_cards player_binder player_cards public_profile species_expansion species_field_history species_photo_options shop_offer visit_stickers pack_discoveries photo_alerts').split(' ').map(s=>'app_'+s));
           function safe(name,args){
            if(allowed.has(name))return true;
+           if(name==='app_field_dates')return !!owner&&args.p_player===owner&&Object.keys(args).length===1;
            if(['app_field_station','app_field_discoveries','app_field_horizons','app_nature_cycle'].includes(name))return Object.keys(args).length===0||Object.keys(args).length===1&&typeof args.p_username==='string';
            if(name==='app_photo_contract')return args.p_id===null&&['pt','en'].includes(args.p_lang);
            if(name==='app_photo_desk')return args.p_admin===false;
@@ -64,11 +103,13 @@ jobs:
            const row=k=>tap('.ea-hub [data-to="'+k+'"]');
            const login=u=>u.origin===auth&&u.pathname==='/auth/v1/token'&&u.search==='?grant_type=password';
            const stopped=new Set(),http=new Set();
-           p.on('pageerror',()=>{console.log('QA javascript',stage);errors++});
+           const {watch}=require('./reviewed/scripts/startup-diagnostics.cjs');
+           monitor=watch(p,site,()=>stage);
+           p.on('pageerror',()=>{errors++});
            p.on('response',r=>{const u=new URL(r.url());if(u.origin===auth&&r.status()>=400)http.add(stage+'-'+r.status())});
            await p.route('**/*',route=>{
             const req=route.request(),u=new URL(req.url());
-            if(req.isNavigationRequest()&&u.origin!==site)return route.abort();
+            if((req.isNavigationRequest()||req.resourceType()==='script')&&u.origin!==site)return route.abort();
             if(['GET','HEAD','OPTIONS'].includes(req.method()))return route.continue();
             if(req.method()==='POST'&&u.origin===auth){
              if(!submitted&&login(u)){submitted=true;return route.continue()}
@@ -81,13 +122,11 @@ jobs:
             }
             return route.abort();
            });
+           stage='release';
+           const landing=await p.goto(site+'/?qa_mobile='+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT,{waitUntil:'domcontentloaded',timeout:30000});
+           if(!landing?.ok()||createHash('sha256').update(await landing.body()).digest('hex')!==process.env.EXPECTED_HTML)throw Error();
+           if(monitor.issues.length)throw Error();
            stage='public';
-           for(let i=0;i<36;i++){
-            await p.goto(site+'/?qa_mobile='+process.env.GITHUB_RUN_ID+'-'+i,{waitUntil:'domcontentloaded',timeout:30000});
-            // Pages can still serve the preceding release when this job starts.
-            if(!baseline||await q('link[href^="emae/cartas.css?"][href$="-toque1"],link[href^="emae/colecao.css?"][href$="-toque1"]').count()===2)break;
-            if(i===35)throw Error();await p.waitForTimeout(6000);
-           }
            await q('.emae-entrada, [data-act=pack]').first().waitFor({state:'attached',timeout:15000});
            if(expectContact){
             if(await q('footer').count())issue('footer');
@@ -108,12 +147,12 @@ jobs:
            await link('Cadastre-se');await btn('Criar conta').waitFor();await link('Entrar');
            await link('Esqueceu a senha?');await btn('Enviar link de redefinição').waitFor();await link('Voltar ao login');
            console.log('QA entry registration recovery');
-           stage='authentication';
+           stage='authentication';if(monitor.issues.length)throw Error();
            await q('input[type=email]').fill(EMAIL);await q('input[type=password]').fill(PASSWORD);
            const alpha=p.waitForResponse(r=>r.url()===auth+'/rest/v1/rpc/app_alpha_status'&&r.request().method()==='POST',{timeout:23000}).catch(()=>null);
            const [res]=await Promise.all([p.waitForResponse(r=>login(new URL(r.url()))&&r.request().method()==='POST',{timeout:18000}),q('form button.ea-submit[type=submit]').tap()]);
            if(!res.ok()||(await res.json()).user?.email!==EMAIL)throw Error();
-           const owner=(await res.json()).user.id;if(!owner)throw Error();console.log('QA authenticated',PROFILE);
+           owner=(await res.json()).user.id;if(!owner)throw Error();console.log('QA authenticated',PROFILE);
            stage='welcome';await q('main[data-view=hoje]').waitFor({timeout:18000});
            stage='close-welcome';await tap('.wl-welcome-close');
            stage='alpha';const status=await alpha;if(!status?.ok())throw Error();
@@ -509,8 +548,8 @@ jobs:
             console.log('QA final count',await cards.count());
            });
            console.log('QA blocked',Array.from(stopped).join(','),'HTTP',Array.from(http).join(','));
-           console.log('QA totals',PROFILE,'screens',visits,'samples',samples,'issues',failures,'JS',errors);
-           stage='results';if(failures||errors||http.size||Array.from(stopped).some(x=>!['app_card_backs','app_shop_view'].includes(x)))throw Error();
+           console.log('QA totals',PROFILE,'screens',visits,'samples',samples,'issues',failures,'JS',errors,'diagnostics',monitor.issues.length);
+           stage='results';if(failures||errors||monitor.issues.length||http.size||Array.from(stopped).some(x=>!['app_card_backs','app_shop_view'].includes(x)))throw Error();
           }
           audit().catch(()=>{console.error('QA stop',stage);process.exitCode=1}).finally(async()=>{if(browser)await browser.close()});
 
