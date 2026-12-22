@@ -1,5 +1,6 @@
 name: WildLens QA collection
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: [.github/workflows/wildlens-qa-collection.yml]
@@ -7,21 +8,21 @@ permissions: {}
 concurrency: wildlens-qa-login
 jobs:
   login:
-    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && github.event.before == 'd7c3b6a7b9c911da7417af82f2810a3d99d41142' && github.run_attempt == 1
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '76849dcdde47a840580603688a29d3cd33958475')
     environment: wildlens-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 3
       matrix:
-        profile: [PLAYER]
+        profile: [BEGINNER, PLAYER, ADVANCED]
     steps:
       - name: Install Playwright
         run: |
           npm install --ignore-scripts --no-audit --no-fund --save-exact playwright@1.56.1
           ./node_modules/.bin/playwright install chromium --only-shell
-      - name: Check the short deck and open single packs only until playable
+      - name: Check mobile features on the official site
         env:
           BASE: ${{ secrets.QA_BASE_URL }}
           EMAIL: ${{ secrets[format('QA_{0}_EMAIL', matrix.profile)] }}
@@ -50,24 +51,18 @@ jobs:
            return false;
           }
           const dims=[[320,568],[360,800],[390,844],[412,915],[430,932],[768,1024],[844,390]];
-          const expectContact=true;
+          const expectContact=true,baseline=process.env.GITHUB_EVENT_NAME==='push';
           async function audit(){
-           if(PROFILE!=='PLAYER'||![site,site+'/'].includes(BASE)||!PASSWORD||EMAIL!=='qa-'+PROFILE.toLowerCase()+'@email.wildlens.com.br')throw Error();
+           if(![site,site+'/'].includes(BASE)||!PASSWORD||EMAIL!=='qa-'+PROFILE.toLowerCase()+'@email.wildlens.com.br')throw Error();
            browser=await chromium.launch();
            const p=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true,locale:'pt-BR',reducedMotion:'reduce'});
-           p.setDefaultTimeout(13500);
+           p.setDefaultTimeout(6500);
            const q=s=>p.locator(s),tap=s=>q(s).first().tap(),btn=n=>p.getByRole('button',{name:n,exact:true});
            const frame=async()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
            const view=key=>q('main[data-view="'+key+'"]').waitFor();
            const tab=k=>tap('.ea-tabs [data-group="'+k+'"]');
            const row=k=>tap('.ea-hub [data-to="'+k+'"]');
            const login=u=>u.origin===auth&&u.pathname==='/auth/v1/token'&&u.search==='?grant_type=password';
-           let verified=false,uid=null,bearer=null,expected=null,cost=0;
-           const committed=new Set();
-           p.on('dialog',async d=>{
-            if(d.type()==='confirm'&&expected==='app_shop_checkout'&&cost>0&&d.message()==='Confirmar compra por '+cost+' moedas?')await d.accept();
-            else await d.dismiss();
-           });
            const stopped=new Set(),http=new Set();
            p.on('pageerror',()=>{console.log('QA javascript',stage);errors++});
            p.on('response',r=>{const u=new URL(r.url());if(u.origin===auth&&r.status()>=400)http.add(stage+'-'+r.status())});
@@ -80,13 +75,6 @@ jobs:
              const match=/^\/rest\/v1\/rpc\/(app_[a-z0-9_]+)$/.exec(u.pathname);
              if(match){
               let args={};try{args=req.postDataJSON()||{}}catch{}
-              if(verified&&match[1]===expected&&req.headers()['authorization']===bearer){
-               const name=expected;
-               if(name==='app_shop_checkout'&&args.p_quantity===1&&!args.p_free&&args.p_free===false&&cost===150&&args.p_price===150&&
-                 typeof args.p_request==='string'&&!committed.has(args.p_request)&&committed.size<2){
-                expected=null;committed.add(args.p_request);return route.continue();
-               }
-              }
               if(safe(match[1],args))return route.continue();
               stopped.add(match[1]);
              }
@@ -100,82 +88,415 @@ jobs:
             if(i===35)throw Error();await p.waitForTimeout(6000);
            }
            await q('.emae-entrada, [data-act=pack]').first().waitFor({state:'attached',timeout:15000});
+           if(expectContact){
+            if(await q('footer').count())issue('footer');
+            if(await q('#menu').isVisible())await tap('#menu');
+            await tap('[data-act="contact"]:visible');
+            await q('dialog[open] a[href="mailto:contato@wildlens.com.br"]').first().waitFor();await tap('dialog[open] summary');
+            await q('dialog[open] a[href="emae/OFL.txt"]').waitFor();
+            await p.keyboard.press('Escape');await q('dialog[open]').waitFor({state:'hidden'});
+            console.log('QA public contact and credits');
+            await tap('#gallery');await q('#reader[open] .card .by').first().waitFor();
+            await tap('#reader [data-act=later]');await p.keyboard.press('Escape');await q('#reader[open]').waitFor({state:'hidden'});
+            console.log('QA public gallery');
+           }
            await btn('Jogar agora').or(btn('Entrar no WildLens')).first().tap();
            if(new URL(p.url()).origin!==site)throw Error();
            stage='entry';
+           const link=n=>p.getByRole('link',{name:n,exact:true}).tap();
+           await link('Cadastre-se');await btn('Criar conta').waitFor();await link('Entrar');
+           await link('Esqueceu a senha?');await btn('Enviar link de redefinição').waitFor();await link('Voltar ao login');
+           console.log('QA entry registration recovery');
            stage='authentication';
            await q('input[type=email]').fill(EMAIL);await q('input[type=password]').fill(PASSWORD);
            const alpha=p.waitForResponse(r=>r.url()===auth+'/rest/v1/rpc/app_alpha_status'&&r.request().method()==='POST',{timeout:23000}).catch(()=>null);
            const [res]=await Promise.all([p.waitForResponse(r=>login(new URL(r.url()))&&r.request().method()==='POST',{timeout:18000}),q('form button.ea-submit[type=submit]').tap()]);
            if(!res.ok()||(await res.json()).user?.email!==EMAIL)throw Error();
-           const session=await res.json();
-           if(!session.user.id||!session.access_token||session.user.email!==EMAIL)throw Error();
-           uid=session.user.id;bearer='Bearer '+session.access_token;verified=true;
-           console.log('QA authenticated',PROFILE);
+           const owner=(await res.json()).user.id;if(!owner)throw Error();console.log('QA authenticated',PROFILE);
            stage='welcome';await q('main[data-view=hoje]').waitFor({timeout:18000});
            stage='close-welcome';await tap('.wl-welcome-close');
            stage='alpha';const status=await alpha;if(!status?.ok())throw Error();
-           // Writes are limited to the signed-in QA user, only through the site's own controls.
-           const readRPC=(name)=>p.waitForResponse(r=>r.url()===auth+'/rest/v1/rpc/'+name&&r.request().method()==='POST',{timeout:18000}).catch(()=>null);
-           const checked=async (name,click)=>{
-            if(!verified||expected!==null)throw Error();
-            stage=name;const result=readRPC(name);expected=name;
-            try{
-             await click();const r=await result;
-             if(!r?.ok()){console.log('QA HTTP',stage,r?.status()||0);throw Error()}
-             return await r.json();
-            }finally{expected=null}
+           if((await status.json()).claimed!==true)issue('alpha-status');
+           if((await status.json()).claimed===false)await btn('Agora não').or(btn('Not now')).first().tap();
+           stage='navigation';await q('.ea-tabs').waitFor();await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(600);
+           p.setDefaultTimeout(8000);
+           const scan=async(key,sel='main[data-view]')=>{
+            await p.waitForTimeout(320);
+            if(!await q(sel).first().isVisible())throw Error();
+            visits++;
+            const results=[],sizes=[];
+            const selector=({'super':'.wl-rarity-legend summary','multi':'.wl-collection-bulk input','card-details':'.ea-author a'})[key];
+            for(const [width,height] of dims){
+             await p.setViewportSize({width,height});await frame();
+             const result=await p.evaluate(({sel,expectContact})=>{
+              const root=document.querySelector(sel);
+              if(!root)return ['missing'];
+              const dialog=root.closest('dialog,[aria-modal=true]');
+              const bad=[];
+              if(document.documentElement.scrollWidth>innerWidth+2||root.scrollWidth>root.clientWidth+2)bad.push('overflow');
+              if(expectContact&&document.querySelector('.wl-colophon,.wild-footer'))bad.push('footer');
+              if(!dialog){
+               const buttons=[...document.querySelectorAll('.ea-tabs button,.ea-nav-head button.wl-signature,.ea-nav-head .ea-player')];
+               if(buttons.length!==7||document.querySelectorAll('.ea-tabs [aria-current=page]').length!==1)bad.push('nav');
+               for(const b of buttons){
+                const r=b.getBoundingClientRect();
+                if(r.width<44||r.height<44||!b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))){bad.push('covered');break}
+               }
+              }
+              if(!root.innerText.trim()&&!root.querySelector('canvas,img,iframe'))bad.push('empty');
+              const elements=root.querySelectorAll('.ea-destination,.ea-bridge,.ea-segments button,.notebook-view-switch button,.ea-sections button,.ea-shortcuts button,.ea-contact-link,.ea-return[type=button]');
+              if([...elements].some(b=>{const r=b.getBoundingClientRect();return r.width>0&&(r.width<43.9||r.height<43.9||r.right>innerWidth+1||r.left< -1)}))bad.push('target');
+              return bad;
+             },{sel,expectContact});
+             if(selector){
+              const loc=q(sel).first().locator(selector).first();
+              if(await loc.isVisible())sizes.push(width+'x'+Math.round((await loc.boundingBox()).height));
+             }
+             samples++;if(result.length)results.push(width+'='+result.join('+'));
+            }
+            if(sizes.length)console.log('QA height',key,sizes.join(' '));
+            if(results.length)issue(results.join(' '));
+            await p.setViewportSize({width:360,height:800});await frame();
+            console.log('QA screen',key,'samples',dims.length);
            };
-           if(PROFILE!=='PLAYER'||(await status.json()).claimed!==true)throw Error();
-           stage='before';
-           const read=p.waitForResponse(r=>{
-            const u=new URL(r.url());return r.request().method()==='GET'&&u.origin===auth&&u.pathname==='/rest/v1/v_card_full'&&u.searchParams.get('order')?.startsWith('minted_at.desc')&&!u.searchParams.has('card_id')
-           },{timeout:18000}).catch(()=>null);
-           await tab('colecao');await view('colecao');const r=await read;if(!r?.ok())throw Error();
-           const records=await r.json(),known=new Set(records.map(c=>c.card_id));
-           if(known.size!==10||records.length!==10||!records.every(c=>c.owner_id===uid&&c.card_id))throw Error();
-           const capacity=async()=>{
-            stage='deck';
-            await tab('jogar');await row('caderno');await view('caderno');
-            const board=p.frameLocator('.ea-equilibrio iframe'),item=s=>board.locator(s);
-            await item('#demoHospital').waitFor({timeout:18000});
-            await q('.ea-equilibrio [role=status]').waitFor({state:'detached',timeout:18000});
-            await item('#setup').tap();await item('#mineOnly').check();await item('#area').selectOption('laboratorio');
-            await item('#pool .eq-have').first().waitFor();
-            const count=Number((await item('#eqCount').textContent()).match(/^(\d+)/)?.[1]);
-            const disabled=await item('#begin').isDisabled();console.log('QA available',count,'blocked',disabled);
-            if(!Number.isSafeInteger(count)||count<12||disabled!==(count<16))throw Error();
-            await item('#cancel').tap();return count;
-           };
-           let have=await capacity();if(have!==12)throw Error();
-           cost=150;
-           const shop=q('.wl-pack-details>button');
-           for(let attempt=0;attempt<2&&have<16;attempt++){
-            stage='pack-'+attempt;
-            await tab('loja');await row('pacotes');await view('pacotes');
-            await shop.waitFor();
-            await p.waitForFunction(()=>/^(Abrir grátis|Comprar|Ver coleção|Retomar abertura)/.test(document.querySelector('.wl-pack-details>button')?.textContent||''),null,{timeout:13000});
-            const balance=Number((await q('.wl-shop-balance strong').innerText()).split(' ')[0]);
-            console.log('QA before pack',attempt+1,'balance',balance,'count',known.size);
-            if(balance!==860-150*attempt||known.size!==10+5*attempt||committed.size!==attempt||!await shop.isEnabled()||
-              (await shop.textContent()).trim()!=='Comprar · 150 moedas'||Number(await q('.wl-pack-details input').inputValue())!==1)throw Error();
-            const ids=await checked('app_shop_checkout',()=>shop.tap());
-            if(!Array.isArray(ids)||ids.length!==5||new Set(ids).size!==5||ids.some(x=>typeof x!=='string'||known.has(x)))throw Error();
-            ids.forEach(id=>known.add(id));
-            console.log('QA confirmed single pack',cost,'cards',ids.length);
-            stage='reveal';await q('.wl-envelope-trigger').waitFor({timeout:18000});await tap('.wl-envelope-trigger');
-            await q('.pack-opening').getByRole('button',{name:'Revelar todas',exact:true}).tap();
-            stage='receipt';await tap('.ea-view-pack');await view('colecao');
-            await q('[data-filter=pack][aria-pressed=true]').waitFor();
-            const cards=q('.wl-collection-cards [role=button]');await cards.first().waitFor();
-            if(await cards.count()!==5)throw Error();
-            await tap('[data-filter=all]');await frame();
-            if(await cards.count()!==known.size)throw Error();
-            const next=await capacity();if(next<=have)throw Error();
-            have=next;
+           const close=async()=>{await p.keyboard.press('Escape');await q('dialog[open]').first().waitFor({state:'hidden'});await frame()};
+           async function test(name,run){
+            stage=name;
+            try{await run()}catch(e){const step=[...String(e?.stack).matchAll(/\[stdin\]:(\d+)/g)].map(m=>m[1]).join('-');issue('route-'+(step||'control'));for(let n=0;n<3&&await q('dialog[open]').count();n++)await p.keyboard.press('Escape').catch(()=>{});await p.setViewportSize({width:360,height:800});await frame()}
            }
-           console.log('QA deck capacity',have,'additional spend',committed.size*cost,'JS',errors);
-           if(have<16||errors||http.size)throw Error();
+           await test('home',async()=>{await scan('home');await tap('.ea-bell');await q('details.today-news[open]').waitFor();await tap('.ea-nav-head button.wl-signature')});
+           const center=async loc=>{await loc.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await frame()};
+           const cards=q('.wl-collection-cards [role=button]'),doc=q('dialog.ea-specimen[open]');
+           const mode=q('.notebook-view-switch button');
+           const named=(root,name)=>root.getByRole('button',{name,exact:true});
+           const cardAction=name=>named(doc,name).first().tap();
+           const ensure=(value,reason)=>{if(!value){issue(reason);throw Error()}};
+           let albumPlaces=0,total=0,expectedRepeats=0,sampleName='',supportTotal=0;
+           async function collection(field=false){
+            await tab('colecao');await view('colecao');
+            await mode.nth(field?1:0).tap();await frame();await cards.first().waitFor();await frame();
+           }
+           await test('inventory',async()=>{
+            const read=p.waitForResponse(r=>{
+             const u=new URL(r.url());return r.request().method()==='GET'&&u.origin===auth&&u.pathname==='/rest/v1/v_card_full'&&u.searchParams.get('order')?.startsWith('minted_at.desc')&&!u.searchParams.has('card_id')
+            },{timeout:18000}).catch(()=>null);
+            await collection();
+            const response=await read;
+            ensure(response?.ok(),'ownership-read');
+            const stored=await response.json(),species=new Map();
+            ensure(stored.length>0&&stored.every(c=>c.owner_id===owner&&c.card_id&&c.species_id),'ownership');
+            total=stored.length;
+            albumPlaces=new Set(stored.map(c=>JSON.stringify([c.species_id,c.primary_biome]))).size;
+            ensure(new Set(stored.map(c=>c.card_id)).size===total&&await cards.count()===total,'card-count');
+            for(const c of stored)species.set(c.species_id,1+(species.get(c.species_id)||0));
+            expectedRepeats=[...species.values()].filter(n=>n>1).reduce((a,b)=>a+b,0);
+            console.log('QA owned',total,'distinct',species.size,'extra',total-species.size,'repeat-filter',expectedRepeats);
+            ensure(!baseline||total===(PROFILE==='PLAYER'?15:5),'after-relogin');ensure(await mode.count()===2,'modes');await scan('super');
+            await tap('.wl-rarity-legend summary');await q('.wl-rarity-legend[open] .wl-rarity-items').first().waitFor();await tap('.wl-rarity-legend summary');
+           });
+           await test('specimens',async()=>{
+            await collection();const count=await cards.count();
+            let opened=0,attributes=0,photos=0,credits=0,edition=0,backs=0;
+            for(let i=0;i<count;i++){
+             stage='specimen-'+i;
+             await center(cards.nth(i));await cards.nth(i).tap();await doc.waitFor();opened++;
+             const name=await doc.locator('.ea-spec-info h2').textContent();
+             if(!i)sampleName=name;
+             if((await doc.locator('.ea-spec-stats dd').count())===3)attributes++;
+             if((await doc.locator('.ea-author').count())>0)credits++;
+             if(await doc.locator('.ea-author a').count())await doc.locator('.ea-author a').first().tap({trial:true});
+             await doc.locator('.ea-spec-edition summary').tap();await frame();
+             if(await doc.locator('.ea-spec-edition[open] dd').count()>0)edition++;
+             if(!i)await scan('card-details','dialog.ea-specimen[open]');
+             await cardAction('Ver o verso');await doc.locator('.flipped').waitFor();backs++;
+             await cardAction('Ver a frente');
+             await cardAction('Ver a foto');
+             const image=doc.locator('figure img');
+             if(await image.count()&&await image.evaluate(el=>el.decode().then(()=>el.naturalWidth>0).catch(()=>false)))photos++;
+             if(!i){
+              await cardAction('Ampliar foto');await scan('photo-zoom','dialog.ea-specimen[open]');await cardAction('Reduzir');
+              await cardAction('Ver a carta');await cardAction('Ampliar carta');await cardAction('Reduzir');
+             }
+             await cardAction('Fechar');await doc.waitFor({state:'hidden'});
+            }
+            console.log('QA specimens',opened,'stats',attributes,'photos',photos,'credits',credits,'edition',edition,'backs',backs);
+            ensure([opened,attributes,photos,credits,edition,backs].every(n=>n===total),'incomplete-facts');
+           });
+           await test('actions',async()=>{
+            await collection();await center(cards.first());await cards.first().tap();
+            for(const name of ['Colar no álbum','Devolver carta']){
+             await cardAction(name);
+             const ask=q('dialog.ea-spec-confirm[open]');await ask.waitFor();
+             await named(ask,'Cancelar').tap();await ask.waitFor({state:'hidden'});
+            }
+            await doc.locator('[data-operation=showcase]').tap({trial:true});
+            await cardAction('Verso desta carta');await q('.vb-picker .vb-option').first().waitFor();
+            await scan('single-back','dialog.vb-picker[open]');
+            await p.keyboard.press('Escape');await q('.vb-picker').waitFor({state:'hidden'});
+            await cardAction('Fechar');await doc.waitFor({state:'hidden'});
+            await named(q('.wl-collection-toolbar'),'Escolher verso para todas').tap();
+            await q('.vb-picker .vb-option').first().waitFor();await close();
+            console.log('QA actions canceled paste return individual and default backs');
+           });
+           await test('search',async()=>{
+            await collection();const input=q('.ea-card-tools input');
+            await input.fill(sampleName);await frame();const found=await cards.count();
+            ensure(!!sampleName&&found>0,'search');await input.fill('zzzzzzzz-test');await frame();ensure(!await cards.count(),'no-results');
+            await input.fill('');await frame();ensure(await cards.count()===total,'clear-search');
+            await tap('[data-filter=repeats]');await frame();const duplicates=await cards.count();
+            console.log('QA matches',found,'repeated',duplicates,'expected',expectedRepeats);
+            ensure(duplicates===expectedRepeats,'repeat-count');
+            await scan('duplicates');await tap('[data-filter=repeats]');await tap('.wl-collection-filters summary');
+            const selects=q('.wl-collection-filters[open] select');
+            const count=await selects.count();ensure(count>=4,'filters-absent');
+            for(let i=0;i<count;i++){
+             const field=selects.nth(i),original=await field.inputValue();
+             const other=await field.evaluate(el=>[...el.options].find(opt=>!opt.disabled&&opt.value!==el.value)?.value);
+             if(other===undefined)continue;
+             await field.selectOption(other);await frame();ensure(await field.inputValue()===other,'filter-value');
+             await field.selectOption(original);await frame();ensure(await cards.count()===total,'filter-reset');
+            }
+            await scan('filters');await tap('.wl-collection-filters summary');
+            console.log('QA filters',count,'restored',await cards.count());
+           });
+           await test('selection',async()=>{
+            await collection();const toolbar=q('.wl-collection-toolbar');
+            await named(toolbar,'Selecionar várias').tap();const picks=q('.wl-collection-cards .selcard');
+            await picks.first().tap();await picks.nth(1).tap();ensure(await q('.wl-collection-cards .selcard.on').count()===2,'selection');
+            await scan('multi');await q('.wl-collection-bulk input').first().tap({trial:true});
+            const bulk=q('.wl-collection-bulk');
+            await named(bulk,'Marcar todas').tap();await frame();ensure(await q('.wl-collection-cards .selcard.on').count()===total,'mark-all');
+            await named(bulk,'Limpar').tap();await frame();ensure(await q('.wl-collection-cards .selcard.on').count()===0,'mark-clear');
+            await named(toolbar,'Sair da seleção').tap();await cards.first().waitFor();
+            ensure(await cards.count()===total,'multi-return');
+            await cards.last().scrollIntoViewIfNeeded();await frame();
+            if(await q('.wl-collection-top').isVisible()){await tap('.wl-collection-top');await p.waitForFunction(()=>scrollY<3)}
+            console.log('QA multi canceled');
+           });
+           await test('support',async()=>{
+            await collection(true);const shelf=q('.eq-library');
+            if(!await shelf.getAttribute('open')&&!(await q('.eq-library[open]').count()))await tap('.eq-library summary');
+            await q('.eq-library article').first().waitFor({timeout:15000});
+            const types=await q('.eq-library article').count();
+            supportTotal=Number((await shelf.locator('summary').textContent()).match(/(\d+)\s+cartas/)?.[1]||0);
+            console.log('QA supports',supportTotal,'variants',types);
+            ensure(supportTotal>=types&&types>0,'shelf');
+            await scan('equilibrio-collection');
+            await tap('.eq-library .eq-enlarge');await q('dialog.eq-zoom[open] .eq-support').waitFor();
+            await scan('support-zoom','dialog.eq-zoom[open]');await tap('dialog.eq-zoom .eq-close');
+            const filter=shelf.locator('select');
+            await filter.selectOption('estrutura');await frame();ensure(await shelf.locator('article[data-kind=estrutura]').count()>0,'structure');
+            await filter.selectOption('all');await frame();ensure(await shelf.locator('article').count()===types,'support-reset');
+            await tap('.eq-library summary');
+           });
+           await test('equilibrium',async()=>{
+            await collection(true);
+            const available=await q('.wl-collection-cards .eq-face').count();
+            const count=await cards.count();let valid=0,pending=0;
+            for(let i=0;i<count;i++){
+             stage='equilibrium-'+i;await center(cards.nth(i));await cards.nth(i).tap();await doc.waitFor();
+             const face=doc.locator('.face.front .eq-face');
+             if(await face.count()){
+              const effect=await face.locator('.eq-effect').textContent();
+              if(effect.trim()&&await face.locator('.stat').count()===4&&await face.locator('.eq-cost').count()&&await doc.locator('.ea-spec-field').count())valid++;
+             }else if(await doc.getByText(/ainda não tem ficha/).count())pending++;
+             if(!i)await scan('equilibrium-card','dialog.ea-specimen[open]');
+             await cardAction('Fechar');await doc.waitFor({state:'hidden'});
+            }
+            console.log('QA equilibrium cards',count,'faces',available,'complete',valid,'catalog-pending',pending);
+            ensure(available===valid&&valid+pending===total&&valid>0,'equilibrium-facts');
+            await tab('jogar');await tab('colecao');await q('.eq-library summary').waitFor();
+            ensure(await mode.last().getAttribute('aria-pressed')==='true','remember-mode');await mode.first().tap();
+           });
+           await test('species-link',async()=>{
+            await collection();await center(cards.first());await cards.first().tap();await cardAction('Ver na Enciclopédia');await view('especies');
+            const selected=q('.is-open .wl-species-summary .wl-species-name').first();await selected.waitFor({timeout:14000});
+            ensure(await selected.textContent()===sampleName,'species-mismatch');
+            await p.goBack();await view('colecao');await cards.first().waitFor();
+            console.log('QA matched species and back');
+           });
+           await test('album-preview',async()=>{
+            await collection();await tap('.ea-segments button:nth-child(2)');await view('albuns');
+            const ready=q('.albent.ready .pastebtn');await ready.first().waitFor({timeout:13000});
+            await ready.first().tap();await q('.wl-seal-popup[open] .choosegrid button').first().waitFor();
+            await scan('album-choices','.wl-seal-popup[open]');await close();console.log('QA album ready',await ready.count(),'species-biomes',albumPlaces);if(baseline)ensure(await ready.count()===albumPlaces,'album-count');
+           });
+
+           for(const [n,key] of [[2,'albuns'],[3,'especies']])await test(key,async()=>{await tab('colecao');await tap('.ea-segments button:nth-child('+n+')');await view(key);await scan(key)});
+           for(const [group,keys] of Object.entries({jogar:['trilhas','quiz','jogar','caderno'],loja:['pacotes','loja','versos','mercado','trocas','apoiador'],mais:['conquistas','ranking','instrucoes','sobre','feedback']})){
+            await test('menu-'+group,async()=>{await tab(group);await view('menu-'+group);await scan('menu-'+group)});
+            for(const key of keys)await test(key,async()=>{
+             await tab(group);await view('menu-'+group);
+             if(['mercado','loja','trocas','versos'].includes(key)&&!(await q('.ea-hub [data-to="'+key+'"]').count())){console.log('QA restricted',key);return}
+             await row(key);await view(key);
+             if(key==='pacotes'){
+              await q('.wl-shop-balance strong').waitFor();
+              const balance=Number((await q('.wl-shop-balance strong').innerText()).split(' ')[0]);console.log('QA balance',balance);ensure(!baseline||balance===(PROFILE==='PLAYER'?710:1010),'balance')
+             }
+             if(key==='trilhas')await q('.trails-start').first().waitFor();
+             if(key==='caderno'){
+              const board=p.frameLocator('.ea-equilibrio iframe');
+              await board.locator('#demoHospital').waitFor({timeout:15000});
+              if(await board.locator('footer').count())issue('game-footer');
+             }
+             if(key==='quiz'){await q('.quiz-daily-main button').waitFor();await tap('.quiz-mode .btn');await q('.quiz-mode input').waitFor()}
+             if(key==='jogar'){
+              const modes=q('.wl-game-modes [data-mode]');
+              await modes.first().waitFor();console.log('QA game modes',await modes.count());
+              for(const mode of ['guide','ranked','solo']){
+               const pick=q('.wl-game-modes [data-mode='+mode+']');await pick.tap();
+               await q('.wl-game-modes [data-mode='+mode+'][aria-pressed=true]').waitFor();
+               if(mode!=='solo')await scan(mode);
+              }
+              await q('.wl-rules-toggle').waitFor();
+             }
+             if(key==='feedback'){await q('.ea-composer textarea').waitFor();if(expectContact)await q('.ea-contact-link[href="mailto:contato@wildlens.com.br"]').waitFor()}
+             await scan(key);
+             if(key==='feedback'&&expectContact){
+              await tap('[data-topic=practice] summary');await q('[data-topic=practice][open] h3').first().waitFor();
+              await tap('.ea-contact summary');await q('.ea-contact a[href="emae/OFL.txt"]').waitFor();
+              await tap('.ea-contact button');await view('sobre');await q('[data-topic=terms]').waitFor();
+              await p.goBack();await view('feedback');await q('.ea-composer textarea').waitFor();
+              console.log('QA feedback credits about and back');
+             }
+             if(key==='loja'){
+              const shopTabs=q('main .wl-cosmetics-shop .fs-rack > .fs-tabs button');
+              await shopTabs.first().waitFor();
+              const categories=await shopTabs.allTextContents();
+              console.log('QA store tabs',categories.length,'sets',categories.includes('Conjuntos'));
+              ensure(categories.join('|')==='Conjuntos|Cenários|Tudo|Roupas|Cabeça|Óculos|Mãos|Expedição','store-tabs');
+              await tap('main .ea-bridge');await q('dialog .ea-bridge').waitFor();await scan('personalizar','dialog.fs-modal[open]');
+              const rack=q('dialog.fs-modal[open] .fs-tabs');
+              for(const name of ['Corpo','Postura','Pele','Detalhes','Cabelo'])await named(rack,name).tap();
+              console.log('QA five appearance tabs');
+              await q('dialog.fs-modal[open] [data-hairstyle=sem_cabelo]').tap({trial:true});
+              await scan('hair','dialog.fs-modal[open]');
+              await tap('dialog .ea-bridge');await view('loja');await q('dialog[open]').waitFor({state:'hidden'});
+             }
+             if(key==='versos'){await tap('.vb-store .vb-top button:text-is("Meus versos"),.vb-store button:text-is("My card backs")');await scan('mine','dialog.vb-picker[open]');await tap('.vb-picker .ea-bridge');await view('versos');await q('dialog[open]').waitFor({state:'hidden'})}
+            });
+           }
+           for(const key of ['profile','access','family','photo'])await test('account-'+key,async()=>{
+            await tap('.ea-nav-head .ea-player');await view('conta');await tap('.ea-sections [data-page="'+key+'"]');await scan('account-'+key);
+            if(key==='profile'){
+             await q('.rz-picks').waitFor();
+             if(await q('.rz-picks button').count()!==7)throw Error();
+             await tap('.rz-more summary');await q('.rz-more[open] .rz-levels').first().waitFor();
+             await scan('station');await tap('.rz-more summary');
+             console.log('QA nursery and milestones');
+            }
+            if(key==='profile'&&await q('.crh-actions button:text-is("Recompensas")').count()){
+             await tap('.crh-actions button:text-is("Recompensas")');await scan('rewards','.fr-dialog[open]');await close()
+            }
+           });
+           await test('shortcuts',async()=>{
+            await tab('mais');await row('personal');await q('dialog.fs-modal[open] .ea-bridge').waitFor();
+            await tap('dialog .ea-bridge');await view('loja');await q('dialog[open]').waitFor({state:'hidden'});
+            await tab('mais');await row('mine');await tap('.vb-picker .ea-bridge');await view('versos');await q('dialog[open]').waitFor({state:'hidden'});
+            console.log('QA cross-links');
+           });
+           await test('avatars',async()=>{await tab('mais');await row('avatar');await scan('avatars','dialog.fs-modal[open]');await close()});
+           await test('diary',async()=>{await tab('mais');await row('especies');await view('hoje');await q('.discovery-diary-hub .diary-content').waitFor();await scan('diary')});
+           await test('logo',async()=>{await tab('mais');await tap('.ea-nav-head button.wl-signature');await view('hoje')});
+           await test('try-back',async()=>{
+            await tab('loja');await row('versos');await q('.vb-tile').first().tap();
+            const trial=q('dialog.vb-trial[open]');
+            await trial.locator('.vb-stage .tcard').first().waitFor();
+            console.log('QA back options',await q('.vb-tile').count());if(await q('.vb-tile').count()>1)await named(trial,'Próximo verso').tap();await named(trial,'Trocar carta').tap();
+            const chooser=q('dialog.vb-modal[open] .vb-options button');
+            await chooser.first().waitFor();console.log('QA try cards',await chooser.count());
+            await q('dialog.vb-modal[open] .vb-options button[aria-pressed=false]').first().tap();
+            await named(trial,'Verso').tap();await trial.locator('img.vb-image').first().waitFor();
+            await named(trial,'Lado a lado').tap();await scan('try-back','dialog.vb-trial[open]');await close();
+           });
+           await test('team',async()=>{
+            await tab('jogar');await row('jogar');await tap('.wl-game-modes [data-mode=solo]');
+            const picks=q('.wl-candidate');await picks.first().waitFor();
+            console.log('QA available team',await picks.count());
+            for(let j=0;j<5;j++){
+             if(await q('.wl-candidate[aria-pressed=true]').count()===5)break;
+             const target=q('.wl-candidate[aria-pressed=false]:not([aria-disabled=true])').first();
+             await center(target);await target.tap();await frame();
+            }
+            await tap('.wl-roster summary');await scan('team');await tap('.wl-roster summary');
+            console.log('QA selected',await q('.wl-candidate[aria-pressed=true]').count());
+            await q('.wl-begin').first().tap({trial:true});
+           });
+           await test('deck',async()=>{
+            await tab('jogar');await row('caderno');const board=p.frameLocator('.ea-equilibrio iframe');
+            await board.locator('#demoHospital').waitFor({timeout:15000});
+            await q('.ea-equilibrio [role=status]').waitFor({state:'detached',timeout:15000});
+            await board.locator('#setup').tap();await board.locator('#mineOnly').check();
+            await board.locator('#area').selectOption('flores');
+            await board.locator('#pool .eq-have').first().waitFor();
+            console.log('QA personal deck',await board.locator('#pool .eq-have').count(),'supports',await board.locator('#pool .eq-support').count());
+            await board.locator('#area').selectOption('laboratorio');
+            await board.locator('#pool .eq-have').first().waitFor();
+            const n=await board.locator('#pool .eq-have').count();
+            const count=await board.locator('#eqCount').textContent();
+            console.log('QA mixed deck',n,'usable',Number(count.match(/^\d+/)?.[0]),'missing',Number(count.match(/Faltam (\d+)/)?.[1]||0),'begin disabled',await board.locator('#begin').isDisabled());
+            const canPlay=Number(count.match(/^\d+/)?.[0])>=16;
+            ensure(await board.locator('#begin').isDisabled()===!canPlay,'deck-rule');
+            if(baseline)ensure(canPlay===(PROFILE==='PLAYER'),'eligible');
+            await scan('my-deck');await board.locator('#clear').tap();
+            const support=board.locator('#pool [data-change="1"]').first();await support.tap();
+            const remove=board.locator('#pool [data-change="-1"]').first();await remove.tap();
+            ensure(await remove.isDisabled(),'support-counter');
+            await board.locator('#mineOnly').uncheck();await board.locator('#fillDeck').tap();
+            await board.locator('#begin').tap({trial:true});
+            console.log('QA support counter and free deck');
+            if(canPlay){
+             const el=s=>board.locator(s);
+             await el('#mineOnly').check();await el('#shortDeck').tap();
+             const load=await el('#load').textContent();
+             ensure(/^16 selecionadas/.test(load),'deck-16');
+             const allowedCards=new Set(await el('#pool .card[data-id]').evaluateAll(nodes=>nodes.map(b=>b.dataset.id)));
+             await el('#begin').tap();await el('#lockHand').waitFor();
+             const hand=el('#hand button[data-id]');
+             const firstHand=await hand.evaluateAll(nodes=>nodes.map(x=>x.dataset.id));
+             ensure(firstHand.length===5&&firstHand.every(id=>allowedCards.has(id)),'first-hand');
+             console.log('QA own deck 16 hand',firstHand.length);
+             await el('#lockHand').tap();
+             let moves=0;
+             for(let i=0;i<15;i++){
+              if(await el('#restart').isVisible())break;
+              stage='round-'+(moves+1);
+              if(await el('#lockHand').isVisible()){await el('#lockHand').tap();continue}
+              if(await el('#mesa [data-answer]').last().isVisible()){await el('#mesa [data-answer]').last().tap();continue}
+              await hand.first().waitFor();
+              ensure(await el('html').evaluate(n=>n.scrollWidth<=n.clientWidth+2),'board-width');
+              let act=false;
+              for(let j=0;j<await hand.count();j++){
+               await hand.nth(j).tap();await el('#special .eq-effect').first().waitFor();
+               if(await el('#confirm').isEnabled()){await el('#confirm').tap();act=true;break}
+              }
+              if(!act)await el('#special [data-field]:enabled').first().tap();
+              moves++;
+             }
+             await el('#restart').waitFor();await el('#saveLog').waitFor();
+             ensure(moves===6,'six-rounds');
+             console.log('QA solo equilibrium completed',moves,'rounds');
+            }else{
+             await board.locator('#cancel').tap();
+            }
+
+           });
+           await test('discoveries',async()=>{
+            await tap('.ea-nav-head .ea-player');await view('conta');await tap('.ea-sections [data-page=profile]');
+            await tap('.dc-cover button');await q('.dc-gallery').waitFor();
+            console.log('QA discovery paths',await q('.dc-tile').count());
+            await tap('.dc-tabs [data-go=pages]');await q('.dc-book input').fill(sampleName);await frame();
+            console.log('QA encounters',await q('.dc-record').count());
+            await q('.dc-record').first().waitFor();await scan('discoveries','dialog[open]:has(.dc-book)');
+            await tap('.dc-tabs [data-go=eco]');await q('.dc-record').first().waitFor();
+            await scan('eco','dialog[open]:has(.dc-book)');await close();
+            await collection();ensure(await cards.count()===total,'remaining-cards');
+            console.log('QA final count',await cards.count());
+           });
+           console.log('QA blocked',Array.from(stopped).join(','),'HTTP',Array.from(http).join(','));
+           console.log('QA totals',PROFILE,'screens',visits,'samples',samples,'issues',failures,'JS',errors);
+           stage='results';if(failures||errors||http.size||Array.from(stopped).some(x=>!['app_card_backs','app_shop_view'].includes(x)))throw Error();
           }
           audit().catch(()=>{console.error('QA stop',stage);process.exitCode=1}).finally(async()=>{if(browser)await browser.close()});
+
           JS
