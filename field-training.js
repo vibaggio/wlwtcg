@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const h = React.createElement;
-  const href = 'pantanal.html?v=031-contato-1-visual1';
+  const href = 'pantanal.html?v=031-contato-1-visual2';
   function Training({userId, client, cards, failed, busy, lang}) {
     const en = lang === 'en';
     const t = (pt, eng) => en ? eng : pt;

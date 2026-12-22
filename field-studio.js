@@ -114,6 +114,7 @@ const FieldStudio = (() => {
     cacheado_curto: ['Cacheado curto', 'Short curly'], cacheado_longo: ['Cacheado longo', 'Long curly'],
     crespo_curto: ['Crespo curto', 'Short coily'], crespo_longo: ['Crespo longo', 'Long coily'],
     trancas: ['Duas tranças', 'Twin braids'], coques: ['Dois coques', 'Twin buns'],
+    sem_cabelo: ['Sem cabelo', 'No hair'],
   };
   const shapes = {
     a: ['Tronco reto','Straight torso'], b: ['Tronco estreito','Narrow torso'],
@@ -281,7 +282,7 @@ const FieldStudio = (() => {
       { className: 'fs-postcard' + (mini ? ' fs-mini' : '') },
       h(Pixel, { className: 'fs-land', token: scene, draw: () => fieldPostcard(scene) }),
       h('span', { className: 'fs-shadow' }),
-      h(Character, { cfg: mini ? cfg : {...cfg,camera:live?.wear.camera}, scale: mini ? 2.4 : 5 }),
+      h(Character, { cfg: {...cfg,camera:live?.wear?.camera}, scale: mini ? 2.4 : 5 }),
       !mini && live && h(FieldRewardArt.Layer,{visitor:live.wear.visitor,effect:live.wear.effect,scene,still:live.still}),
       change &&
         h(
@@ -540,7 +541,7 @@ const FieldStudio = (() => {
     return h('span', { className: 'fs-landscape' },
       h(Pixel, { className: 'fs-land', token: item.id, draw: () => fieldPostcard(item.id) }));
   }
-  function Receipt({ look, en, cfg }) {
+  function Receipt({ look, en, cfg, camera }) {
     const t = tr(en);
     return h(React.Fragment, null,
       h('div', { className: 'fs-receipt-cover' },
@@ -549,7 +550,7 @@ const FieldStudio = (() => {
           h('p', null, t('Você só paga pelo que falta.', 'Pay only for missing items.')))),
       h('ul', { className: 'fs-breakdown' }, look.members.map((i) =>
         h('li', { key: keyOf(i) },
-          i.slot === 'scene' ? h(Scenery, { item: i }) : h(Item, { item: i }),
+          i.slot === 'scene' ? h(Scenery, { item: i }) : h(Item, { item: i, camera }),
           h('span', null, textOf(i, en)),
           h('b', null, i.free ? t('Grátis', 'Free') : i.owned ? t('Você já tem', 'Owned') : fmt(i.price, en))))),
       h('div', { className: 'fs-between' },
@@ -561,7 +562,7 @@ const FieldStudio = (() => {
         'After purchase, select Save outfit to wear the set.')));
   }
   // The price and ownership checked here come from the current server snapshot.
-  function Confirm({ item, en, busy, cancel, confirm, coins, allowed, error, cfg }) {
+  function Confirm({ item, en, busy, cancel, confirm, coins, allowed, error, cfg, camera }) {
     const t = tr(en),
       gear = item.slot === 'gear', bundle = item.slot === 'look', scenic = item.slot === 'scene';
     return h(
@@ -570,8 +571,8 @@ const FieldStudio = (() => {
       h(
         'div',
         { className: 'fs-purchase' },
-        bundle ? h(Receipt, { look: item, cfg, en }) :
-          scenic ? h(Scenery, { item }) : h('span', { className: 'fs-art' }, h(Item, { item })),
+        bundle ? h(Receipt, { look: item, cfg, en, camera }) :
+          scenic ? h(Scenery, { item }) : h('span', { className: 'fs-art' }, h(Item, { item, camera })),
         !bundle && h('strong', null, textOf(item, en)),
         !bundle && h(
           'p',
@@ -621,6 +622,7 @@ const FieldStudio = (() => {
     const en = lang === 'en',
       t = tr(en),
       { busy, run } = useLock();
+    const previewRef = useRef(null);
     const equippedCamera = typeof FieldRewards === 'undefined' ? undefined : FieldRewards.current()?.wear?.camera;
     const nav = globalThis.EmaeMobile?.useNavigation();
     // Only the appearance and category travel between these two screens.
@@ -876,6 +878,9 @@ const FieldStudio = (() => {
         role: 'group', 'aria-label': t('Tom de pele', 'Skin tone') },
         FieldSprites.skinTones.map((tone, i) => portrait('skin', i + 1, t('Tom ', 'Tone ') + (i + 1), tone)));
       return h(React.Fragment, null,
+        draft.hairstyle === 'sem_cabelo' && h('p', { className: 'fs-hint', role: 'status' },
+          t('A cor fica guardada para quando você escolher outro penteado.',
+            'Your color is kept for the next time you choose a hairstyle.')),
         h('div', { className: 'fs-colors', role: 'group', 'aria-label': t('Cor do cabelo', 'Hair color') },
           Object.entries(hairs).map(([key, names]) =>
             btn(h('span', { className: 'fs-dye', 'aria-hidden': true,
@@ -958,7 +963,7 @@ const FieldStudio = (() => {
                 scenic ? h(Scenery, { item: i }) : h(
                   'span',
                   { className: 'fs-art' },
-                  i.key === 'none' ? h(Icon, { id: 'clear' }) : h(Item, { item: i }),
+                  i.key === 'none' ? h(Icon, { id: 'clear' }) : h(Item, { item: i, camera: equippedCamera }),
                 ),
                 h(
                   'b',
@@ -1017,7 +1022,7 @@ const FieldStudio = (() => {
                 h(
                   React.Fragment,
                   null,
-                  i ? h(Item, { item: i }) : h(Icon, { id: 'clear' }),
+                  i ? h(Item, { item: i, camera: equippedCamera }) : h(Icon, { id: 'clear' }),
                   locked && h('span', { className: 'fs-state' }, h(Icon, { id: 'lock' })),
                 ),
                 () => {
@@ -1146,7 +1151,8 @@ const FieldStudio = (() => {
         { className: 'fs-layout', disabled: busy },
         h(
           'div',
-          { className: 'fs-preview' },
+          { className: 'fs-preview', ref: previewRef, tabIndex: -1,
+            role: 'group', 'aria-label': t('Prévia', 'Preview') },
           isGear && kit
             ? h(
                 'div',
@@ -1205,6 +1211,10 @@ const FieldStudio = (() => {
                 'Each set includes its scene. If you need two or more items, save ') +
               data.look_discount_pct + t('% sobre o que falta.', '% on the missing items.')),
           catalogue(),
+          btn(t('Voltar à prévia', 'Back to preview'), () => {
+            previewRef.current?.focus({ preventScroll: true });
+            previewRef.current?.scrollIntoView({ block: 'start', inline: 'nearest' });
+          }, {}, 'plain fs-jump'),
         ),
       );
     }
@@ -1268,7 +1278,7 @@ const FieldStudio = (() => {
       confirm &&
         h(Confirm, {
           item: confirm,
-          cfg: draft,
+          cfg: draft, camera: equippedCamera,
           en,
           busy,
           coins,

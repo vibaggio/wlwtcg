@@ -660,7 +660,7 @@ const FieldSprites = (() => {
   ]);
   const styles = Object.freeze([
     'topete', 'tranca_lateral', 'cachos_laterais', 'liso_curto', 'liso_longo', 'cacheado_curto', 'cacheado_longo',
-    'crespo_curto', 'crespo_longo', 'trancas', 'coques',
+    'crespo_curto', 'crespo_longo', 'trancas', 'coques', 'sem_cabelo',
   ]);
   const skinOf = (tone) => Number.isInteger(tone) && tone >= 1 && tone <= skinTones.length ? tone : 3;
   const styleOf = (cut) => styles.includes(cut) ? cut : styles[0];
@@ -1022,8 +1022,15 @@ const FieldSprites = (() => {
       oval(21, 20, 13, 11, ink);
       oval(21, 19, 12, 11, hair);
     }
-    oval(22, 16, 14, 12, ink);
-    oval(22, 16, 13, 11, hair);
+    const bare = p.cut === 'sem_cabelo';
+    if (bare) {
+      oval(22, 17, 12, 12, ink);
+      oval(22, 17, 11, 11, shadow);
+      oval(21, 17, 10, 10, skin);
+    } else {
+      oval(22, 16, 14, 12, ink);
+      oval(22, 16, 13, 11, hair);
+    }
     if (p.style === 'curl') {
       for (const [x, y] of [
         [11, 13],
@@ -1052,7 +1059,15 @@ const FieldSprites = (() => {
     box(13, 16, 18, 9, skin);
     box(14, 17, 3, 1, hi);
     if (p.tone) {
-      if (['topete','tranca_lateral','cachos_laterais'].includes(p.cut)) fieldHair(s, p.cut, hair, p.hat);
+      if (bare) {
+        // Join the forehead to the dome. Keep the stored dye out of the skin and brows.
+        box(11, 12, 23, 6, shadow, 1);
+        box(12, 12, 20, 5, skin, 1);
+        box(13, 11, 18, 4, skin);
+        box(17, 9, 4, 1, hi);
+        box(15, 10, 3, 1, hi);
+        dot(15, 11, hi);
+      } else if (['topete','tranca_lateral','cachos_laterais'].includes(p.cut)) fieldHair(s, p.cut, hair, p.hat);
       else styledHair(s, p.cut, hair, p.hat);
       if (p.stud === 'gold' || p.stud === 'aqua') {
         const x = p.cut === 'tranca_lateral' ? 31 : 34;
@@ -1089,7 +1104,7 @@ const FieldSprites = (() => {
       box(32, 13, 3, 8, hair, 1);
     }
     for (const x of [16, 27]) {
-      const brow = p.tone && skin === skinTones[7] ? '#221521' : p.tone ? tint(hair, -0.44) : hair;
+      const brow = bare || p.tone && skin === skinTones[7] ? '#221521' : p.tone ? tint(hair, -0.44) : hair;
       box(x - 1, 17, 4, 1, brow);
       if (p.brows === 'bold') box(x, 16, 3, 1, brow);
       if (p.brows === 'arch') dot(x + 1, 16, brow);
@@ -1228,7 +1243,8 @@ const FieldSprites = (() => {
   }
   // Compact images only. The sandbox never receives a profile, inventory or account identifiers.
   function trailFrames(cfg = {}) {
-    const v=appearance(cfg), tone=skinPalette(v.skin), hair=hairColors[v.hair];
+    const v=appearance(cfg), tone=skinPalette(v.skin), bare=v.hairstyle==='sem_cabelo';
+    const hair=hairColors[v.hair], glasses=cfg.olhos && cfg.olhos!=='none';
     const fit=fits[v.shape], width=fit[9], long=v.hairstyle.endsWith('_longo');
     const outfitKey=Object.hasOwn(cloths,cfg.outfit) ? cfg.outfit : 'comum';
     const fabric=cloths[outfitKey], shade=tint(fabric,-.32), dark=tint(hair,-.28);
@@ -1258,15 +1274,33 @@ const FieldSprites = (() => {
         box(23-r,29,2*r-2,7,'#d88243',2);
         box(24-r,36,2*r-4,5,'#b76630',1);tile(20,34,4,4,gold);
       }
-      oval(22,20,13,9,dark);oval(21,18,12,9,hair);
+      if (bare) {
+        // Match the uncovered crown, including the neck shadow, in both turns.
+        box(10,14,25,16,ink,4);
+        box(11,14,23,15,tone.shade,4);
+        box(12,13,20,14,tone.skin,3);
+        box(12,14,20,5,tone.skin);
+        box(11,14,1,4,tone.shade);
+        box(32,14,2,4,tone.shade);
+        box(10,14,1,5,ink);
+        box(34,14,1,5,ink);
+        if (side) {
+          for(let y=17;y<=26;y++)s.grid[y].fill(null,0,10);
+        } else {
+          box(34,24,2,2,tone.shade);
+          if (v.stud!=='none') box(9,24,2,2,v.stud==='gold'?gold:cyan);
+        }
+      } else {
+        oval(22,20,13,9,dark);oval(21,18,12,9,hair);
+      }
       if(side){
         box(23,14,12,14,tone.skin,4);box(27,25,6,3,tone.shade,1);
         box(33,21,4,3,ink,1);box(33,21,3,2,tone.skin);
         box(30,18,3,5,ink,1);dot(31,19,white);box(31,24,3,1,tone.mouth);
-        box(29,16,5,v.brows==='bold'?2:1,dark);
+        box(29,16,5,v.brows==='bold'?2:1,bare?'#221521':dark);
         oval(21,22,3,3,tone.shade);oval(22,22,2,2,tone.skin);
         if(v.stud!=='none')box(21,24,2,2,v.stud==='gold'?gold:cyan);
-        if(cfg.olhos && cfg.olhos!=='none'){
+        if(glasses){
           box(21,19,13,1,ink);tile(28,18,7,5,cfg.olhos==='sol'?'#263a55':'#88dada');dot(30,19,white);
         }
       }
@@ -1304,6 +1338,29 @@ const FieldSprites = (() => {
       return rows;
     }
     const frames=[compact(front),compact(turn(true)),compact(turn(false))];
+    // A one-pixel lash or arch is smaller than a 2×2 sample. Place the eye
+    // details on the final grid, without drawing on top of glasses or hats.
+    if (!glasses) {
+      const mark=palette.indexOf(ink);
+      const pixel=color=>{
+        if (!palette.includes(color)) palette.push(color);
+        return palette.indexOf(color);
+      };
+      // Keep the whites next to the outer lashes so they read as one feature.
+      frames[0][9][8]=frames[0][9][14]=frames[1][9][15]=pixel(white);
+      frames[1][10][15]=mark;
+      if (v.lashes) {
+        frames[0][9][7]=frames[0][9][15]=mark;
+        frames[1][9][16]=mark;
+      }
+      const brow=pixel(front[17][16]);
+      for (const [row,x,outer] of [[frames[0][8],8,7],[frames[0][8],13,15],[frames[1][8],15,14]]) {
+        row[x]=brow;
+        row[x+1]=v.brows==='arch' && outer<x ? pixel(tone.skin) : brow;
+        if (v.brows==='arch' && outer>x) row[x]=pixel(tone.skin);
+        row[outer]=v.brows==='bold' ? brow : pixel(tone.skin);
+      }
+    }
     return {frames,palette};
   }
   // Palette, silhouette, headwear, eyewear and field jacket for each portrait.
@@ -1364,9 +1421,9 @@ const FieldSprites = (() => {
       right = Math.max(...used.map((row) => row.findLastIndex(Boolean)));
     return used.map((row) => row.slice(left, right + 1));
   }
-  function piece(slot, key) {
+  function piece(slot, key, camera) {
     if (slot === 'gear') return crop(gear(key));
-    if (slot === 'mao') return crop(tool(key));
+    if (slot === 'mao') return crop(tool(key, camera));
     const part = slot === 'outfit' ? outfit(key) : slot === 'cabeca' ? hat(key) : glasses(key);
     const s = surface();
     s.layer(part, 1, 1, slot !== 'olhos');
@@ -1421,10 +1478,10 @@ const FieldSprites = (() => {
       style: { width: 32 * scale, height: 36 * scale },
     });
   }
-  function Item({ item }) {
+  function Item({ item, camera }) {
     return React.createElement(Pixel, {
-      draw: () => piece(item.slot, item.key),
-      token: item.slot + ':' + item.key,
+      draw: () => piece(item.slot, item.key, camera),
+      token: item.slot + ':' + item.key + (item.key === 'camera' ? ':' + camera : ''),
       className: 'fs-piece',
     });
   }
