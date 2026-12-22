@@ -68,16 +68,10 @@ async function routeApp(page,writes,extend,markup=html){
   await page.route('**/*',route=>{
    const req=route.request(),url=new URL(req.url()),p=url.pathname;
    if(req.method()!=='GET'){writes.push(req.method());return route.abort()}
-   if(url.origin==='https://unpkg.com'){
-    const name=p.split('/').at(-1);
-    if(['react.production.min.js','react-dom.production.min.js'].includes(name))
-     return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'application/javascript',
-      path:path.join(root,'node_modules',name.split('.')[0],'umd',name)});
-   }
    if(url.origin!==origin)return route.abort();
    if(p==='/'){
     const stub='<script>('+service.toString()+')();'+(extend?'('+extend.toString()+')();':'')+'</script>';
-    return route.fulfill({contentType:'text/html',body:markup.replace(/<script[^>]+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/[^"]+"[^>]*><\/script>/,()=>stub)});
+    return route.fulfill({contentType:'text/html',body:markup.replace(/<script[^>]+data-dependency="supabase"[^>]*><\/script>/,()=>stub)});
    }
    if(!/^\/[\w./-]+$/.test(p)||p.includes('..'))return route.abort();
    const file=path.join(root,p);

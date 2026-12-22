@@ -1,27 +1,27 @@
-/* Explicit online release check. Not part of the offline unit tests. */
-const {createHash}=require("node:crypto");
-const {readFileSync}=require("node:fs");
-const {join}=require("node:path");
-const html=readFileSync(join(__dirname,"..","index.html"),"utf8");
+// Offline, independent pins. Changing either a file or its HTML attribute alone must fail.
+const {createHash}=require('node:crypto');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const root=join(__dirname,'..');
 const expected=[
- "https://unpkg.com/react@18.3.1/umd/react.production.min.js",
- "https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js",
- "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+ ['react','assets/runtime/react-18.3.1/react.production.min.js','DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z'],
+ ['dom','assets/runtime/react-dom-18.3.1/react-dom.production.min.js','gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1'],
+ ['supabase','assets/runtime/supabase-js-2.120.0/supabase.js','52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV']
 ];
-async function main(){
- const tags=[...html.matchAll(/<script\b[^>]*\bsrc="(https:\/\/[^"]+)"[^>]*>/g)];
- if(tags.length!==expected.length||tags.some((m,i)=>m[1]!==expected[i]))throw Error("Unexpected external script list; review versions explicitly");
- for(const [tag,url] of tags){
-  const integrity=tag.match(/\bintegrity="(sha384-[A-Za-z0-9+/]{64})"/)?.[1];
-  if(!integrity||!tag.includes('crossorigin="anonymous"'))throw Error("Missing SRI or CORS: "+url);
-  const res=await fetch(url,{redirect:"error",headers:{Origin:"https://wildlens.com.br"},signal:AbortSignal.timeout(30000)});
-  if(!res.ok)throw Error("HTTP "+res.status+" "+url);
-  const cors=res.headers.get("access-control-allow-origin");
-  if(cors!=="*"&&cors!=="https://wildlens.com.br")throw Error("Unexpected CORS: "+url);
-  const bytes=Buffer.from(await res.arrayBuffer());
-  const actual="sha384-"+createHash("sha384").update(bytes).digest("base64");
-  if(actual!==integrity)throw Error("Integrity mismatch for "+url+"; actual "+actual);
-  console.log("PASS",url,"bytes="+bytes.length,actual,"CORS="+cors);
+function verify(html=readFileSync(join(root,'index.html'),'utf8'),read=p=>readFileSync(join(root,p))){
+ const scripts=[...html.matchAll(/<script\b[^>]*?\ssrc\s*=\s*["']?([^"'\s>]+)[^>]*>/ig)];
+ if(scripts.some(([,src])=>!/^[\w.-][\w.\/-]*(?:\?[^#]*)?$/.test(src)))throw Error('External script in index.html');
+ const tagged=scripts.filter(([tag])=>tag.includes('data-dependency'));
+ if(tagged.length!==expected.length)throw Error('Unexpected dependency count');
+ for(const [i,[id,path,hash]] of expected.entries()){
+  const [tag,src]=tagged[i];
+  if(src!==path||!tag.includes('data-dependency="'+id+'"')||!tag.includes('data-startup')||
+     !tag.includes('crossorigin="anonymous"')||!tag.includes('integrity="sha384-'+hash+'"')||
+     /\s(?:async|defer)\b/.test(tag)||scripts.filter(([,v])=>v.split('?')[0]===path).length!==1)
+   throw Error('Unexpected startup tag for '+id);
+  if(createHash('sha384').update(read(path)).digest('base64')!==hash)throw Error('Integrity mismatch for '+id);
  }
+ return expected.map(([,name])=>name);
 }
-main().catch(e=>{console.error(e);process.exitCode=1});
+if(require.main===module)console.log('Verified local SHA-384:',verify().join(', '));
+module.exports={verify,expected};
