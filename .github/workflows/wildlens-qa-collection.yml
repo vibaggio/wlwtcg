@@ -1,9 +1,17 @@
 name: WildLens QA collection
 on:
   workflow_dispatch:
+    inputs:
+      photos:
+        description: 'Fotos de QA. local usa WebP do repositório. headers verifica disponibilidade. originals pode consumir mais de 1 GB.'
+        type: choice
+        default: local
+        options: [local, headers, originals]
   push:
     branches: [main]
 permissions: {}
+env:
+  QA_PHOTOS: ${{ inputs.photos || 'local' }}
 concurrency: wildlens-qa-login
 jobs:
   published:
@@ -54,6 +62,8 @@ jobs:
           sparse-checkout: |
             /index.html
             /scripts/startup-diagnostics.cjs
+            /scripts/qa-photos.cjs
+            /assets/landing/beija-flor.webp
       - name: Install Playwright
         run: |
           npm install --ignore-scripts --no-audit --no-fund --save-exact playwright@1.56.1
@@ -94,7 +104,7 @@ jobs:
           async function audit(){
            if(![site,site+'/'].includes(BASE)||!PASSWORD||EMAIL!=='qa-'+PROFILE.toLowerCase()+'@email.wildlens.com.br')throw Error();
            browser=await chromium.launch();
-           const p=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true,locale:'pt-BR',reducedMotion:'reduce'});
+           const p=await browser.newPage({serviceWorkers:'block',viewport:{width:360,height:800},isMobile:true,hasTouch:true,locale:'pt-BR',reducedMotion:'reduce'});
            p.setDefaultTimeout(6500);
            const q=s=>p.locator(s),tap=s=>q(s).first().tap(),btn=n=>p.getByRole('button',{name:n,exact:true});
            const frame=async()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -104,12 +114,15 @@ jobs:
            const login=u=>u.origin===auth&&u.pathname==='/auth/v1/token'&&u.search==='?grant_type=password';
            const stopped=new Set(),http=new Set();
            const {watch}=require('./reviewed/scripts/startup-diagnostics.cjs');
+           const photosQA=require('./reviewed/scripts/qa-photos.cjs').photoPolicy();
            monitor=watch(p,site,()=>stage);
            p.on('pageerror',()=>{errors++});
            p.on('response',r=>{const u=new URL(r.url());if(u.origin===auth&&r.status()>=400)http.add(stage+'-'+r.status())});
            await p.route('**/*',route=>{
             const req=route.request(),u=new URL(req.url());
             if((req.isNavigationRequest()||req.resourceType()==='script')&&u.origin!==site)return route.abort();
+            const handled=photosQA.handle(route);
+            if(handled)return handled;
             if(['GET','HEAD','OPTIONS'].includes(req.method()))return route.continue();
             if(req.method()==='POST'&&u.origin===auth){
              if(!submitted&&login(u)){submitted=true;return route.continue()}
@@ -547,6 +560,8 @@ jobs:
             await collection();ensure(await cards.count()===total,'remaining-cards');
             console.log('QA final count',await cards.count());
            });
+           stage='photo-check';
+           await photosQA.report();
            console.log('QA blocked',Array.from(stopped).join(','),'HTTP',Array.from(http).join(','));
            console.log('QA totals',PROFILE,'screens',visits,'samples',samples,'issues',failures,'JS',errors,'diagnostics',monitor.issues.length);
            stage='results';if(failures||errors||monitor.issues.length||http.size||Array.from(stopped).some(x=>!['app_card_backs','app_shop_view'].includes(x)))throw Error();

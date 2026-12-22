@@ -46,9 +46,12 @@ async function inspect(browser,site,device,options){
  const page=await browser.newPage({...options,serviceWorkers:'block',locale:'pt-BR'});
  const origin=new URL(site).origin;
  let stage='load';
+ const photosQA=require('./qa-photos.cjs').photoPolicy(published?process.env:{});
  const monitor=watch(page,origin,()=>device+'-'+stage);
  await page.route('**/*',route=>{
   const req=route.request();
+  const handled=photosQA.handle(route);
+  if(handled)return handled;
   if(new URL(req.url()).origin!==origin&&(!published||req.resourceType()==='script'))return route.abort();
   return route.continue();
  });
@@ -65,6 +68,7 @@ async function inspect(browser,site,device,options){
     typeof window.supabase?.createClient==='function');
   assert(ready,'Not mounted');
   assert.equal(monitor.issues.length,0,'Startup diagnostics');
+  await photosQA.report();
   console.log('PASS',published?'published':'local',device,'entry, gallery, login, recovery and local scripts');
  } finally {await page.close()}
 }
