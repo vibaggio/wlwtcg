@@ -73,7 +73,7 @@ function zoom(u,i,back=false){
  const c=copy(u,i),a=A[i];
  inspection={u,i,back};
  modal(a.name,'<div class="inspection"><div>'+face(u,i,back)+btn('virar',back?'Ver frente':'Ver verso','wide')+'</div><div>'+
- title(c.card_id?(online&&u===1?'Carta do rival':'Minha coleção'):'Empréstimo')+'<p><i>'+safe(c.scientific_name)+'</i></p>'+
+ title(c.card_id?(online&&u===1?'Carta rival':'Minha coleção'):'Empréstimo')+'<p><i>'+safe(c.scientific_name)+'</i></p>'+
  '<p>'+safe(Colecao.label(c))+'</p>'+small(c.photographer?'© '+safe(c.photographer):'Crédito indisponível')+
  '<hr>'+title('Habitat')+'<p>'+sites(a.sites)+'</p><h3>'+a.ability+'</h3><p>'+a.when+'</p>'+
  '<p>+1 na estreia se cumprir a condição. Uma habilidade por dia, sem gastar carga. Revisitas não ativam habilidades.</p>'+
@@ -299,7 +299,7 @@ function builder(top=false){
  (online?roomOptions():'<div class="buttons">'+tabs+'</div>'+small(['Direto estima um risco fixo de disputa.','Planejador considera a luz e os apoios revelados.','Marcador procura disputar locais prováveis.','Duas pessoas revezam o aparelho. O segundo baralho usa empréstimos.'][draft.mode])+
  '<div class="buttons">'+btn('riscomodo','Disparo especial · '+(draft.allowRisk?'permitido':'desativado'),'plain',false,draft.allowRisk)+btn('girar','Girar calendário','plain')+'</div>'+
  calendar(sky,-1)+'<hr><div class="buttons">'+btn('edit:1',draft.mode===3?'Pessoa 1':'Meu baralho','',false,setup===1)+
- btn('edit:2',draft.mode===3?'Pessoa 2':'Baralho do rival','',false,setup===2)+'</div>')+
+ btn('edit:2',draft.mode===3?'Pessoa 2':'Baralho rival','',false,setup===2)+'</div>')+
  '<h3>Listas prontas</h3><div class="chips">'+presets+'</div>'+small(online?'Escolha uma lista e personalize as cartas abaixo.':'Uma lista substitui as 12 cartas do lado selecionado. A cópia preferida de cada espécie é preservada.')+
  (setup===1?inventory(v):'')+'<div class="spread"><h3>Fauna · '+n+'/8</h3><div class="chips">'+coverage+'</div></div>'+
  '<div class="roster">'+A.map((a,i)=>rosterCard(v,i)).join('')+'</div>'+
@@ -323,7 +323,7 @@ function catalogInfo(){
  Object.values(C).map(c=>'<h3>'+simbolo(c.icon)+' '+c.title+'</h3><p>'+c.text+'</p>').join('');
 }
 function guide(){
- modal('Como jogar','<h3>Dez fotos em cinco dias</h3><p>Faça mais pontos que o rival. De manhã e à tarde, escolham uma espécie e um local em segredo. As duas fotos aparecem juntas. Locais iguais geram disputa. A igualdade final é empate.</p>'+
+ modal('Como jogar','<h3>Dez fotos em cinco dias</h3><p>Vence quem fizer mais pontos. De manhã e à tarde, escolham uma espécie e um local em segredo. As duas fotos aparecem juntas. Locais iguais geram disputa. A igualdade final é empate.</p>'+
  '<h3>Seu baralho de 12 cartas</h3><p>São oito espécies distintas, dois equipamentos e dois ambientes. Comece com três espécies e dois apoios, em pilhas separadas. Compre mais um apoio nas manhãs dos dias 2 e 3. As espécies que faltam podem ser emprestadas. Nada é gasto na sua conta.</p>'+
  '<p>Cada estreia vai para o arquivo e compra outra espécie, se houver. Cada espécie pode voltar uma vez em outro dia, até quatro revisitas no total. Revisitar preserva a mão, sem habilidade ou série à tarde.</p>'+
  '<h3>Ganhe pontos</h3><ul><li><b>Registro</b> · +1 em toda foto, sem custo.</li><li><b>Luz</b> · +1 por dia em local iluminado sem disputa. O sol indica os locais.</li><li><b>Habilidade</b> · +1 por dia na estreia se cumprir a condição da carta. Toque em Ampliar para consultar.</li></ul>'+
@@ -422,7 +422,7 @@ function evaluate(){
   '<fieldset><legend>Nota de 1 a 5</legend>'+[1,2,3,4,5].map(x=>'<label><input type="radio" required name="score" value="'+x+'"><span>'+x+'</span></label>').join('')+'</fieldset>'+
   '<label>Sobre o que quer falar?<select name="topic">'+['Experiência geral','Equilíbrio','Cartas e leitura','Regras','Disparo especial','Erro'].map(x=>'<option>'+x+'</option>').join('')+'</select></label>'+
   '<label>Comentário opcional<textarea name="note" rows="3" maxlength="800" placeholder="Algum apoio pareceu forte demais? O que mudaria?"></textarea></label>'+
-  (!online&&g.h===10?'<label class="consent"><input type="checkbox" name="summary">Incluir rival, baralhos, espécies usadas, calendário, disparos e placar desta partida, sem os números das cartas.</label>':'')+
+  (!online&&g.h===10?'<label class="consent"><input type="checkbox" name="summary">Incluir o modo de jogo, os baralhos, os equipamentos, a quantidade de espécies usadas, o calendário, os disparos e o placar desta partida. Os números das cartas ficam de fora.</label>':'')+
   small('Sua avaliação será enviada à equipe do WildLens pela sua conta.')+
   '<p role="alert" id="response"></p><button type="submit" class="go">Enviar avaliação</button></form>');
 }
@@ -515,7 +515,7 @@ function roomStatus(msg,r){
  line.className='wrap room-signal'+(msg?' warning':'');
  if(msg||!r){line.textContent=msg;return}
  const state=r.closedBy!==null?'Encerrada':r.step===10?'Concluída':r.waiting?'Aguardando entrada':
-  r.mine?'Foto confirmada':r.otherReady?'O rival já confirmou':'Sincronizada';
+  r.mine?'Foto confirmada':r.otherReady?'Rival já confirmou':'Sincronizada';
  line.innerHTML='<span>'+r.code+'</span><b>'+state+'</b>'+(!r.waiting&&r.step<10&&r.closedBy===null?btn('opcoes','Sala','link'):'');
 }
 function loadSide(p){

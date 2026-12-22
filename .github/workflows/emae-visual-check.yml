@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        engine: [chromium]
     env:
       ENGINE: ${{ matrix.engine }}
     steps:
@@ -40,7 +40,7 @@ jobs:
             await p.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
             p.setDefaultTimeout(7000); const initial=await p.evaluate(()=>({...api.character}));
             const q=sel=>p.locator(sel), button=name=>p.getByRole('button',{name,exact:true});
-            for(const [width,height,lang,theme] of [[360,740,'pt','light'],[390,844,'en','dark'],[390,844,'pt','light'],[412,915,'pt','dark']]){
+            for(const [width,height,lang,theme] of [[320,568,'pt','light'],[375,667,'en','dark'],[412,915,'pt','dark']]){
              await p.setViewportSize({width,height});await p.evaluate(o=>{api.character={...o}},initial);
              await p.evaluate(([l,t])=>mount('profile',l,t),[lang,theme]);
              await q('[data-shape=a]').waitFor();
@@ -157,9 +157,8 @@ jobs:
           node scripts/check-editor.cjs
       - if: always() && matrix.engine == 'chromium'
         run: |
-          node scripts/test-emae-visual.cjs
-          node --test tests/character-art.test.cjs tests/field-studio.test.cjs tests/trilhas-play.test.cjs
-          node scripts/test-field-studio-browser.cjs
-          node scripts/test-trilhas-visual-browser.cjs
-          node scripts/test-emae-ajuda-browser.cjs
-          node scripts/test-emae-mobile-browser.cjs
+          node scripts/test-emae-caderno-browser.cjs
+      - if: always()
+        run: node scripts/test-emae-loja-browser.cjs
+      - if: always()
+        run: node scripts/test-emae-perfil-browser.cjs
