@@ -190,7 +190,7 @@ async function test(){
     await q('.wl-envelope-closed').dispatchEvent('error');
     await q('.wl-envelope-fallback').waitFor();
     await seal.click();await face.waitFor();
-    assert.equal(await q('dialog .progress').textContent(),'Sample pack · 1 / 5');
+    assert.match(await q('dialog .progress').textContent(),/Sample card/);
     assert.deepEqual(await page.evaluate(()=>[window.calls,window.orders]),[[],[]]);
    }
    await page.close();

@@ -16,10 +16,12 @@ async function verifyEntry(page,published=false){
  const play=page.getByRole('button',{name:'Jogar agora',exact:true});
  await play.waitFor({timeout:20000});
  assert.equal(await page.locator('#capa h1').textContent(),'que tudo aquilo que a gente coleciona aqui, continue vivo lá fora');
- assert.equal(await page.evaluate(()=>landingGalleryCards.length),9);
- assert.equal(await page.locator('#bylines figure').count(),3);
- assert.equal(await page.locator('#places button').count(),7);
- await page.locator('#pixelart canvas.person').waitFor({timeout:10000});
+ assert.equal(await page.locator('#conservacao article').count(),2);
+ await page.locator('#gallery').click();
+ await page.locator('#reader[open] .card .word').waitFor({timeout:5000});
+ assert.equal(await page.locator('#reader .progress').textContent(),'Galeria · 1 / 9');
+ await page.keyboard.press('Escape');
+ await page.locator('html[data-emae-modal]').waitFor({state:'detached'});
  await play.click();
  await page.locator('.auth input[type=email]').waitFor({timeout:10000});
  await page.locator('.auth input[type=password]').waitFor({timeout:10000});
