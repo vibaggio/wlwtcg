@@ -8,7 +8,7 @@ permissions: {}
 concurrency: wildlens-qa-login
 jobs:
   login:
-    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'b0df313dc52b5edfd36868dfdc4580e7b0972e56')
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '42b64136cf7172610c155b755fde670a4f492e62')
     environment: wildlens-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -70,7 +70,7 @@ jobs:
             if(['GET','HEAD','OPTIONS'].includes(req.method()))return route.continue();
             if(req.method()==='POST'&&u.origin===auth){
              if(!submitted&&login(u)){submitted=true;return route.continue()}
-             const match=/^\/rest\/v1\/rpc\/(app_[a-z_]+)$/.exec(u.pathname);
+             const match=/^\/rest\/v1\/rpc\/(app_[a-z0-9_]+)$/.exec(u.pathname);
              if(match){
               let args={};try{args=req.postDataJSON()||{}}catch{}
               if(safe(match[1],args))return route.continue();
@@ -88,6 +88,7 @@ jobs:
            await q('.emae-entrada, [data-act=pack]').first().waitFor({state:'attached',timeout:15000});
            if(expectContact){
             if(await q('footer').count())issue('footer');
+            if(await q('#menu').isVisible())await tap('#menu');
             await tap('[data-act="contact"]:visible');
             await q('dialog[open] a[href="mailto:contato@wildlens.com.br"]').first().waitFor();await p.keyboard.press('Escape');
            }
@@ -100,10 +101,10 @@ jobs:
            if(!res.ok()||(await res.json()).user?.email!==EMAIL)throw Error();
            console.log('QA authenticated',PROFILE);
            stage='welcome';await q('main[data-view=hoje]').waitFor({timeout:18000});
-           await tap('.wl-welcome-close');
-           const status=await alpha;if(!status?.ok())throw Error();
+           stage='close-welcome';await tap('.wl-welcome-close');
+           stage='alpha';const status=await alpha;if(!status?.ok())throw Error();
            if((await status.json()).claimed===false)await btn('Agora não').or(btn('Not now')).first().tap();
-           await q('.ea-tabs').waitFor();await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(600);
+           stage='navigation';await q('.ea-tabs').waitFor();await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(600);
            p.setDefaultTimeout(4500);
            const scan=async(key,sel='main[data-view]')=>{
             await p.waitForTimeout(320);
@@ -141,9 +142,9 @@ jobs:
            const close=async()=>{await p.keyboard.press('Escape');await q('dialog[open]').first().waitFor({state:'hidden'});await frame()};
            async function test(name,run){
             stage=name;
-            try{await run()}catch{issue('route');await p.keyboard.press('Escape').catch(()=>{});await p.setViewportSize({width:360,height:800});await frame()}
+            try{await run()}catch(e){const step=e?.stack?.match(/\[stdin\]:(\d+)/);issue('route-'+(step?.[1]||'control'));await p.keyboard.press('Escape').catch(()=>{});await p.setViewportSize({width:360,height:800});await frame()}
            }
-           await test('home',async()=>{await scan('home');await tap('.ea-bell');await q('details.today-news[open]').waitFor();await tap('button.wl-signature')});
+           await test('home',async()=>{await scan('home');await tap('.ea-bell');await q('details.today-news[open]').waitFor();await tap('.ea-nav-head button.wl-signature')});
            await test('collection',async()=>{
             await tab('colecao');await view('colecao');
             const modes=q('.notebook-view-switch button');if(await modes.count()!==2)throw Error();
