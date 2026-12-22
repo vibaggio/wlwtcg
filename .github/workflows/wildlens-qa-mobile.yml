@@ -8,7 +8,7 @@ permissions: {}
 concurrency: wildlens-qa-login
 jobs:
   login:
-    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'bab8d6552ff64640b7ea0247d88db3d103de6d27')
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'cc40451f901774efdcd470c1c979e1e502e8fee2')
     environment: wildlens-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -39,6 +39,7 @@ jobs:
           const allowed=new Set(('legal_status_v2 my_access account_status is_admin alpha_status achievements_to_claim checkin_status missions_status next_free_pack free_pack_today quiz_status quiz_coins_today match_status my_summary my_character my_avatars my_progress field_display field_weather encyclopedia_photos extra_pack_price family_children knowledge_status encounter_odds expedition_history hand_layout_summary field_notebook_cards player_binder player_cards public_profile species_expansion species_field_history species_photo_options shop_offer visit_stickers pack_discoveries photo_alerts').split(' ').map(s=>'app_'+s));
           function safe(name,args){
            if(allowed.has(name))return true;
+           if(name==='app_field_station')return Object.keys(args).length===0||Object.keys(args).length===1&&typeof args.p_username==='string';
            if(name==='app_photo_contract')return args.p_id===null&&['pt','en'].includes(args.p_lang);
            if(name==='app_photo_desk')return args.p_admin===false;
            if(name==='app_field_rewards')return ['view','today'].includes(args.p_action);
@@ -95,6 +96,9 @@ jobs:
             await q('dialog[open] a[href="emae/OFL.txt"]').waitFor();
             await p.keyboard.press('Escape');await q('dialog[open]').waitFor({state:'hidden'});
             console.log('QA public contact and credits');
+            await tap('#gallery');await q('#reader[open] .card .by').first().waitFor();
+            await tap('#reader [data-act=later]');await p.keyboard.press('Escape');await q('#reader[open]').waitFor({state:'hidden'});
+            console.log('QA public gallery');
            }
            await btn('Jogar agora').or(btn('Entrar no WildLens')).first().tap();
            if(new URL(p.url()).origin!==site)throw Error();
@@ -208,12 +212,25 @@ jobs:
               await p.goBack();await view('feedback');await q('.ea-composer textarea').waitFor();
               console.log('QA feedback credits about and back');
              }
-             if(key==='loja'){await tap('main .ea-bridge');await q('dialog .ea-bridge').waitFor();await scan('personalizar','dialog.fs-modal[open]');await tap('dialog .ea-bridge');await view('loja');await q('dialog[open]').waitFor({state:'hidden'})}
+             if(key==='loja'){
+              await tap('main .ea-bridge');await q('dialog .ea-bridge').waitFor();await scan('personalizar','dialog.fs-modal[open]');
+              await q('dialog.fs-modal[open] .fs-tabs').getByRole('button',{name:'Cabelo',exact:true}).tap();
+              await q('dialog.fs-modal[open] [data-hairstyle=sem_cabelo]').tap({trial:true});
+              await scan('hair','dialog.fs-modal[open]');
+              await tap('dialog .ea-bridge');await view('loja');await q('dialog[open]').waitFor({state:'hidden'});
+             }
              if(key==='versos'){await tap('.vb-store .vb-top button:text-is("Meus versos"),.vb-store button:text-is("My card backs")');await scan('mine','dialog.vb-picker[open]');await tap('.vb-picker .ea-bridge');await view('versos');await q('dialog[open]').waitFor({state:'hidden'})}
             });
            }
            for(const key of ['profile','access','family','photo'])await test('account-'+key,async()=>{
             await tap('.ea-nav-head .ea-player');await view('conta');await tap('.ea-sections [data-page="'+key+'"]');await scan('account-'+key);
+            if(key==='profile'){
+             await q('.rz-picks').waitFor();
+             if(await q('.rz-picks button').count()!==7)throw Error();
+             await tap('.rz-more summary');await q('.rz-more[open] .rz-levels').first().waitFor();
+             await scan('station');await tap('.rz-more summary');
+             console.log('QA nursery and milestones');
+            }
             if(key==='profile'&&await q('.crh-actions button:text-is("Recompensas")').count()){
              await tap('.crh-actions button:text-is("Recompensas")');await scan('rewards','.fr-dialog[open]');await close()
             }
