@@ -103,8 +103,8 @@
       'In Account → Sign-in, edit your name, email or password. Family contains invites, linked accounts and guardian permissions.'),
     t('Abrir conta','Open account'),'login'],
    ['support','feedback',2,t('Como aviso sobre um problema?','How do I report a problem?'),
-    t('Em Feedback, conte o que fez e o que aconteceu. Em Seus envios, acompanhe as mensagens recentes.',
-      'In Feedback, describe what you did and what happened. Track recent messages under Your submissions.'),
+    t('Em Feedback e contato, conte o que fez e o que aconteceu. Em Seus envios, acompanhe as mensagens recentes.',
+      'In Feedback and contact, describe what you did and what happened. Track recent messages under Your submissions.'),
     t('Abrir Feedback','Open Feedback'),'bug ajuda suporte help']
   ];
  }
@@ -229,15 +229,25 @@
    h('button',{className:'ea-cta',disabled:sending||done||(question&&text.trim().length<3),type:'submit'},
     sending?t('Enviando…','Sending…'):question?t('Enviar resposta','Send answer'):t('Enviar feedback','Send feedback')));
  }
- function FeedbackPage({lang}){
+ function FeedbackPage({lang,onNavigate}){
   const t=tr(lang),[version,reload]=useState(0),onSent=()=>reload(n=>n+1);
-  return h(Page,{title:'Feedback'},h('div',{className:'ea-support'},
+  return h(Page,{title:t('Feedback e contato','Feedback and contact')},h(GameContact,{lang,onNavigate}),
+   h('div',{className:'ea-support'},
    h(Composer,{lang,onSent}),h('div',{className:'ea-side'},
     h(History,{lang,revision:version}),
-    h(Fold,{id:'future',symbol:'jogar',title:t('Na próxima partida (opcional)','Next time you play (optional)')},h(Composer,{lang,onSent,question:true})))));
+    h(Fold,{id:'future',symbol:'jogar',title:t('Na próxima partida (opcional)','Next time you play (optional)')},h(Composer,{lang,onSent,question:true})),
+    h(Fold,{id:'practice',symbol:'instrucoes',title:t('Partidas de treino','Practice games')},
+     h('h3',null,'Equilíbrio'),
+     paragraph(t('Jogue com o robô ou contra ele, sem prêmios ou mudanças na coleção. Em Nova partida, escolha um baralho livre ou marque Minha coleção para usar suas cartas.',
+       'Play with or against the bot without rewards or changes to your collection. In Nova partida, choose a free deck or select Minha coleção to use your cards.')),
+     paragraph(t('Os atributos descrevem as regras do jogo. O acervo misto reúne espécies de regiões diferentes.',
+       'Attributes describe the game rules. The mixed collection combines species from different regions.')),
+     h('h3',null,'Pantanal · 0.3'),
+     paragraph(t('O treino local não usa moedas, não dá prêmios e mantém a coleção intacta. As salas online são gratuitas, sem recompensas ou pontos no ranking.',
+       'Local practice uses no coins, awards no prizes and leaves your collection unchanged. Online rooms are free and offer no rewards or ranking points.'))))));
  }
- FeedbackTab=function Feedback({session,lang}){
-  return h(FeedbackPage,{key:session?.user?.id,lang});
+ FeedbackTab=function Feedback({session,lang,onNavigate}){
+  return h(FeedbackPage,{key:session?.user?.id,lang,onNavigate});
  };
 
  function Privacy({t}){
@@ -354,7 +364,7 @@
    paragraph(t('O diamante de bioma fica disponível conforme os biomas crescem. Para a insígnia de família, complete uma família com pelo menos três espécies. Ela tem um único nível.',
     'The diamond tier becomes available as biomes grow. Complete a family with at least three species for the single-tier family insignia.')));
  }
- // O botão de chances da coleção e o link do rodapé levam à mesma
+ // O botão de chances da coleção e o menu Mais levam à mesma
  // página. Apenas o primeiro pede para abrir a seção de probabilidades.
  let openOdds=false;
  if(typeof HomeTab==='function'){

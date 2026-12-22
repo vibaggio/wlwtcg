@@ -78,6 +78,20 @@ async function test(){
    await shot(w);
   }
   assert.ok(await page.evaluate(()=>['EmaeSans','EmaeSerif'].every(family=>[400,700].every(weight=>document.fonts.check(weight+' 16px '+family,"Ema'ẽ")))));
+  assert.equal(await page.locator('footer').count(),0);
+  const contact=async(en=false)=>{
+   const mobile=await one('#menu').isVisible();
+   if(mobile)await click('#menu');
+   await click('[data-act=contact]');
+   assert.equal(await one('dialog h2').textContent(),en?'Feedback and contact':'Feedback e contato');
+   assert.equal(await one('dialog .contact-link').getAttribute('href'),'mailto:contato@wildlens.com.br');
+   await click('dialog summary');await one('dialog a[href="emae/OFL.txt"]').waitFor();
+   for(const name of authors)assert.ok((await one('dialog details').textContent()).includes(name));
+   assert.ok(await one('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await page.keyboard.press('Escape');await one('dialog[open]').waitFor({state:'hidden'});
+   await one(mobile?'#menu:focus':'[data-act=contact]:focus').waitFor();
+  };
+  await contact();
   await login('.play-now');
   await click('#menu');
   await login('.mobile-access');
@@ -96,6 +110,7 @@ async function test(){
   await start();
   await click('[data-act=en]');
   await click('#theme');
+  await contact(true);
   await login('.play-now','Back');
   assert.equal(await one('.play-now').textContent(),'Play now');
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark');

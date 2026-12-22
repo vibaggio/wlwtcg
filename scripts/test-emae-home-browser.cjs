@@ -114,7 +114,7 @@ async function test(){
   assert.deepEqual(await q('.ea-total b').allTextContents(),['145','18']);
   assert.equal(await q('.wl-record .cs-author').innerText(),'Felipe Peters');
   await logo('.wl-record .cs-wl-lock');
-  await logo('.ea-footer-word');
+  assert.equal(await q('.wl-colophon,.wild-footer,.ea-contact').count(),0);
   const fit=async width=>{
    await page.setViewportSize({width,height:width<700?844:850});
    const mobile=width<=850;

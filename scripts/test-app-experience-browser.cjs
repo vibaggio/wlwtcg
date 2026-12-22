@@ -16,7 +16,7 @@ const css=[...html.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/style>/gi)
 const from=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return app.slice(i,j)};
 const icons=from('const atlasIcons={','function AtlasNav(');
 const welcome=from('function WelcomeDialog(','function Main(');
-const footer=from('function GameFooter(','const atlasIcons=');
+const contact=from('function GameContact(','const atlasIcons=');
 const game=from('function JogarTab(','\nfunction usePublishedNews(');
 (async()=>{
  const browser=await chromium.launch({headless:true});
@@ -43,7 +43,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     ${from('function Avatar(props)','function PixelCharacter(props)')}
    ${icons}
    ${welcome}
-   ${footer}
+   ${contact}
    ${game}
    const cards=Array.from({length:5},(_,index)=>({card_id:'card-'+index,common_name:'Espécie '+index,attributes:{}}));
    const db={from:()=>({select:()=>({order:()=>Promise.resolve({data:cards})})})};
@@ -114,31 +114,31 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   await page.setViewportSize({width:1440,height:900});
   const desktopModeColumns=await page.locator('.wl-game-modes').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert.equal(desktopModeColumns,3);
-  // Use the real shared footer and theme cascade, not a mock button.
+  // Exercise the contact links in the real document cascade.
   for(const width of [320,390,1280]){
     await page.setViewportSize({width,height:844});
     for(const theme of ['light','dark']){
       for(const lang of ['pt','en']){
         await page.evaluate(({theme,lang})=>{
+          const h=React.createElement;
           document.documentElement.dataset.theme=theme;
-          window.testRoot.render(React.createElement('div',{className:'revista-shell'},React.createElement('main',{className:'revista-page','data-view':'hoje'},React.createElement(GameFooter,{lang,onNavigate:()=>{}}))));
+          window.testRoot.render(h('div',{className:'revista-shell wl-book'},h('main',{className:'revista-page','data-view':'feedback'},
+            h('section',{className:'ea-help'},h(GameContact,{key:theme+lang,lang,onNavigate:()=>{}})))));
         },{theme,lang});
-        const button=page.getByRole('button',{name:lang==='en'?'About':'Sobre',exact:true});
+        await page.getByText(lang==='en'?'About and credits':'Sobre e créditos',{exact:true}).click();
+        const button=page.getByRole('button',{name:lang==='en'?'About the project':'Sobre o projeto',exact:true});
         await button.waitFor();
-        await page.mouse.move(0,0);
-        await button.evaluate(el=>el.scrollIntoView({block:'nearest'}));
-        await page.waitForFunction(el=>getComputedStyle(el).color==='rgb(240, 255, 239)'&&getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)',await button.elementHandle());
-        const actual=await button.evaluate(el=>({fg:getComputedStyle(el).color,bg:getComputedStyle(el).backgroundColor,visible:el.getBoundingClientRect().width>0}));
-        assert.equal(actual.visible,true);
-        assert.equal(actual.fg,'rgb(240, 255, 239)');
-        assert.equal(actual.bg,'rgba(0, 0, 0, 0)');
+        const email=page.locator('.ea-contact-link');
+        assert.equal(await email.getAttribute('href'),'mailto:contato@wildlens.com.br');
+        assert.ok((await email.boundingBox()).height>=44);
+        assert.ok((await button.boundingBox()).height>=44);
         await button.focus();
         assert.equal(await button.evaluate(el=>document.activeElement===el),true);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
       }
     }
   }
-  console.log('Chromium: real footer contrast and focus in PT/EN, light/dark, 320/390/1280px');
+  console.log('Chromium: contact links and focus in PT/EN, light/dark, 320/390/1280px');
   // Mount the authenticated shell with isolated account and editorial fixtures.
   const highlights=from('const headerPhotos =','function WildLensWordmark(');
   const shell=from('function AtlasNav(','function InstructionsTab(');

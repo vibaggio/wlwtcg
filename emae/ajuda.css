@@ -75,6 +75,16 @@
   & :is(.ea-story,.ea-start)>div {display:grid; gap:14px; padding:clamp(20px,2.3cqw,32px)}
   & .ea-start p {color:#e4ebdc}
   & .ea-start button {justify-self:start}
+  & .ea-contact {
+    display:grid; grid-template-columns:minmax(0,1fr); padding:4px 16px;
+    border:1px solid var(--ea-line); border-radius:16px; background:var(--ea-panel);
+    & a {display:flex; align-items:center; min-height:46px; color:var(--ea-ink); font-weight:700; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere}
+    & summary {border-top:1px solid var(--ea-line); min-height:46px; padding:8px 0; font-size:.96rem}
+    & .ea-credits {display:grid; gap:4px; padding:10px 0 16px}
+    & .ea-credits h2 {font-size:1.25rem}
+    & .ea-credits p {margin-block:6px}
+    & button {justify-self:start; margin-top:8px}
+  }
   & .ea-support {grid-template-columns:1.18fr 1fr}
   & form summary,& .ea-history summary {padding:8px 0; min-height:44px; font-size:.94rem; color:var(--ea-soft)}
   & form details[open] label {margin-top:8px}

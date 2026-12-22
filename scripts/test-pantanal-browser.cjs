@@ -78,6 +78,7 @@ assert.equal(fake.length,16);
   await board.locator('.piece .tcard').first().waitFor();await shot('table');
   assert.equal(await board.locator('.piece .tcard').count(),3);
   assert.equal(await board.locator('input[type=password]').count(),0);
+  assert.equal(await board.locator('footer').count(),0);
   assert.equal(await board.locator('#marks #cs-seal-1').count(),1);
   await click('colecao');
   assert.equal(await board.locator('.specimen .tcard').count(),11);

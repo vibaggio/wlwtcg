@@ -457,7 +457,6 @@ function openDuel(){
  $('table').classList.add('online');
  showIntro=false;side=0;history=[];stage='lobby';setup=0;
  g={h:0};requestId=crypto.randomUUID();
- document.querySelector('footer').textContent='WildLens · Pantanal 0.3 · Sala online · Sem custo, recompensas ou ranking.';
  net=conectarDuelo(online,{
   freeze:value=>{$('app').inert=value;$('app').setAttribute('aria-busy',String(value))},
   status:roomStatus,update:applyRoom,

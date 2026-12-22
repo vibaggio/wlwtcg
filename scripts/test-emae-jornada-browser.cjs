@@ -168,7 +168,7 @@ async function first(browser,width){
   await page.waitForFunction(()=>!window.__albumBiome);
   assert.ok(await page.evaluate(()=>scrollY>0&&document.getElementById('album-Pantanal').getBoundingClientRect().top<innerHeight));
   await go('colecao','Coleção','colecao');
-  await main.getByRole('button',{name:'Sobre',exact:true}).click();
+  await go('mais','Sobre','sobre');
   await q('[data-topic=odds]').waitFor();assert.equal(await q('[data-topic=odds][open]').count(),0);
   await atTop('about');
   assert.deepEqual(await events(),logs);

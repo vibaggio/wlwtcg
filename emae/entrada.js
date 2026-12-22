@@ -17,7 +17,7 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=3-app-1';
+   css.href='emae/entrada.css?v=3-app-1-contato-1';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
@@ -132,7 +132,8 @@ function draw(){
  app.innerHTML=`<a class="skip" href="#capa">${t('Pular para o conteúdo','Skip to content')}</a>
  <header><a class="logo" href="#inicio" aria-label="${t("Ema'ẽ, início","Ema'ẽ, home")}">${brand}</a>
  <nav id="nav" aria-label="${t('Menu principal','Main menu')}">
- <a href="#cartas">${t('Cartas','Cards')}</a><a href="#trilhas">Trilhas</a><a href="#sobre">${t('Sobre','About')}</a>${go(t('Entrar','Sign in'),'mobile-access')}</nav>
+ <a href="#cartas">${t('Cartas','Cards')}</a><a href="#trilhas">Trilhas</a><a href="#sobre">${t('Sobre','About')}</a>
+ <button data-act="contact" aria-haspopup="dialog">${t('Contato','Contact')}</button>${go(t('Entrar','Sign in'),'mobile-access')}</nav>
  <div class="tools">
  <div class="languages" role="group" aria-label="${t('Idioma','Language')}">
  <button lang="pt-BR" data-act="pt" aria-label="Português" aria-pressed="${!en}">PT</button><button lang="en" data-act="en" aria-label="English" aria-pressed="${en}">EN</button></div>
@@ -175,11 +176,7 @@ function draw(){
  <figcaption>${t('Rabo-branco-de-garganta-rajada','Scale-throated hermit')} ${credit('Alan da Costa')}</figcaption></figure></section>
  <details id="privacidade"><summary>${t('Sobre o acesso alfa e a privacidade','About alpha access and privacy')}${icon('plus')}</summary>
  <p>${privacy()}</p>${go(t('Acessar o alfa','Access the alpha'))}</details>
- </main>
- <footer><a href="#inicio" class="logo">${brand}</a><a href="mailto:contato@wildlens.com.br">${t('Contato','Contact')}</a>
- <button data-act="authors">${t('Créditos','Credits')}</button>
- <a href="mailto:contato@wildlens.com.br?subject=Ema%27%E1%BA%BD%20-%20Feedback">Feedback</a>
- <a class="top" href="#inicio">${t('Voltar ao topo','Back to top')}</a></footer>`;
+ </main>`;
  theme(); showTrail(); wireRack();
 }
 function privacy(){
@@ -400,12 +397,16 @@ function about(){
  <p>${t("É esse segundo olhar que inspira o Ema'ẽ. No álbum, cada carta guarda o nome da espécie e de quem a fotografou. Nas trilhas ilustradas, você escolhe o instante de fazer a foto.","That second look is what inspires Ema'ẽ. Each card records the name of the species and its photographer. On the illustrated trails, you decide when to take the shot.")}</p>
  <p>${t('A gente protege aquilo que ama. E só pode amar aquilo que tem a oportunidade de conhecer.','We protect what we love. And we can only love what we get a chance to know.')}</p>`);
 }
-function authors(){
+function contact(){
  const list=['Felipe Peters','Joares May','Alan da Costa'];
- display('panel',`${eyebrow('camera',t('Fotografia','Photography'))}<h2 id="dialog-title">${t('Créditos','Credits')}</h2>
+ display('panel',`${eyebrow('leaf',"Ema'ẽ")}<h2 id="dialog-title">${t('Feedback e contato','Feedback and contact')}</h2>
+ <a class="contact-link" href="mailto:contato@wildlens.com.br">contato@wildlens.com.br</a>
+ <a class="btn" href="mailto:contato@wildlens.com.br?subject=Ema%27%E1%BA%BD%20-%20Feedback">${t('Enviar feedback por e-mail','Send feedback by email')}</a>
+ <details><summary>${t('Créditos','Credits')}${icon('plus')}</summary>
  ${list.map((author,k)=>`<p><strong>${credit(author)}</strong><br>${[k===0?'Jaguarundi':k===2?t('Rabo-branco-de-garganta-rajada','Scale-throated hermit'):null,...especies.filter(c=>c.author===author).map(c=>t(c.pt,c.en))].filter(Boolean).join(' · ')}</p>`).join('')}
  <p>${t('As paisagens são ilustrações do jogo Trilhas.','The landscapes are illustrations from Trilhas.')}</p>
- <a href="emae/OFL.txt" rel="noopener" target="_blank">Fraunces · DM Sans · SIL Open Font License</a>`);
+ <a href="emae/OFL.txt" rel="noopener" target="_blank">Fraunces · DM Sans · SIL Open Font License</a></details>`);
+ if(find('#menu').getClientRects().length)opener=find('#menu');
 }
 function menu(v){
  const button=find('#menu');
@@ -422,7 +423,7 @@ const actions={
  earlier:()=>stepCard(-1),later:()=>stepCard(1),
  sample:()=>readCard(currentSlide),zoomCard:()=>readCard(selected,true),returnCard:()=>readCard(selected),
  nextTrail:()=>{scene=(scene+1)%7;showTrail()},prevTrail:()=>{scene=(scene+6)%7;showTrail()},
- cat:()=>lightbox(true),bird:()=>lightbox(false),about,authors
+ cat:()=>lightbox(true),bird:()=>lightbox(false),about,contact
 };
 surface.addEventListener('click',e=>{
  if(!e.target.closest('#menu')&&find('#nav').classList.contains('open'))menu(false);
