@@ -39,7 +39,7 @@ async function test(){
    return route.fulfill({path:file});
   });
   const one=s=>page.locator(s).first(),click=s=>one(s).click();
-  const start=()=>one('#capa .play-now').waitFor();
+  const start=()=>one('#final .play-now').waitFor();
   const settle=()=>page.evaluate(()=>document.fonts.ready.then(()=>true));
   const shot=async name=>{if(out)await page.screenshot({path:path.join(out,'emae-'+name+'.png'),animations:'disabled'})};
   async function login(selector,back='Voltar'){
@@ -57,21 +57,23 @@ async function test(){
   await start();
   await settle();
   assert.match(await page.title(),/Ema'ẽ/);
-  assert.equal(await one('header .word').textContent(),"Ema'ẽ");
-  assert.equal(await page.locator('#cartas .card .word').count(),9);
+  assert.equal(await one('header .brand').textContent(),"Ema'ẽ");
   const authors=await page.evaluate(()=>landingGalleryCards.map(card=>card.photographer));
-  assert.deepEqual(await page.locator('#cartas .card .by').allTextContents(),authors);
-  assert.equal((await one('#capa h1').textContent()).trim(),'Explore o Brasil, carta por carta.');
-  assert.equal(await one('#sobre h2').textContent(),'que tudo aquilo que a gente coleciona aqui, continue vivo lá fora');
+  assert.equal(await one('#capa h1').textContent(),'que tudo aquilo que a gente coleciona aqui, continue vivo lá fora');
+  assert.equal(await page.locator('#bylines figure').count(),3);
+  assert.equal(await page.locator('#conservacao article a[href^="https://"]').count(),2);
+  assert.equal(await page.locator('#modes details').count(),5);
+  assert.equal(await page.locator('#places button').count(),7);
+  await one('#seal .fra-frame').waitFor();
   assert.equal(await page.locator('.wl-field').count(),0);
   assert.equal(await page.locator('#startup').isVisible(),false);
-  assert.equal(await page.locator('input').count(),0);
+  assert.equal(await page.locator('input:not([type=range])').count(),0);
   for(const [w,h] of [[1366,850],[844,390],[768,1024],[430,932],[390,844],[320,568]]){
    await page.setViewportSize({width:w,height:h});
    await settle();
    const bad=await one('#emae-entrada').evaluate(host=>{
     const q=host.shadowRoot;
-    return [...q.querySelectorAll('header,h1,h2,.hero-copy,.actions,.hero-copy button,.trail-copy,footer')].filter(el=>el.offsetWidth&&(el.getBoundingClientRect().right>innerWidth+1||el.scrollWidth>el.clientWidth+2)).map(el=>el.tagName+'.'+el.className);
+    return [...q.querySelectorAll('header,.bar,h1,h2,.cover,.actions,.landscape,.entry-actions,#ticks,.projects')].filter(el=>el.offsetWidth&&(el.getBoundingClientRect().right>innerWidth+1||el.scrollWidth>el.clientWidth+2)).map(el=>el.tagName+'.'+el.className);
    });
    assert.deepEqual(bad,[],w+' '+JSON.stringify(bad));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -83,12 +85,12 @@ async function test(){
    const mobile=await one('#menu').isVisible();
    if(mobile)await click('#menu');
    await click('[data-act=contact]');
-   assert.equal(await one('dialog h2').textContent(),en?'Feedback and contact':'Feedback e contato');
-   assert.equal(await one('dialog .contact-link').getAttribute('href'),'mailto:contato@wildlens.com.br');
-   await click('dialog summary');await one('dialog a[href="emae/OFL.txt"]').waitFor();
-   for(const name of authors)assert.ok((await one('dialog details').textContent()).includes(name));
-   assert.ok(await one('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-   await page.keyboard.press('Escape');await one('dialog[open]').waitFor({state:'hidden'});
+   assert.equal(await one('#reader h2').textContent(),en?'Feedback and contact':'Feedback e contato');
+   assert.equal(await one('#reader .contact-link').getAttribute('href'),'mailto:contato@wildlens.com.br');
+   await click('#reader summary');await one('#reader a[href="emae/OFL.txt"]').waitFor();
+   for(const name of authors)assert.ok((await one('#reader details').textContent()).includes(name));
+   assert.ok(await one('#reader').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await page.keyboard.press('Escape');await one('#reader[open]').waitFor({state:'hidden'});
    await one(mobile?'#menu:focus':'[data-act=contact]:focus').waitFor();
   };
   await contact();
@@ -118,21 +120,22 @@ async function test(){
   await click('[data-act=pt]');
   console.log('PASS entry, in-place auth, language, theme and six viewports');
   await click('[data-act=pack]');
+  await one('.wl-envelope-trigger').waitFor();
   await click('[data-act=unseal]');
   await one('.preview-card .full-card').waitFor();
   const seen=new Set();
   for(let i=0;i<5;i++){
-   assert.match(await one('dialog .progress').textContent(),new RegExp((i+1)+' / 5'));
-   assert.equal(await one('dialog .card .word').textContent(),"Ema'ẽ");
-   assert.ok(authors.includes(await one('dialog .card .by').textContent()));
-   seen.add(await one('dialog h2').textContent());
+   assert.match(await one('#reader .progress').textContent(),new RegExp((i+1)+' / 5'));
+   assert.equal(await one('#reader .card .word').textContent(),"Ema'ẽ");
+   assert.ok(authors.includes(await one('#reader .card .by').textContent()));
+   seen.add(await one('#reader h2').textContent());
    if(i===0){
-    await click('dialog [data-act=zoomCard]');
+    await click('#reader [data-act=zoomCard]');
     await click('[data-act=returnCard]');
     await shot('sample');
     // Um botão que sobe ao receber o ponteiro pode oscilar entre dois quadros.
     await page.mouse.move(1,1);
-    const next=one('dialog [data-act=later]');
+    const next=one('#reader [data-act=later]');
     const rect=await next.boundingBox();
     await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height-1);
     const tops=await next.evaluate(async el=>{
@@ -145,25 +148,50 @@ async function test(){
     });
     assert.equal(new Set(tops).size,1,'Próxima carta precisa permanecer estável até a borda');
    }
-   if(i!==4)await click('dialog [data-act=later]');
+   if(i!==4)await click('#reader [data-act=later]');
   }
   assert.equal(seen.size,5);
   assert.deepEqual(await page.evaluate(()=>window.calls),[]);
   assert.deepEqual(writes,[]);
   assert.deepEqual(games,[]);
   await login('dialog .play-now');
-  await click('#cartas .specimen');
+  await click('#gallery');
+  const names=[];
+  for(let i=0;i<9;i++){
+   names.push(await one('#reader .card .by').textContent());
+   await click('#reader [data-act=later]');
+  }
+  assert.deepEqual(names,authors);
   await page.keyboard.press('Escape');
-  await page.waitForFunction(()=>document.querySelector('#emae-entrada').shadowRoot.activeElement?.classList.contains('specimen'));
+  await page.waitForFunction(()=>document.querySelector('#emae-entrada').shadowRoot.activeElement?.id==='gallery');
   await click('nav a[href="#trilhas"]');
   assert.equal(page.url(),origin+'/');
   const trails=new Set();
   for(let i=0;i<7;i++){
    trails.add(await one('#trilhas h3').textContent());
-   await click('[data-act=nextTrail]');
+   await click('#places [data-idx="'+((i+1)%7)+'"]');
   }
   assert.equal(trails.size,7);
-  await login('.trails-cover .trail-copy [data-act=login]');
+  for(let i=0;i<5;i++){
+   await click('#ticks button[data-i="'+i+'"]');
+   assert.equal(await one('#level').inputValue(),String(i));
+  }
+  assert.match(await one('#step').textContent(),/Visitante · 100%/);
+  const visitors=new Set();
+  for(let i=0;i<3;i++){
+   visitors.add(await one('#postTitle').textContent());await click('#change');
+  }
+  assert.equal(visitors.size,3);
+  await click('#bylines .print');await click('.nextphoto');
+  assert.match(await one('#reader h2').textContent(),/Rabo-branco/);
+  await page.keyboard.press('Escape');
+  await click('#moreart');assert.equal(await page.locator('#reader .proof img').count(),2);
+  await page.keyboard.press('Escape');
+  await click('.spread');await click('#scan');await one('#flip.turned').waitFor();
+  await click('#scan');await click('#outside');
+  assert.equal(page.url(),origin+'/');
+  assert.equal(await page.locator('html[data-emae-modal]').count(),0);
+  await login('#final .play-now');
   assert.deepEqual(await page.evaluate(()=>window.calls),[]);
   assert.deepEqual(writes,[]);
   assert.deepEqual(games,[]);
@@ -237,7 +265,7 @@ async function test(){
   assert.doesNotMatch(await guide.innerText(),/Chrome/);
   await shot('iphone');
   await page.keyboard.press('Escape');
-  await click('[data-act=en]');await click('#theme');
+  await click('#menu');await click('[data-act=en]');await click('#menu');await click('#theme');
   await page.getByRole('button',{name:'Install app',exact:true}).click();
   assert.match(await guide.innerText(),/Add to Home Screen/);
   await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
