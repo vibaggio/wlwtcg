@@ -1,0 +1,119 @@
+// Public schedule snapshot, anonymous local fixtures. No network or answer keys.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
+const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const dates=[["aurora","2027-01-01","2027-01-06",0],
+ ["polen","2027-01-29","2027-01-28",0],
+ ["brejo","2027-02-02","2027-02-01",6],
+ ["coro","2027-02-26","2027-02-25",6],
+ ["fauna","2027-03-03","2027-03-02",0],
+ ["agua","2027-03-22","2027-03-21",6],
+ ["solo","2027-04-15","2027-04-14",0],
+ ["inventario","2027-04-21","2027-04-20",0],
+ ["caatinga","2027-04-28","2027-04-27",6],
+ ["vida","2027-05-22","2027-05-21",0],
+ ["atlantica","2027-05-27","2027-05-26",6],
+ ["ambiente","2027-06-05","2027-06-03",6],
+ ["oceanos","2027-06-08","2027-06-07",0],
+ ["serie","2027-06-10","2027-06-10",6],
+ ["mangue","2027-07-26","2027-07-25",6],
+ ["foto","2027-08-19","2027-08-18",0],
+ ["mico","2027-08-26","2027-08-25",6],
+ ["biologia","2027-09-03","2027-09-01",0],
+ ["amazonia","2027-09-05","2027-09-04",0],
+ ["vet","2027-09-09","2027-09-08",6],
+ ["cerrado","2027-09-11","2027-09-11",6],
+ ["ave","2027-10-05","2027-10-04",0],
+ ["morcegos","2027-10-31","2027-10-30",0],
+ ["pantanal","2027-11-12","2027-11-10",6],
+ ["onca","2027-11-29","2027-11-29",0],
+ ["pegadas","2027-12-05","2027-12-04",0],
+ ["montanha","2027-12-11","2027-12-10",6],
+ ["pampa","2027-12-17","2027-12-16",0],
+ ["natal","2027-12-25","2027-12-24",6]];
+const cycles=[["aguas","2026-12-22"],
+ ["chuvas","2027-01-12"],
+ ["igapo","2027-02-08"],
+ ["neblina","2027-03-06"],
+ ["veredas","2027-03-27"],
+ ["voos","2027-05-04"],
+ ["vazante","2027-06-18"],
+ ["orvalho","2027-07-07"],
+ ["castanhas","2027-07-31"],
+ ["florada","2027-09-16"],
+ ["luar","2027-10-11"],
+ ["campinas","2027-11-14"]];
+const time=s=>Date.parse(s+'T00:00:00-03:00'),day=86400000,iso=t=>new Date(t).toISOString();
+function session(){
+ const api=window.supabase.createClient(),rpc=api.rpc;
+ if(localStorage.getItem('langQA'))window.fixture.lang='en';
+ api.auth.getSession=async()=>({data:{session:{user:{id:'fixture'},access_token:'test'}}});
+ api.rpc=async(n,args={})=>['app_nature_cycle','app_field_dates'].includes(n)?{data:await calendarQA(n,args)}:rpc(n,args);
+}
+(async()=>{
+ const b=await chromium.launch();
+ try{
+ const page=await b.newPage({viewport:{width:390,height:890},timezoneId:'Pacific/Kiritimati',reducedMotion:'reduce'});
+ let now=time('2027-06-10'),errors=[],writes=[];
+ const cal=cycles.map(([code,d],i)=>{const start=i?time(d):Date.parse('2026-12-22T18:29:00.939Z');return {code,start:iso(start),end:iso(start+14*day)}});
+ const items=dates.map(([code,date,d,goal])=>({code,date,goal,start:iso(time(d)),end:iso(time(d)+3*day),announce:iso(time(d)-7*day+9*3600000),points:0}));
+ const all=items.concat(cal).sort((a,b)=>a.start.localeCompare(b.start));
+ for(let i=1;i<all.length;i++)assert.ok(all[i].start>=all[i-1].end,all[i].code);
+ page.setDefaultTimeout(6000);
+ page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});
+ page.on('console',msg=>{if(msg.text().includes('attribute d:'))errors.push(msg.text())});
+ await page.exposeFunction('calendarQA',(n,args)=>{
+  if(args.p_show!=null||args.p_pin!=null||args.p_clue!=null)writes.push(n);
+  const clock=iso(now);
+  if(n==='app_field_dates')return {clock,next:iso(now+day),items:items.map(x=>({...x,phase:clock<x.start?'scheduled':clock<x.end?'live':'past',posted:x.start<=clock&&clock<x.end?x.start:null}))};
+  const calendar=cal.map(c=>({...c,closed:clock>=c.end})),active=cal.find(c=>c.start<=clock&&c.end>clock);
+  const e=cal.find(c=>c.code===args.p_code)||active||calendar.find(c=>!c.closed)||cal.at(-1),upcoming=clock<e.start;
+  return {clock,calendar,active:active?.code||null,edition:e.code,started:e.start,ends:e.end,ended:clock>=e.end,upcoming,
+   phase:upcoming?0:3,goal:upcoming?null:120,points:upcoming?0:60,mine:0,today:{}}
+ });
+ await routeApp(page,writes,session);
+ const q=s=>page.locator(s),tap=s=>q(s).first().click(),esc=()=>page.keyboard.press('Escape');
+ async function snap(file){if(process.env.WL_ARTIFACTS)await q('dialog:visible').first().screenshot({path:path.join(process.env.WL_ARTIFACTS,file+'.png')})}
+ async function fit(width){
+  await page.setViewportSize({width,height:900});await page.waitForTimeout(45);
+  assert.deepEqual(await page.evaluate(()=>Array.from(document.querySelectorAll('.cy-book,.cy-guide,.cy-guide li,.cy-book button,.cy-banner,.dt-hero,.dt-book,.dt-book button')).filter(x=>x.clientWidth&&x.scrollWidth>x.clientWidth+2).map(x=>x.className)),[])
+ }
+ await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await esc();
+ await q('.cy-banner').getByText('Baías da vazante').waitFor();
+ assert.match(await q('.cy-banner').first().innerText(),/Próxima expedição/);
+ await tap('.cy-banner');await q('.cy-guide summary').waitFor();
+ assert.equal(await q('.cy-score').count(),0);assert.equal(await q('.cy-calendar button').count(),12);
+ assert.match(await q('.cy-date').innerText(),/18.*jun.*01.*jul.*23:59/);
+ await tap('.cy-guide summary');assert.equal(await q('.cy-guide li').count(),4);
+ assert.match(await q('.cy-guide li[data-live=true]').innerText(),/primeira carta/);
+ await snap('agenda');await q('.cy-guide select').selectOption('*');
+ assert.equal(await q('.cy-guide li').count(),41);
+ for(let w of [1366,1024,850,720,560,390,350,320])await fit(w);
+ await q('.cy-guide select').selectOption('2027-09');assert.equal(await q('.cy-guide li').count(),5);
+ await tap('.cy-guide summary');
+ const drawings=new Set();
+ for(const [id] of cycles.slice(6)){
+  await tap('[data-event='+id+']');await q('[data-event='+id+'][aria-pressed=true]').waitFor();await fit(320);
+  drawings.add(await q('.cy-hero canvas').evaluate(c=>c.toDataURL()));
+  for(let i=0;i<5;i++){
+   await q('.cy-steps button').nth(i).click();
+   drawings.add(await q('.cy-hero canvas').evaluate(c=>c.toDataURL()))
+  }
+  assert.equal(await q('.cy-action').count(),0)
+ }
+ assert.equal(drawings.size,36);
+ await esc();await tap('.dt-banner:not(.dt-info)');await q('.dt-play').waitFor();await snap('serie');
+ assert.equal(await q('[data-day]').count(),29);
+ const stamps=new Set();
+ for(const [code,date] of dates){
+  await tap('[data-day="'+date+'"]');await fit(320);
+  stamps.add(await q('.dt-hero .dt-seal').first().locator('path[transform="scale(1.15)"]').getAttribute('d'));
+  assert.ok(await page.evaluate(c=>['pt','en'].every(lang=>['labels','clues'].every(k=>new Set(EmaeDateThemes[c][lang][k]).size===3)),code))
+ }
+ assert.equal(stamps.size,29);await esc();
+ await page.evaluate(()=>localStorage.setItem('langQA','en'));now=time('2027-10-20');await page.reload();
+ await q('.cy-banner').getByText('Moonlit cacti').waitFor();await tap('.cy-banner');await q('.cy-score').waitFor();
+ await tap('.cy-guide summary');await fit(320);assert.match(await q('.cy-guide li[data-live=true]').innerText(),/Moonlit cacti/);
+ assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
+ console.log('PASS 41 events, 12 cycles, 36 new scenes, 29 stamps, intervals, 8 widths, PT/EN, UTC+14, no writes')
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

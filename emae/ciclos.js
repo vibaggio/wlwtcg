@@ -20,8 +20,30 @@ window.EmaeCycles=(()=>{
    ['Springs','Green palms','Stream','Yellow blossoms','Colourful skies']],
   voos:['Rotas de migração','Migration routes','Pampa','Pampa','Campos do sul',
    ['Pequenas lagoas','Capim em flor','Área alagada','Bando em voo','Pouso na margem'],
-   ['Small ponds','Flowering grass','Wetlands','Flock in flight','Resting birds']]
+   ['Small ponds','Flowering grass','Wetlands','Flock in flight','Resting birds']],
+  vazante:['Baías da vazante','Pools of the ebb tide','Pantanal','Pantanal','Margens do rio · Mata ciliar',
+   ['O rio recua','Bancos de areia','Aguapés em flor','Garças sobre a baía','Família de capivaras'],
+   ['Receding river','Sandbanks','Water hyacinths','Egrets over the bay','Capybara family']],
+  orvalho:['Serra das bromélias','Bromeliad ridge','Mata Atlântica','Atlantic Forest','Trilha da serra',
+   ['Névoa entre serras','Fios de água','Bromélias em flor','Gotas de orvalho','Beija-flor na encosta'],
+   ['Valley mist','Rivulets','Bromeliad bloom','Dew drops','Hillside hummingbird']],
+  castanhas:['Sentinelas da floresta','Forest sentinels','Amazônia','Amazon','Copas da floresta',
+   ['Luz na copa','Cipós','Frutos no chão','Sementes à vista','Cutia no castanhal'],
+   ['Canopy light','Vines','Fallen fruit','Exposed seeds','Agouti in the grove']],
+  florada:['Jardim dos campos','Grassland garden','Cerrado','Cerrado','Vereda dos buritis',
+   ['Brotações','Capins dourados','Flores do campo','Borboletas','Tamanduá na vereda'],
+   ['Green shoots','Golden grasses','Wildflowers','Butterflies','Giant anteater']],
+  luar:['Luar entre mandacarus','Moonlit cacti','Caatinga','Caatinga','Sertão pedregoso',
+   ['Primeiras estrelas','Nasce a Lua','Botões nos cactos','Flores noturnas','Morcegos em voo'],
+   ['First stars','Moonrise','Cactus buds','Night flowers','Bats in flight']],
+  campinas:['Vento nas coxilhas','Wind on the hills','Pampa','Pampa','Campos do sul',
+   ['Verde nas colinas','Espigas ao vento','Flores do campo','Aves no horizonte','Ema com filhotes'],
+   ['Green hills','Swaying seed heads','Grassland flowers','Birds on the horizon','Rhea with chicks']]
+
  };
+ const second=new Set(['vazante','orvalho','castanhas','florada','luar','campinas']);
+ const nextEvent=r=>r.calendar.find(x=>x.code===r.active)||r.calendar.find(x=>!x.closed)||r.calendar.at(-1);
+ const inclusiveEnd=value=>new Date(Date.parse(value)-1);
  const cuts=[10,25,50,75,100];
  function Art({id,phase}){
   const ref=useRef();
@@ -49,7 +71,7 @@ window.EmaeCycles=(()=>{
     if(seq!==serial.current)return;
     if(err||!r||!guest&&(!events[r.edition]||!Array.isArray(r.calendar)))throw Error();
     set(r);see(null);
-    if(!guest&&(r.active===r.edition||!r.active&&r.edition===r.calendar.at(-1)?.code))remember(r.phase);
+    if(!guest&&nextEvent(r)?.code===r.edition)remember(r.upcoming?0:r.phase);
     if(share!=null)say(share?t('Paisagem no perfil público.','Landscape shown on public profile.'):t('Paisagem retirada do perfil.','Landscape removed.'));
    }catch{if(seq===serial.current)fail(true)}
    finally{if(seq===serial.current){guard.current=false;wait(false)}}
@@ -57,11 +79,13 @@ window.EmaeCycles=(()=>{
   useEffect(()=>{set(null);read();return ()=>{serial.current++;guard.current=false}},[username,mode]);
   useEffect(()=>{
    if(!data||guest)return;
-   const active=data.calendar.find(x=>x.code===data.active);
-   const until=active?Date.parse(active.end)-Date.parse(data.clock):0;
-   if(until<=0)return;
-   const id=setTimeout(()=>read(),Math.min(2147483000,until+1000));
-   return ()=>clearTimeout(id)
+   const now=Date.parse(data.clock);
+   const next=Math.min(...data.calendar.flatMap(c=>[Date.parse(c.start),Date.parse(c.end)]).filter(at=>at>now));
+   let timer;
+   if(Number.isFinite(next))timer=setTimeout(()=>read(),Math.min(2147483000,next-now+100));
+   const resume=()=>{if(!document.hidden)read(panel.current?data.edition:null)};
+   document.addEventListener('visibilitychange',resume);
+   return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',resume)}
   },[data,guest]);
   useLayoutEffect(()=>{
    if(open&&panel.current){panel.current.closest('dialog').scrollTop=0;panel.current.focus({preventScroll:true})}
@@ -71,7 +95,10 @@ window.EmaeCycles=(()=>{
    return r?h('div',{className:'cy-post'},h(Art,{id:data.featured,phase:5}),h('div',null,h('small',null,t('Paisagem da comunidade','Community landscape')+' · '+r[2+l]),h('h3',null,r[l]))):null
   }
   const current=data?.edition,r=events[current],featured=data?.featured===current;
-  const overview=data?.calendar.find(c=>c.code===(data?.active||data?.calendar.at(-1).code));
+  const overview=data&&nextEvent(data);
+  const status=item=>item.closed?t('Encerrado','Ended'):item.code===data.active?t('Em andamento','Active'):t('Agendado','Scheduled');
+  const season=id=>(second.has(id)?t('Temporada 2','Season 2'):t('Temporada 1','Season 1'));
+  const range=item=>when(item.start,false)+' → '+when(inclusiveEnd(item.end),false);
   const banner=events[overview?.code];
   const live=data&&data.active===current;
   const ratio=data?.goal?Math.min(100,Math.floor(data.points*100/data.goal)):0;
@@ -89,9 +116,12 @@ window.EmaeCycles=(()=>{
    ];
    return h(React.Fragment,null,
     h('div',{className:'cy-hero'},h(Art,{id:current,phase}),
-     h('div',null,h('small',null,r[2+l]+'   /   '+(data.upcoming?t('Agendado','Scheduled'):data.ended?t('Encerrado','Ended'):t('Em andamento','Active'))),
+     h('div',null,h('small',null,season(current)+' · '+r[2+l]+' · '+(data.upcoming?t('Agendado','Scheduled'):data.ended?t('Encerrado','Ended'):t('Em andamento','Active'))),
       h('h3',null,r[l]),h('b',null,(preview!==null||data.upcoming?t('Prévia · ','Preview · '):'')+stage))),
-    h('p',{className:'cy-date'},when(data.started,true)+' → '+when(data.ends,true)+t(' · Brasília',' · Brasília time')),
+    h('p',{className:'cy-date'},when(data.started,true)+' → '+when(inclusiveEnd(data.ends),true)+t(' · Brasília',' · Brasília time')),
+    window.EmaeDates?.Agenda&&h(EmaeDates.Agenda,{cycles:data.calendar.filter(c=>events[c.code]).map(c=>({...c,
+     title:events[c.code][l],kind:season(c.code)+' · '+events[c.code][2+l],state:status(c),live:c.code===data.active,
+     phase:c.closed?'past':c.code===data.active?'live':'scheduled'}))}),
     !data.upcoming?h('div',{className:'cy-score'},
      h('div',{className:'cy-row'},h('b',null,t('Meta coletiva','Community goal')),h('strong',null,data.points+' / '+data.goal+' · '+ratio+'%')),
      h('progress',{max:data.goal,value:Math.min(data.goal,data.points),'aria-label':t('Meta coletiva','Community goal')}),
@@ -106,14 +136,20 @@ window.EmaeCycles=(()=>{
     data.phase===5&&preview===null&&button(featured?t('Retirar paisagem do perfil','Remove landscape from profile'):t('Exibir esta paisagem no perfil público','Show on public profile'),
      ()=>read(current,!featured),'cy-action',{'aria-pressed':featured}),
     notice&&h('p',{role:'status'},notice),
-    h('div',{className:'cy-row'},h('h3',null,t('Calendário','Calendar')),button(t('Voltar ao ciclo atual','Show current cycle'),()=>read(),'',{disabled:busy||!data.active||live})),
-    h('div',{className:'cy-calendar'},data.calendar.map((item,i)=>{
+    h('div',{className:'cy-row'},h('h3',null,t('Calendário','Calendar')),button(data.active?t('Voltar ao ciclo atual','Show current cycle'):overview.closed?t('Último ciclo','Last cycle'):t('Próxima expedição','Next expedition'),()=>read(),'',{disabled:busy||current===overview.code})),
+    ...[false,true].map(isSecond=>{
+     const subset=data.calendar.filter(x=>second.has(x.code)===isSecond&&events[x.code]);
+     if(!subset.length)return null;
+     return h('section',{className:'cy-volume',key:String(isSecond)},
+      h('h4',null,season(subset[0].code)+' · '+(isSecond?t('Encontros com a fauna','Wildlife encounters'):t('Paisagens do Brasil','Brazilian landscapes'))),
+      h('div',{className:'cy-calendar'},subset.map((item,i)=>{
       const text=events[item.code];
-      return !text?null:button(h(React.Fragment,null,h('small',null,'0'+(i+1)+' · '+text[2+l]),h('b',null,text[l]),
-        h('span',null,when(item.start,false)+' → '+when(item.end,false)),
-        h('small',null,item.closed?t('Encerrado','Ended'):item.code===data.active?t('Em andamento','Active'):t('Agendado','Scheduled'))),
+      return !text?null:button(h(React.Fragment,null,h('small',null,String(i+1).padStart(2,'0')+' · '+text[2+l]),h('b',null,text[l]),
+        h('span',null,range(item)),
+        h('small',null,status(item))),
        ()=>read(item.code),'',{'aria-pressed':item.code===current,key:item.code,'data-event':item.code})
-    })),
+    })))
+    }),
     h('h3',null,t('Como contribuir','How to contribute')),
     h('p',null,t('As ações registradas durante os 14 dias contam automaticamente, sem divulgar seu nome. Limites diários renovados à meia-noite de Brasília. Os pontos valem só para este ciclo.',
      'Actions recorded during the 14 days count automatically. Names are private. Daily limits reset at midnight in Brasília. Points apply only to this event.')),
@@ -122,9 +158,9 @@ window.EmaeCycles=(()=>{
     button(t('Atualizar progresso','Refresh progress'),()=>read(current)))
   }
   if(!data&&mode!=='hub')return null;
-  const trigger=button(banner?h(React.Fragment,null,h(Art,{id:overview.code,phase:activePhase}),
-    h('span',null,h('small',null,title+' · '+(data.active?t('Expedição coletiva','Community expedition'):t('Arquivo','Archive'))),h('b',null,banner[l]),
-     h('small',null,banner[2+l]+' · '+when(overview.start,false)+' → '+when(overview.end,false))),h('span',null,t('Ver calendário','Calendar')+' →')):title,
+  const trigger=button(banner?h(React.Fragment,null,h(Art,{id:overview.code,phase:!data.active&&!overview.closed?0:activePhase}),
+    h('span',null,h('small',null,title+' · '+season(overview.code)+' · '+(data.active?t('Expedição coletiva','Community expedition'):overview.closed?t('Arquivo','Archive'):t('Próxima expedição','Next expedition'))),h('b',null,banner[l]),
+     h('small',null,banner[2+l]+' · '+range(overview))),h('span',null,t('Ver calendário','Calendar')+' →')):title,
     ()=>{show(true);read()},'cy-banner',{'aria-haspopup':'dialog'});
   return h(React.Fragment,null,trigger,open&&h(FieldProfileDialog,{title,close:()=>show(false),locked:busy,en},
    h('div',{className:'cy-book',ref:panel,tabIndex:-1},busy&&h('p',{role:'status'},t('Atualizando…','Updating…')),
