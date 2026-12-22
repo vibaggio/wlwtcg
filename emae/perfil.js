@@ -124,12 +124,14 @@ function FieldPublicProfile({username,lang,expanded=false}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const state=useFieldProfile(()=>readFieldProfile(username),username),p=state.data;
  const [opened,open]=React.useState(false);
+ const [guardian,setGuardian]=React.useState(null);
  const decor=FieldRewards.useDisplays([username])[username]||{};
  if(!p)return h(FieldStatus,{state,en});
  return h(React.Fragment,null,
   h(CrachaBody,{data:p,lang,decor}),
-  window.EmaeRoots&&window.EmaeStationArt&&h(EmaeRoots,{key:username,data:p,decor,lang}),
+  window.EmaeRoots&&window.EmaeStationArt&&h(EmaeRoots,{key:username,data:p,decor,lang,guardian}),
   window.EmaeDiscoveries&&h(EmaeDiscoveries,{key:'discover-'+username,mode:'public',username,lang}),
+  window.EmaeHorizons&&h(EmaeHorizons,{key:'horizons-'+username,mode:'public',username,lang,onStation:setGuardian}),
   h('h2',null,t('Cartas em destaque','Showcased cards')),
   p.showcase?.length?h(FieldGallery,{cards:p.showcase,lang,display:decor.display}):
    h('p',null,p.is_me?t('Abra uma carta na Coleção e escolha Destacar.','Open a card in Collection and choose Showcase.'):
@@ -212,6 +214,7 @@ function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit}
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [dialog,open]=React.useState(''),close=()=>open('');
  const navigation=globalThis.EmaeMobile?.useNavigation();
+ const [guardian,setGuardian]=React.useState(null);
  const username=profile?.username;
  const state=useFieldProfile(()=>username?readFieldProfile(username):null,username);
  if(!username)return null;
@@ -227,8 +230,9 @@ function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit}
    h('button',{type:'button',onClick:edit||(()=>fieldAccountNav.edit(onNavigate))},t('Editar conta','Edit account')),
    h('button',{type:'button',onClick:()=>onNavigate('conquistas')},t('Conquistas','Achievements')),
    h('button',{type:'button',onClick:()=>open('public')},t('Ver perfil público','View public profile'))),
-  window.EmaeRoots&&window.EmaeStationArt&&h(EmaeRoots,{key:'station-'+session.user.id,data,owner:true,lang}),
+  window.EmaeRoots&&window.EmaeStationArt&&h(EmaeRoots,{key:'station-'+session.user.id,data,owner:true,lang,guardian:guardian?.actor===session.user.id?guardian:null}),
   window.EmaeDiscoveries&&h(EmaeDiscoveries,{key:'discover-'+session.user.id,lang}),
+  window.EmaeHorizons&&h(EmaeHorizons,{key:'horizons-'+session.user.id,lang,actor:session.user.id,character:data.character,onStation:setGuardian}),
   h(CardsPublicToggle,{key:session.user.id,session,lang}),
   dialog==='look'&&h(CharacterPanel,{mode:'avatar',onChanged:onProfileChanged,lang,onClose:close}),
   dialog==='medals'&&h(InsigniasModal,{lang,onClose:close}),
@@ -302,6 +306,7 @@ function AchievementsTab({onClaimed,lang}){
  return h('section',{className:'ea-personal ea-awards'},
   h('header',null,h('h1',null,t('Conquistas','Achievements')),
    window.EmaeDiscoveries&&h(EmaeDiscoveries,{mode:'awards',lang}),
+   window.EmaeHorizons&&h(EmaeHorizons,{mode:'awards',lang}),
    ready.length>0&&h('button',{className:'ea-gold',onClick:()=>claim(),disabled:busy},t('Resgatar tudo','Claim all'),' (',ready.length,')')),
   notice&&h('p',{className:'ea-message',ref:feedback,role:notice.error?'alert':'status'},notice.text),
   h(FieldStatus,{state,en}),

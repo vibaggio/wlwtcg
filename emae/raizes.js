@@ -47,7 +47,7 @@ window.EmaeRoots=(()=>{
    (owner&&!Object.keys(flora).every(k=>r.plants?.[k]?.goals?.length===5&&Number.isInteger(r.plants[k].stage))))throw Error('station');
   return r
  }
- function Station({data,decor,lang,owner=false}){
+ function Station({data,decor,lang,owner=false,guardian}){
   const en=lang==='en',t=(a,b)=>en?b:a,live=FieldRewards.current(),wear=(owner?live?.wear:decor)||{};
   const [report,set]=useState(null),[retry,again]=useState(0),[status,tell]=useState('loading');
   const [plant,pick]=useState(null),[night,light]=useState(false),[habitat,place]=useState('pantanal');
@@ -72,10 +72,11 @@ window.EmaeRoots=(()=>{
   const stage=preview??earned,level=future??report.level,checking=preview!==null||future!==null;
   const changed=plant!==report.plant||night!==report.night||habitat!==report.habitat;
   const area=future===50?'mata':habitat;
-  const bio=area==='mata'?t('Mata Atlântica','Atlantic Forest'):'Pantanal';
+  const reserve=future===null?guardian:null;
+  const bio=reserve?reserve.name:area==='mata'?t('Mata Atlântica','Atlantic Forest'):'Pantanal';
   const phasesNow=phases(plant,en),next=builds.find(row=>row[0]>report.level);
   const info=flora[plant],activity=info?.[2+Number(en)],namePlant=info?.[+en];
-  const model={level,night,habitat:area,plant,stage,character:{...data.character,camera:wear.camera},visitor:wear.visitor,
+  const model={level,night,guardian:reserve?.id,habitat:area,plant,stage,character:{...data.character,camera:wear.camera},visitor:wear.visitor,
     books:report.books||0,mast:report.mast||0,photos:report.photos||0};
   function clear(){see(null);visit(null);tell('')}
   function button(text,fn,props={}){
@@ -152,12 +153,12 @@ window.EmaeRoots=(()=>{
      h(Picture,{model,label:[bio,title(level,en),night?t('Noite','Night'):t('Dia','Day'),plant&&namePlant,plant&&phasesNow[stage]].filter(Boolean).join(' · ')}),
      wear.effect&&h(FieldRewardArt.Layer,{scene:night?2:0,effect:wear.effect,still:live?.still})),
     h('div',{className:'rz-strip','aria-live':'polite'},
-     h('div',null,h('small',null,t('Nível ','Level ')+level),h('strong',null,title(level,en))),
+     h('div',null,h('small',null,t('Nível ','Level ')+level),h('strong',null,reserve?.title||title(level,en))),
      plant&&h('div',null,h('small',null,phasesNow[stage]),h('strong',null,namePlant))),
     plant&&stage>=4&&h('p',{className:'rz-resident'},t('Visitante da planta','Plant visitor')+' · '+info[6+Number(en)]),
     checking&&h('div',{className:'rz-preview'},button(t('Sair da prévia','Close preview'),clear,{className:'ea-gold'})),
     owner&&next&&h('p',{className:'rz-next'},t('No nível ','At level ')+next[0]+' · '+next[en?2:1]),
-    owner&&report.level>=50&&h('div',{className:'rz-sites'},['pantanal','mata'].map(k=>button(k==='mata'? 'Mata Atlântica':'Pantanal',
+    owner&&!reserve&&report.level>=50&&h('div',{className:'rz-sites'},['pantanal','mata'].map(k=>button(k==='mata'? 'Mata Atlântica':'Pantanal',
      ()=>{clear();place(k)},{key:k,'aria-pressed':habitat===k}))),
     owner&&nursery())
  }
