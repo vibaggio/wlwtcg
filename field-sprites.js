@@ -679,7 +679,7 @@ const FieldSprites = (() => {
     const side = c.body === 'fem', curls = c.body === 'nb';
     const cut = styles.includes(c.hairstyle) ? c.hairstyle :
       side ? 'tranca_lateral' : curls ? 'cachos_laterais' : 'topete';
-    const legacyPin = c.hairstyle && c.hairstyle !== 'original' ? 'none' :
+    const legacyPin = styles.includes(c.hairstyle) ? 'none' :
       side ? 'gold' : curls ? 'aqua' : 'none';
     return {
       shape: Object.hasOwn(fits,c.shape) ? c.shape : 'a',
@@ -1204,7 +1204,7 @@ const FieldSprites = (() => {
         box(x + 1, 45, 4, 1, '#c5d4c1');
       }
     }
-    dress(s, c.outfit, skin, fit);
+    dress(s, Object.hasOwn(cloths, c.outfit) ? c.outfit : 'comum', skin, fit);
     if (c.outfit !== 'jaleco' && c.outfit !== 'pala') {
       box(13-waist, 41, 18+2*waist, 2, '#613b31');
       tile(19, 40, 6, 4, amber, gold);
