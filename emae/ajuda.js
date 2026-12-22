@@ -235,7 +235,16 @@
    h('div',{className:'ea-support'},
    h(Composer,{lang,onSent}),h('div',{className:'ea-side'},
     h(History,{lang,revision:version}),
-    h(Fold,{id:'future',symbol:'jogar',title:t('Na próxima partida (opcional)','Next time you play (optional)')},h(Composer,{lang,onSent,question:true})))));
+    h(Fold,{id:'future',symbol:'jogar',title:t('Na próxima partida (opcional)','Next time you play (optional)')},h(Composer,{lang,onSent,question:true})),
+    h(Fold,{id:'practice',symbol:'instrucoes',title:t('Partidas de treino','Practice games')},
+     h('h3',null,'Equilíbrio'),
+     paragraph(t('Jogue com o robô ou contra ele, sem prêmios ou mudanças na coleção. Em Nova partida, escolha um baralho livre ou marque Minha coleção para usar suas cartas.',
+       'Play with or against the bot without rewards or changes to your collection. In Nova partida, choose a free deck or select Minha coleção to use your cards.')),
+     paragraph(t('Os atributos descrevem as regras do jogo. O acervo misto reúne espécies de regiões diferentes.',
+       'Attributes describe the game rules. The mixed collection combines species from different regions.')),
+     h('h3',null,'Pantanal · 0.3'),
+     paragraph(t('O treino local não usa moedas, não dá prêmios e mantém a coleção intacta. As salas online são gratuitas, sem recompensas ou pontos no ranking.',
+       'Local practice uses no coins, awards no prizes and leaves your collection unchanged. Online rooms are free and offer no rewards or ranking points.'))))));
  }
  FeedbackTab=function Feedback({session,lang,onNavigate}){
   return h(FeedbackPage,{key:session?.user?.id,lang,onNavigate});

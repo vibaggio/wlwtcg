@@ -183,7 +183,11 @@ jobs:
              if(['mercado','loja','trocas','versos'].includes(key)&&!(await q('.ea-hub [data-to="'+key+'"]').count())){console.log('QA restricted',key);return}
              await row(key);await view(key);
              if(key==='trilhas')await q('.trails-start').first().waitFor();
-             if(key==='caderno')await p.frameLocator('.ea-equilibrio iframe').locator('#demoHospital').waitFor({timeout:15000});
+             if(key==='caderno'){
+              const board=p.frameLocator('.ea-equilibrio iframe');
+              await board.locator('#demoHospital').waitFor({timeout:15000});
+              if(await board.locator('footer').count())issue('game-footer');
+             }
              if(key==='quiz'){await q('.quiz-daily-main button').waitFor();await tap('.quiz-mode .btn');await q('.quiz-mode input').waitFor()}
              if(key==='jogar'){
               const modes=q('.wl-game-modes [data-mode]');
@@ -198,6 +202,7 @@ jobs:
              if(key==='feedback'){await q('.ea-composer textarea').waitFor();if(expectContact)await q('.ea-contact-link[href="mailto:contato@wildlens.com.br"]').waitFor()}
              await scan(key);
              if(key==='feedback'&&expectContact){
+              await tap('[data-topic=practice] summary');await q('[data-topic=practice][open] h3').first().waitFor();
               await tap('.ea-contact summary');await q('.ea-contact a[href="emae/OFL.txt"]').waitFor();
               await tap('.ea-contact button');await view('sobre');await q('[data-topic=terms]').waitFor();
               await p.goBack();await view('feedback');await q('.ea-composer textarea').waitFor();

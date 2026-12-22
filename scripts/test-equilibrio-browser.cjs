@@ -30,6 +30,7 @@ module.exports=async function testEquilibrio(browser){
   const board=page.frameLocator('.ea-equilibrio iframe[title="Equilíbrio"]');
   const q=selector=>board.locator(selector);
   await q('#demoHospital').waitFor();
+  assert.equal(await q('footer').count(),0);
   await page.locator('.ea-equilibrio [role=status]').waitFor({state:'detached'});
   const full=page.locator('.eq-tools [aria-pressed]');
   await full.click();
