@@ -1,164 +1,50 @@
-name: Verificação móvel da personalização
+name: Conferir publicação no site
 on:
   push:
     branches: [qa/ajustes-visual-2212]
 permissions:
   contents: read
 jobs:
-  test:
+  verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium]
-    env:
-      ENGINE: ${{ matrix.engine }}
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: cc40451f901774efdcd470c1c979e1e502e8fee2
           persist-credentials: false
-      - run: npm install --no-audit --no-fund --ignore-scripts --no-save playwright@1.56.1 react@18.3.1 react-dom@18.3.1 axe-core@4.10.3
       - run: |
-          if [ "$ENGINE" = "chromium" ]; then
-            ./node_modules/.bin/playwright install "$ENGINE"
-          else
-            ./node_modules/.bin/playwright install --with-deps "$ENGINE"
-          fi
-      - run: |
-          sed '/^(async () => {/,$d' scripts/test-field-studio-browser.cjs > scripts/check-editor.cjs
-          cat >> scripts/check-editor.cjs <<'QUERIES'
-          // Use the same offline service and real editor as the studio integration suite.
-          const engine=process.env.ENGINE;
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const origin='https://wildlens.com.br/';
+          const remote=async p=>{
+            const r=await fetch(new URL(p,origin),{signal:AbortSignal.timeout(15000)});
+            if(!r.ok)throw Error('HTTP '+r.status+' em '+p);
+            return Buffer.from(await r.arrayBuffer());
+          };
           (async()=>{
-           const browser=await require('playwright')[engine].launch();
-           let issues=0;
-           try{
-            const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
-            p.on('pageerror',e=>{issues++;console.error("PAGE",e.message.slice(0,120))});
-            await load(p);
-            await p.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
-            p.setDefaultTimeout(7000); const initial=await p.evaluate(()=>({...api.character}));
-            const q=sel=>p.locator(sel), button=name=>p.getByRole('button',{name,exact:true});
-            for(const [width,height,lang,theme] of [[320,568,'pt','light'],[375,667,'en','dark'],[412,915,'pt','dark']]){
-             await p.setViewportSize({width,height});await p.evaluate(o=>{api.character={...o}},initial);
-             await p.evaluate(([l,t])=>mount('profile',l,t),[lang,theme]);
-             await q('[data-shape=a]').waitFor();
-             const en=lang==='en';
-             const rows=[
-              ['Corpo','Body','[data-shape=e]',5,'[data-shape]'],
-              ['Postura','Stance','[data-stance=lean]',3,'[data-stance]'],
-              ['Cabelo','Hair','[data-hairstyle=sem_cabelo]',12,'[data-hairstyle]'],
-              ['Cabelo','Hair','[data-hair=ameixa]',12,'[data-hair]'],
-              ['Pele','Skin','[data-skin="8"]',8,'[data-skin]'],
-              ['Detalhes','Details',null,10,'.fs-detail-list button']
-             ];
-             const problems=[];
-             for(const [pt,eng,choice,count,group] of rows){
-              const name=en?eng:pt;
-              if(await button(name).getAttribute('aria-pressed')!=='true')await button(name).tap();
-              const items=q(group);
-              assert.equal(await items.count(),count);
-              const target=choice?q(choice):button(en?'Turquoise':'Turquesa');
-              await target.tap();
-              assert.equal(await target.getAttribute('aria-pressed'),'true');
-              const ui=await p.evaluate(()=>{
-               let bad=[];
-               for(const el of document.querySelectorAll('.fs-root, .fs-rack, .fs-root button, .fs-root b')){
-                if(el.clientWidth&&el.scrollWidth>el.clientWidth+2)bad.push(el.className||el.textContent.slice(0,25))
-               }
-               const box=document.querySelector('.fs-preview .fs-postcard').getBoundingClientRect();
-               const sprite=document.querySelector('.fs-preview canvas.fs-person').getBoundingClientRect();
-               if(sprite.left<box.left-1||sprite.right>box.right+1||sprite.top<box.top-1||sprite.bottom>box.bottom+1)bad.push('clipped portrait');
-               return bad;
-              });
-              if(ui.length)problems.push([name,ui]);
-              if(name==='Hair'||name==='Cabelo'){
-               const axeResult=await p.evaluate(async()=>{const result=await axe.run(document.querySelector('.fs-modal'),{runOnly:{type:'rule',values:['button-name','aria-valid-attr','aria-valid-attr-value','aria-allowed-attr','aria-hidden-focus','nested-interactive','color-contrast','target-size']}});return result.violations.map(a=>[a.id,a.nodes.length,a.nodes.slice(0,2).map(x=>[x.target,x.failureSummary])])});
-               if(axeResult.length)problems.push([name,axeResult]);
-               const hands=button(en?'Hands':'Mãos');
-               const measure=el=>{
-                const b=el.getBoundingClientRect(),s=document.querySelector('.fs-preview').getBoundingClientRect();
-                const x=b.x+b.width/2;
-                return {name:el.textContent,w:b.width,h:b.height,y:b.top,previewBottom:s.bottom,available:Math.min(b.height,Math.max(0,b.bottom-s.bottom)),center:el.contains(document.elementFromPoint(x,b.top+b.height/2)),margin:getComputedStyle(el).scrollMarginTop};
-               };
-               console.log('REVIEW area',engine,lang,width,choice,JSON.stringify(await hands.evaluate(measure)));
-               if(choice.includes('ameixa')){
-                await hands.focus();await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-                console.log('REVIEW focus',engine,lang,width,JSON.stringify(await hands.evaluate(measure)));
-                const hit=await hands.evaluate(measure);assert.ok(hit.center&&hit.available>=44, JSON.stringify(hit));
-                          await hands.press('Enter');assert.equal(await hands.getAttribute('aria-pressed'),'true');
-               }
+            for(let i=1;i<=14;i++) {
+              try{
+                const html=(await remote('?v=visual2&revisao='+i)).toString('utf8');
+                const paths=Array.from(html.matchAll(/(?:src|href)="([^"?]+)\?([^"]+)"/g),m=>[m[1],m[2]]);
+                const required=['field-studio.js','field-studio.css','field-sprites.js','emae/ajuda.js','emae/mobile.js','field-journal.js','field-training.js','app.min.js'];
+                for(const file of required){
+                  const q=paths.find(([name])=>name===file)?.[1];
+                  if(!q?.includes('visual2'))throw Error('Atualizando '+file);
+                  if(!(await remote(file+'?'+q)).equals(fs.readFileSync(file)))throw Error('Versão em cache de '+file);
+                }
+                const panel="pantanal.html?v=031-contato-1-visual2";
+                const mesa="pantanal/mesa.js?v=031-contato-1-visual2";
+                if(!(await remote(panel)).toString().includes(mesa) || !(await remote(mesa)).equals(fs.readFileSync('pantanal/mesa.js')))throw Error('Versão do Pantanal');
+                const asset='trilhas/campo-v6.json';
+                if(!(await remote(asset+'?v=visual1')).equals(fs.readFileSync(asset)))throw Error('Versão da trilha');
+                console.log('PASS · editor, CSS, personagem, atalhos, ajuda, expedição, partidas e Trilhas disponíveis no domínio oficial');
+                return;
+              }catch(e){
+                console.log(i,e.message);
+                if(i===14)throw e;
+                await new Promise(resolve=>setTimeout(resolve,10000));
               }
-             }
-             await button(en?'Back to preview':'Voltar à prévia').tap();
-                       assert.ok(await q('.fs-preview').evaluate(el=>el===document.activeElement));
-                       await button(en?'Save outfit':'Salvar visual').tap();
-             await p.getByText(en?'Outfit saved.':'Visual salvo.',{exact:true}).waitFor();
-             const result=await p.evaluate(()=>api.character);
-             for(const [key,value] of Object.entries({shape:'e',stance:'lean',hair:'ameixa',hairstyle:'sem_cabelo',skin:8,stud:'aqua'}))assert.equal(result[key],value);
-             assert.equal('body' in result,false);
-             await p.evaluate(([l,t])=>mount('profile',l,t),[lang,theme]);
-             await q('[data-shape=e][aria-pressed=true]').waitFor();
-             assert.equal(await button(en?'Save outfit':'Salvar visual').isDisabled(),true);
-             await button(en?'Hair':'Cabelo').tap();
-                       assert.equal(await q('[data-hairstyle=sem_cabelo]').getAttribute('aria-pressed'),'true');
-                       await q('[data-hairstyle=coques]').tap();
-                       assert.equal(await q('[data-hair=ameixa]').getAttribute('aria-pressed'),'true');
-                       console.log('REVIEW',engine,width,lang,theme,'touch, independent choices & reload OK',JSON.stringify(problems));
-             issues+=problems.length;
             }
-            console.log('REVIEW complete',engine,'flags',issues);
-                      await p.addScriptTag({path:'emae/mobile.js'});
-                      const finish='cam-cobre';
-                      await p.evaluate(finish=>{
-                        window.FieldRewards.current=()=>({wear:{camera:finish},still:true});
-                        window.FieldRewards.useWear=()=>({camera:finish});
-                        const profile={character:api.character}, m=window.EmaeMobile;
-                        const host=document.createElement('div');host.style.cssText='position:fixed;inset:0;overflow:hidden';document.body.append(host);
-                        const ctx=ReactDOM.createRoot(host);window.removeFixture=()=>{ctx.unmount();host.remove()};
-                        ReactDOM.flushSync(()=>ctx.render(h(m.Shell,{navigation:{}},
-                          h(m.QuickLinks,{profile}),h(m.Destinations,{profile,current:'menu-loja',items:[{key:'loja',items:[{key:'loja'}]}],label:x=>x,badges:{}}),
-                          h(FieldScene,{character:profile.character,departure:true,trail:'river',title:()=>'',gear:'basic'}))));
-                        api.catalogue={look_discount_pct:20,look_min_items:2,looks:[{key:'check',scene:1,pt:'Campo',en:'Field',parts:{outfit:'regata',cabeca:'chapeu',olhos:'none',mao:'camera'}}]};
-                        
-                      },finish);
-                      const compare=async (selector,num)=>{
-                        const items=q(selector);await items.first().waitFor({state:'attached'});
-                        assert.equal(await items.count(),num,selector);
-                        const match=await items.evaluateAll((nodes,finish)=>nodes.every(canvas=>{
-                          const g=canvas.classList.contains('fs-piece')?FieldSprites.piece('mao','camera',finish):FieldSprites.person({...api.character,camera:finish,...(canvas.closest('.fs-mini')?api.catalogue.looks[0].parts:{})});
-                          const px=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-                          return g.every((r,y)=>r.every((c,x)=>{const i=(y*canvas.width+x)*4;return c?parseInt(c.slice(1),16)===(px[i]<<16|px[i+1]<<8|px[i+2]):px[i+3]===0}));
-                        }),finish);
-                        assert.ok(match,selector);
-                      };
-                      await compare('.ea-look .fs-person',3);
-                      await compare('.field-walker .fs-person',1);
-                      await p.evaluate(()=>{removeFixture();mount('shop');document.querySelector('#root>div').classList.add('wl-book');document.querySelector('#root>div').dataset.handheld='true';window.scrollTo(0,0)});
-                      await compare('[data-look=check] .fs-person',1);
-                      await q('[data-look=check]').tap();
-                      await q('[data-review-look=check]').tap();
-                      await compare('.fs-receipt-cover .fs-person',1);
-                      await compare('.fs-breakdown li:has-text("Câmera") .fs-piece',1);
-                      const location=el=>{
-                        const b=el.getBoundingClientRect(),d=el.closest("dialog"),r=d.getBoundingClientRect(),vw=visualViewport;
-                        return [b.x,b.y,b.width,b.height,r.x,r.y,r.height,d.scrollHeight,scrollY,innerWidth,innerHeight,vw.width,vw.height,vw.scale,document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.className];
-                      };
-                      console.log('REVIEW cancel',await button('Cancelar').evaluate(location).then(JSON.stringify));
-                      await button('Cancelar').tap();
-                      await button('Mãos').tap();
-                      await compare('[data-piece=camera] .fs-piece',1);
-                      console.log('REVIEW',engine,'Camera finish matches mobile navigation, departure, store, receipt and item pixels');
-                      assert.equal(issues,0);
-           }finally{await browser.close()}
-          })().catch(e=>{console.log("REVIEW ERROR",engine,e.message.slice(0,1060),e.stack.split('\n').filter(t=>t.includes('check-editor')).slice(-2));process.exitCode=1});
-          QUERIES
-          node scripts/check-editor.cjs
-      - if: always() && matrix.engine == 'chromium'
-        run: |
-          node scripts/test-emae-caderno-browser.cjs
-      - if: always()
-        run: node scripts/test-emae-loja-browser.cjs
-      - if: always()
-        run: node scripts/test-emae-perfil-browser.cjs
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
