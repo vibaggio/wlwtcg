@@ -1,0 +1,212 @@
+name: WildLens QA collection
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/wildlens-qa-collection.yml]
+permissions: {}
+concurrency: wildlens-qa-login
+jobs:
+  login:
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && github.event.before == '2a3f4eeeaaf0b301a5859b5b57f21546a482b2f6' && github.run_attempt == 1
+    environment: wildlens-qa
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        profile: [BEGINNER, PLAYER, ADVANCED]
+    steps:
+      - name: Install Playwright
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --save-exact playwright@1.56.1
+          ./node_modules/.bin/playwright install chromium --only-shell
+      - name: Verify QA identity and collect the authorized rewards and packs
+        env:
+          BASE: ${{ secrets.QA_BASE_URL }}
+          EMAIL: ${{ secrets[format('QA_{0}_EMAIL', matrix.profile)] }}
+          PASSWORD: ${{ secrets[format('QA_{0}_PASSWORD', matrix.profile)] }}
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const {BASE,EMAIL,PASSWORD,PROFILE}=process.env;
+          for(const k of ['BASE','EMAIL','PASSWORD'])delete process.env[k];
+          const site='https://wildlens.com.br',auth='https://jpwaszlegloctkrfvpca.supabase.co';
+          let browser,stage='configuration',submitted=false,failures=0,visits=0,samples=0,errors=0;
+          const issue=(problem)=>{console.log('QA issue',stage,problem);failures++};
+          const allowed=new Set(('legal_status_v2 my_access account_status is_admin alpha_status achievements_to_claim checkin_status missions_status next_free_pack free_pack_today quiz_status quiz_coins_today match_status my_summary my_character my_avatars my_progress field_display field_weather encyclopedia_photos extra_pack_price family_children knowledge_status encounter_odds expedition_history hand_layout_summary field_notebook_cards player_binder player_cards public_profile species_expansion species_field_history species_photo_options shop_offer visit_stickers pack_discoveries photo_alerts').split(' ').map(s=>'app_'+s));
+          function safe(name,args){
+           if(allowed.has(name))return true;
+           if(name==='app_field_station'||name==='app_field_discoveries')return Object.keys(args).length===0||Object.keys(args).length===1&&typeof args.p_username==='string';
+           if(name==='app_photo_contract')return args.p_id===null&&['pt','en'].includes(args.p_lang);
+           if(name==='app_photo_desk')return args.p_admin===false;
+           if(name==='app_field_rewards')return ['view','today'].includes(args.p_action);
+           if(name==='app_trilhas_wallet')return args.p_action==='status';
+           if(name==='app_card_backs')return ['mine','store'].includes(args.p_operation);
+           if(name==='app_timed_expedition')return !args.p_action||['preview','status'].includes(args.p_action);
+           if(name==='app_field_case')return !args.p_choices;
+           if(['app_field_guide','app_field_duel','app_field_notebook_room'].includes(name))return ['state','status','view'].includes(args.p_action);
+           return false;
+          }
+          const dims=[[320,568],[360,800],[390,844],[412,915],[430,932],[768,1024],[844,390]];
+          const expectContact=true;
+          async function audit(){
+           if(![site,site+'/'].includes(BASE)||!PASSWORD||EMAIL!=='qa-'+PROFILE.toLowerCase()+'@email.wildlens.com.br')throw Error();
+           browser=await chromium.launch();
+           const p=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true,locale:'pt-BR',reducedMotion:'reduce'});
+           p.setDefaultTimeout(13500);
+           const q=s=>p.locator(s),tap=s=>q(s).first().tap(),btn=n=>p.getByRole('button',{name:n,exact:true});
+           const frame=async()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+           const view=key=>q('main[data-view="'+key+'"]').waitFor();
+           const tab=k=>tap('.ea-tabs [data-group="'+k+'"]');
+           const row=k=>tap('.ea-hub [data-to="'+k+'"]');
+           const login=u=>u.origin===auth&&u.pathname==='/auth/v1/token'&&u.search==='?grant_type=password';
+           let verified=false,uid=null,bearer=null,expected=null,granted=0,cost=0;
+           const committed=new Set();
+           p.on('dialog',async d=>{
+            if(d.type()==='confirm'&&expected==='app_shop_checkout'&&cost>0&&d.message()==='Confirmar compra por '+cost+' moedas?')await d.accept();
+            else await d.dismiss();
+           });
+           const stopped=new Set(),http=new Set();
+           p.on('pageerror',()=>{console.log('QA javascript',stage);errors++});
+           p.on('response',r=>{const u=new URL(r.url());if(u.origin===auth&&r.status()>=400)http.add(stage+'-'+r.status())});
+           await p.route('**/*',route=>{
+            const req=route.request(),u=new URL(req.url());
+            if(req.isNavigationRequest()&&u.origin!==site)return route.abort();
+            if(['GET','HEAD','OPTIONS'].includes(req.method()))return route.continue();
+            if(req.method()==='POST'&&u.origin===auth){
+             if(!submitted&&login(u)){submitted=true;return route.continue()}
+             const match=/^\/rest\/v1\/rpc\/(app_[a-z0-9_]+)$/.exec(u.pathname);
+             if(match){
+              let args={};try{args=req.postDataJSON()||{}}catch{}
+              if(verified&&match[1]===expected&&req.headers()['authorization']===bearer){
+               const name=expected;
+               if(['app_checkin','app_claim_alpha_welcome'].includes(name)&&Object.keys(args).length===0&&!committed.has(name)){
+                expected=null;committed.add(name);return route.continue();
+               }
+               if(name==='app_shop_checkout'&&args.p_quantity===1&&args.p_free===(cost===0)&&args.p_price===cost&&
+                 typeof args.p_request==='string'&&!committed.has(args.p_request)&&committed.size<6){
+                expected=null;committed.add(args.p_request);return route.continue();
+               }
+              }
+              if(safe(match[1],args))return route.continue();
+              stopped.add(match[1]);
+             }
+            }
+            return route.abort();
+           });
+           stage='public';
+           for(let i=0;i<36;i++){
+            await p.goto(site+'/?qa_mobile='+i,{waitUntil:'domcontentloaded',timeout:30000});
+            if(!expectContact||await q('script[src*="emae/entrada.js"][src*="contato-"]').count())break;
+            if(i===35)throw Error();await p.waitForTimeout(6000);
+           }
+           await q('.emae-entrada, [data-act=pack]').first().waitFor({state:'attached',timeout:15000});
+           await btn('Jogar agora').or(btn('Entrar no WildLens')).first().tap();
+           if(new URL(p.url()).origin!==site)throw Error();
+           stage='entry';
+           stage='authentication';
+           await q('input[type=email]').fill(EMAIL);await q('input[type=password]').fill(PASSWORD);
+           const alpha=p.waitForResponse(r=>r.url()===auth+'/rest/v1/rpc/app_alpha_status'&&r.request().method()==='POST',{timeout:23000}).catch(()=>null);
+           const [res]=await Promise.all([p.waitForResponse(r=>login(new URL(r.url()))&&r.request().method()==='POST',{timeout:18000}),q('form button.ea-submit[type=submit]').tap()]);
+           if(!res.ok()||(await res.json()).user?.email!==EMAIL)throw Error();
+           const session=await res.json();
+           if(!session.user.id||!session.access_token||session.user.email!==EMAIL)throw Error();
+           uid=session.user.id;bearer='Bearer '+session.access_token;verified=true;
+           console.log('QA authenticated',PROFILE);
+           stage='welcome';await q('main[data-view=hoje]').waitFor({timeout:18000});
+           stage='close-welcome';await tap('.wl-welcome-close');
+           stage='alpha';const status=await alpha;if(!status?.ok())throw Error();
+           // Writes are limited to the signed-in QA user, only through the site's own controls.
+           const readRPC=(name)=>p.waitForResponse(r=>r.url()===auth+'/rest/v1/rpc/'+name&&r.request().method()==='POST',{timeout:18000}).catch(()=>null);
+           const checked=async (name,click)=>{
+            if(!verified||expected!==null)throw Error();
+            stage=name;const result=readRPC(name);expected=name;
+            try{
+             await click();const r=await result;
+             if(!r?.ok()){console.log('QA HTTP',stage,r?.status()||0);throw Error()}
+             return await r.json();
+            }finally{expected=null}
+           };
+           const alphaData=await status.json();
+           if(alphaData.claimed===false){
+            const n=Number(alphaData.reward_coins||1000);
+            if(!Number.isSafeInteger(n)||n<1)throw Error();
+            const gift=await checked('app_claim_alpha_welcome',()=>btn('Resgatar '+n+' moedas').tap());
+            if(!gift?.ok||!(Number(gift.coins)>0))throw Error();
+            granted=Math.min(n,Number(gift.coins));
+            console.log('QA alpha received',granted);await btn('Começar').first().tap();
+           }else if(alphaData.claimed===true)console.log('QA alpha previous');else throw Error();
+           stage='daily';
+           const day=q('.today-checkin-panel button');await day.waitFor({timeout:14000});
+           if(await day.isEnabled()&&(await day.textContent()).trim()==='Resgatar'){
+            const reward=await checked('app_checkin',()=>day.tap());
+            if(!Array.isArray(reward)||!Number.isFinite(reward[0]?.reward))throw Error();
+            console.log('QA check-in received',reward[0].reward);
+           }else console.log('QA check-in previous');
+           await p.waitForTimeout(750);
+           const shop=q('.wl-pack-details>button'),issued=new Set();
+           let free=0,paid=0,spent=0,total=0,duplicates=0;
+           const inventory=async()=>{
+            stage='inventory';
+            const wait=p.waitForResponse(r=>{
+             const u=new URL(r.url());
+             return r.request().method()==='GET'&&u.origin===auth&&u.pathname==='/rest/v1/v_card_full'&&u.searchParams.get('order')?.startsWith('minted_at.desc')&&!u.searchParams.has('card_id')
+            },{timeout:15000}).catch(()=>null);
+            await tab('colecao');await view('colecao');
+            const rep=await wait;if(!rep?.ok())throw Error();
+            const cards=await rep.json();
+            if(!Array.isArray(cards)||cards.some(c=>c.owner_id!==uid||!c.card_id||!c.species_id))throw Error();
+            const ids=new Set(cards.map(c=>c.card_id));
+            if(ids.size!==cards.length||[...issued].some(id=>!ids.has(id)))throw Error();
+            total=cards.length;
+            const counts=new Map();
+            for(const item of cards)counts.set(item.species_id,1+(counts.get(item.species_id)||0));
+            duplicates=[...counts.values()].filter(n=>n>1).reduce((s,n)=>s+n,0);
+            console.log('QA inventory',total,'species',counts.size,'filter',duplicates);
+           };
+           await inventory();
+           const before=total;
+           for(let n=0;n<4;n++){
+            stage='pack-'+n;
+            await tab('loja');await row('pacotes');await view('pacotes');
+            await shop.waitFor({timeout:12000});
+            await p.waitForFunction(()=>/^(Abrir grátis|Comprar|Ver coleção|Retomar abertura)/.test(document.querySelector('.wl-pack-details>button')?.textContent||''),null,{timeout:12000});
+            const label=(await shop.textContent()).trim(),isFree=label==='Abrir grátis';
+            if(!isFree){
+             if(duplicates||!granted||paid>=3||before||free!==1)break;
+             const price=/^Comprar · (\d+) moedas$/.exec(label);
+             if(!price||!await shop.isEnabled()){console.log('QA extra unavailable');break}
+             cost=Number(price[1]);
+             if(!Number.isSafeInteger(cost)||cost<1||cost>150||spent+cost>Math.min(granted,450))break;
+            }else{if(free)throw Error();cost=0}
+            if(!isFree&&Number(await q('.wl-pack-details input').inputValue())!==1)throw Error();
+            await p.waitForTimeout(450);
+            const ids=await checked('app_shop_checkout',()=>shop.tap());
+            if(!Array.isArray(ids)||ids.length!==5||new Set(ids).size!==5||ids.some(x=>typeof x!=='string'||issued.has(x)))throw Error();
+            ids.forEach(id=>issued.add(id));spent+=cost;
+            if(isFree)free++;else paid++;
+            console.log('QA confirmed pack',isFree?'daily':'bonus',cost,'cards',ids.length);
+            stage='open-envelope';await q('.wl-envelope-trigger').waitFor({timeout:18000});
+            await tap('.wl-envelope-trigger');
+            const show=q('.pack-opening').getByRole('button',{name:'Revelar todas',exact:true});
+            await show.waitFor({timeout:12000});await show.tap();
+            stage='receipt';await tap('.ea-view-pack');await view('colecao');
+            await q('[data-filter=pack][aria-pressed=true]').waitFor();
+            const cards=q('.wl-collection-cards [role=button]');await cards.first().waitFor();
+            if(await cards.count()!==5)throw Error();
+            await tap('[data-filter=all]');
+            await tab('hoje');await view('hoje');await inventory();
+            if(total!==before+issued.size)throw Error();
+            if(duplicates)break;
+           }
+           stage='balance';
+           await tab('loja');await row('pacotes');await view('pacotes');await q('.wl-shop-balance strong').waitFor();
+           const saldo=Number((await q('.wl-shop-balance strong').innerText()).split(' ')[0]);
+           console.log('QA receipt totals',PROFILE,'daily',free,'extra',paid,'cost',spent,'balance',saldo,'cards',total,'repeat-filter',duplicates,'JS',errors);
+           console.log('QA guard',Array.from(stopped).join(','),'HTTP',Array.from(http).join(','));
+           if(errors||!total||spent>granted||total!==before+issued.size)throw Error();
+          }
+          audit().catch(()=>{console.error('QA stop',stage);process.exitCode=1}).finally(async()=>{if(browser)await browser.close()});
+          JS
