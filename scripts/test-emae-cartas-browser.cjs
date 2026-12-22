@@ -75,6 +75,17 @@ function specimens(){
    const mark=cards.nth(index).locator('.ea-rank[role="img"]');
    assert.equal(await mark.getAttribute('aria-label'),label);
    assert.equal(await mark.textContent(),'');
+   if(label==='Comum'||label==='Incomum'){
+    // Verifica o centro do desenho pintado, não apenas a caixa do SVG.
+    const offset=await mark.evaluate(el=>{
+     const svg=el.querySelector('svg'),ring=svg.querySelector('circle'),shape=svg.querySelector('path');
+     const box=shape.getBBox(),fraction=el.dataset.rank==='incomum'?2/3:1/2;
+     const center=new DOMPoint(box.x+box.width/2,box.y+box.height*fraction).matrixTransform(shape.getScreenCTM());
+     const origin=new DOMPoint(ring.cx.baseVal.value,ring.cy.baseVal.value).matrixTransform(ring.getScreenCTM());
+     return Math.hypot(center.x-origin.x,center.y-origin.y);
+    });
+    assert.ok(offset<.02,label+' deslocada '+offset+' px');
+   }
    assert.ok(await mark.evaluate(el=>{
     const card=el.closest('.tcard'),r=el.getBoundingClientRect(),c=card.getBoundingClientRect();
     const bar=card.querySelector('.ea-track').getBoundingClientRect();

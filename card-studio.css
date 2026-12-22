@@ -345,14 +345,13 @@
   justify-content:center;
   width:6.1cqw;
   height:6.1cqw;
-  border-radius:50%;
-  background:#0b211f;
   color:var(--tone);
-  box-shadow:inset 0 0 0 .38cqw currentColor;
 }
 .cs-specimen[data-tier="lendaria"] .cs-imprint .cs-tier { color:#ffd675 }
 .cs-specimen[data-tier="lendaria_reversa"] .cs-imprint .cs-tier { color:#dcbdff }
-.cs-imprint .cs-tier svg { width:4.25cqw; height:4.25cqw }
+.cs-imprint .cs-tier svg { display:block; width:100%; height:100% }
+.cs-imprint .cs-tier svg circle { r:11.25px; stroke-width:1.5 }
+.cs-imprint .cs-tier svg g { transform-origin:center; transform:scale(calc(4.25 / 6.1)) }
 .cs-score {
   display: inline-flex;
   align-items: center;

@@ -151,7 +151,7 @@
  // um nível da cor da moldura ou de uma aproximação do float.
  function placeRank(rank,meter){
   if(!rank)return {marks:null,meter};
-  const symbol=globalThis.WildLensCards?.editionIcon?.(rank.tier);
+  const symbol=globalThis.WildLensCards?.editionIcon?.(rank.tier,true);
   if(!symbol)return {marks:null,meter};
   const badge=h('span',{className:'ea-rank','data-rank':rank.tier,style:{'--tier':rank.color},
    role:'img','aria-label':rank.label},symbol);
