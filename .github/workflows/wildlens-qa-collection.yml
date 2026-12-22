@@ -8,7 +8,7 @@ permissions: {}
 concurrency: wildlens-qa-login
 jobs:
   login:
-    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '76849dcdde47a840580603688a29d3cd33958475')
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '35364f8846422654387e3b5001d1ad8364bc790a')
     environment: wildlens-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -39,7 +39,7 @@ jobs:
           const allowed=new Set(('legal_status_v2 my_access account_status is_admin alpha_status achievements_to_claim checkin_status missions_status next_free_pack free_pack_today quiz_status quiz_coins_today match_status my_summary my_character my_avatars my_progress field_display field_weather encyclopedia_photos extra_pack_price family_children knowledge_status encounter_odds expedition_history hand_layout_summary field_notebook_cards player_binder player_cards public_profile species_expansion species_field_history species_photo_options shop_offer visit_stickers pack_discoveries photo_alerts').split(' ').map(s=>'app_'+s));
           function safe(name,args){
            if(allowed.has(name))return true;
-           if(name==='app_field_station'||name==='app_field_discoveries')return Object.keys(args).length===0||Object.keys(args).length===1&&typeof args.p_username==='string';
+           if(['app_field_station','app_field_discoveries','app_field_horizons','app_nature_cycle'].includes(name))return Object.keys(args).length===0||Object.keys(args).length===1&&typeof args.p_username==='string';
            if(name==='app_photo_contract')return args.p_id===null&&['pt','en'].includes(args.p_lang);
            if(name==='app_photo_desk')return args.p_admin===false;
            if(name==='app_field_rewards')return ['view','today'].includes(args.p_action);
@@ -83,8 +83,9 @@ jobs:
            });
            stage='public';
            for(let i=0;i<36;i++){
-            await p.goto(site+'/?qa_mobile='+i,{waitUntil:'domcontentloaded',timeout:30000});
-            if(!expectContact||await q('script[src*="emae/entrada.js"][src*="contato-"]').count())break;
+            await p.goto(site+'/?qa_mobile='+process.env.GITHUB_RUN_ID+'-'+i,{waitUntil:'domcontentloaded',timeout:30000});
+            // Pages can still serve the preceding release when this job starts.
+            if(!baseline||await q('link[href^="emae/cartas.css?"][href$="-toque1"],link[href^="emae/colecao.css?"][href$="-toque1"]').count()===2)break;
             if(i===35)throw Error();await p.waitForTimeout(6000);
            }
            await q('.emae-entrada, [data-act=pack]').first().waitFor({state:'attached',timeout:15000});
@@ -125,7 +126,8 @@ jobs:
             if(!await q(sel).first().isVisible())throw Error();
             visits++;
             const results=[],sizes=[];
-            const selector=({'super':'.wl-rarity-legend summary','multi':'.wl-collection-bulk input','card-details':'.ea-author a'})[key];
+            const selector=({'super':'.wl-rarity-legend > summary','multi':'.wl-collection-bulk input[type=number]',
+             'card-details':'.ea-author a','photo-zoom':'.ea-spec-photo figcaption a'})[key];
             for(const [width,height] of dims){
              await p.setViewportSize({width,height});await frame();
              const result=await p.evaluate(({sel,expectContact})=>{
@@ -148,11 +150,24 @@ jobs:
               if([...elements].some(b=>{const r=b.getBoundingClientRect();return r.width>0&&(r.width<43.9||r.height<43.9||r.right>innerWidth+1||r.left< -1)}))bad.push('target');
               return bad;
              },{sel,expectContact});
-             if(selector){
-              const loc=q(sel).first().locator(selector).first();
-              if(await loc.isVisible())sizes.push(width+'x'+Math.round((await loc.boundingBox()).height));
-             }
              samples++;if(result.length)results.push(width+'='+result.join('+'));
+            }
+            if(selector){
+             const target=q(sel).first().locator(selector).first();
+             // Only some photographers have a public profile link.
+             if(key==='super'||key==='multi'||await target.count()){
+              for(const [width,height] of [...dims,[1024,768],[1366,768]]){
+               await p.setViewportSize({width,height});await frame();
+               await target.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await frame();
+               const hit=await target.evaluate(el=>{
+                const r=el.getBoundingClientRect();
+                const clear=[r.top+3,r.top+r.height/2,r.bottom-3].every(y=>el.contains(document.elementFromPoint(r.left+r.width/2,y)));
+                return {height:r.height,ok:r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth&&clear};
+               });
+               sizes.push(width+'x'+Math.round(hit.height));
+               if(!hit.ok)results.push(width+'='+key+'-target');
+              }
+             }
             }
             if(sizes.length)console.log('QA height',key,sizes.join(' '));
             if(results.length)issue(results.join(' '));

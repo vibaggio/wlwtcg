@@ -49,6 +49,11 @@ html:has(.ea-specimen[open]) { overflow:hidden }
   & .ea-spec-photo { width:100%; margin:0; text-align:center; overflow-wrap:anywhere }
   & .ea-spec-photo img { display:block; width:100%; max-height:56dvh; object-fit:contain; border-radius:14px }
   & .ea-spec-photo figcaption { color:var(--ea-soft); font:700 .92rem/1.4 var(--ea-sans); padding-top:10px }
+  & .photocred > a[data-wl-credit] {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:44px; min-height:44px; max-width:100%;
+  }
+  & .ea-spec-photo figcaption:has(a[data-wl-credit]) { padding-top:0 }
   & .ea-spec-info { padding:22px 26px 16px; overflow-wrap:anywhere; min-width:0 }
   & .ea-spec-info h2 {
     color:var(--ea-ink); font:700 clamp(1.65rem,3vw,2.3rem)/1.08 var(--ea-serif);
@@ -69,6 +74,7 @@ html:has(.ea-specimen[open]) { overflow:hidden }
   & .ea-spec-data {
     display:grid; gap:0; margin:8px 0; font-size:.93rem;
     &>div { display:flex; gap:12px; justify-content:space-between; align-items:baseline; padding:5px 0 }
+    &>div:has(.ea-author a[data-wl-credit]) { align-items:center; padding-block:0 }
     & dt { color:var(--ea-soft); flex-shrink:0; max-width:45% }
     & dd, & dd.photocred.ea-author {
       margin:0; border:0; padding:0; color:var(--ea-ink); font:700 .93rem/1.4 var(--ea-sans); text-align:right;
