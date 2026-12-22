@@ -22,10 +22,10 @@ function photoPolicy(env = process.env) {
     return route.fulfill({status: 200, contentType: 'image/webp', body: fixture,
       headers: {'access-control-allow-origin': '*', 'cache-control': 'no-store'}});
   }
-  async function report(head = fetch) {
+  async function report(head = fetch, allowEmpty = false) {
     console.log('QA photos', mode, 'requests', requests, 'unique', paths.size);
     if (mode !== 'headers') return;
-    if (!paths.size) throw Error('No public photos detected');
+    if (!paths.size && !allowEmpty) throw Error('No public photos detected');
     // No credentials, query parameters, cookies, redirects or raw URLs in logs.
     let failed = 0;
     for (const path of paths) {
