@@ -1,0 +1,69 @@
+/* Use the same paper, type and contrast as the player's badge. */
+#root .wl-book main .ea-personal .rz-station {
+  width:100%; min-width:0; align-self:start; border-radius:20px; overflow:hidden;
+  background:var(--ea-panel); border:1px solid var(--ea-line); color:var(--ea-ink);
+  container:station / inline-size;
+  --rz-pad:clamp(12px,2.4cqi,23px);
+  & * {box-sizing:border-box}
+  & :is(.rz-line,.rz-head,.rz-strip,.rz-group,.rz-sites,.rz-measure>div) {
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px;
+  }
+  & .rz-head {padding:14px var(--rz-pad); scroll-margin-top:90px}
+  & .rz-head>div {flex:1 1 150px}
+  & .rz-head h2 {font-size:clamp(1.28rem,4.2cqi,1.8rem); margin-top:2px}
+  & .rz-label {font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.105em; color:var(--ea-soft)}
+  & .rz-day {padding:8px 14px; background:var(--ea-tint); font-size:.88rem; border-radius:30px}
+  & .rz-art {position:relative; isolation:isolate; background:#255046}
+  & .rz-land {display:block; width:100%; height:auto; aspect-ratio:360/162; image-rendering:pixelated}
+  & .rz-strip {background:#143d32; padding:12px var(--rz-pad); color:#fffcf1}
+  & .rz-strip>div {display:grid; gap:2px; min-width:0}
+  & .rz-strip>div+div {text-align:end}
+  & .rz-strip strong {color:inherit; font:700 1.17rem/1.18 var(--ea-serif); letter-spacing:-.018em}
+  & .rz-strip small {font:700 .72rem/1.4 var(--ea-sans); color:#ffce77; letter-spacing:.08em; text-transform:uppercase}
+  & :is(.rz-next,.rz-resident,.rz-preview) {font:700 .85rem/1.4 var(--ea-sans); padding:9px var(--rz-pad); background:var(--ea-tint)}
+  & .rz-preview {text-align:center; padding-top:12px}
+  & .rz-resident {background:#1d5344; color:#ffedc4}
+  & .rz-sites {justify-content:start; padding:14px var(--rz-pad) 0}
+  & .rz-controls {display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:var(--rz-pad)}
+  & :is(.rz-note,.rz-tip,.rz-save,.rz-more p,.rz-more ul) {color:var(--ea-soft); font:400 .89rem/1.4 var(--ea-sans)}
+  & .rz-picks {display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; margin-bottom:6px}
+  & .rz-picks button {display:flex; flex-direction:column; align-items:center; gap:5px; line-height:1.16; font-size:.85rem; padding:7px 3px 9px}
+  & .rz-picks button[aria-pressed=false] {background:var(--ea-paper)}
+  & .rz-picks small {font:400 .75rem/1.3 var(--ea-sans); color:inherit; margin-top:auto}
+  & .rz-plant {width:min(68px,100%); display:block; height:auto; image-rendering:pixelated}
+  & .rz-measure {display:grid; gap:5px; font-size:.92rem}
+  & .rz-measure>div {gap:3px 6px}
+  & .rz-measure strong {font-variant-numeric:tabular-nums}
+  & progress {appearance:none; display:block; width:100%; background:var(--ea-tint); border:0; border-radius:12px; overflow:hidden; height:9px}
+  & progress::-webkit-progress-bar {background:var(--ea-tint)}
+  & progress::-webkit-progress-value {background:var(--ea-ink); border-radius:12px}
+  & progress::-moz-progress-bar {background:var(--ea-ink)}
+  & .rz-actions {padding-top:12px; border-top:1px solid var(--ea-line); gap:12px}
+  & .rz-save {flex:1 1 250px}
+  & .rz-more {margin:0; border:0; padding:0}
+  & .rz-more summary {display:list-item; background:var(--ea-paper); color:var(--ea-ink); cursor:pointer; padding:12px; font-size:.93rem}
+  & .rz-more :is(p,h3,ul) {margin:14px 0 8px}
+  & .rz-more ul {padding-left:20px; display:grid; gap:5px}
+  & .rz-levels {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); gap:6px}
+  & .rz-levels button {display:flex; align-items:center; justify-content:center; gap:5px; flex-direction:column; font-size:.86rem; padding:9px 6px}
+  & .rz-levels small {font:400 .8rem/1.25 var(--ea-sans); color:inherit}
+  & .rz-levels button[data-done=false]:not([aria-pressed=true]) {border-style:dashed}
+}
+@container station (max-width:755px){
+ #root .wl-book main .ea-personal .rz-station .rz-picks {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container station (max-width:435px){
+ #root .wl-book main .ea-personal .rz-station {
+   & .rz-picks {grid-template-columns:repeat(2,minmax(0,1fr))}
+   & .rz-picks button {display:grid; grid-template-columns:minmax(24px,28%) 1fr; grid-template-rows:1fr 1fr; text-align:start; gap:2px 4px; font-size:.79rem; padding:7px 4px}
+   & .rz-picks button>span {align-self:end}
+   & .rz-picks small {align-self:start; margin:0; font-size:.71rem}
+   & .rz-plant {grid-row:1/3}
+   & .rz-strip>div {flex:1}
+   & .rz-strip strong {font-size:1rem}
+   & .rz-strip small {font-size:.68rem}
+   & .rz-day {font-size:.82rem; padding:7px 9px}
+   & .rz-actions button {width:100%}
+   & .rz-measure {font-size:.86rem}
+ }
+}

@@ -128,6 +128,7 @@ function FieldPublicProfile({username,lang,expanded=false}){
  if(!p)return h(FieldStatus,{state,en});
  return h(React.Fragment,null,
   h(CrachaBody,{data:p,lang,decor}),
+  window.EmaeRoots&&window.EmaeStationArt&&h(EmaeRoots,{key:username,data:p,decor,lang}),
   h('h2',null,t('Cartas em destaque','Showcased cards')),
   p.showcase?.length?h(FieldGallery,{cards:p.showcase,lang,display:decor.display}):
    h('p',null,p.is_me?t('Abra uma carta na Coleção e escolha Destacar.','Open a card in Collection and choose Showcase.'):
@@ -225,6 +226,7 @@ function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit}
    h('button',{type:'button',onClick:edit||(()=>fieldAccountNav.edit(onNavigate))},t('Editar conta','Edit account')),
    h('button',{type:'button',onClick:()=>onNavigate('conquistas')},t('Conquistas','Achievements')),
    h('button',{type:'button',onClick:()=>open('public')},t('Ver perfil público','View public profile'))),
+  window.EmaeRoots&&window.EmaeStationArt&&h(EmaeRoots,{key:'station-'+session.user.id,data,owner:true,lang}),
   h(CardsPublicToggle,{key:session.user.id,session,lang}),
   dialog==='look'&&h(CharacterPanel,{mode:'avatar',onChanged:onProfileChanged,lang,onClose:close}),
   dialog==='medals'&&h(InsigniasModal,{lang,onClose:close}),
