@@ -205,5 +205,126 @@ window.EmaeDateThemes=(()=>{
   'I am Brazil’s largest bird. I run across the grassland and cannot fly.|I am a slender-snouted canid with a bushy tail roaming the fields.|My loud alarm call carries over the fields. I nest on open ground.',
   'Pampas fox|Greater rhea|Southern lapwing'
  ]);
+ theme('polen','482a48 934652 ffd279',[
+  'Expedição dos polinizadores','O recado da flor',
+  'Três visitantes passaram pelo mesmo jardim. Descubra quem deixou cada pista nas flores.',
+  'Minhas asas têm escamas coloridas e desenrolo uma tromba para beber néctar.|Bato as asas tão rápido que pareço parado diante da flor. Tenho penas.|Voltei para a colmeia com pelotas de pólen nas pernas.',
+  'Abelha|Borboleta|Beija-flor'
+ ],[
+  'Pollinator expedition','A message from a flower',
+  'Three visitors shared a garden. Find out who left each clue among the flowers.',
+  'My wings have colourful scales. I unroll a long tube to sip nectar.|I beat my wings so fast I seem to hover at the flower. I have feathers.|I flew back to the hive with balls of pollen on my legs.',
+  'Bee|Butterfly|Hummingbird'
+ ]);
+ theme('coro','102c43 19656d bceaa2',[
+  'Noite dos anfíbios','O coro da lagoa',
+  'Uma chuva de verão encheu a lagoa. Monte com a comunidade a sequência de fotos de uma rã.',
+  'Na primeira imagem, há pequenas esferas de gelatina com centros escuros.|Na segunda, nado com a cauda e ainda não tenho patas.|Na última, minhas quatro patas estão formadas e a cauda desapareceu.',
+  'Girino|Rã jovem|Ovos'
+ ],[
+  'Amphibian night','The pond chorus',
+  'Summer rain filled a pond. Join the community to put together a photographic record of a frog.',
+  'The first image shows jelly spheres with dark centres.|In the second I swim with my tail and have no legs yet.|In the last image all four legs have formed and my tail is gone.',
+  'Tadpole|Young frog|Eggs'
+ ]);
+ theme('inventario','253342 3e6d72 e8c489',[
+  'Expedição científica','Três cadernos de campo',
+  'Dois observadores e uma câmera voltaram da trilha. Descubra qual método gerou cada registro.',
+  'Uma paca disparou sozinha o sensor da câmera na madrugada.|Sem sair do lugar, contei por dez minutos as aves que consegui ver ou ouvir.|Percorri a mesma linha marcada no mapa em todas as visitas.',
+  'Ponto de contagem|Armadilha fotográfica|Transecto'
+ ],[
+  'Research expedition','Three field notebooks',
+  'Two observers and a camera returned from the trail. Match each observation to its survey method.',
+  'A paca triggered the camera sensor on its own before dawn.|From one spot, I counted every bird I saw or heard for ten minutes.|On each visit I walked the same line marked on a map.',
+  'Point count|Camera trap|Transect'
+ ]);
+ theme('atlantica','103831 21775c fdbca6',[
+  'Dia da Mata Atlântica','Um andar de cada vez',
+  'A lente sobe do chão úmido até a luz. Identifique onde foi feita cada foto da floresta.',
+  'Folhas caídas e gravetos formam uma camada sobre o solo.|Arbustos e mudas crescem à sombra das árvores maiores.|As copas vizinhas formam um teto verde acima da trilha.',
+  'Serapilheira|Dossel|Sub-bosque'
+ ],[
+  'Atlantic Forest Day','One layer at a time',
+  'Follow the lens from the damp ground into the light. Identify the layer in each forest photo.',
+  'Fallen leaves and twigs form a layer on the ground.|Shrubs and saplings grow in the shade of taller trees.|Neighbouring crowns form a green roof over the trail.',
+  'Leaf litter|Canopy|Understorey'
+ ]);
+ theme('serie','37264b 79466a fbd480',[
+  'Aniversário da primeira série','A primeira carta',
+  'Em 10 de junho de 2026 nasceu a primeira série. Volte à sua coleção e ajude a montar a exposição de aniversário.',
+  'Mostro o animal fotografado e o nome da espécie.|Mesmo com a carta virada para baixo, minha ilustração fica visível.|Reúno as cartas que você escolheu colar nas páginas.',
+  'Álbum|Verso|Frente'
+ ],[
+  'First series anniversary','The very first card',
+  'Our first series arrived on 10 June 2026. Revisit your collection to help build the anniversary exhibit.',
+  'I show the photographed animal and its species name.|My illustration is visible even when the card is face down.|I hold the cards you chose to stick on my pages.',
+  'Album|Card back|Card front'
+ ]);
+ theme('mico','562e22 a44b2a fbd574',[
+  'Conservação do mico-leão-dourado','Uma ponte entre copas',
+  'Um grupo de micos vive em um trecho isolado da Mata Atlântica. Ajude a equipe a interpretar o mapa da paisagem.',
+  'Sou a ilha de mata cercada por pastos.|Sou uma faixa de vegetação que conecta dois trechos de floresta.|Passo por cima da estrada e ofereço uma travessia entre as copas.',
+  'Ponte de dossel|Fragmento florestal|Corredor ecológico'
+ ],[
+  'Golden lion tamarin conservation','A bridge between crowns',
+  'A group of tamarins lives in an isolated patch of Atlantic Forest. Help the team read the landscape map.',
+  'I am an island of forest surrounded by pasture.|I am a strip of vegetation linking two forest patches.|I cross above a road to connect the treetops on either side.',
+  'Canopy bridge|Forest fragment|Wildlife corridor'
+ ]);
+ theme('amazonia','102e3d 116658 bde48e',[
+  'Dia da Amazônia','O mapa do rio',
+  'A canoa contorna uma curva. Compare o que aparece nas três fotografias da expedição.',
+  'Sou um curso de água estreito que passa entre árvores.|Dois rios se encontram neste ponto do mapa.|Fico cercada por água de todos os lados, em pleno rio.',
+  'Confluência|Ilha fluvial|Igarapé'
+ ],[
+  'Amazon Day','The river map',
+  'The canoe rounds a bend. Compare the features in three expedition photos.',
+  'I am a narrow stream flowing between trees.|Two rivers meet at this point on the map.|Water surrounds me on all sides in the middle of the river.',
+  'Confluence|River island|Forest stream'
+ ]);
+ theme('cerrado','50332a 925232 ffe490',[
+  'Dia do Cerrado','Água sob o capim',
+  'Do alto da chapada, siga o caminho da água e reconheça três ambientes do Cerrado.',
+  'Sou uma área úmida onde se destacam buritis.|As copas das árvores se tocam acima do pequeno curso de água, formando um túnel.|Sou uma extensão aberta de gramíneas e outras ervas, quase sem arbustos.',
+  'Vereda|Campo limpo|Mata de galeria'
+ ],[
+  'Cerrado Day','Water under the grass',
+  'From the plateau, follow the water and spot three different Cerrado habitats.',
+  'I am a wetland dotted with buriti palms.|The trees meet over a stream to form a tunnel of foliage.|I am open grassland with herbs and almost no shrubs.',
+  'Palm wetland|Open grassland|Gallery forest'
+ ]);
+ theme('morcegos','171e3d 554686 fbbd78',[
+  'Expedição dos morcegos','Quando a noite abre as asas',
+  'Três espécies de morcegos passam pelo pomar. As imagens revelam o que cada uma procura.',
+  'Minha língua alcança o líquido doce no fundo da flor.|Carrego um figo maduro para comer em um galho.|Capturei uma mariposa em pleno voo.',
+  'Frutos|Néctar|Insetos'
+ ],[
+  'Bat expedition','When night spreads its wings',
+  'Three bat species visit an orchard. The images reveal the food each one prefers.',
+  'My tongue reaches the sweet liquid deep in a flower.|I take a ripe fig to a branch to eat it.|I snatched a moth in mid-air.',
+  'Fruit|Nectar|Insects'
+ ]);
+ theme('pegadas','332a28 725244 e3cb99',[
+  'Expedição científica','O que ficou na trilha',
+  'A câmera registrou apenas um caminho vazio. Observe o barro, um tronco e a vegetação para completar a ficha.',
+  'Uma sequência de marcas de patas atravessa a lama.|Há um conjunto de riscos paralelos feitos por garras na casca.|Fios da pelagem ficaram presos em um ramo baixo.',
+  'Pelos|Arranhões|Pegadas'
+ ],[
+  'Research expedition','Left on the trail',
+  'The camera caught an empty path. Study the mud, a tree trunk and the undergrowth to complete your notes.',
+  'A line of paw impressions crosses the mud.|Claws left parallel marks on the bark.|Strands from a coat caught on a low branch.',
+  'Fur|Scratches|Tracks'
+ ]);
+ theme('natal','112e30 206154 ffd593',[
+  'Natal na floresta','Luzes de dezembro',
+  'A equipe se reúne à beira do rio para a última noite de observação da temporada. De onde vem cada brilho?',
+  'Sou um inseto que produz pequenos sinais luminosos enquanto voa.|Sou a faixa prateada que se desfaz em ondas na superfície do rio.|Por trás das árvores, sou o satélite natural que ilumina a paisagem.',
+  'Vaga-lume|Lua|Reflexo'
+ ],[
+  'Christmas in the forest','December lights',
+  'The team gathers by the river for the last watch of the season. Where does each glimmer come from?',
+  'I am an insect flashing tiny signals as I fly.|I am a silver band that breaks into ripples on the river.|Behind the trees, I am the natural satellite lighting up the landscape.',
+  'Firefly|Moon|Reflection'
+ ]);
  return book;
 })();

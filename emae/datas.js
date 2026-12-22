@@ -18,7 +18,8 @@ window.EmaeDates=(()=>{
    const date=new Intl.DateTimeFormat(locale,{day:'2-digit',month:'short',year:'numeric',timeZone:zone});
    const statuses={scheduled:t('No calendário','Scheduled'),preview:t('Em breve','Coming up'),open:t('Rodada aberta','Now open'),
     live:t('Em campo','In progress'),last:t('Último dia','Last day'),result:t('Resultado','Results'),past:t('Encerrado','Closed')};
-   return {en,t,name:t('Dias de campo','Field Days'),date:e=>date.format(new Date(e.date+'T12:00:00Z')),
+   const short=new Intl.DateTimeFormat(locale,{day:'2-digit',month:'2-digit',timeZone:zone});
+   return {en,t,span:e=>short.format(new Date(e.start))+' – '+short.format(new Date(e.end)-1),name:t('Dias de campo','Field Days'),date:e=>date.format(new Date(e.date+'T12:00:00Z')),
     when:value=>fmt.format(new Date(value)),status:e=>statuses[e.phase],copy:e=>themes[e.code][en?'en':'pt'],
     mode:e=>e.goal?t('Em comunidade','Community'):t('Individual','Solo'),
     windowText:e=>t('De ','From ')+fmt.format(new Date(e.start))+t(' até ',' until ')+fmt.format(new Date(e.end)-1)+t(' · Brasília',' · Brasília time')};
@@ -124,7 +125,7 @@ window.EmaeDates=(()=>{
  function Trigger({place}){
    const c=useContext(ctx),[chosen,choose]=useState(null);
    if(!c)return null;
-   const {name,t,status,date,mode,copy,windowText,when,notices,items,busy,error,load,read,unread}=c;
+   const {name,t,status,date,span,mode,copy,windowText,when,notices,items,busy,error,load,read,unread}=c;
    // Results stay in News while another event may already need the Today banner.
    const launch=notices.find(e=>live(e)||e.phase==='preview');
    const next=launch||notices[0]||items.find(e=>e.phase==='scheduled')||items.at(-1);
@@ -141,7 +142,7 @@ window.EmaeDates=(()=>{
        h(Plate,{e,seal:true}),h('span',null,
         h('small',null,feed?t('Publicado em ','Published ')+when(e.posted)+t(' · Brasília',' · Brasília time'):name+' · '+status(e)),
         h('b',null,feed?status(e)+' · '+b.occasion:b.title),
-        h('span',null,(feed?'':b.occasion+' · ')+date(e)+' · '+mode(e)),
+        h('span',null,(feed?date(e):b.occasion+' · '+span(e))+' · '+mode(e)),
         feed&&h('span',null,windowText(e)),
         result&&h('strong',null,won(e)?t('Verso conquistado','Card back earned'):t('Selo guardado','Stamp collected'),
          gold(e)&&t(' + edição ouro',' + gold edition'))),
@@ -160,7 +161,7 @@ window.EmaeDates=(()=>{
        h(Book,{initial:chosen})))
  }
  function Book({initial}){
-   const {items,copy,status,mode,date,t,account,lang,when,windowText,load,read,busy,error,observe,pin}=useContext(ctx);
+   const {items,copy,status,mode,date,span,t,account,lang,when,windowText,load,read,busy,error,observe,pin}=useContext(ctx);
    const [selection,pick]=useState(initial),[filter,show]=useState('all'),[back,wear]=useState('');
    const top=useRef();
    const e=items.find(x=>x.date===selection)||items.find(live)||items.find(x=>x.phase!=='past')||items.at(-1);
@@ -192,6 +193,7 @@ window.EmaeDates=(()=>{
      h(Plate,{e,seal:true}),h('div',null,h('small',null,status(e)+' · '+mode(e)),h('h3',null,b.title),
       h('span',null,b.occasion+' · '+date(e)))),
     h('div',{className:'dt-hours'},h('strong',null,windowText(e)),h('small',null,t('Aviso inicial em ','First notice on ')+when(e.announce)+t(' · Brasília',' · Brasília time'))),
+    e.date==='2027-01-01'&&h('p',null,t('A edição de Ano-Novo abre em 6 de janeiro, depois do ciclo Retorno das águas.','The New Year event opens on 6 January, after Return of the waters.')),
     h('p',null,b.note),
     group&&h('div',{className:'dt-progress'},h('div',null,
      h('strong',null,e.points>=e.goal?t('Meta alcançada','Goal reached'):t('Meta da comunidade','Community goal')),
@@ -212,6 +214,7 @@ window.EmaeDates=(()=>{
     h('div',{className:'dt-filters'},[['all',t('Todos','All')],['solo',t('Individuais','Solo')],['group',t('Coletivos','Community')],['stamps',t('Meus selos','My stamps')+' · '+items.filter(stamp).length]].map(([k,label])=>button(label,()=>show(k),{key:k,'aria-pressed':filter===k}))),
     h('div',{className:'dt-dates'},list.map(x=>button(h(Fragment,null,
       h('small',null,date(x)+' · '+mode(x)),h('b',null,copy(x).occasion),
+      h('span',null,t('Participação · ','Play · ')+span(x)),
       h('span',null,status(x)+(stamp(x)?t(' · Selo ✓',' · Stamp ✓'):''))),
       ()=>{if(x.posted)read(x);pick(x.date);if(selection===x.date)top.current.closest('dialog').scrollTop=0},
       {key:x.date,'data-day':x.date,'aria-pressed':x.date===e.date}))),
@@ -237,5 +240,34 @@ window.EmaeDates=(()=>{
        disabled:busy,onClick:()=>answer(i+1)},label))),note&&h('p',{role:'status'},note)):
      h('strong',{role:'status'},t('Três acertos! Seu verso já está na coleção.','Three matches! Your back is in the collection.')))
  }
- return {Provider,Trigger,Badge};
+ // Read both already loaded calendars without requesting or changing any progress.
+ function Agenda({cycles}){
+   const c=useContext(ctx);
+   const [month,pick]=useState('');
+   if(!c||!c.items.length||!cycles?.length)return null;
+   const {t,copy,en,mode,status}=c;
+   const day=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});
+   const label=new Intl.DateTimeFormat(en?'en-GB':'pt-BR',{timeZone:zone,month:'long',year:'numeric'});
+   const fmt=new Intl.DateTimeFormat(en?'en-GB':'pt-BR',{timeZone:zone,day:'2-digit',month:'2-digit'});
+   const calendar=cycles.concat(c.items.map(e=>({code:e.date,start:e.start,end:e.end,
+     title:copy(e).title,kind:copy(e).occasion+' · '+mode(e),state:status(e),live:live(e),phase:e.phase})))
+    .sort((a,b)=>Date.parse(a.start)-Date.parse(b.start)).map(e=>({...e,
+      first:day.format(new Date(e.start)).slice(0,7),last:day.format(new Date(e.end)-1).slice(0,7)}));
+   const months=[...new Set(calendar.flatMap(e=>[e.first,e.last]))].sort();
+   const now=calendar.find(e=>e.live)||calendar.find(e=>['scheduled','preview'].includes(e.phase));
+   const selected=month==='*'||months.includes(month)?month:now?.first||'*';
+   const list=calendar.filter(e=>selected==='*'||e.first<=selected&&selected<=e.last);
+   return h('details',{className:'cy-guide'},
+    h('summary',null,t('Agenda completa · Ciclos e Dias de campo','Full schedule · Nature Cycles and Field Days')),
+    h('label',null,t('Mês de participação','Play month'),
+     h('select',{value:selected,onChange:e=>pick(e.target.value)},
+      h('option',{value:'*'},t('Todos os meses','All months')),
+      months.map(m=>h('option',{key:m,value:m},label.format(new Date(m+'-01T12:00:00Z')))))),
+    h('small',null,t('Datas de participação em Brasília. Os avisos podem chegar antes da abertura.','Play dates in Brasília time. Notices may arrive before opening.')),
+    h('ol',null,list.map(e=>h('li',{key:e.code,'data-live':!!e.live},
+      h('strong',null,fmt.format(new Date(e.start))+' – '+fmt.format(new Date(e.end)-1)),
+      h('div',null,h('b',null,e.title),h('small',null,e.kind+' · '+e.state)))))
+   )
+ }
+ return {Provider,Trigger,Badge,Agenda};
 })();
