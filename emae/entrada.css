@@ -445,6 +445,14 @@ button[hidden]{display:none}
  #nav .btn.mobile-access{background:transparent;color:inherit;border-radius:0}
 }
 @media(min-width:346px){#nav .btn.mobile-access{display:none}}
+.hero .actions:has(emae-instalar:not([hidden])){gap:.45rem .8rem;flex-direction:row;align-items:center}
+@media(max-width:370px){
+ .hero .actions:has(emae-instalar:not([hidden])){column-gap:.5rem}
+ .hero .actions:has(emae-instalar:not([hidden])) .play-now{font-size:.9rem;gap:.35rem;padding-inline:.75rem}
+}
+@media(max-width:340px){
+ .hero .actions:has(emae-instalar:not([hidden])) .play-now{padding-inline:.53rem}
+}
 /* Abertura do pacote de demonstração */
 .packet[open]{width:min(50rem,94vw);display:grid;grid-template-columns:46% 54%;align-items:stretch}
 .packet .pack-stage{align-content:center;border-radius:0}

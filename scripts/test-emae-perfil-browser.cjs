@@ -124,6 +124,10 @@ async function test(){
   await q('.ea-account [data-page=profile][aria-pressed=true]').waitFor();
   await toggle.waitFor();await fit(1366);
   await sizes('profile');
+  await button('Instalar app').tap();
+  await q('.ea-account emae-instalar dialog[open]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await events(),[]);
   await button('Recolher menu').click();await fit(851);await fit(1366);await button('Expandir menu').click();
   await button('Personalizar').click();await q('.fs-item').first().waitFor();await sizes('character');
   await button('Avatares').click();await q('.fs-face').first().waitFor();await fit(320);await shot('avatars');

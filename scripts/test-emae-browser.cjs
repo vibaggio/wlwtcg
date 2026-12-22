@@ -175,6 +175,64 @@ async function test(){
   assert.equal(await page.locator('#emae-entrada').count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS session changes, existing account, callback handling and fallback on asset failures');
+  // Mesmo HTML e serviços simulados. Cada navegador decide se e quando oferece a instalação.
+  await page.setViewportSize({width:320,height:680});
+  await page.addInitScript(()=>{
+   Object.defineProperty(navigator,'userAgent',{value:localStorage.testUA||'Android'});
+   Object.defineProperty(navigator,'standalone',{value:localStorage.testInstalled==='yes'});
+  });
+  await page.goto(origin);
+  await start();await settle();
+  const install=page.getByRole('button',{name:'Instalar app',exact:true});
+  const guide=page.locator('emae-instalar dialog');
+  const offer=outcome=>page.evaluate(choice=>{
+   const event=new Event('beforeinstallprompt',{cancelable:true});
+   event.prompt=async()=>{
+    window.prompts=(window.prompts||0)+1;
+    if(choice==='error')throw Error('Unavailable');
+    return {outcome:choice};
+   };
+   window.dispatchEvent(event);
+   return event.defaultPrevented;
+  },outcome);
+  assert.equal((await install.boundingBox()).y,(await one('.play-now').boundingBox()).y);
+  await install.click();
+  await guide.waitFor();
+  assert.match(await guide.innerText(),/Chrome/);
+  assert.doesNotMatch(await guide.innerText(),/Safari/);
+  await shot('android');
+  assert.ok(await offer('dismissed'));
+  assert.equal(await page.evaluate(()=>window.prompts),undefined);
+  await page.getByRole('button',{name:'Instalar agora'}).click();
+  await guide.waitFor({state:'hidden'});
+  await install.click();
+  await guide.waitFor();
+  assert.equal(await page.evaluate(()=>window.prompts),1);
+  await page.keyboard.press('Escape');
+  await offer('error');await install.click();await guide.waitFor();
+  await guide.getByRole('button',{name:'Fechar'}).click();
+  await offer('accepted');
+  await install.evaluate(b=>{b.click();b.click()});
+  await install.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>window.prompts),3);
+  await page.evaluate(()=>localStorage.testUA='iPhone');
+  await page.reload();await start();
+  await install.click();
+  assert.match(await guide.innerText(),/Adicionar à Tela de Início/);
+  assert.doesNotMatch(await guide.innerText(),/Chrome/);
+  await shot('iphone');
+  await page.keyboard.press('Escape');
+  await click('[data-act=en]');await click('#theme');
+  await page.getByRole('button',{name:'Install app',exact:true}).click();
+  assert.match(await guide.innerText(),/Add to Home Screen/);
+  await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
+  await guide.waitFor({state:'hidden'});
+  await page.evaluate(()=>localStorage.testInstalled='yes');
+  await page.reload();await start();
+  assert.equal(await page.locator('emae-instalar:visible').count(),0);
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(errors,[]);
+  console.log('PASS installation offer, dismissal, retry, Android/iOS instructions, language and installed state');
  } finally {await browser.close()}
 }
 test().catch(err=>{console.error(err);process.exitCode=1});
