@@ -184,6 +184,7 @@
     return h(PixelCharacter,{cfg:{...character,camera},scale:2});
   }
   function art(key,profile){
+    if(key==='calendar')return h('span',{className:'ea-art','aria-hidden':true},h(EmaeCalendar.Icon,{}));
     if(key==='profile')return h('span',{className:'ea-art','aria-hidden':true},icon('conta'));
     if(key==='personal'||key==='loja')return h('span',{className:'ea-art ea-look','aria-hidden':true},h(PersonalLook,{character:profile?.character}));
     if(key==='versos'||key==='mine')return h('span',{className:'ea-art ea-fan','aria-hidden':true},
@@ -193,6 +194,9 @@
     return h('span',{className:'ea-art'+(scene?' ea-land':'')},scene&&thumb('brand/trilhas/'+scene+'.webp'),icon(key));
   }
   function NewsLink({en}){
+    return h(React.Fragment,null,window.EmaeCalendar&&h(EmaeCalendar.Trigger,{en}),h(Bell,{en}));
+  }
+  function Bell({en}){
     function read(){
       const news=document.querySelector('main details.today-news');
       if(!news)return;
@@ -226,6 +230,7 @@
       h('button',{type:'button',onClick:()=>onNavigate(opened?'colecao':'pacotes')},action));
   }
   function Destinations({items,current,pick,label,badges,en,profile,account,diary}){
+    const calendar=window.EmaeCalendar?.useCalendar();
     const {personal,avatar,backs,back,previous}=useNavigation();
     if(current==='hoje')return null;
     const hub=current.startsWith('menu-')?current.slice(5):null;
@@ -256,7 +261,7 @@
     function row(key,title,action,sub){
       const count=badges[key]||0;
       return h('button',{key,type:'button',className:'ea-destination','data-to':key,disabled:options.get(key)?.disabled,
-        'aria-haspopup':['personal','avatar','mine'].includes(key)?'dialog':undefined,
+        'aria-haspopup':['personal','avatar','mine','calendar'].includes(key)?'dialog':undefined,
         'aria-label':title+(count?' ('+count+')':''),onClick:action},art(key,profile),
         h('span',{className:'ea-dest-copy'},h('strong',null,title),sub&&h('small',null,sub)),
         h('span',{'aria-hidden':true,className:'ea-arrow'},count||'›'));
@@ -273,6 +278,7 @@
           row('profile',t('Meu perfil','My profile'),()=>pick('conta'),profile.username),customize,
           row('avatar',t('Avatares','Avatars'),avatar),owned),
         section(t('Progresso','Progress'),item('conquistas'),item('ranking'),
+          calendar&&row('calendar',t('Calendário de campo','Field calendar'),calendar.open,t('Check-ins, eventos e atividades','Check-ins, events and activity')),
           row('especies',t('Diário de campo','Field diary'),diary,t('Histórico de expedições','Past outings'))),
         section(t('Conta e ajuda','Account and help'),
           options.has('conta')&&row('conta',name('conta'),()=>typeof fieldAccountNav!=='undefined'&&fieldAccountNav?fieldAccountNav.edit(pick):pick('conta'),subtitles.conta),

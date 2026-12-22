@@ -104,10 +104,11 @@ window.FieldRewards=(()=>{
   function open(k){if(writing.current)return;fail(false);announce('');focus(k||'capivara')}
   function motion(){pause(!still);try{localStorage.setItem('emae-motion',still?'on':'off')}catch{}}
   const wear=data?{...data.wear,stage:data.owned[data.wear.frame],avatar}: {};
+  const content=globalThis.EmaeCalendar?h(EmaeCalendar.Provider,{account,lang,view,refresh,key:account},children):children;
   return h(ctx.Provider,{value:{en,t,data,wear,open,call,profile,navigate:travel,trailHint,still,motion,busy,fault}},
     h(globalThis.EmaeMobile?.Shell||'div',{className:'wrap revista-shell wl-book','data-mat':wear.mat,'data-rest':still||undefined,
      ...(navigation?{navigation,'data-handheld':navigation.mobile}:{})},
-     globalThis.EmaeDates?h(EmaeDates.Provider,{account,view,lang,key:account},children):children,
+     globalThis.EmaeDates?h(EmaeDates.Provider,{account,view,lang,key:account},content):content,
      news&&!selected&&h('aside',{className:'fr-notice',role:'status'},
        h('button',{type:'button',onClick:()=>open(news)},small(news,data.owned[news]),h('span',null,t('Nova conquista','New reward'),h('b',null,entries[news].name[+en]+' ›'))),
        h('button',{type:'button',onClick:()=>announce(''),'aria-label':t('Fechar','Close')},'×')),
