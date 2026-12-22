@@ -229,7 +229,7 @@ async function test(){
   await page.evaluate(()=>playerTest.reject=false);
   await double(saveLook);await page.getByText('Visual salvo.',{exact:true}).waitFor();
   assert.ok(await saveLook.isDisabled());
-  assert.deepEqual((await events()).slice(before),Array(2).fill(['app_set_character',{p_character:{...original,scene:2}}]));
+  assert.deepEqual((await events()).slice(before),Array(2).fill(['app_set_character',{p_character:{...original,scene:2,hair:'natural'}}]));
   await escape('.fs-modal');await toggle.waitFor();
   assert.ok(night===await sceneImage('.ea-portrait'));
   await shot('night-profile');

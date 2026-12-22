@@ -777,3 +777,167 @@ button.fs-badge-body {
     overflow-wrap: anywhere;
   }
 }
+
+/* Profile scenes, hair choices and set receipts. */
+.fs-root .fs-landscape {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 1.6;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.fs-root .fs-scene-name {
+  max-width: calc(100% - 10px);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  line-height: 1.15;
+}
+.fs-scene-name svg {width: 13px; height: 13px; flex-shrink: 0}
+.fs-root .fs-preview > .fs-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 3px;
+}
+.fs-root .fs-preview > .fs-tabs .fs-tab {
+  min-width: 0;
+  font-size: clamp(11px, 1.05vw, 13px);
+  padding: 6px 2px;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: normal;
+}
+.fs-root .fs-hair-grid {
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  align-items: stretch;
+}
+.fs-root .fs-hair-grid .fs-item {grid-template-rows: auto 1fr; padding: 5px 5px 9px}
+.fs-root .fs-hair-grid b {font-size: 13px}
+.fs-hair-cut {
+  width: 100%;
+  height: clamp(68px, 9vw, 104px);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  background: var(--fs-tile);
+  border-radius: 9px;
+}
+.fs-hair-cut .fs-person {
+  height: 145% !important;
+  width: auto !important;
+  max-width: none;
+}
+.fs-swatch {
+  display: inline-block;
+  width: .88em;
+  height: .88em;
+  margin-inline-end: 5px;
+  border: 1px solid var(--fs-line);
+  background: linear-gradient(125deg, #503033 30%, #9c4831 31% 63%, #49314a 64%);
+  vertical-align: -1px;
+  border-radius: 50%;
+}
+.fs-root .fs-look {grid-template-rows:auto 1fr auto auto; gap: 5px}
+.fs-root .fs-look small {font-size: 12px; line-height: 1.25}
+.fs-root .fs-discount {
+  position: absolute;
+  right: 11px;
+  top: 11px;
+  border-radius: 8px;
+  background: #ffda86;
+  color: #143c31;
+  padding: 4px 6px;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+.fs-root .fs-look-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 6px;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.fs-look-price s {font-size: 12px; color: var(--fs-muted); font-weight: 500}
+.fs-root .fs-offer-note {
+  font-size: 14px;
+  padding: 9px 12px;
+  background: var(--fs-tile);
+  border-radius: 10px;
+}
+.fs-root .fs-receipt-cover {
+  display: grid;
+  grid-template-columns: 34% minmax(0,1fr);
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.fs-root .fs-receipt-cover strong {font: 700 1.3rem/1.15 EmaeSerif,Georgia,serif}
+.fs-root .fs-receipt-cover p {margin-top: 6px; font-size: 14px}
+.fs-root .fs-breakdown {
+  display: grid;
+  list-style: none;
+  padding: 5px 0;
+  margin: 0;
+  border-block: 1px solid var(--fs-line);
+}
+.fs-root .fs-breakdown li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 9px;
+  text-align: left;
+  font-size: 14px;
+  min-height: 37px;
+  overflow-wrap: anywhere;
+}
+.fs-root .fs-breakdown .fs-piece {height: 29px; width: 38px}
+.fs-root .fs-breakdown b {text-align: end; font-size: 13px}
+.fs-root .fs-saving {
+  background: var(--fs-mark);
+  padding: 8px;
+  border-radius: 8px;
+  font-weight: 800;
+}
+.fs-root .fs-purchase:has(.fs-breakdown) {gap: 8px; font-variant-numeric: tabular-nums}
+.fs-root .fs-total {font-size: 18px}
+.fs-root .fs-purchase .fs-between {text-align: start; flex-wrap: nowrap}
+.fs-root .fs-purchase .fs-between b {white-space: nowrap}
+@media (max-width: 850px) {
+  #root .wl-book .wl-cosmetics-shop .fs-preview {top: 74px}
+}
+#root .wl-book main[data-view=loja] .fs-root .fs-rack .fs-tabs:has(> :nth-child(9)) .fs-tab {
+  flex: 1 1 16%;
+  padding-inline: 5px;
+}
+@media (max-width: 520px) {
+  #root .wl-book main[data-view=loja] .fs-root .fs-rack .fs-tabs:has(> :nth-child(9)) .fs-tab {
+    flex-basis: 28%;
+  }
+}
+@media (max-width: 760px) {
+  .fs-root .fs-preview > .fs-postcard {grid-row: 1; grid-column: 1}
+  .fs-root .fs-preview > .fs-tabs {grid-row: 2; grid-column: 1 / -1}
+  .fs-root .fs-preview > .fs-tabs .fs-tab {font-size: 13px}
+  .fs-root .fs-preview > .fs-controls {grid-row: 1; grid-column: 2; align-self: center}
+  .fs-root .fs-preview .fs-scene-name {font-size: 10px; padding: 3px 4px}
+  .fs-root .fs-controls :is(p,small) {font-size: 12px; line-height: 1.2}
+  .fs-root .fs-look .fs-discount {font-size: 11px; padding: 3px 4px}
+  .fs-root .fs-preview:has([role=alert]) {position:static}
+}
+@media (max-width: 450px) {
+  .fs-root .fs-hair-grid .fs-item b {font-size: 12px}
+  .fs-root .fs-hair-grid .fs-swatch {display: none}
+  .fs-root .fs-look-price {font-size: 13px}
+  .fs-root .fs-preview > .fs-tabs .fs-tab {font-size: 12px}
+  .fs-root .fs-preview .fs-scene-name {max-width:calc(100% - 8px)}
+  .fs-root .fs-receipt-cover strong {font-size: 18px}
+  .fs-root .fs-breakdown li {font-size: 13px; gap: 5px; grid-template-columns: 34px minmax(0,1fr) auto}
+  .fs-root .fs-purchase:has(.fs-breakdown) {font-size: 13px}
+}
