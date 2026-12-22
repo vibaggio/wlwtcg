@@ -3,6 +3,7 @@
 'use strict';
 window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}){
  const ref=React.useRef(null);
+ const [profile,setProfile]=React.useState(null);
  const [scene,setScene]=React.useState(null);
  const [fallback,fail]=React.useState(false);
  React.useLayoutEffect(()=>{
@@ -17,13 +18,13 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=3-app-1-contato-1';
+   css.href='emae/entrada.css?v=4-conservacao-1';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
     try{
      clearTimeout(deadline);
-     teardown=mountEntry(root,host,lang,setLang,onEnter,setScene);
+     teardown=mountEntry(root,host,lang,setLang,onEnter,setScene,setProfile);
     }catch{recover()}
    };
    // A capa usa Shadow DOM. Reutilize a versão do CSS da abertura carregada pelo jogo.
@@ -37,13 +38,32 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    teardown?.();
    host.shadowRoot?.replaceChildren();
   };
- },[fallback]);
+ },[fallback,lang]);
  return fallback?React.createElement(Previous,{lang,setLang,onEnter}):React.createElement(React.Fragment,null,
   React.createElement('div',{id:'emae-entrada',ref}),
+  profile&&React.createElement(Postcard,profile),
   scene&&ReactDOM.createPortal(React.createElement(PackEnvelope,scene.props),scene.node));
 };
 
-function mountEntry(surface,host,lang,setLang,onEnter,setScene){
+// O cartão-postal usa os mesmos pixels e molduras do perfil do jogo.
+function Postcard({art,seal,look,avatar,stage}){
+ const h=React.createElement, portal=ReactDOM.createPortal;
+ const scene=[0,7,5][look],visitor=['capivara','quati','beija-flor'][look];
+ const configs=[{body:'fem',skin:5,cabeca:'chapeu',outfit:'colete',mao:'camera',camera:'cam-cobre',hairstyle:'cacheado_longo'},{body:'masc',skin:3,cabeca:'gorro',outfit:'moletom',olhos:'oculos',mao:'binoculo'},{body:'nb',skin:7,cabeca:'bandana',outfit:'safari',mao:'camera',camera:'cam-azul',hairstyle:'crespo_curto'}];
+ return h(React.Fragment,null,
+  portal(h(React.Fragment,null,
+   h(FieldSprites.Pixel,{className:'scene',token:scene,draw:()=>fieldPostcard(scene)}),
+   h(FieldSprites.Pixel,{className:'person',token:look,draw:()=>FieldSprites.person(configs[look])}),
+   h(FieldRewardArt.Layer,{visitor,scene,still:true})
+  ),art),
+  portal(h(React.Fragment,null,
+   h(FieldSprites.Pixel,{className:'avatar',token:avatar,draw:()=>FieldSprites.portrait(avatar)}),
+   h(FieldRewardArt.Frame,{frame:'pantanal',stage,still:true})
+  ),seal)
+ );
+}
+
+function mountEntry(surface,host,lang,setLang,onEnter,setScene,setProfile){
  // Reutiliza as nove cartas públicas, sem consultar tabelas ou contas.
  const especies=landingGalleryCards.map(c=>({
   pt:c.common_name,en:c.english,latin:c.scientific_name,family:c.family,
@@ -53,435 +73,526 @@ function mountEntry(surface,host,lang,setLang,onEnter,setScene){
  }));
  const area=document.createElement('div');
  area.id='inicio';
- area.innerHTML=`<svg class="library" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
-<defs>
-<symbol id="emae-icon-leaf" viewBox="0 0 60 60">
-<path d="M10 48Q4 7 53 6Q55 51 10 48Z" fill="currentColor" opacity=".08" stroke="none"/>
-<path d="M10 48Q4 7 53 6Q55 51 10 48ZM3 56Q24 29 47 12M21 35L22 21M21 35L40 33M33 23L44 22" stroke-width="3.2"/>
-</symbol>
-<symbol id="emae-icon-moon" viewBox="0 0 24 24"><path d="M20.7 14.6A9 9 0 0 1 9.5 3.3a8.8 8.8 0 1 0 11.2 11.3Z"/></symbol>
-<symbol id="emae-icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></symbol>
-<symbol id="emae-icon-person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4.5 21v-2.3c0-3.3 3-5.1 7.5-5.1s7.5 1.8 7.5 5.1V21Z"/></symbol>
-<symbol id="emae-icon-eye" viewBox="0 0 24 24"><path d="M1.5 12S5 4.8 12 4.8 22.5 12 22.5 12 19 19.2 12 19.2 1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3.1"/></symbol>
-<symbol id="emae-icon-expand" viewBox="0 0 24 24"><path d="M3 9V4q0-1 1-1h5m6 0h5q1 0 1 1v5m0 6v5q0 1-1 1h-5m-6 0H4q-1 0-1-1v-5"/></symbol>
-<symbol id="emae-icon-camera" viewBox="0 0 24 24"><path d="M2 8q0-2 2-2h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
-<symbol id="emae-icon-play" viewBox="0 0 24 24"><path d="M5 4.6C5 3 6.5 2.4 7.8 3.1l13 7.3c1.2.69 1.2 2.49 0 3.18l-13 7.3c-1.3.72-2.8.12-2.8-1.47Z" fill="currentColor" stroke="none"/></symbol>
-<symbol id="emae-icon-pack" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 6.1 12 10l8-3.9M4 18.5h16M11 9.6h2"/></symbol>
-<symbol id="emae-icon-paw" viewBox="0 0 24 24"><g stroke="none" fill="currentColor"><ellipse cx="8.7" cy="5.5" rx="2.35" ry="3.25" transform="rotate(-9 8.7 5.5)"/><ellipse cx="15.3" cy="5.5" rx="2.35" ry="3.25" transform="rotate(9 15.3 5.5)"/><ellipse cx="3.6" cy="10.6" rx="2.15" ry="3" transform="rotate(-22 3.6 10.6)"/><ellipse cx="20.4" cy="10.6" rx="2.15" ry="3" transform="rotate(22 20.4 10.6)"/><path d="M12 10c2.7 0 3.7 2.3 6 5.4 2.7 3.6.1 7-3.3 5.7-1.9-.8-3.5-.8-5.4 0C6 22.4 3.3 19 6 15.4 8.3 12.3 9.3 10 12 10"/></g></symbol>
-<symbol id="emae-icon-cards" viewBox="0 0 24 24"><rect x="9.8" y="3.8" width="11.7" height="16.4" rx="2" transform="rotate(9 15.6 12)"/><path d="M6.2 6.1 3 7a1.8 1.8 0 0 0-1.4 2.2l2.7 11c.3 1.3 1.2 1.7 2.4 1.4l2.5-.6"/></symbol>
-<symbol id="emae-icon-map" viewBox="0 0 24 24"><path d="m2.5 5.8 6.1-2.6L15.4 6l6.1-2.5v14.8L15.4 21l-6.8-2.9-6.1 2.4ZM8.6 3.2v14.9M15.4 6v15"/></symbol>
-<symbol id="emae-icon-prev" viewBox="0 0 24 24"><path d="m14.8 5.5-6.5 6.5 6.5 6.5"/></symbol>
-<symbol id="emae-icon-next" viewBox="0 0 24 24"><path d="m9.2 5.5 6.5 6.5-6.5 6.5"/></symbol>
-<symbol id="emae-icon-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
-<symbol id="emae-icon-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
-<symbol id="emae-icon-menu" viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></symbol>
-<symbol id="emae-icon-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
-<symbol id="emae-icon-loupe" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.2"/><path d="M15.2 15.2 22 22M7 10h6m-3-3v6"/></symbol>
-<symbol id="emae-icon-pin" viewBox="0 0 24 24"><path d="M19.5 10c0 4.3-4.9 9.2-7.5 12-2.6-2.8-7.5-7.7-7.5-12a7.5 7.5 0 0 1 15 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
-<symbol id="emae-icon-replay" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.5 7M3 4v6h6"/></symbol>
-</defs>
-</svg><div id="app"></div><dialog id="viewer" aria-labelledby="dialog-title"></dialog>`;
- surface.append(area);
- const find=q=>surface.querySelector(q),app=find('#app'),modal=find('#viewer');
- const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- let en=lang==='en',dark=document.documentElement.dataset.theme==='dark';
 
-const icon=id=>`<svg aria-hidden="true" class="ico ${id}"><use href="#emae-icon-${id}"/></svg>`;
-const brand=`<span class="word">${icon('leaf')}Ema'ẽ</span>`;
-let scene=0, selected=0, opener=null, currentSlide=0, timer;
-const t=(pt,eng)=>en?eng:pt;
-const hiRes='https://jpwaszlegloctkrfvpca.supabase.co/storage/v1/object/public/fotos/fpeters/Felipe%20Peters_jaguarundi_H.%20yagouaroundi_Cachoeira%20do%20Sul_RS_Brazil.jpg';
-const names=['canopy','river','atlantic','savanna','grassland','scrub','forest'];
-const routes=[
- ['Amazônia','Copas da floresta','Forest canopy','Procure o movimento entre as folhas. Consegue ver as patas da onça à esquerda da trilha?','Look for movement in the leaves. Can you spot the jaguar’s paws to the left of the trail?'],
- ['Pantanal','Margens do rio','Riverbank','Siga as pegadas até a água e espere a capivara entrar no rio.','Follow the tracks to the water and wait for the capybara to enter the river.'],
- ['Mata Atlântica','Trilha da serra','Mountain trail','As folhas se mexeram. Procure o focinho de um quati entre elas.','Something stirred in the foliage. Look for a coati’s nose among the leaves.'],
- ['Cerrado','Vereda dos buritis','Palm wetland','Prepare a câmera. Espere o instante em que o bico do beija-flor toca a flor.','Get your camera ready. Wait for the moment a hummingbird’s bill touches a flower.'],
- ['Pampa','Campos do sul','Southern grasslands','Observe como o capim se curva com cada passo da ema.','Watch how the grass bends as a greater rhea walks by.'],
- ['Caatinga','Sertão pedregoso','Rocky backlands','Repare na fresta entre as pedras à esquerda. Há um mocó por perto.','Check the gap between the rocks on your left. There’s a rock cavy nearby.'],
- ['Pantanal','Mata ciliar','Riverside forest','Olhe a mata refletida na água. Onde você enquadraria a sua primeira foto?','Look at the forest reflected in the water. How would you frame your first shot?']
-];
+ const en=lang==='en',t=(pt,english)=>en?english:pt;
+ host.lang=en?'en':'pt-BR';
+ let dark=document.documentElement.dataset.theme==='dark';
+ // Recorte de papel, com a mesma borda em todos os tamanhos de tela.
+ let seed=46;
+function rand(){return (seed=seed*16807%2147483647)/2147483647}
+let pts='',delta=0;
+for(let x=0;x<=2048;x+=2){delta=.91*delta+3*(rand()-.5);let y=21+delta+rand()*5+3.7*Math.sin(x/101)+4*Math.cos(x/160)+1.7*Math.sin(x/31);pts+='L'+x+' '+Math.round(y)}
+const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44'+pts+'L2048 44Z"/></svg>'
+ area.innerHTML=`<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="leaf" viewBox="0 0 60 60"><path d="M10 48Q4 7 53 6Q55 51 10 48ZM3 56Q24 29 47 12M21 35L22 21M21 35L40 33M33 23L44 22" stroke-width="3.2"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.1"/><path d="M4.4 21C4.4 11.6 19.6 11.6 19.6 21"/></symbol>
+<symbol id="deck" viewBox="0 0 24 24"><rect x="9.4" y="3" width="11.7" height="16.4" rx="2" transform="rotate(10 15.2 11.2)"/><path d="M6.1 6.5 4 7q-2 .5-1.5 2.5l2.7 11q.5 1.6 2.1 1.3l4-.9"/><path d="M12.4 14q-.4-5.9 5.6-6-1.1 5.9-5.6 6Z" stroke-width="1.35"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4q0-1 1-1h5m6 0h5q1 0 1 1v5m0 6v5q0 1-1 1h-5m-6 0H4q-1 0-1-1v-5"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M2 8q0-2 2-2h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="swap" viewBox="0 0 24 24"><path d="M4 8a9 9 0 0 1 15-2l2 3V4m0 5h-5M20 16a9 9 0 0 1-15 2l-2-3v5m0-5h5"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M1.6 12s3.8-7 10.4-7 10.4 7 10.4 7-3.8 7-10.4 7S1.6 12 1.6 12Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
+<symbol id="pack" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="m4 6 8 4 8-4M4 18h16"/><circle cx="12" cy="11" r="1.6"/></symbol>
+<symbol id="foot" viewBox="0 0 24 24" fill="currentColor" stroke="none"><ellipse cx="8.7" cy="5.5" rx="2.35" ry="3.25" transform="rotate(-9 8.7 5.5)"/><ellipse cx="15.3" cy="5.5" rx="2.35" ry="3.25" transform="rotate(9 15.3 5.5)"/><ellipse cx="3.6" cy="10.6" rx="2.15" ry="3" transform="rotate(-22 3.6 10.6)"/><ellipse cx="20.4" cy="10.6" rx="2.15" ry="3" transform="rotate(22 20.4 10.6)"/><path d="M12 10c2.7 0 3.7 3.6 5.7 5.4 2.7 3.6.1 7-3.5 5.7-1.9-.8-3.5-.8-5.4 0-3.6 1.3-6.2-2.1-3.5-5.7C8 13.6 9.3 10 12 10"/></symbol>
+<symbol id="bars" viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20.7 14.6A9 9 0 0 1 9.5 3.3a8.8 8.8 0 1 0 11.2 11.3Z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></symbol>
+</defs></svg>
+<a class="skip" href="#principal">${t("Ir para o conteúdo","Skip to content")}</a>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#inicio" aria-label="${t("Ema'ẽ, início","Ema’ẽ, home")}"><svg aria-hidden="true"><use href="#leaf"/></svg>Ema'ẽ</a>
+    <nav id="nav" aria-label="${t("Principal","Main")}">
+      <a href="#jogo">${t("O jogo","The game")}</a><a href="#trilhas">${t("Trilhas","Trails")}</a><a href="#fotografos">${t("Fotógrafos","Photographers")}</a><a href="#conservacao">${t("Conservação","Conservation")}</a>
+      <button data-act="contact" aria-haspopup="dialog">${t('Contato','Contact')}</button>
+      <button class="mobile-access" data-act="login">${t('Entrar','Sign in')}</button>
+      <div class="preferences">
+        <div class="languages" role="group" aria-label="${t('Idioma','Language')}">
+          <button lang="pt-BR" data-act="pt" aria-label="Português" aria-pressed="${!en}">PT</button>
+          <button lang="en" data-act="en" aria-label="English" aria-pressed="${en}">EN</button>
+        </div>
+        <button class="round" id="theme"></button>
+      </div>
+    </nav>
+    <button class="login access outline" data-act="login"><svg aria-hidden="true"><use href="#user"/></svg>${t("Entrar","Sign in")}</button>
+    <button id="menu" class="round" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg aria-hidden="true"><use href="#bars"/></svg></button>
+  </div>
+</header>
+<main id="principal">
+  <section class="hero" id="capa" aria-labelledby="slogan">
+    <div class="hero-pic"><img fetchpriority="high" src="brand/naturalismo/rabo-branco.webp" alt="${t("Um rabo-branco-de-garganta-rajada, pousado num galho, de bico curvo e duas longas pontas brancas na cauda.","A scale-throated hermit perched on a branch, its bill curved and its tail ending in two long white tips.")}"></div>
+    <div class="wrap cover">
+      <h1 id="slogan"><span>${t("que tudo aquilo que","may everything")}</span> <span>${t("a gente coleciona aqui,","we collect here")}</span> <span>${t("continue vivo lá fora","live on in the wild")}</span></h1>
+      <p>${t("Um jogo de cartas e expedições fotográficas pela natureza brasileira, pra quem já parou no meio de uma conversa e disse","A game of cards and photo expeditions through Brazil’s wild places, for anyone who’s ever stopped mid-sentence to say")} <q>${t("olha ali!","look over there!")}</q></p>
+      <div class="actions"><a href="#jogo" class="btn gold"><svg aria-hidden="true"><use href="#deck"/></svg>${t("Conhecer o jogo","Explore the game")}</a><a class="under purpose" href="#conservacao">${t("O que nos move","Why we’re here")}</a></div>
+    </div>
+    <div class="wrap creditline">
+      <button id="covercredit" data-zoom="capa" aria-haspopup="dialog" aria-label="${t("Ampliar fotografia de Alan da Costa","Enlarge photo by Alan da Costa")}">
+        <span><strong>${t("Rabo-branco-de-garganta-rajada","Scale-throated hermit")}</strong><small><svg aria-hidden="true"><use href="#cam"/></svg>Alan da Costa</small></span>
+        <span class="round"><svg aria-hidden="true"><use href="#expand"/></svg></span>
+      </button>
+    </div>
+    <div class="tear" aria-hidden="true">${edge}</div>
+  </section>
+  <section id="jogo" class="paperblock" aria-labelledby="albumTitle">
+    <div class="wrap duo collection">
+      <div id="display"></div>
+      <div class="copy">
+        <div class="over"><svg aria-hidden="true"><use href="#deck"/></svg>${t("Cartas colecionáveis","Collectible cards")}</div>
+        <h2 id="albumTitle">${t("“Essa eu ainda","“I haven’t got")}<br>${t("não tenho!”","this one yet!”")}</h2>
+        <p>${t("Você reconhece as pintas antes de ler o nome. É ele, o gato-maracajá que faltava na sua página da Mata Atlântica. E agora, pra quem você vai mostrar primeiro?","You recognize the spots before you read the name. It’s the margay, the one missing from your Atlantic Forest page. Who will you show first?")}</p>
+        <p>${t("Todo dia tem um pacote grátis no Ema'ẽ. Aos poucos, as fotos vão ocupando os álbuns dos biomas brasileiros. E se vier uma repetida? Pode ser justamente a que falta pra um amigo.","There’s a free pack every day in Ema'ẽ. Photo by photo, you fill albums from across Brazil’s biomes. Another copy? It could be just the card a friend has been looking for.")}</p>
+        <button class="btn pine" data-act="pack" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#pack"/></svg>${t("Espiar um pacote","Peek inside a pack")}</button><button id="moreart" class="under" aria-haspopup="dialog">${t("Ver outras capas","See other covers")}</button>
+      </div>
+    </div>
+    <div class="wrap play">
+      <div>
+        <h3>${t("Quando as cartas vão pra mesa","When the cards hit the table")}</h3>
+        <div id="modes"></div>
+        <button class="under" id="gallery" aria-haspopup="dialog">${t('Folhear a galeria de cartas','Browse the card gallery')}</button>
+      </div>
+      <div class="playart" id="playart"></div>
+    </div>
+  </section>
+  <section id="trilhas" aria-labelledby="trilhas-title">
+    <div class="wrap">
+      <div class="over"><svg aria-hidden="true"><use href="#foot"/></svg>${t("Trilhas","Trails")}</div>
+      <h2 id="trilhas-title">${t("Espera. Aquilo ali se mexeu?","Wait. Did that just move?")}</h2>
+      <p>${t("Nas sete trilhas ilustradas, é você quem escolhe a hora de bater a foto. A chuva passa, a luz muda e um bicho dá as caras. Na saída livre, seu melhor registro pode até ir parar na Revista do jogo.","On seven illustrated trails, you choose when to take the shot. The rain lets up, the light shifts, a creature peeks out. Your best photo from a free outing might even make it into the in-game magazine.")}</p>
+    </div>
+    <div id="scenery">
+      <img id="vista" loading="lazy" alt="">
+      <div class="wrap landscape">
+        <div id="location" aria-live="polite" aria-atomic="true"></div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div id="places" role="group" aria-label="${t("Escolher trilha ilustrada","Choose an illustrated trail")}"></div>
+      <p class="field" id="hint" aria-live="polite"></p>
+    </div>
+  </section>
+  <section class="paperblock" id="perfil" aria-labelledby="grow-title">
+    <div class="wrap duo grow">
+      <div class="copy">
+        <div class="over"><svg aria-hidden="true"><use href="#leaf"/></svg>${t("Seu perfil","Your profile")}</div>
+        <h2 id="grow-title">${t("A capivara veio junto.","The capybara came along.")}</h2>
+        <p>${t("Sabe aquela capivara que você encontrou na beira do rio? Se conseguir fotografá-la na saída livre do Pantanal, dá pra levar uma versão dela em miniatura pro seu perfil.","Remember that capybara by the river? Photograph one on a free outing in the Pantanal and you can bring a tiny version along to your profile.")}</p>
+        <p>${t("Você escolhe o chapéu, a câmera e o cenário. Já a moldura muda com o seu álbum. Conforme você cola as cartas do Pantanal, o brotinho ganha folhas, dá flor e recebe visitas. A última chega com a última carta.","You pick your hat, camera and scenery. Your frame grows with your album. As you add Pantanal cards, a little sprout grows leaves, blooms and attracts visitors. The last one arrives with your final card.")}</p>
+        <div class="milestones"><label for="level">${t("Álbum do Pantanal","Pantanal album")}</label><output id="step" for="level"></output>
+          <input id="level" type="range" min="0" max="4" step="1" value="2" aria-describedby="step">
+          <div id="ticks" role="group" aria-label="${t("Ver etapa da moldura","See a frame stage")}"></div>
+        </div>
+      </div>
+      <div class="result">
+        <div class="postcard">
+          <div class="pixelart" id="pixelart"></div>
+          <div id="seal"></div>
+          <div class="posttext"><div id="postTitle"></div><button class="round" id="change" aria-label="${t("Trocar visual do perfil e visitante","Change profile style and visitor")}"><svg aria-hidden="true"><use href="#swap"/></svg></button></div>
+        </div>
+        <p id="reward" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+  <section id="fotografos" aria-labelledby="authorsTitle">
+    <div class="wrap">
+      <div class="over"><svg aria-hidden="true"><use href="#cam"/></svg>${t("Fotógrafos","Photographers")}</div>
+      <h2 id="authorsTitle">${t("Quem viu primeiro","Who saw it first")}</h2>
+      <p class="intro">${t("A foto dura um instante. A espera pode levar uma manhã inteira. Por isso, nas cartas do Ema'ẽ, o nome de quem fotografou acompanha o da espécie.","It takes a moment to take a photo. Waiting for it might take all morning. That’s why every Ema'ẽ card pairs the photographer’s name with the species they saw.")}</p>
+      <div id="bylines"></div>
+    </div>
+  </section>
+  <section id="conservacao" aria-labelledby="cons-title">
+    <div class="wrap">
+      <div class="over"><svg aria-hidden="true"><use href="#leaf"/></svg>${t("Projetos de conservação","Conservation projects")}</div>
+      <h2 id="cons-title">${t("A gente protege aquilo que ama.","We protect what we love.")} <span>${t("E só pode amar aquilo que tem a oportunidade de conhecer.","And we can only love what we have the chance to know.")}</span></h2>
+      <p class="intro">${t("É por isso que a gente fez o Ema'ẽ. A primeira vez que você vê um bicho pode ser numa carta. Daí vem a vontade de saber onde ele vive, o que ameaça aquele lugar e quem dedica a vida a cuidar dele.","That’s why we made Ema'ẽ. You might first meet an animal on a card. Then you start wondering where it lives, what threatens that place and who’s spending a lifetime caring for it.")}</p>
+      <div class="projects">
+        <article id="felinos" tabindex="-1">
+          <button class="print" data-zoom="jaguarundi" aria-label="${t("Ampliar fotografia do jaguarundi, de Felipe Peters","Enlarge jaguarundi photo by Felipe Peters")}" aria-haspopup="dialog"></button>
+          <small>${t("Jaguarundi · Foto de Felipe Peters","Jaguarundi · Photo by Felipe Peters")}</small>
+          <h3>Felinos do Pampa</h3>
+          <p>${t("O gato-maracajá da carta e o jaguarundi desta foto têm algo em comum. As duas espécies vivem no Pampa. E as duas fotos são de Felipe Peters, um dos idealizadores do Felinos do Pampa. A equipe estuda esses animais e trabalha com famílias da zona rural pra que todos possam dividir o mesmo território.","The margay on the card and the jaguarundi in this photo both live in the Pampa. Both photos are by Felipe Peters, who helped start Felinos do Pampa. The team studies wild cats and works with rural families to find ways to share the same land.")}</p>
+          <a class="under" href="https://procarnivoros.org.br/projeto/grupo-de-trabalho-do-gato-do-mato-grande-no-leste-geo%EF%AC%80roys-cat-working-group-east-gcwg-east-acoes-de-conservacao-em-um-hotspot-global-para-felinos-selvagens/" rel="noopener noreferrer" target="_blank">${t("Conhecer o projeto no Pró-Carnívoros","Meet the project at Pró-Carnívoros")}</a>
+        </article>
+        <article id="antas" tabindex="-1">
+          <button class="print" data-zoom="anta" aria-label="${t("Ampliar fotografia da anta, de Joares May","Enlarge tapir photo by Joares May")}" aria-haspopup="dialog"></button>
+          <small>${t("Anta · Foto de Joares May","Lowland tapir · Photo by Joares May")}</small>
+          <h3>${t("Por onde anda a anta?","Where do tapirs go?")}</h3>
+          <p>${t("Na foto de Joares May, a anta atravessa um trecho alagado. E quando o caminho cruza uma estrada? Com pegadas e dados de GPS, a equipe da Iniciativa Nacional para a Conservação da Anta Brasileira, do IPÊ, mapeia as rotas das antas. Também estuda os atropelamentos nas rodovias de Mato Grosso do Sul.","In this photo by Joares May, a tapir wades across a flooded field. What if its path takes it across a road? IPÊ’s Lowland Tapir Conservation Initiative uses footprints and GPS data to map tapir movements. The team also studies vehicle collisions on highways in Mato Grosso do Sul.")}</p>
+          <a class="under" href="https://ipe.org.br/projetos/pantanal-e-cerrado/iniciativa-nacional-para-a-conservacao-da-anta-brasileira/" rel="noopener noreferrer" target="_blank">${t("Conhecer a iniciativa no IPÊ","Meet the initiative at IPÊ")}</a>
+        </article>
+      </div>
+      <p class="invite">${t("Trabalha com conservação e quer contar o que acontece em campo?","Working in conservation and want to share a story from the field?")} <a class="under" href="mailto:contato@wildlens.com.br?subject=Projeto%20de%20conserva%C3%A7%C3%A3o">${t("Escreva pra gente","Write to us")}</a>.</p>
+    </div>
+  </section>
+  <section id="final" aria-labelledby="closeTitle">
+    <div class="wrap">
+      <h2 id="closeTitle">${t("Amanhã, quando passar pela árvore de sempre, dá mais uma olhada.","Tomorrow, as you walk past that same old tree, take another look.")}</h2>
+      <div class="entry-actions"><button class="btn gold play-now" data-act="login"><svg aria-hidden="true"><use href="#user"/></svg>${t("Jogar agora","Play now")}</button>
+      <emae-instalar capa lang="${host.lang}" hidden></emae-instalar></div>
+      <small>${t("Alfa fechado · Acesso por convite","Closed alpha · By invitation only")}</small>
+      <details id="privacidade"><summary>${t('Acesso e privacidade','Access and privacy')}</summary><p>${privacy()}</p></details>
+      <a class="under" href="#inicio">${t('Voltar ao topo','Back to top')}</a>
+    </div>
+  </section>
+</main>
+
+<dialog id="reader" aria-labelledby="modal-title"><button id="dismiss" class="round" aria-label="${t("Fechar","Close")}"><svg aria-hidden="true"><use href="#close"/></svg></button><div id="sheet"></div></dialog>
+`;
+ surface.append(area);
 const biomeLabel=n=>en?({'Amazônia':'Amazon','Mata Atlântica':'Atlantic Forest'}[n]||n):n;
 const credits={'Felipe Peters':'peters.felipe','Joares May':'mayjoares'};
 const credit=(n,prefix='© ')=>credits[n]?`<a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/${credits[n]}/">${prefix}${n}</a>`:prefix+n;
-const artist=n=>`<span class="credit">${icon('camera')}${credit(n)}</span>`;
-const round=(action,ico,name,extra='')=>`<button class="round" data-act="${action}" aria-label="${name}" title="${name}" ${extra}>${icon(ico)}</button>`;
-const eyebrow=(id,name)=>`<span class="tag">${icon(id)}${name}</span>`;
-const go=(label,cl='')=>`<button type="button" class="btn ${cl}" data-act="login">${label}</button>`;
 function theme(){
  document.documentElement.dataset.theme=dark?'dark':'light';
  host.dataset.theme=dark?'dark':'light';
- const btn=find('#theme'); if(!btn)return;
+ const btn=$('#theme'); if(!btn)return;
  btn.innerHTML=icon(dark?'sun':'moon');
  btn.title=dark?t('Ativar modo claro','Use light mode'):t('Ativar modo escuro','Use dark mode');
  btn.setAttribute('aria-label',btn.title);
 }
-function heroText(){
- return `<div class="story">
- ${eyebrow('paw',t('Jogo de cartas · Alfa fechado','Card game · Closed alpha'))}
- <h1>${t('Explore o Brasil, <br>carta por carta.','Explore Brazil, <br>card by card.')}</h1>
- <p>${t('Fotografe animais nas trilhas, monte sua coleção e convide alguém para uma partida.','Photograph wildlife on the trails, build your collection and challenge other players.')}</p></div>
- <div class="actions">
- ${go(icon('play')+t('Jogar agora','Play now'),'gold play-now')}
- <emae-instalar capa lang="${en?'en':'pt-BR'}" hidden></emae-instalar>
- <button class="under try-pack" data-act="pack" aria-haspopup="dialog">${icon('pack')}<span>${t('Abrir pacote de teste','Open a sample pack')}</span></button></div>`;
-}
-function draw(){
- host.lang=en?'en':'pt-BR';
-
- app.innerHTML=`<a class="skip" href="#capa">${t('Pular para o conteúdo','Skip to content')}</a>
- <header><a class="logo" href="#inicio" aria-label="${t("Ema'ẽ, início","Ema'ẽ, home")}">${brand}</a>
- <nav id="nav" aria-label="${t('Menu principal','Main menu')}">
- <a href="#cartas">${t('Cartas','Cards')}</a><a href="#trilhas">Trilhas</a><a href="#sobre">${t('Sobre','About')}</a>
- <button data-act="contact" aria-haspopup="dialog">${t('Contato','Contact')}</button>${go(t('Entrar','Sign in'),'mobile-access')}</nav>
- <div class="tools">
- <div class="languages" role="group" aria-label="${t('Idioma','Language')}">
- <button lang="pt-BR" data-act="pt" aria-label="Português" aria-pressed="${!en}">PT</button><button lang="en" data-act="en" aria-label="English" aria-pressed="${en}">EN</button></div>
- ${round('theme','moon','','id="theme"')}
- ${go(icon('person')+t('Entrar','Sign in'),'access')}
- ${round('menu','menu',t('Menu','Menu'),'id="menu" aria-controls="nav" aria-expanded="false"')}</div></header>
- <main>
- <section id="capa" class="hero" tabindex="-1">
- <div class="portrait"><img src="brand/naturalismo/jaguarundi.webp" fetchpriority="high" alt="${t('Jaguarundi de pelagem escura olhando para a câmera','A dark jaguarundi looking into the camera')}" referrerpolicy="no-referrer"></div>
- <div class="hero-copy">${heroText()}</div>
- <img class="branch" src="emae/ramo.svg" alt="">
- ${round('cat','expand',t('Ampliar fotografia','Enlarge photograph'),'aria-haspopup="dialog"')}
- ${artist('Felipe Peters')}</section>
- <section id="cartas" aria-labelledby="cards-title">
- <div class="intro">${eyebrow('cards',t('Cartas colecionáveis','Collectible cards'))}
- <h2 id="cards-title">${t('Abra um pacote.<br>Conheça uma espécie.','Open a pack.<br>Meet a species.')}</h2>
- <p>${t('Escolha uma carta para ver a foto de perto e conhecer a espécie. No jogo, você pode levar suas favoritas para uma partida ou guardá-las no álbum.','Choose a card to take a closer look at the photo and get to know the species. In the game, bring your favourites to a match or keep them in your album.')}</p>
- <button class="text-btn" data-act="sample">${icon('loupe')}${t('Explorar as cartas','Explore the cards')}</button></div>
- <div class="gallery" role="region" aria-label="${t('Galeria de cartas','Card gallery')}">
- <div class="rack">${especies.map((c,i)=>`<button class="specimen" data-card="${i}" aria-haspopup="dialog" aria-label="${t('Explorar carta','Explore card')} · ${en?c.en:c.pt}">${card(i)}</button>`).join('')}</div>
- <div class="pager">${round('prevCard','prev',t('Cartas anteriores','Previous cards'))}<div class="dots"></div>${round('nextCard','next',t('Próximas cartas','Next cards'))}
- <span class="sr" id="pos" aria-live="polite"></span></div></div></section>
- <section class="trails-cover" id="trilhas" aria-labelledby="trail-title">
- <div class="panorama">
- <div class="land" aria-live="polite" aria-atomic="true"></div>
- <div class="switch">${round('prevTrail','prev',t('Trilha anterior','Previous trail'))}${round('nextTrail','next',t('Próxima trilha','Next trail'))}</div>
- </div><div class="trail-copy">
- ${eyebrow('map',t('Trilhas · Fotografia de natureza','Trilhas · Wildlife photography'))}
- <h2 id="trail-title">${t('De quem são essas pegadas?','Can you spot the tracks?')}</h2>
- <p>${t('Siga as pistas e enquadre a cena na mata ilustrada. São sete trilhas em seis biomas brasileiros, com até três minutos por saída.','Follow the clues and frame a shot in an illustrated forest. Explore seven trails across six Brazilian biomes on outings of up to three minutes.')}</p>
- ${go(t('Entrar para explorar','Sign in to explore'),'gold')}<small>${t('Alfa fechado · Jogar › Trilhas','Closed alpha · Play › Trilhas · In Portuguese')}</small>
- </div></section>
- <section id="sobre" aria-labelledby="purpose">
- <div>${eyebrow('leaf',t('Conhecer para conservar','Knowing wildlife is a first step'))}
- <h2 id="purpose" lang="pt-BR">que tudo aquilo que a gente coleciona aqui, continue vivo lá fora</h2>
- <p>${t("Ema'ẽ é um jogo de cartas e expedições fotográficas. A gente quer que, depois de encontrar um beija-flor no álbum, você pare para observar o próximo que passar por perto.","Ema'ẽ is a game of collectible cards and photography expeditions. After meeting a hummingbird in your album, we hope you’ll stop to watch the next one that flies by.")}</p>
- <button class="text-btn" data-act="about">${t('Sobre o projeto','About the project')}</button></div>
- <figure><img src="brand/naturalismo/rabo-branco.webp" alt="${t('Rabo-branco-de-garganta-rajada pousado em um galho','Scale-throated hermit on a branch')}" loading="lazy">
- ${round('bird','expand',t('Ampliar foto do beija-flor','Enlarge hummingbird photo'))}
- <figcaption>${t('Rabo-branco-de-garganta-rajada','Scale-throated hermit')} ${credit('Alan da Costa')}</figcaption></figure></section>
- <details id="privacidade"><summary>${t('Sobre o acesso alfa e a privacidade','About alpha access and privacy')}${icon('plus')}</summary>
- <p>${privacy()}</p>${go(t('Acessar o alfa','Access the alpha'))}</details>
- </main>`;
- theme(); showTrail(); wireRack();
-}
 function privacy(){
  return t('O teste é fechado e exige um termo de confidencialidade. Seu e-mail serve para acessar e recuperar a conta. Antes de jogar, o jogo pede sua data de nascimento e seu país. Os termos de uso e a política de privacidade estão na tela de acesso.','The closed test requires a confidentiality agreement. Your email is used to sign in and recover your account. The game asks for your date of birth and country before you play. Terms of use and privacy information are on the sign-in screen.');
 }
-function showTrail(){
- const [place,pt,english,hint,translation]=routes[scene];
- find('.land').innerHTML=`<img alt="" src="brand/trilhas/${names[scene]}.webp">
- <div class="land-info"><span>${icon('pin')}${biomeLabel(place)} · ${scene+1} / 7</span><h3>${t(pt,english)}</h3><p>${t(hint,translation)}</p></div>`;
-}
-
-// As imagens locais de reserva são as cartas originais vistas pela janela da fotografia.
-const local=['anta.png','gato-maracaja.webp','beija-flor.webp',null,null,'carcara.png',null,'jiboia.png',null];
-const palette={'Amazônia':'#164539','Mata Atlântica':'#68492c','Pantanal':'#1e4d59','Cerrado':'#70472d','Pampa':'#4d5030'};
 const themes={'Amazônia':'canopy','Mata Atlântica':'atlantic','Pantanal':'river','Cerrado':'savanna','Pampa':'grassland'};
-function photo(i,enlarged=false){
- const c=especies[i], landscape='brand/trilhas/'+themes[c.biome]+'.webp';
- const type=i===1?'margay':i===2?'birdcrop':'sample';
- const fallback=local[i]?`<img alt="" class="fallback ${type}" src="assets/landing/${local[i]}">`:`<img alt="" class="habitat" src="${landscape}"><span class="hab-label">${t('Ilustração do bioma','Biome illustration')}</span>`;
- // As cinco prévias locais bastam para a vitrine e o pacote de teste.
- const preview=local[i]&&!enlarged;
- return `<span class="photo-window" role="img" aria-label="${t(c.pt,c.en)}">${fallback}<img class="original" alt="" data-src="${c.photo}" ${preview?'data-preview':''} loading="lazy" decoding="async" style="object-position:${c.position}" referrerpolicy="no-referrer"></span>`;
-}
 function stat(i){
  const [m,l,y]=especies[i].stats;
  const fmt=(v)=>Number(v.toPrecision(3)).toLocaleString(en?'en-US':'pt-BR',{maximumFractionDigits:2});
  return [[t('Massa','Mass'),fmt(m<0.1?m*1000:m),m<0.1?'g':'kg'],[t('Comp.','Length'),fmt(l),'cm'],[t('Vida','Life'),fmt(y),t('anos','yrs')]];
 }
 function status(c){return c.status==='Vulneravel'?['VU',t('Vulnerável','Vulnerable')]:c.status==='Quase ameacada'?['NT',t('Quase ameaçada','Near threatened')]:['LC',t('Pouco preocupante','Least concern')]}
-function card(i){
- const c=especies[i],name=t(c.pt,c.en);
- return `<span class="card" style="--frame:${palette[c.biome]};--size:${Math.min(9.25,144/name.length)}cqw">
- <span class="card-head">${brand} <span>${biomeLabel(c.biome)}</span></span>
- ${photo(i)}
- <span class="data"><span class="species">${name}</span><i>${c.latin}</i>
- <span class="family">${c.family}<b>${status(c)[0]}</b></span>
- <span class="values">${stat(i).map(([n,v,u])=>`<span>${n}<strong>${v}<small> ${u}</small></strong></span>`).join('')}</span></span>
- <span class="by">${c.author}</span></span>`;
-}
-surface.addEventListener('load',e=>{
- const el=e.target;
- if(!el.classList?.contains('original'))return;
- el.parentNode?.classList.add('ready');
-},true);
-surface.addEventListener('error',e=>{
- const el=e.target;
- if(el.matches?.('.portrait img')&&el.src!==hiRes){
-  el.src=hiRes;
-  return;
- }
- if(el.classList?.contains('fallback')){
-  const original=el.parentNode?.querySelector('.original[data-preview]');
-  if(original){
-   original.removeAttribute('data-preview');
-   watchPhotos(el.parentNode);
-  }
-  return;
- }
- if(!el.classList?.contains('original'))return;
- const box=el.parentNode;
- box.classList.add('missing');
- if(box.querySelector('.habitat')){
-  if(box.closest('.showcase')){const z=modal.querySelector('[data-act=zoomCard]');if(z)z.hidden=true}
-  if(box.closest('.zoomed')){const cap=modal.querySelector('.caption div');if(cap)cap.innerHTML='<h2 id="dialog-title">'+t('Fotografia indisponível','Photo unavailable')+'</h2>'}
-  box.setAttribute('aria-label',t('Fotografia indisponível. Ilustração do bioma.','Photo unavailable. Biome illustration.'));
-  const foot=box.closest('.card')?.querySelector('.by');if(foot)foot.textContent=t('Ilustração do bioma','Biome illustration');
- }
-},true);
-function many(){return window.matchMedia('(max-width: 680px)').matches?1:3}
-const automatic=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(items=>{
- for(const item of items){
-  if(item.isIntersecting){
-   const image=item.target;
-   automatic.unobserve(image);
-   image.src=image.dataset.src;
-  }
- }
-},{rootMargin:'130px 24px'}):null;
-function watchPhotos(area){
- // Sem IntersectionObserver, updatePager carrega só o grupo visível.
- if(!automatic&&area===app)return;
- for(const img of area.querySelectorAll('.original:not([data-preview])')){
-  if(img.hasAttribute('src'))continue;
-  if(automatic&&!modal.contains(img))automatic.observe(img);
-  else img.src=img.dataset.src;
- }
-}
-function wireRack(){
- automatic?.disconnect();watchPhotos(app);
- const rack=find('.rack');clearTimeout(timer);
- rack.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(syncRack,70)},{passive:true});
- moveTo(Math.floor(currentSlide/many())*many(),false);
-}
-function syncRack(){
- const rack=find('.rack'), per=many(), first=rack.children[0];
- let step=rack.children[1].offsetLeft-first.offsetLeft;
- currentSlide=Math.min(9-per,Math.max(0,Math.round(rack.scrollLeft/step/per)*per));
- updatePager();
-}
-function updatePager(){
- const per=many(),page=Math.floor(currentSlide/per),pages=9/per;
- const dots=find('.dots');
- if(dots.childElementCount!==pages)dots.innerHTML=Array.from({length:pages},(_,idx)=>`<button aria-label="${(per===1?t('Carta','Card'):t('Grupo','Group'))} ${idx+1}" data-page="${idx*per}"></button>`).join('');
- [...dots.children].forEach((dot,n)=>dot.setAttribute('aria-pressed',String(n===page)));
- find('#pos').textContent=t('Cartas','Cards')+' '+(currentSlide+1)+(per===1?'':' – '+(currentSlide+per))+' / 9';
- [...find('.rack').children].forEach((el,n)=>{
-  el.tabIndex=(n>=currentSlide&&n<currentSlide+per)?0:-1;
-  if(!automatic&&el.tabIndex===0)watchPhotos(el);
- });
-}
-function moveTo(index,smooth=true){
- const rack=find('.rack');
- currentSlide=(index+9)%9;
- rack.scrollTo({left:rack.children[currentSlide].offsetLeft-rack.children[0].offsetLeft,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
- updatePager();
-}
-let last=many();
-function onResize(){
- if(last===many())return;
- last=many();moveTo(Math.floor(currentSlide/last)*last,false);
-}
-function display(type,inner){
- if(!modal.open)opener=surface.activeElement;
- modal.querySelectorAll('.original').forEach(img=>automatic?.unobserve(img));
- modal.className=type;
- modal.innerHTML=round('close','close',t('Fechar','Close'),'autofocus')+inner;
- if(!modal.open)modal.showModal();
- document.documentElement.setAttribute('data-emae-modal','');
- watchPhotos(modal);
- modal.scrollTop=0;
- modal.querySelector('[data-act=close]').focus({preventScroll:true});
-}
-function readCard(i,viewPhoto=false){
- selected=(i+9)%9;const c=especies[selected],name=t(c.pt,c.en);
- const actions=inPack?packControls():`<div class="paginate">${round('earlier','prev',t('Carta anterior','Previous card'))}<span>${selected+1} / 9</span>${round('later','next',t('Próxima carta','Next card'))}</div>`;
- if(viewPhoto){
-  display('viewer photo-view',`<div class="zoomed">${photo(selected,true)}</div>
-  <div class="caption"><div><h2 id="dialog-title">${name}</h2>${credit(c.author,'')}</div>
-  <button class="btn" data-act="returnCard">${t('Ver carta','See card')}</button></div>`);return;
- }
- display(inPack?'viewer showcase preview-card':'viewer showcase',`<span class="card-index">${icon('cards')}${inPack?t('Carta de teste','Sample card'):t('Carta','Card')} ${inPack?packIndex+1:selected+1} / ${inPack?packOrder.length:9}</span><div class="full-card">${card(selected)}</div><div class="facts">
- ${eyebrow('cards',inPack?t('Pacote de teste','Sample pack'):t('Cartas colecionáveis','Collectible cards'))}
- <h2 id="dialog-title">${name}</h2><i>${c.latin}</i>
- <dl>${[[t('Família','Family'),c.family],[t('Bioma','Biome'),biomeLabel(c.biome)],[t('Conservação','Status'),status(c)[1]+' ('+status(c)[0]+')'],[t('Raridade','Rarity'),{rara:t('Rara','Rare'),comum:t('Comum','Common'),incomum:t('Incomum','Uncommon')}[c.rarity]],[icon('camera'),credit(c.author,'')]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
- <button class="btn" data-act="zoomCard">${icon('expand')}${t('Ampliar foto','Enlarge photo')}</button>${actions}</div>`);
- if(inPack&&many()===3)modal.querySelector('.pack-steps .btn')?.focus({preventScroll:true});
-}
-function lightbox(cat){
- const name=cat?'Jaguarundi':t('Rabo-branco-de-garganta-rajada','Scale-throated hermit');
- display('viewer photo-view',`<img src="brand/naturalismo/${cat?'jaguarundi':'rabo-branco'}.webp" alt="${name}">
- <div class="caption"><div><h2 id="dialog-title">${name}</h2>${credit(cat?'Felipe Peters':'Alan da Costa')}</div></div>`);
- if(cat){
-  // A prévia continua no diálogo se a foto grande demorar ou falhar.
-  const preview=modal.querySelector('img'), original=new Image();
-  original.alt=name;
-  original.referrerPolicy='no-referrer';
-  original.onload=()=>{if(modal.open&&preview.isConnected)preview.replaceWith(original)};
-  original.src=hiRes;
- }
-}
-// Demonstração local. Sem conta, sorteio da loja, compra ou emissão de cartas.
-const packPool=[0,1,2,5,7];
-let packOrder=[], packIndex=0, inPack=false;
-function newPack(){
- packOrder=packPool.slice();
- for(let i=packOrder.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));
-  [packOrder[i],packOrder[j]]=[packOrder[j],packOrder[i]];
- }
- packIndex=0;
- inPack=true;
- const open=t('Revelar as cartas','Reveal cards');
- display('packet',`<div class="pack-stage wl-opening-stage"></div>
- <div class="pack-copy">${eyebrow('cards',t('Demonstração','Preview'))}
- <h2 id="dialog-title">${t('Pacote de teste','Sample pack')}</h2>
- <p>${t('Abra grátis e conheça cinco espécies da galeria.','Open for free and meet five species from the gallery.')}</p>
- <button class="btn" data-act="unseal">${icon('pack')}${open}</button>
- <p class="note">${t('As cartas de teste não vão para o álbum.','Sample cards aren’t added to your album.')}</p></div>`);
- const node=modal.querySelector('.pack-stage');
- const onBegin=()=>{modal.querySelector('[data-act=unseal]').disabled=true};
- const onReveal=()=>{
-  if(!inPack||!modal.open||!node.isConnected)return;
-  setScene(null);
-  showPackCard(0);
- };
- if(typeof PackEnvelope==="function")setScene({node,props:{lang:en?'en':'pt',onBegin,onReveal}});
- else node.hidden=true;
-}
-function unseal(){
- if(!inPack||!modal.classList.contains('packet'))return;
- const button=modal.querySelector('.wl-envelope-trigger');
- if(button)button.click();
- else if(modal.querySelector('.pack-stage').hidden)showPackCard(0);
-}
-function showPackCard(n){
- if(n<0||n>=packOrder.length)return;
- packIndex=n;
- readCard(packOrder[n]);
-}
-function packControls(){
- const copy=t('Carta de teste','Sample card');
- return `<div class="progress" aria-live="polite">${copy} · ${packIndex+1} / ${packOrder.length}</div>
- <div class="pack-steps">
- ${packIndex>0?round('earlier','prev',t('Carta anterior','Previous card')):''}
- ${packIndex+1===packOrder.length?
- go(icon('play')+t('Jogar agora','Play now'),'play-now'):
- `<button class="btn" data-act="later">${t('Próxima carta','Next card')}</button>`}
- </div>`;
-}
-function stepCard(by){
- if(inPack)showPackCard(packIndex+by);
- else readCard(selected+by);
-}
-
-function about(){
- display('panel',`${eyebrow('leaf',"Ema'ẽ")}<h2 id="dialog-title">${t('Um convite para olhar','An invitation to look closer')}</h2>
- <p>${t('Uma fotografia de uma folha. Quando você amplia a imagem, aparecem duas pernas, depois mais quatro. O que parecia uma folha é um inseto.','A photograph of a leaf. When you zoom in, two legs appear, then four more. What looked like a leaf is an insect.')}</p>
- <p>${t("É esse segundo olhar que inspira o Ema'ẽ. No álbum, cada carta guarda o nome da espécie e de quem a fotografou. Nas trilhas ilustradas, você escolhe o instante de fazer a foto.","That second look is what inspires Ema'ẽ. Each card records the name of the species and its photographer. On the illustrated trails, you decide when to take the shot.")}</p>
- <p>${t('A gente protege aquilo que ama. E só pode amar aquilo que tem a oportunidade de conhecer.','We protect what we love. And we can only love what we get a chance to know.')}</p>`);
-}
 function contact(){
  const list=['Felipe Peters','Joares May','Alan da Costa'];
- display('panel',`${eyebrow('leaf',"Ema'ẽ")}<h2 id="dialog-title">${t('Feedback e contato','Feedback and contact')}</h2>
+ display('simple',`<h2 id="modal-title">${t('Feedback e contato','Feedback and contact')}</h2>
  <a class="contact-link" href="mailto:contato@wildlens.com.br">contato@wildlens.com.br</a>
- <a class="btn" href="mailto:contato@wildlens.com.br?subject=Ema%27%E1%BA%BD%20-%20Feedback">${t('Enviar feedback por e-mail','Send feedback by email')}</a>
- <details><summary>${t('Créditos','Credits')}${icon('plus')}</summary>
+ <a class="btn pine" href="mailto:contato@wildlens.com.br?subject=Ema%27%E1%BA%BD%20-%20Feedback">${t('Enviar feedback por e-mail','Send feedback by email')}</a>
+ <details><summary>${t('Créditos','Credits')}</summary>
  ${list.map((author,k)=>`<p><strong>${credit(author)}</strong><br>${[k===0?'Jaguarundi':k===2?t('Rabo-branco-de-garganta-rajada','Scale-throated hermit'):null,...especies.filter(c=>c.author===author).map(c=>t(c.pt,c.en))].filter(Boolean).join(' · ')}</p>`).join('')}
  <p>${t('As paisagens são ilustrações do jogo Trilhas.','The landscapes are illustrations from Trilhas.')}</p>
+ <p>${t('Os projetos de conservação são indicações editoriais. As fontes estão na seção de cada projeto.','The conservation projects are editorial selections. Sources are linked beside each story.')}</p>
  <a href="emae/OFL.txt" rel="noopener" target="_blank">Fraunces · DM Sans · SIL Open Font License</a></details>`);
- if(find('#menu').getClientRects().length)opener=find('#menu');
+
 }
-function menu(v){
- const button=find('#menu');
- button.setAttribute('aria-expanded',v);
- find('#nav').classList.toggle('open',v);
- button.innerHTML=icon(v?'close':'menu');
- if(v)find('#nav a').focus({preventScroll:true});
+const $=s=>area.querySelector(s), $$=s=>[...area.querySelectorAll(s)];
+const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
+const nav=$('#nav'), toggle=$('#menu');
+function menu(open){
+ nav.classList.toggle('visible',open);
+ toggle.setAttribute('aria-expanded',String(open));
+ toggle.innerHTML=icon(open?'close':'bars');
 }
-const actions={
- menu:()=>menu(!find('#nav').classList.contains('open')),
- theme:()=>{dark=!dark;theme();try{localStorage.setItem('wildlens.theme',dark?'dark':'light')}catch{}},
- pack:newPack,unseal,close:()=>modal.close(),
- prevCard:()=>moveTo(currentSlide-many()),nextCard:()=>moveTo(currentSlide+many()),
- earlier:()=>stepCard(-1),later:()=>stepCard(1),
- sample:()=>readCard(currentSlide),zoomCard:()=>readCard(selected,true),returnCard:()=>readCard(selected),
- nextTrail:()=>{scene=(scene+1)%7;showTrail()},prevTrail:()=>{scene=(scene+6)%7;showTrail()},
- cat:()=>lightbox(true),bird:()=>lightbox(false),about,contact
+toggle.onclick=()=>{const open=!nav.classList.contains('visible');menu(open);if(open)nav.querySelector('a').focus({preventScroll:true})};
+area.addEventListener('click',event=>{if(nav.classList.contains('visible')&&!event.composedPath().includes(toggle))menu(false)});
+area.addEventListener('focusin',event=>{if(nav.classList.contains('visible')&&!event.target.closest('header'))menu(false)});
+area.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&nav.classList.contains('visible')){menu(false);toggle.focus()}
+});
+
+theme();
+const media={
+ capa:'brand/naturalismo/rabo-branco.webp',jaguarundi:'brand/naturalismo/jaguarundi.webp',
+ gato:'assets/landing/gato-maracaja.webp',ave:'assets/landing/beija-flor.webp',
+ anta:'assets/landing/anta.webp',carcara:'assets/landing/carcara.webp',jiboia:'assets/landing/jiboia.webp',
+ arara:'brand/packs/arara-fechado-v1.webp',felidae:'brand/packs/felidae-fechado-v2.webp',pampa:'brand/packs/pampa-fechado-v2.webp'
 };
-surface.addEventListener('click',e=>{
- if(!e.target.closest('#menu')&&find('#nav').classList.contains('open'))menu(false);
- const anchor=e.target.closest('a[href^="#"]');
- if(anchor){
-  e.preventDefault();
-  const destination=surface.getElementById(anchor.hash.slice(1));
-  if(destination){
-   destination.tabIndex=-1;
-   destination.focus({preventScroll:true});
-   destination.scrollIntoView({block:'start',behavior:reduced()?'instant':'smooth'});
-  }
-  return;
+// O texto editorial é independente dos atributos das cartas, lidos da galeria.
+const photos={
+ capa:{name:t("Rabo-branco-de-garganta-rajada","Scale-throated hermit"),who:"Alan da Costa",box:[0, 0, 1000, 667],size:[1000, 667],
+  alt:t("Um beija-flor pousado num galho, com as duas penas brancas compridas da cauda em destaque.","A hummingbird perched on a branch, showing its long white tail feathers."),
+  note:t("O bico é a primeira coisa que a gente vê. Mas siga com os olhos as duas linhas brancas que descem do galho. Agora fica fácil lembrar a primeira parte do nome.","The bill catches your eye first. Now follow the two white lines down from the branch. They’re the very tips of the bird’s tail.")},
+ jaguarundi:{name:"Jaguarundi",who:"Felipe Peters",box:[0, 0, 1000, 667],size:[1000, 667],
+  alt:t("Um gato-mourisco de pelagem escura olha diretamente para a câmera.","A dark jaguarundi looks straight at the camera."),
+  note:t("Duas orelhas redondinhas, um corpo comprido e esse olhar. Em alguns lugares do Brasil, você vai ouvir outro nome pra ele, gato-mourisco.","Two round ears, a long body and that stare. In parts of Brazil, people have another name for the jaguarundi, gato-mourisco.")},
+ gato:{name:t(especies[1].pt,especies[1].en),who:"Felipe Peters",box:[24, 166, 1060, 713],size:[1113, 1536],art:"reserva",label:"Guardiãs da mata",
+  alt:t("O gato-maracajá espreita entre ramos e folhas iluminados pelo sol.","A margay looks out between sunlit leaves and twigs."),
+  note:t("Você viu primeiro as pintas ou os olhos? Um galhinho passa bem na frente do focinho. É o tipo de detalhe que faz a gente voltar à mesma foto.","What did you notice first, the spots or the eyes? A tiny twig crosses the nose. It’s the kind of detail that brings you back to a photo.")},
+ anta:{name:t(especies[0].pt,especies[0].en),who:"Joares May",box:[34, 110, 832, 570],size:[900, 1260],art:"legado",label:"Entre copas",
+  alt:t("Uma anta de perfil caminha na água entre touceiras de capim.","A tapir wades through water between clumps of grass."),
+  note:t("Repara no reflexo das patas. Onde a gente vê um campo verde, tem água. E a ponta do focinho, já viu como lembra uma pequena tromba?","Look at the reflection of those feet. What looks like a green field is full of water. And doesn’t that nose remind you of a tiny trunk?")},
+ ave:{name:t(especies[2].pt,especies[2].en),who:"Alan da Costa",box:[68, 153, 975, 787],size:[1125, 1536],art:"ceu",label:"Céu nas asas",
+  alt:t("Um beija-flor de peito azul e cabeça verde se equilibra num galho fino.","A green-headed hummingbird with a blue breast balances on a twig."),
+  note:t("O galho atravessa a foto de ponta a ponta. De um lado fica o azul do peito. Do outro, a ponta do bico, tão fina que quase some.","The branch crosses the picture from edge to edge. At one end there’s the blue of the bird’s breast. At the other, the bill tapers to an almost invisible point.")},
+ jiboia:{name:t(especies[7].pt,especies[7].en),who:"Joares May",box:[34, 110, 832, 570],size:[900, 1260],art:"micelio",label:"Micélio",
+  alt:t("Jiboia entre galhos e folhas secas, com a cabeça erguida à direita.","A boa among dry leaves and branches, head raised on the right."),
+  note:t("Comece pelo canto de baixo, à esquerda. Acompanhe as manchas arredondadas até achar a cabeça. Quantos galhos você contou pelo caminho?","Start at the bottom left. Follow the rounded markings up to the head. How many branches did you count along the way?")},
+ carcara:{name:t(especies[5].pt,especies[5].en),who:"Joares May",box:[34, 110, 832, 570],size:[900, 1260],art:"guara",label:"Guará de papel",
+  alt:t("Carcará de asas abertas em pleno voo contra um céu azul.","A caracara in flight, wings spread against a blue sky."),
+  note:t("Lá na ponta de cada asa, as penas se abrem como dedos. Quando uma ave grande passar por cima da sua cabeça, vê se consegue notar esse desenho.","The feathers at each wingtip fan out like fingers. Next time a big bird flies overhead, see if you can spot that shape.")}
+};
+const album=['anta','gato','ave','furao','gaviao','carcara','ema','jiboia','graxaim'];
+const sample=['gato','anta','ave','jiboia','carcara'];
+const palette={'Amazônia':'#164539','Mata Atlântica':'#68492c','Pantanal':'#1e4d59','Cerrado':'#70472d','Pampa':'#4d5030'};
+function photo(k,full=false){
+ const entry=photos[k];
+ if(!entry){
+  const c=especies[album.indexOf(k)];
+  return `<span class="photo remote" role="img" aria-label="${t(c.pt,c.en)}">
+   <img src="brand/trilhas/${themes[c.biome]}.webp" alt="">
+   <span>${t('Ilustração do bioma','Biome illustration')}</span>
+   <img class="original" referrerpolicy="no-referrer" style="object-position:${c.position}" alt="" src="${c.photo}"></span>`;
  }
- if(e.target.closest('[data-act=login]')){
-  e.preventDefault();
-  if(modal.open)modal.close();
-  window.scrollTo(0,0);
-  onEnter();
-  return;
- }
- let target=e.target.closest('button'); if(!target)return;
- const {act,card,page}=target.dataset;
- if(card!==undefined){readCard(+card);return}
- if(page!==undefined){moveTo(+page);return}
- if(act==='pt'||act==='en'){
-  if(en!==(act==='en')){en=act==='en';setLang?.(act);draw();find('[data-act='+act+']').focus({preventScroll:true})}return;
- }
- actions[act]?.();
-});
-surface.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!modal.open&&find('#nav').classList.contains('open')){menu(false);find('#menu').focus();return}
- const step=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;
- if(!step||e.altKey||e.metaKey||e.ctrlKey)return;
- if(modal.open){
-  if(modal.classList.contains('showcase')){e.preventDefault();stepCard(step)}
-  return;
- }
- if(e.target.closest('.gallery')){
-  e.preventDefault();moveTo(currentSlide+step*many(),false);
-  if(e.target.closest('.rack'))find('.rack').children[currentSlide].focus({preventScroll:true});
- }else if(e.target.closest('.switch')){e.preventDefault();actions[step>0?'nextTrail':'prevTrail']()}
-});
-modal.addEventListener('click',e=>{
- if(e.target!==modal)return;
- const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close();
-});
-modal.addEventListener('close',()=>{if(modal.open)return;document.documentElement.removeAttribute('data-emae-modal');inPack=false;setScene(null);modal.querySelectorAll('.original').forEach(img=>automatic?.unobserve(img));modal.replaceChildren();if(opener?.isConnected)opener.focus({preventScroll:true});opener=null});
-draw();
-window.addEventListener('resize',onResize);
-return ()=>{
- window.removeEventListener('resize',onResize);
- automatic?.disconnect();
- clearTimeout(timer);
- inPack=false;
- opener=null;
- if(modal.open)modal.close();
+ const {alt,box,size:[w,h]}=entry;
+ const style=full?`style="aspect-ratio:${box[2]}/${box[3]};max-width:${62*box[2]/box[3]}svh"`:'';
+ return `<span class="photo" role="img" aria-label="${alt}" ${style}><svg aria-hidden="true" viewBox="${box.join(' ')}" preserveAspectRatio="xMidYMid ${full?'meet':'slice'}"><image href="${media[k]}" width="${w}" height="${h}"/></svg></span>`;
+}
+function card(k){
+ const idx=album.indexOf(k),c=especies[idx],name=t(c.pt,c.en);
+ return `<span class="card" style="--frame:${palette[c.biome]};--n:${Math.min(10.1,150/name.length)}cqw">
+  <span class="mast"><span class="word">Ema'ẽ</span><i>${biomeLabel(c.biome)}</i></span>${photo(k)}
+  <span class="data"><strong class="species">${name}</strong><i class="sciname">${c.latin}</i>
+  <span class="attributes">${stat(idx).map(([label,value,unit])=>`<span><small>${label}</small><b>${value} ${unit}</b></span>`).join('')}</span></span>
+  <span class="by">${c.author}</span></span>`;
+}
+function back(k){
+ const {art='reserva',label='Guardiãs da mata'}=photos[k]||{};
+ return `<img class="back" alt="${t('Verso','Card back')} ${label}" src="emae/versos/artes/mini/${art}.webp">`;
+}
+function envelope(file,alt){
+ return `<span class="packet"><img alt="${alt}" src="${media[file]}"><span class="band">${icon('leaf')}Ema'ẽ</span></span>`;
+}
+$('#display').innerHTML=`<button data-packet class="fan" aria-haspopup="dialog" aria-label="${t('Espiar o pacote de demonstração','Preview the sample pack')}">${back('gato')}${card('carcara')}${envelope('arara',t('Envelope com uma arara-azul e um lacre dourado','Pack with a hyacinth macaw and a gold seal'))}</button>`;
+const modes=[
+ [t("Super Trunfo","Top Trumps"),t("A anta parece uma aposta segura. Até a rodada pedir o animal mais leve. Aí, a carta que você queria na mão era a do beija-flor. Nos Desafios, dá pra testar suas escolhas em partidas com outras pessoas.","The tapir seems a safe bet. Until the round calls for the lightest animal. Suddenly you wish you had that hummingbird. In Challenges you can try your picks against other players."),card('anta')+card('ave'),t("Anta, de Joares May · Beija-flor, de Alan da Costa","Tapir by Joares May · Hummingbird by Alan da Costa")],
+ ["Equilíbrio",t("Um quati precisa de resgate. É assim que começa o aprendizado de Equilíbrio. Você monta um baralho com espécies e cartas de apoio e decide como gastar a energia da rodada. Dá pra jogar contra o computador ou juntar forças com ele.","A coati needs rescuing. That’s where your first game of Equilíbrio starts. Build a deck with species and support cards, then choose how to spend your energy each round. Play against the computer or team up with it."),card('jiboia')+card('gato'),t("Jiboia, de Joares May · Gato-maracajá, de Felipe Peters","Boa by Joares May · Margay by Felipe Peters")],
+ ["Quiz",t("Um beija-flor pesa mais ou menos que uma moeda? Se já bateu a vontade de pesquisar, você vai gostar do Quiz. Cada rodada traz perguntas sobre a fauna e explica as respostas, inclusive as que você acertou no chute.","Does a hummingbird weigh more or less than a coin? If you’re already itching to look it up, try the Quiz. Each round explains the answers, even the ones you guessed right."),card('ave')+card('carcara'),t("Beija-flor, de Alan da Costa · Carcará, de Joares May","Hummingbird by Alan da Costa · Caracara by Joares May")],
+ [t("Enciclopédia","Encyclopedia"),t("Uma carta difícil de conseguir no jogo pode trazer um bicho comum na natureza. Pra saber se a espécie corre risco de desaparecer, vale consultar a ficha dela na Enciclopédia. É ali que dá pra conhecer melhor o animal da sua foto.","A hard-to-find card might show an animal that’s common in the wild. Check the species entry in the Encyclopedia to see whether it’s threatened and learn more about the animal in your photo."),card('anta')+card('gato'),t("Anta, de Joares May · Gato-maracajá, de Felipe Peters","Tapir by Joares May · Margay by Felipe Peters")],
+ [t("Trocas e visuais","Trading and styles"),t("Tem gente que guarda duas cartas da mesma espécie só porque gostou das fotos. Quem tem acesso às trocas pode negociar com outras pessoas ou usar as moedas do jogo no Mercado. Na coleção, dá até pra escolher a arte do verso.","Some players keep two cards of the same species just because they love both photos. With trading enabled, you can trade with other players or spend game coins in the Market. You can even pick the artwork on the back of your cards."),back('anta')+back('gato'),t("Versos Entre copas e Guardiãs da mata","Entre copas and Guardiãs da mata card backs")]
+];
+function pickMode(n){
+ $('#playart').innerHTML='<figure><button class="spread" data-packet data-start="'+[1,3,2,1,0][n]+'" aria-haspopup="dialog" aria-label="'+t('Ver as cartas e experimentar os versos','See the cards and try the backs')+'">'+modes[n][2]+'</button><figcaption>'+modes[n][3]+'</figcaption></figure>'
+}
+$('#modes').innerHTML=modes.map(([name,body],i)=>'<details '+(!i?'open':'')+'><summary>'+name+'</summary><p>'+body+'</p></details>').join('');
+const folds=$$('#modes details');
+folds.forEach((d,i)=>{d.addEventListener('toggle',()=>{
+ if(d.open){folds.forEach(o=>{if(o!==d)o.open=false});pickMode(i)}
+})});
+pickMode(0);
+const trails=[
+ ["river","Pantanal",t("Margens do rio","Riverbanks"),t("Água dourada ao pôr do sol e um ipê florido à margem.","Golden water at sunset and a flowering trumpet tree on the bank."),t("Um rastro na lama termina na água. Será que a capivara já entrou no rio?","A trail of footprints ends at the water’s edge. Has the capybara already slipped into the river?")],
+ ["canopy",t("Amazônia","Amazon"),t("Copas da floresta","Forest canopy"),t("Copas da mata sob a névoa da manhã.","Forest canopy in the morning mist."),t("Olhe por entre as folhas. Antes de ver a onça inteira, pode ser que você veja só uma pata.","Look between the leaves. You might see a single paw before you see the whole jaguar.")],
+ ["atlantic",t("Mata Atlântica","Atlantic Forest"),t("Trilha da serra","Mountain trail"),t("Serras cobertas de mata verde e azul.","Hills covered in blue and green forest."),t("Na subida da serra, um focinho se enfia nas folhas. Um quati anda por perto.","On the way up the mountain, a nose pokes through the leaves. There’s a coati nearby.")],
+ ["savanna","Cerrado",t("Vereda dos buritis","Palm wetland"),t("Buritis na vereda e flores amarelas sob um céu azul.","Buriti palms and yellow flowers under blue skies."),t("O beija-flor está de volta. Você prefere o instante em que ele paira no ar ou aquele em que o bico toca a flor?","The hummingbird is back. Do you prefer the moment it hovers or the instant its bill touches the flower?")],
+ ["grassland","Pampa",t("Campos do sul","Southern grasslands"),t("Caminho entre coxilhas de capim dourado.","A path over hills covered in golden grass."),t("O capim balança com o vento. Mas ali, um pouco adiante, ele se abre no ritmo dos passos de uma ema.","The grass sways in the wind. A little farther on, it parts in time with a rhea’s footsteps.")],
+ ["scrub","Caatinga",t("Sertão pedregoso","Rocky backlands"),t("Cactos entre rochas avermelhadas ao entardecer.","Cacti among red rocks at dusk."),t("Vale esperar um pouquinho de olho no vão entre as pedras. Um mocó pode aparecer.","Keep watching that gap in the rocks. A rock cavy might pop out.")],
+ ["forest","Pantanal",t("Mata ciliar","Riverside forest"),t("As árvores se debruçam sobre um rio de águas verdes.","Trees lean over a green river."),t("O rio reflete a mata quase inteira. Na sua foto, quanto espaço você deixaria pro reflexo?","The river reflects almost the whole forest. How much space would you leave for the reflection in your photo?")]
+];
+const places=$('#places');
+places.innerHTML=trails.map((t,i)=>'<button data-idx="'+i+'">'+t[2]+'</button>').join('');
+function go(i){
+ const [f,biome,track,look,note]=trails[i];
+ $('#vista').src='brand/trilhas/'+f+'.webp';$('#vista').alt=t('Ilustração de Trilhas. ','Trail illustration. ')+look;
+ $('#location').innerHTML='<small>'+icon('pin')+biome+'</small><h3>'+track+'</h3>';$('#hint').textContent=note;
+ [...places.children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+}
+places.onclick=e=>{if(e.target.tagName==='BUTTON')go(+e.target.dataset.idx)};
+go(0);
+const steps=[10,25,50,75,100], names=en?['Sprout','Leaves','Bloom','Butterflies','Visitor']:['Broto','Folhagem','Floração','Borboletas','Visitante'];
+const level=$('#level');
+$('#ticks').innerHTML=steps.map((n,i)=>'<button data-i="'+i+'" aria-label="'+n+'%, '+names[i]+'">'+n+'%</button>').join('');
+const looks=[
+ ['av1',"capivara",t("Capivara na margem","Capybara by the water"),t("Chapéu de campo e câmera de couro e cobre junto à capivara.","Field hat and copper camera beside a capybara."),t("Visitante de Margens do rio · Pantanal","Visitor from Riverbanks · Pantanal")],
+ ['av5',"quati",t("Quati da serra","Coati in the mountains"),t("Gorro azul, óculos, binóculo e um quati ao lado.","Blue hat, glasses and binoculars beside a coati."),t("Visitante da Trilha da serra · Mata Atlântica","Visitor from Mountain trail · Atlantic Forest")],
+ ['av2',"colibri",t("Beija-flor na vereda","Hummingbird in the palms"),t("Bandana, câmera azul de arara e um beija-flor pairando no ar.","Bandana and blue camera beside a hovering hummingbird."),t("Visitante da Vereda dos buritis · Cerrado","Visitor from Palm wetland · Cerrado")]
+];
+let look=0;
+function grow(){
+ const i=+level.value, val=names[i]+' · '+steps[i]+'%';
+ $('#step').textContent=val;level.setAttribute('aria-valuetext',val);
+ $$('#ticks button').forEach((o,k)=>o.setAttribute('aria-pressed',String(i===k)));
+ const art=$('#pixelart'),seal=$('#seal');
+ seal.setAttribute('role','img');
+ seal.setAttribute('aria-label',t('Moldura do Pantanal','Pantanal frame')+' · '+val);
+ setProfile({art,seal,look,avatar:looks[look][0],stage:i+1});
+}
+function style(){
+ const [,,title,desc,how]=looks[look];
+ $('#pixelart').setAttribute('role','img');
+ $('#pixelart').setAttribute('aria-label',desc);
+ $('#postTitle').textContent=title;$('#reward').textContent=how;
+ grow();
+}
+level.oninput=grow;
+$('#ticks').onclick=e=>{if(e.target.tagName==='BUTTON'){level.value=e.target.dataset.i;grow()}};
+$('#change').onclick=()=>{look=(look+1)%looks.length;style()};
+if(typeof FieldSprites!=='undefined'&&typeof fieldPostcard==='function'&&window.FieldRewardArt)style();
+else{$('.result').hidden=true;$('.milestones').hidden=true;$('.grow').style.gridTemplateColumns='1fr'}
+const work=[['ave',t("O Alan fotografou dois beija-flores. Repara na cauda deste e na do rabo-branco lá do início.","Alan photographed two hummingbirds. Compare this one’s tail to the hermit’s at the top of the page.")],['gato',t("O gato entre os galhos e o jaguarundi de olhar atento. Duas fotos do Felipe, dois jeitos de olhar de volta.","The cat among the branches and the watchful jaguarundi. Two photos by Felipe, two ways of looking back.")],['jiboia',t("Na foto do Joares, a graça é descobrir onde termina o galho e começa a jiboia.","The fun of Joares’s photo is figuring out where the branch ends and the boa begins.")]];
+$('#bylines').innerHTML=work.map(([key,caption])=>'<figure><button class="print" aria-haspopup="dialog" data-zoom="'+key+'" aria-label="'+t('Ampliar foto de ','Enlarge photo by ')+''+photos[key].who+'"></button><figcaption><h3>'+photos[key].who+'</h3><p>'+caption+'</p><button class="under" data-zoom="'+key+'" aria-haspopup="dialog">'+photos[key].name+'</button></figcaption></figure>').join('');
+$$('.print').forEach(b=>{b.innerHTML=photo(b.dataset.zoom)+'<span class="round">'+icon('expand')+'</span>'});
+
+const dialog=$('#reader'),sheet=$('#sheet');
+let opener=null;
+function display(type,html){
+ if(!dialog.open)opener=surface.activeElement;
+ dialog.className=type;
+ sheet.innerHTML=html;
+ if(!dialog.open)dialog.showModal();
+ document.documentElement.setAttribute('data-emae-modal','');
+ dialog.scrollTop=0;
+ $('#dismiss').focus({preventScroll:true});
+}
+function clear(){
  document.documentElement.removeAttribute('data-emae-modal');
+ sheet.replaceChildren();
+}
+$('#dismiss').onclick=()=>dialog.close();
+dialog.addEventListener('click',e=>{
+ if(e.target!==dialog)return;
+ const r=dialog.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+});
+dialog.addEventListener('close',()=>{
+ if(!dialog.open&&host.isConnected&&area.isConnected){
+  clear();setScene(null);
+  opener?.focus({preventScroll:true});
+  opener=null;
+ }
+});
+// Só há uma foto externa quando o visitante pede uma carta sem cópia local.
+sheet.addEventListener('load',e=>{
+ if(e.target.matches('img.original'))e.target.parentNode.classList.add('loaded');
+},true);
+const other={capa:'ave',ave:'capa',jaguarundi:'gato',gato:'jaguarundi',jiboia:'carcara',carcara:'anta',anta:'jiboia'};
+function zoom(k,backToCard){
+ const info=photos[k], c=especies[album.indexOf(k)];
+ const name=info?.name||t(c.pt,c.en),who=info?.who||c.author;
+ display('lightbox',`<figure>${photo(k,true)}<figcaption><h2 id="modal-title">${name}</h2>
+ <small>${t('Fotografia de ','Photo by ')}${credit(who,'')}</small><p>${info?.note||c.latin}</p>
+ ${backToCard?`<button class="under nextphoto" data-act="returnCard">${icon('deck')}${t('Voltar à carta','Back to card')}</button>`:
+ `<button class="under nextphoto">${icon('cam')}${t('Outra foto de ','Another photo by ')}${who}</button>`}</figcaption></figure>`);
+ $('.nextphoto').onclick=backToCard||(()=>{zoom(other[k]);$('.nextphoto').focus({preventScroll:true})});
+}
+function openPack(){
+ display('packet',`<div class="pack-stage wl-opening-stage"></div>
+ <div class="pack-copy"><div class="over">${t('Pacote de amostra','Sample pack')}</div>
+ <h2 id="modal-title">${t('Qual será a primeira?','Which one will it be?')}</h2>
+ <button class="btn pine" data-act="unseal">${icon('pack')}${t('Revelar as cartas','Reveal the cards')}</button>
+ <small>${t('As cartas da demonstração não vão para o seu álbum.','Sample cards aren’t added to your album.')}</small></div>`);
+ const node=$('.pack-stage'),button=$('[data-act=unseal]');
+ const onBegin=()=>{button.disabled=true};
+ const onReveal=()=>{
+  if(!dialog.open||!node.isConnected)return;
+  setScene(null);preview(0);
+  $('#next').focus({preventScroll:true});
+ };
+ if(typeof PackEnvelope==='function')setScene({node,props:{lang,onBegin,onReveal}});
+ else node.hidden=true;
+ button.onclick=()=>{
+  const trigger=node.querySelector('.wl-envelope-trigger');
+  if(trigger)trigger.click();
+  else onReveal();
+ };
+}
+function preview(pos,order=sample){
+ const inPack=order===sample;
+ display('demo'+(inPack?' preview-card':''),`<div id="sample"><div class="full-card">
+  <button id="holder" aria-label="${t('Virar a carta','Flip card')}"><span id="flip"></span></button>
+  <div class="card-tools"><button id="scan">${icon('swap')}<span></span></button>
+  <button data-act="zoomCard">${icon('expand')}${t('Ampliar foto','Enlarge photo')}</button></div></div>
+  <div><div id="counter" class="over progress" aria-live="polite"></div>
+  <div id="record" aria-live="polite"></div><a id="outside" class="under" hidden></a>
+  <div class="tools"><button id="last" class="btn outline">${t('Anterior','Previous')}</button>
+  <button id="next" class="btn pine"></button></div>
+  ${inPack?`<small>${t('Demonstração · As cartas ficam só nesta prévia.','Preview only · These cards stay in the demo.')}</small>`:''}</div></div>`);
+ const front=$('#flip'),prev=$('#last'),next=$('#next'),record=$('#record'),outside=$('#outside');
+ function description(turn){
+  const k=order[pos],c=especies[album.indexOf(k)],info=photos[k];
+  const title=turn?(info?.label||'Guardiãs da mata'):t(c.pt,c.en);
+  const rarity={rara:t('Rara','Rare'),comum:t('Comum','Common'),incomum:t('Incomum','Uncommon')}[c.rarity];
+  const details=`<dl>${[[t('Família','Family'),c.family],[t('Bioma','Biome'),biomeLabel(c.biome)],[t('Conservação','Status'),status(c)[1]+' ('+status(c)[0]+')'],[t('Raridade','Rarity'),rarity]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+  const story=turn?t('Escolha o verso que quiser usar na sua coleção. Do outro lado, a foto e os atributos da sua carta continuam os mesmos.','Pick a back for your collection. The photo and the card’s attributes stay the same.'):info?.note;
+  record.innerHTML=`<h2 id="modal-title">${title}</h2>
+   ${turn||inPack?`<p class="sample-text">${story}</p>`:details}
+   <small>${turn?t("Verso colecionável de Ema'ẽ","Ema'ẽ collectible back"):c.latin+t(' · Foto de ',' · Photo by ')+credit(c.author,'')}</small>`;
+  outside.hidden=turn||!['gato','anta'].includes(k);
+  outside.href=k==='gato'?'#felinos':'#antas';
+  outside.textContent=k==='gato'?t('Quem estuda o gato-maracajá?','Who studies margays?'):t('Quem acompanha as antas?','Who tracks tapirs?');
+  $('#scan span').textContent=turn?t('Ver a frente','See front'):t('Ver o verso','See back');
+  $('#holder').setAttribute('aria-pressed',String(turn));
+ }
+ function draw(){
+  const k=order[pos],finished=inPack&&pos===order.length-1;
+  front.classList.remove('turned');
+  front.innerHTML=card(k)+back(k);
+  $('#counter').textContent=(inPack?t('Pacote de amostra','Sample pack'):t('Galeria','Gallery'))+' · '+(pos+1)+' / '+order.length;
+  prev.disabled=inPack&&pos===0;
+  next.textContent=finished?t('Jogar agora','Play now'):t('Próxima carta','Next card');
+  next.dataset.act=finished?'login':'later';
+  next.classList.toggle('play-now',finished);
+  description(false);
+ }
+ $('#scan').onclick=$('#holder').onclick=()=>description(front.classList.toggle('turned'));
+ $('[data-act=zoomCard]').onclick=()=>zoom(order[pos],()=>{preview(pos,order);$('[data-act=zoomCard]').focus({preventScroll:true})});
+ prev.onclick=()=>{pos=(pos+order.length-1)%order.length;draw();if(prev.disabled)next.focus({preventScroll:true})};
+ next.onclick=e=>{if(next.dataset.act==='later'){e.stopPropagation();pos=(pos+1)%order.length;draw()}};
+ draw();
+}
+$('#gallery').onclick=()=>preview(0,album);
+$('#moreart').onclick=()=>{
+ display('artproof',`<div class="over">${t('Pacotes em preparação','Upcoming packs')}</div>
+ <h2 id="modal-title">${t('Felidae e Pampa','Felidae and Pampa')}</h2>
+ <div class="proof">${envelope('felidae',t('Pacote Felidae com uma onça-pintada entre folhas','Felidae pack with a jaguar among leaves'))}
+ ${envelope('pampa',t('Pacote Pampa com um veado nos campos do sul','Pampa pack with a deer on the grasslands'))}</div>
+ <p>${t('Uma família de bichos ou um lugar inteiro? Pra quem coleciona felinos, a onça-pintada dá as boas-vindas. Pra quem prefere os campos do Sul, o convite vem do Pampa.','A family of animals or an entire landscape? A jaguar welcomes cat collectors. If you love the southern grasslands, the invitation comes from the Pampa.')}</p>
+ <small>${t('Prévias das capas · Estes pacotes ainda não estão disponíveis.','Cover previews · These packs aren’t available yet.')}</small>`);
+};
+// As setas percorrem a galeria sem acionar o acesso ao chegar à última carta.
+area.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+ const step=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;
+ if(!step)return;
+ if(dialog.open&&$('#sample')){
+  e.preventDefault();
+  const action=$(step<0?'#last':'#next');
+  if(action.dataset.act!=='login')action.click();
+ }else if(e.target.closest('#places')){
+  e.preventDefault();
+  const i=(Number(e.target.dataset.idx)+step+trails.length)%trails.length;
+  go(i);places.children[i].focus({preventScroll:true});
+ }
+});
+function navigate(target){
+ opener=null;
+ if(dialog.open)dialog.close();
+ target.tabIndex=-1;
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+area.addEventListener('click',e=>{
+ const link=e.target.closest('a[href^="#"]');
+ if(link){
+  e.preventDefault();
+  const target=surface.getElementById(link.hash.slice(1));
+  if(target)navigate(target);
+  return;
+ }
+ const b=e.target.closest('button');
+ if(!b)return;
+ if(b.dataset.zoom){zoom(b.dataset.zoom);return}
+ if(b.dataset.start!==undefined){preview(+b.dataset.start);return}
+ if(b.hasAttribute('data-packet')){openPack();return}
+ switch(b.dataset.act){
+  case 'contact':
+   contact();if(toggle.getClientRects().length)opener=toggle;break;
+  case 'pack':openPack();break;
+  case 'login':
+   if(dialog.open)dialog.close();
+   window.scrollTo(0,0);onEnter();break;
+  case 'pt':case 'en':
+   if(toggle.getClientRects().length)toggle.focus({preventScroll:true});
+   setLang(b.dataset.act);break;
+ }
+});
+$('#theme').onclick=()=>{
+ dark=!dark;theme();
+ try{localStorage.setItem('wildlens.theme',dark?'dark':'light')}catch{}
+ if(toggle.getClientRects().length)toggle.focus({preventScroll:true});
+};
+return ()=>{
+ if(dialog.open)dialog.close();
+ clear();
 };
 }
 })();
