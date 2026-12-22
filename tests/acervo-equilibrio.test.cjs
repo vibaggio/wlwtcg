@@ -333,7 +333,7 @@ test('A frente mostra a raridade emitida nas quatro artes, sem recalcular pela b
  for(const f of ['equilibrio/cartas.js','equilibrio/frente.js','emae/acervo-equilibrio.js'])vm.runInContext(load(f),ctx);
  const app=load('app.min.js');
  vm.runInContext('const '+app.slice(app.indexOf('RARITY={'),app.indexOf('const SCRAP='))+
-  'const rarityOf=k=>RARITY[k]||RARITY.comum;'+app.slice(app.indexOf('function packRarityPresentation('),app.indexOf('function PackRarityLabel(')),ctx);
+  'const rarityOf=k=>RARITY[k]||RARITY.comum;'+app.slice(app.indexOf('function packRarityPresentation('),app.indexOf('function PackCardIdentity(')),ctx);
  const visit=el=>typeof el!=='object'?[el]:[el,...el.children.flatMap(visit)];
  const match=(nodes,cls)=>nodes.filter(e=>e.props?.className===cls);
  const card={scientific_name:'Puma concolor',float_score:.98077,minted_at:'2026-12-22T00:00:00Z'};

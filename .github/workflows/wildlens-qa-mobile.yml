@@ -8,7 +8,7 @@ permissions: {}
 concurrency: wildlens-qa-login
 jobs:
   login:
-    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'd38f841fb82a6244cfea042fc62a5ba7fc152ae3')
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'bab8d6552ff64640b7ea0247d88db3d103de6d27')
     environment: wildlens-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 12
