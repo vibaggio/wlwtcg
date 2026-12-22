@@ -104,7 +104,7 @@ jobs:
           async function audit(){
            if(![site,site+'/'].includes(BASE)||!PASSWORD||EMAIL!=='qa-'+PROFILE.toLowerCase()+'@email.wildlens.com.br')throw Error();
            browser=await chromium.launch();
-           const p=await browser.newPage({serviceWorkers:'block',viewport:{width:360,height:800},isMobile:true,hasTouch:true,locale:'pt-BR',reducedMotion:'reduce'});
+           const p=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true,locale:'pt-BR',reducedMotion:'reduce'});
            p.setDefaultTimeout(6500);
            const q=s=>p.locator(s),tap=s=>q(s).first().tap(),btn=n=>p.getByRole('button',{name:n,exact:true});
            const frame=async()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
