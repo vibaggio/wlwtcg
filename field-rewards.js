@@ -51,6 +51,7 @@ window.FieldRewards=(()=>{
  reaction:['Envie esta reação em um duelo de quiz. Intervalo de oito segundos.','Send this reaction in a quiz duel. Eight seconds between reactions.']};
  for(const [slot,rows] of Object.entries(shop))for(const [id,a,b] of rows)add(slot,id,a,b,null,...descriptions[slot]);
  const themes={noturna:['coruja','vaga-lumes','neblina','uau'],insetos:['borboletas','mata','herbario','folhas'],amazonia:['onca','chuva','cam-musgo','floresta'],aves:['beija-flor','ornitologo','penas','plumas','cam-azul'],micro:['olhar','lab','estacao','revelacao'],fosseis:['naturalista','fossil','museu','rastro']};
+ window.EmaeGuardians?.register(add);
  const keys=Object.keys(entries);
  const current=()=>useContext(ctx);
  const useWear=()=>current()?.wear||{};
@@ -126,7 +127,7 @@ window.FieldRewards=(()=>{
     h('strong',null,task==='capivara'?t('De quem são essas pegadas?','Whose tracks are these?'):
      task?entry.name[+en]:shop?t('Molduras, capas e efeitos','Frames, covers and effects'):t('Coleções de campo','Field collections')),
     h('p',null,task?entry.note[+en]:shop?t('Veja os detalhes no seu visual antes de comprar.','Preview details before buying.'):
-     total+' / '+keys.filter(k=>entries[k].go).length+t(' recompensas gratuitas · três molduras evolutivas',' free rewards · three growing frames'))),
+     total+' / '+keys.filter(k=>entries[k].go).length+t(' recompensas gratuitas · quatro molduras evolutivas',' free rewards · four growing frames'))),
    h('div',{className:'fr-actions'},task&&h('button',{type:'button',onClick:()=>navigate('trilhas',id)},t('Abrir Trilhas','Open trails')),
     h('button',{type:'button',onClick:()=>open(id)},shop?t('Experimentar','Try on'):t('Ver recompensas','View rewards'))));
  }
@@ -171,7 +172,7 @@ window.FieldRewards=(()=>{
   const available=k=>entries[k].go||d.prices[k]||d.owned[k];
   const tabs=Object.keys(fields).filter(group=>keys.some(k=>entries[k].slot===group&&available(k)));
   const choices=keys.filter(k=>entries[k].slot===slot&&available(k));
-  const pic={...wear,[slot]:id,stage:plant?stage:wear.stage};
+  const pic={...wear,[slot]:id,stage:plant||id==='g27frame'?stage:wear.stage};
   const base=FieldStudio.sceneOf(profile.character);
   const cfg={...profile.character,scene:scene??(pic.effect==='vaga-lumes'&&![2,8].includes(base)?2:base)};
   if(slot==='camera')cfg.mao='camera';
@@ -194,7 +195,7 @@ window.FieldRewards=(()=>{
   }
   function route(to){if(to==='insetos'){pick(to);return}if(busy)return;close();navigate(to,id)}
   const button=(label,fn,extra={})=>h('button',{type:'button',disabled:busy,onClick:fn,...extra},label);
-  const goal=to=>({trilhas:t('Abrir Trilhas','Open trails'),albuns:t('Abrir álbum','Open album'),quiz:t('Jogar quiz','Play quiz'),insetos:t('Ver insetos','See insects')})[to];
+  const goal=to=>({conquistas:t('Abrir Conquistas','Open Achievements'),trilhas:t('Abrir Trilhas','Open trails'),albuns:t('Abrir álbum','Open album'),quiz:t('Jogar quiz','Play quiz'),insetos:t('Ver insetos','See insects')})[to];
   const levels=plant&&h('div',{className:'fr-grow'},
     h('div',{className:'fr-steps'},steps.map((pct,i)=>button(h(React.Fragment,null,small(id,i+1),h('b',null,pct+'%')),()=>preview(i+1),
       {key:pct,'aria-pressed':stage===i+1,'data-has':own>=i+1,'aria-label':phase[i][+en]+' '+pct+'%',disabled:ask||busy}))),
@@ -204,7 +205,7 @@ window.FieldRewards=(()=>{
    const [a,b]=d.progress[k]||[],n=d.owned[k];
    return button(h(React.Fragment,null,small(k,n||1),h('span',null,entries[k].name[+en],
     h('small',null,wear[entries[k].slot]===k?t('Em uso','Equipped'):n?(biome[k]?phase[n-1][+en]:t('Disponível','Owned')):
-    d.prices[k]?d.prices[k]+t(' moedas',' coins'):b?a+' / '+b:t('Broto · 10%','Sprout · 10%')))),
+    d.prices[k]?d.prices[k]+t(' moedas',' coins'):b?a+' / '+b:k.startsWith('g27')?t('Guardiões de 2027','Guardians of 2027'):t('Broto · 10%','Sprout · 10%')))),
     ()=>pick(k),{key:k,'data-item':k,'aria-pressed':id===k,disabled:ask||busy});
   }
   const prompt=ask?h('div',{className:'fr-check',role:'alertdialog','aria-label':t('Confirmar compra','Confirm purchase')},

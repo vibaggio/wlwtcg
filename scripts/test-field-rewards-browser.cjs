@@ -59,7 +59,10 @@ function mock(){
     if(['insetos','revelacao','herbario','cam-cobre'].includes(id))await shot(id);
    }
  }
- assert.equal(all.size,43);assert.deepEqual(await page.evaluate(()=>payments),[]);
+ assert.equal(all.size,56);
+ assert.equal([...all].filter(k=>!k.startsWith('g27')).length,43);
+ assert.equal(await page.evaluate(()=>Object.values(FieldRewards.entries).filter(e=>e.id.startsWith('g27')&&e.go==='conquistas'&&!garden.prices[e.id]).length),13);
+ assert.deepEqual(await page.evaluate(()=>payments),[]);
  await tab(2);await pick('chuva');await click('.fr-primary');await shot('confirm');
  await page.keyboard.press('Escape');assert.deepEqual(await page.evaluate(()=>payments),[]);
  await click('.fr-primary');await q('.fr-check .fr-primary').evaluate(el=>{el.click();el.click()});
@@ -76,6 +79,6 @@ function mock(){
  await page.evaluate(()=>{garden.showShop=false;garden.canBuy=false;garden.prices={};FieldRewards.notify()});
  await click('.crh-actions button:text-is("Recompensas")');assert.equal(await q('.fr-dialog nav button').count(),5);
  assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
- console.log('PASS 43 previews, 8 widths, unlock, permissions, purchase and duplicate guard, own/public appearance');
+ console.log('PASS 43 original + 13 earned previews, 8 widths, unlock, permissions, purchase and duplicate guard, own/public appearance');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

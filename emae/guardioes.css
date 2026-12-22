@@ -1,0 +1,96 @@
+/* Guardiões · 2027 */
+#root .wl-book main button.gg-entry {
+ display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:12px;
+ width:100%;height:auto;min-height:74px;text-align:left;padding:12px 17px;border-radius:16px;
+ background:linear-gradient(110deg,#f8ebc8,#fff7e1);color:#143f35;border:1px solid #d7bf85;
+ font:700 .97rem/1.3 var(--ea-sans);text-transform:none;letter-spacing:normal;white-space:normal;overflow-wrap:anywhere;
+ & svg{display:block;width:100%;height:auto}
+ & b{display:block;font:700 1.22rem/1.2 var(--ea-serif)}
+ & small{font-weight:500;display:block;margin-top:3px}
+ & span:last-child{color:#72401e}
+ &:enabled:hover{outline:2px solid #bf8c3e;outline-offset:1px}
+}
+#root .wl-book main button.gg-entry[data-from=today]{margin-block:0 14px}
+#root .wl-book main .gg-clock{font-variant-numeric:tabular-nums;display:block;font-weight:700;line-height:1.4}
+#root .wl-book main .ea-personal .gg-book{
+ container:yearbook / inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;outline:none;
+ color:var(--ea-ink);text-align:left;font:400 .96rem/1.4 var(--ea-sans);overflow-wrap:anywhere;
+ & * {min-width:0;box-sizing:border-box}
+ & button{height:auto;white-space:normal;touch-action:manipulation;font-size:.91rem}
+ & button:focus-visible{outline:3px solid var(--ea-focus);outline-offset:2px}
+ & small{display:block;font-size:.83rem;line-height:1.4}
+ & h3{font-size:1.35rem}
+ & .gg-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+ & .gg-actions button {padding:9px 13px;border-radius:25px}
+ & .gg-lead,& .gg-cover{
+  position:relative;background:radial-gradient(ellipse at 88% 10%,#317263 0%,transparent 62%),#0e3c34;
+  padding:clamp(14px,4cqi,24px);border-radius:19px;color:#fff7d9;
+  box-shadow:inset 0 0 0 1px #a78e52,inset 0 0 0 5px #113530,inset 0 0 0 6px #ecc47157;
+ }
+ & .gg-lead{display:grid;grid-template-columns:minmax(0,1fr) clamp(95px,24cqi,158px);align-items:center;gap:12px}
+ & .gg-lead h3,& .gg-cover h3{color:#fffae7;font:700 clamp(1.36rem,5.4cqi,2.35rem)/1.12 var(--ea-serif);margin:6px 0 10px}
+ & .gg-lead small,& .gg-cover p{color:#ffdd96}
+ & .gg-lead progress{background:#467466;margin:8px 0;height:8px;accent-color:#ffcf70}
+ & .gg-lead progress::-webkit-progress-bar{background:#467466}
+ & .gg-lead progress::-webkit-progress-value{background:linear-gradient(90deg,#84c997,#ffdc81)}
+ & .gg-lead progress::-moz-progress-bar{background:#ffcc72}
+ & .gg-preview{position:relative;aspect-ratio:1;display:grid;place-items:center;
+  background:radial-gradient(circle,#26594c,#0e312e 54%,transparent 55%);isolation:isolate}
+ & .gg-preview b{font:700 clamp(1rem,4.5cqi,1.85rem) var(--ea-serif);color:#ffe19e}
+ & .gg-badge{position:relative;display:block;width:72px;max-width:100%;aspect-ratio:1}
+ & .gg-stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+ & .gg-stages .gg-badge{width:100%;max-width:72px}
+ & .gg-stages button{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:6px;padding:9px 3px;font-variant-numeric:tabular-nums}
+ & .gg-level{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:13px;padding:15px;background:var(--ea-tint);border-radius:14px}
+ & .gg-level b{display:block;font:700 1.18rem/1.23 var(--ea-serif);margin:3px 0 7px}
+ & .gg-level[data-unlocked=false] .gg-badge,& [data-joined=false] :is(.gg-seal,canvas){filter:grayscale(.88);opacity:.64}
+ & .gg-level[data-unlocked=true]{box-shadow:inset 0 0 0 1px #bd9a54a3}
+ & .gg-message{padding:10px;background:var(--ea-tint);border:1px solid var(--ea-line);border-radius:10px}
+ & :is(.gg-list,.gg-biomes,.gg-stats){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ & .gg-list>div {display:grid;align-content:start}
+ & .gg-list button{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:9px;width:100%;padding:12px;text-align:center}
+ & .gg-list button[aria-expanded=true]{outline:2px solid #b28538}
+ & .gg-list [data-joined=true] button{background:var(--ea-tint);border-color:#bd9a5499}
+ & .gg-list button b{font:700 1.12rem/1.2 var(--ea-serif);display:block;margin:5px 0}
+ & .gg-seal{width:76px;height:76px}
+ & .gg-cards{display:flex;justify-content:center;gap:4px}
+ & .gg-back{width:min(45%,93px);height:auto}
+ & .gg-info{background:var(--ea-tint);padding:12px;border-radius:0 0 10px 10px;display:grid;gap:6px}
+ & canvas{display:block;image-rendering:pixelated;width:100%;height:auto;border-radius:9px;aspect-ratio:320/120}
+ & .gg-cup {display:grid;gap:12px;border:1px solid var(--ea-line);border-radius:16px;padding:10px}
+ & .gg-biomes>div,& .gg-biomes button{display:grid;align-content:start;gap:6px;padding:8px;text-align:start}
+ & .gg-biomes b{font:700 1.04rem/1.25 var(--ea-serif)}
+ & .gg-land{margin:0;border-radius:16px;background:#123d36;color:#fff8dc;overflow:hidden}
+ & .gg-land canvas{border-radius:0}
+ & .gg-land figcaption{padding:14px}
+ & .gg-land b{font:700 1.46rem/1.17 var(--ea-serif)}
+ & .gg-pending{display:grid;grid-template-columns:35% 1fr;gap:14px;align-items:center}
+ & .gg-pending progress{margin-top:7px}
+ & .gg-cover{display:grid;justify-items:center;text-align:center}
+ & .gg-cover .gg-badge{width:94px}
+ & .gg-stats>div{border-radius:14px;padding:14px;background:var(--ea-tint)}
+ & .gg-stats b{font:700 1.7rem/1.15 var(--ea-serif)}
+}
+@container yearbook (max-width:565px){
+ #root .wl-book main .ea-personal .gg-book{
+  & :is(.gg-list,.gg-biomes,.gg-stats){grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  & .gg-level {grid-template-columns:55px minmax(0,1fr);gap:9px;padding:10px}
+  & .gg-stages{gap:4px}
+  & .gg-actions button{flex:auto;padding:8px 9px}
+  & .gg-list button{padding:9px}
+  & .gg-stages button{padding:6px 1px;font-size:.81rem}
+ }
+}
+@container yearbook (max-width:359px){
+ #root .wl-book main .ea-personal .gg-book{
+  & .gg-lead{grid-template-columns:minmax(0,1fr);text-align:center}
+  & .gg-preview {grid-row:1;width:104px;justify-self:center}
+  & .gg-list{grid-template-columns:1fr}
+  & .gg-list button {grid-template-columns:32% 1fr;align-items:center;text-align:left}
+  & .gg-seal {width:100%;height:auto}
+ }
+}
+@media (max-width:550px){
+ #root .wl-book main button.gg-entry{grid-template-columns:46px 1fr;gap:4px 10px;padding:12px}
+ #root .wl-book main button.gg-entry span:last-child{grid-column:2;font-size:.9rem}
+}
