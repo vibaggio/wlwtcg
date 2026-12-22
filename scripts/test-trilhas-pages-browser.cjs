@@ -58,11 +58,14 @@ const out=process.env.WL_ARTIFACTS;
       window.supabase={createClient:()=>client};
     });
     for(const [,file] of html.matchAll(/<script\b[^>]*src="([\w.\/-]+\.js)(?:\?[^"]*)?"/g)){
+      // React is already mounted for this harness. Keep the in-memory Supabase client.
+      if(file.startsWith('assets/runtime/'))continue;
       if(['admin-card-counts.js','landing-gallery.js','profile-seals.js','shop-and-album.js'].includes(file))continue;
       const js=read(file);
       await page.addScriptTag({content:file==='app.min.js'?js.slice(0,js.lastIndexOf('ReactDOM.createRoot')):js});
     }
     await page.evaluate(()=>{
+      if(db!==window.supabase.createClient())throw Error('Expected the simulated Trilhas client');
       const h=React.createElement, mount=ReactDOM.createRoot(document.getElementById('root'));
       let revision=0;
       window.show=(tab,lang='pt')=>{
