@@ -18,7 +18,7 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=4-conservacao-1';
+   css.href='emae/entrada.css?v=4-conservacao-1-visual1';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;

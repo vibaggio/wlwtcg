@@ -480,7 +480,7 @@ nav a,nav button{white-space:nowrap}
  .pack-copy{padding:1.4rem}
  .pack-copy .over{display:none}
  .pack-copy h2{font-size:1.85rem;margin-bottom:.4rem}
- .packet .pack-stage .wl-envelope-trigger{--wl-envelope-width:min(42vw,22svh,11rem)}
+ .packet .pack-stage .wl-envelope-trigger{--wl-envelope-width:min(43vw,22svh,11rem)}
  #final .btn{min-height:48px;padding:.5rem .8rem;font-size:.94rem}
  .entry-actions{gap:.48rem}
 }
