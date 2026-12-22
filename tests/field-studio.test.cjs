@@ -62,7 +62,20 @@ test('six outfits use the existing catalogue and preview does not confer ownersh
     'mao',
     'olhos',
     'outfit',
+    'scene',
   ]);
+});
+test('scenes are profile choices, independent of item ownership', () => {
+  for (const scene of [0, 1, 2]) {
+    const draft = studio.normalize({ scene });
+    assert.equal(draft.scene, scene);
+    assert.equal(studio.missing([], draft).length, 0);
+  }
+  for (const scene of [undefined, null, -1, 3, 1.5, '2', [], {}, true]) {
+    assert.equal(studio.sceneOf({ scene }), 0);
+    assert.equal(studio.normalize({ scene }).scene, 0);
+  }
+  assert.equal(studio.sceneOf(null), 0);
 });
 test('script order, shop entry and profile entry are wired in the application', () => {
   const doc = read('index.html'),

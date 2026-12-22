@@ -73,7 +73,13 @@ const FieldStudio = (() => {
     parts: { outfit, cabeca, olhos, mao },
   }));
   const same = (a, b) => Object.keys(b).every((k) => a[k] === b[k]);
-  const normalize = (c) => Object.fromEntries(Object.keys(empty).map((k) => [k, c?.[k] || empty[k]]));
+  // Scene IDs are shared with app_set_character. Older profiles have no scene.
+  const sceneOf = (c) =>
+    Number.isInteger(c?.scene) && c.scene >= 0 && c.scene < scenes.length ? c.scene : 0;
+  const normalize = (c) => ({
+    ...Object.fromEntries(Object.keys(empty).map((k) => [k, c?.[k] || empty[k]])),
+    scene: sceneOf(c),
+  });
   const owns = (items, slot, key) =>
     key === empty[slot] || items.some((i) => i.slot === slot && i.key === key && i.owned === true);
   const missing = (items, c) => slots.filter((s) => !owns(items, s, c[s]));
@@ -191,7 +197,7 @@ const FieldStudio = (() => {
             {
               className: 'fs-scene-name',
               'aria-live': 'polite',
-              title: t('Cenário apenas para a prévia', 'Preview background only'),
+              title: t('O cenário é salvo com o visual do perfil.', 'The scene is saved with your profile outfit.'),
             },
             scenes[scene][+en],
           ),
@@ -482,8 +488,7 @@ const FieldStudio = (() => {
       [kit, setKit] = useState(null),
       [access, allow] = useState(null);
     const [epoch, refresh] = useState(0),
-      [draft, wear] = useState(empty),
-      [scene, backdrop] = useState(0);
+      [draft, wear] = useState(normalize);
     const [filter, choose] = useState(shop ? 'looks' : 'outfit'),
       [focus, inspect] = useState(null),
       [confirm, ask] = useState(null);
@@ -529,6 +534,11 @@ const FieldStudio = (() => {
     const list = data?.items || [],
       base = normalize(data?.character),
       changed = !same(base, draft);
+    function backdrop(scene) {
+      wear({ ...draft, scene });
+      tell('');
+      fail('');
+    }
     const gear = kit ? equipmentRows(kit, en) : [];
     const all = [...list, ...gear],
       bySlot = (slot, key) => all.find((i) => i.slot === slot && i.key === key);
@@ -693,13 +703,12 @@ const FieldStudio = (() => {
                 ),
               ),
               () => {
-                wear({ ...draft, ...l.parts });
+                wear({ ...draft, ...l.parts, scene: l.scene });
                 inspect(null);
-                backdrop(l.scene);
                 tell('');
                 fail('');
               },
-              { key: l.pt, 'aria-pressed': same(draft, l.parts) },
+              { key: l.pt, 'aria-pressed': draft.scene === l.scene && same(draft, l.parts) },
               'look',
             );
           }),
@@ -922,11 +931,11 @@ const FieldStudio = (() => {
             ? h(
                 'div',
                 { className: 'fs-postcard fs-kit' },
-                h(Pixel, { className: 'fs-land', token: scene, draw: () => fieldPostcard(scene) }),
+                h(Pixel, { className: 'fs-land', token: draft.scene, draw: () => fieldPostcard(draft.scene) }),
                 h('span', { className: 'fs-shadow' }),
                 h(Item, { item: picked || gear[0] }),
               )
-            : h(Postcard, { scene, cfg: draft, change: backdrop, en }),
+            : h(Postcard, { scene: draft.scene, cfg: draft, change: backdrop, en }),
           !isGear &&
             h(Tabs, {
               value: draft.body,
@@ -1127,6 +1136,7 @@ const FieldStudio = (() => {
     owns,
     missing,
     looks,
+    sceneOf,
     normalize,
   };
 })();

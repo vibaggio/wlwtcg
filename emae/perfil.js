@@ -77,7 +77,7 @@ function CrachaBody({data,pending,cornerHint,onAvatarClick,onBadges,lang,editabl
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [detail,show]=React.useState(null);
  if(!data)return null;
- const badges=data.insignias||[];
+ const badges=data.insignias||[],scene=FieldStudio.sceneOf(data.character);
  const count=data.distinct_species,total=data.total_species;
  function metric(label,value,note){
   return h('div',null,h('dt',null,label),h('dd',null,value,note!=null&&h('small',null,note)));
@@ -86,7 +86,7 @@ function CrachaBody({data,pending,cornerHint,onAvatarClick,onBadges,lang,editabl
   h('div',{className:'ea-id-top'},
    data.character&&h(onAvatarClick?'button':'div',{type:onAvatarClick?'button':undefined,className:'ea-portrait',
     onClick:onAvatarClick,'aria-label':onAvatarClick?t('Personalizar personagem','Customize character'):undefined},
-    h(FieldSprites.Pixel,{className:'fs-land',token:0,draw:()=>fieldPostcard(0)}),
+    h(FieldSprites.Pixel,{className:'fs-land',token:scene,draw:()=>fieldPostcard(scene)}),
     h(PixelCharacter,{cfg:data.character,scale:3})),
    h('div',null,h('strong',{className:'ea-name'},data.username),
     h('div',{className:'ea-level'},data.account_level!=null&&t('Nível ','Level ')+data.account_level,cornerHint)),
