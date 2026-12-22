@@ -24,9 +24,9 @@ module.exports=async function testEquilibrio(browser){
   await page.goto(origin);
   await page.locator('.wl-welcome-dialog').waitFor();
   await page.keyboard.press('Escape');
-  const group=page.locator('.atlas-list [data-group=jogar]');
-  if(await group.getAttribute('aria-expanded')!=='true')await group.click();
-  await page.locator('#atlas-jogar').getByRole('button',{name:/^Equilíbrio/}).click();
+  const group=page.locator('.ea-tabs [data-group=jogar]');
+  await group.click();
+  await page.locator('.ea-hub-jogar').getByRole('button',{name:/^Equilíbrio/}).click();
   const board=page.frameLocator('.ea-equilibrio iframe[title="Equilíbrio"]');
   const q=selector=>board.locator(selector);
   await q('#demoHospital').waitFor();

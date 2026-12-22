@@ -1,7 +1,7 @@
 // HTML e estilos reais. Sessão, perfis e recompensas inteiramente locais.
 const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 const out=process.env.WL_ARTIFACTS,photos=process.env.WL_PROFILE_PHOTOS;
 function profileService(){
  const api=window.supabase.createClient(),from=api.from,rpc=api.rpc,auth=api.auth.getSession;
@@ -107,13 +107,14 @@ async function test(){
   const events=()=>page.evaluate(()=>playerTest.events);
   const double=el=>el.evaluate(node=>{node.click();node.click()});
   const go=async(group,pattern,view)=>{
-   const btn=q('.atlas-list [data-group='+group+']');
-   if(await btn.getAttribute('aria-expanded')!=='true')await btn.click();
-   await q('#atlas-'+group+'>button').filter({hasText:pattern}).first().click();
+   const btn=q('.ea-tabs [data-group='+group+']');
+   await btn.click();
+   if(group!=='colecao')await q('.ea-hub').getByRole('button',{name:pattern}).click();
+   else await q('.ea-segments [aria-current]').filter({hasText:pattern}).waitFor();
    await q('main[data-view='+view+']').waitFor();
    assert.equal(await q('.wl-highlights,.cs-shortcut').count(),0);
   };
-  const account=()=>go('mais',/^Conta/,'conta');
+  const account=()=>go('mais',/^Meu perfil/,'conta');
   const escape=async selector=>{await page.keyboard.press('Escape');await q(selector).waitFor({state:'detached'})};
   const toggle=q('.ea-privacy [role=switch]');
   await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await page.keyboard.press('Escape');
@@ -128,7 +129,7 @@ async function test(){
   await q('.ea-account emae-instalar dialog[open]').waitFor();
   await page.keyboard.press('Escape');
   assert.deepEqual(await events(),[]);
-  await button('Recolher menu').click();await fit(851);await fit(1366);await button('Expandir menu').click();
+  await fit(851);await fit(1366);
   await button('Personalizar').click();await q('.fs-item').first().waitFor();await sizes('character');
   await button('Avatares').click();await q('.fs-face').first().waitFor();await fit(320);await shot('avatars');
   await escape('.fs-modal');await fit(1366);
@@ -252,10 +253,10 @@ async function test(){
   assert.equal(await button('Escolher selos').count(),0);await button('Voltar').tap();await fit(1366);
   await page.evaluate(()=>{playerTest.empty=true;playerTest.other=false;playerTest.name='NomeLongoSemEspaçosParaValidarORecorteDoPerfil'});
   await go('mais',/^Conquistas/,'conquistas');await page.getByText(/Ainda não há conquistas/).waitFor();
-  await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();await go('mais',/^Account/,'conta');
+  await switchLanguage(page,'EN');await go('mais',/^My profile/,'conta');
   await toggle.waitFor();await fit(320);await shot('english');await button('Sign-in').click();await fit(320);
   await button('Family').click();await fit(320);await fit(1366);
-  await q('.atlas-list button[aria-label="Today"]').click();await q('main[data-view=hoje]').waitFor();
+  await q('.ea-tabs button[aria-label="Home"]').click();await q('main[data-view=hoje]').waitFor();
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   console.log('PASS Perfil, privacidade, conta, família e conquistas simuladas, PT/EN, 8 larguras, teclado, toque, falhas e repetição');
  }finally{await browser.close()}

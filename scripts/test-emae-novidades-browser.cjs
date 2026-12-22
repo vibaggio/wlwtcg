@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 
 function bulletin(){
  const client=window.supabase.createClient(),from=client.from;
@@ -55,7 +55,7 @@ function bulletin(){
    await page.setViewportSize({width,height:840});
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page '+width);
-   assert.equal(await q('.atlas-strip button:visible').count(),width<=850?5:0);
+   assert.equal(await q('.atlas-strip button:visible').count(),5);
    for(const box of [feed,reader,reader.locator('article')]){
     if(await box.isVisible())assert.ok(await box.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'overflow '+box+' '+width);
    }
@@ -64,13 +64,12 @@ function bulletin(){
    await key('Escape');await reader.waitFor({state:'detached'});await focused(el);
   };
   const home=async()=>{
-   await q('.atlas-list').getByRole('button',{name:'Hoje',exact:true}).click();
+   await q('.ea-tabs').getByRole('button',{name:'Início',exact:true}).click();
    await toggle.waitFor();
    await toggle.click();
   };
   const leave=async()=>{
-   if(!await q('#atlas-colecao').isVisible())await q('.atlas-list [data-group=colecao]').click();
-   await q('#atlas-colecao').getByText('Coleção',{exact:true}).click();
+   await q('.ea-tabs [data-group=colecao]').click();
    await q('main[data-view=colecao]').waitFor();
    assert.equal(await q('.today-news,.ea-news-reader,.wl-highlights').count(),0);
   };
@@ -87,12 +86,12 @@ function bulletin(){
     const box=s=>el.querySelector(s).getBoundingClientRect();
     const img=el.querySelector('.wl-plate img'),photo=img.getBoundingClientRect();
     const title=box('.wl-title'),controls=box('.wl-slide-controls'),bounds=el.getBoundingClientRect();
-    const visible=getComputedStyle(img).maskImage!=='none'&&Math.abs(bounds.right-photo.right)<2;
-    const base=controls.bottom<=photo.bottom+1&&(innerWidth<=850?
-      Math.abs(controls.top-bounds.top-10)<2&&Math.abs(bounds.right-controls.right-10)<2:
-      controls.top>photo.top+photo.height*.65);
-    return visible&&base&&(bounds.width<=650?title.top>=photo.bottom:title.right<=photo.left+photo.width*.12);
-   }),'título fora da foto e controles na posição da capa '+width);
+    const visible=img.naturalWidth>0&&getComputedStyle(img).maskImage!=='none'&&Math.abs(bounds.right-photo.right)<2;
+    const inset=innerWidth<=850?10:14;
+    const base=controls.bottom<=photo.bottom+1&&Math.abs(controls.top-bounds.top-inset)<2&&Math.abs(bounds.right-controls.right-inset)<2;
+    const separate=bounds.width<=650?title.top>=photo.bottom:title.right<=photo.left+photo.width*.12;
+    return visible&&base&&separate;
+   }),'título e controles separados na capa '+width);
    if([320,851,1366].includes(width))await shot('highlight-'+width);
   }
   await headline.focus();await key('Enter');await reader.waitFor();
@@ -121,7 +120,7 @@ function bulletin(){
   const link=reader.locator('a');await link.waitFor();
   assert.deepEqual(await link.evaluate(e=>[e.href,e.target,e.rel]),['https://example.org/relatos','_blank','noopener noreferrer']);
   await reader.locator('button').tap();
-  await q('.wl-fold').click();await fit(1024);await q('.wl-fold').click();
+  await fit(1024);
   for(const theme of ['light','dark']){
    await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
    for(const width of [1366,1024,850,851,768,390,360,320]){
@@ -149,15 +148,17 @@ function bulletin(){
   await more.click();await focused(articles.nth(6));assert.equal(await articles.count(),7);
   await more.click();await focused(articles.first());assert.equal(await articles.count(),3);
   await fit(1366);
-  await q('.atlas-list [data-group=mais]').click();
-  await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();
+  const query=[['select','*'],['eq','is_published',true],
+    ['order','pinned',{ascending:false}],['order','published_at',{ascending:false}]];
+  assert.deepEqual(await page.evaluate(()=>bulletin.reads),[query]);
+  await switchLanguage(page,'EN');
+  await toggle.click();
   await feed.getByText('Show more',{exact:true}).click();
   await articles.nth(4).click();
   await reader.getByText('Close',{exact:true}).waitFor();
   await reader.locator('img').waitFor({state:'detached'});
   assert.equal(await reader.locator('figure').count(),0);
-  assert.deepEqual(await page.evaluate(()=>bulletin.reads),[[['select','*'],['eq','is_published',true],
-    ['order','pinned',{ascending:false}],['order','published_at',{ascending:false}]]]);
+  assert.deepEqual(await page.evaluate(()=>bulletin.reads),[query,query],'Uma leitura por entrada no Início');
   await reader.getByText('Open',{exact:true}).click();
   await q('main[data-view=albuns]').waitFor();
   assert.equal(await reader.count(),0);

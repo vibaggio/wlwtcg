@@ -1,7 +1,7 @@
 // HTML e estilos reais. Sessão, cartas e transações inteiramente locais.
 const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 const out=process.env.WL_ARTIFACTS,photos=process.env.WL_STORE_PHOTOS;
 function storeService(){
  const api=window.supabase.createClient(),from=api.from,rpc=api.rpc;
@@ -71,10 +71,10 @@ async function test(){
    assert.deepEqual(issues,[],'width '+width+': '+JSON.stringify(issues));
    assert.deepEqual(errors,[]);
   };
-  const group=q('.atlas-list [data-group=loja]');
-  const go=async(index,view)=>{
-   if(await group.getAttribute('aria-expanded')!=='true')await group.click();
-   await q('#atlas-loja button').nth(index).click();
+  const group=q('.ea-tabs [data-group=loja]');
+  const go=async view=>{
+   await group.click();
+   await q('.ea-hub-loja [data-to='+view+']').click();
    await q('main[data-view='+view+']').waitFor();
    assert.equal(await q('.wl-highlights,.cs-shortcut').count(),0);
   };
@@ -96,7 +96,7 @@ async function test(){
   };
   await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await page.keyboard.press('Escape');
   await page.evaluate(()=>document.fonts.ready);
-  await go(2,'loja');await q('.fs-look').first().waitFor();
+  await go('loja');await q('.fs-look').first().waitFor();
   await sizes('cosmetics');
   await q('.fs-look').first().click();
   await button('Comprar por 120 moedas').click();
@@ -104,9 +104,9 @@ async function test(){
   assert.deepEqual(await events(),[]);
   await fit(1366);await button('Expedição').click();await q('.fs-gear').last().click();
   await page.getByText(/Sem efeito em Trilhas/).first().waitFor();
-  await go(1,'mercado');const listings=q('.ea-listings>div');
+  await go('mercado');const listings=q('.ea-listings>div');
   await listings.first().waitFor();await sizes('market');
-  await button('Recolher menu').click();await fit(1024);await fit(1366);await button('Expandir menu').click();
+  await fit(1024);await fit(1366);
   await fit(390);await q('.ea-filter-toggle').tap();
   await page.getByLabel('Preço máximo',{exact:true}).fill('95');assert.equal(await listings.count(),2);
   await q('.ea-shop-filters select').last().selectOption('price_desc');
@@ -142,7 +142,7 @@ async function test(){
   assert.equal((await events()).length,3);
   assert.deepEqual((await events()).at(-1),['app_cancel_listing',{p_listing:'l0'}]);
   await page.evaluate(()=>{shop.broken=true;document.documentElement.dataset.theme='dark'});
-  await go(3,'trocas');await q('.ea-showcase').waitFor();await sizes('showcase');
+  await go('trocas');await q('.ea-showcase').waitFor();await sizes('showcase');
   await q('.ea-tools button').click();assert.equal(await q('.ea-showcase>div').count(),4);
   await double(q('.ea-showcase>div>button').first());
   await q('.ea-showcase>div>button[aria-pressed=false]').first().waitFor();
@@ -176,16 +176,17 @@ async function test(){
   await q('.atlas-strip [data-group=loja]').tap();await q('.atlas-flyout').getByText('Mercado',{exact:true}).tap();
   await q('.ea-zero').waitFor();await nav(1).click();await button('Abrir um pacote').click();
   await q('main[data-view=pacotes]').waitFor();
-  await fit(1366);await q('.atlas-list [data-group=mais]').click();await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();
+  await fit(1366);await switchLanguage(page,'EN');
   await page.evaluate(()=>shop.empty=false);
-  await go(3,'trocas');await button('New trade').waitFor();await nav(1).click();await button('Accept trade').waitFor();await fit(320);await shot('en');
-  await fit(1366);await go(1,'mercado');await button('Sell').waitFor();
-  await fit(320);await fit(1366);await go(2,'loja');await button('Clothes').waitFor();await fit(320);
-  await fit(1366);await page.evaluate(()=>localStorage.lock='yes');await page.reload();await go(1,'mercado');
+  await go('trocas');await button('New trade').waitFor();await nav(1).click();await button('Accept trade').waitFor();await fit(320);await shot('en');
+  await fit(1366);await go('mercado');await button('Sell').waitFor();
+  await fit(320);await fit(1366);await go('loja');await button('Clothes').waitFor();await fit(320);
+  await fit(1366);await page.evaluate(()=>localStorage.lock='yes');await page.reload();await go('mercado');
   await q('.ea-listings').waitFor();assert.equal(await q('.ea-listings button.ea-main').count(),0);
-  await go(2,'loja');await q('.fs-look').first().click();assert.ok(await q('.fs-controls .fs-primary').first().isDisabled());
+  await go('loja');await q('.fs-look').first().click();assert.ok(await q('.fs-controls .fs-primary').first().isDisabled());
   await page.evaluate(()=>localStorage.hide='yes');await page.reload();
-  await group.click();await q('#atlas-loja button').first().waitFor();assert.equal(await q('#atlas-loja button').count(),2);
+  await group.click();await q('.ea-hub-loja').waitFor();
+  assert.deepEqual(await q('.ea-hub-loja [data-to]').evaluateAll(items=>items.map(el=>el.dataset.to)),['pacotes','apoiador','personal','mine']);
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   console.log('PASS Loja, mercado e trocas · PT/EN, temas, 8 larguras, teclado, toque, compras, propostas, falhas e permissões');
  }finally{await browser.close()}

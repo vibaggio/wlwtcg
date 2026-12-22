@@ -41,7 +41,7 @@
   padding:6px 2px; text-align:center; font:700 clamp(.8rem,3.6vw,1rem)/1.2 var(--ea-sans);
   border-radius:12px; border:0; background:transparent; color:var(--ea-soft); box-shadow:none;
 }
-#root .wl-book .ea-segments button[aria-current] {background:var(--ea-ink); color:var(--ea-paper); text-decoration:none}
+#root .wl-book .ea-segments button[aria-current] {background:var(--ea-ink); color:var(--ea-paper); text-decoration:none; transition:none}
 #root .wl-book :is(.ea-hub,.ea-quick) h2 {
   font:700 1.46rem/1.25 var(--ea-serif); letter-spacing:-.035em; color:inherit; margin:12px 0 2px;
 }
@@ -82,7 +82,7 @@
 #root .wl-book .ea-store-tiles .ea-art {align-self:center; width:72px; height:72px}
 #root .wl-book .ea-store-tiles .ea-arrow {display:none}
 #root .wl-book .ea-store-tiles .ea-dest-copy {gap:1px}
-#root .wl-book .ea-hub .wl-player {display:grid; grid-template-columns:auto auto; gap:8px; align-items:center; margin:10px 0}
+#root .wl-book .ea-hub .wl-player {color:var(--ea-ink); display:grid; grid-template-columns:auto auto; gap:8px; align-items:center; margin:10px 0}
 #root .wl-book .ea-hub .wl-player .wl-prefs {display:flex; align-items:center; gap:3px; width:auto}
 #root .wl-book .ea-hub .wl-player button {
   min-height:44px; min-width:44px; justify-content:center; border:1px solid var(--ea-line); border-radius:14px;
@@ -99,6 +99,13 @@
   min-height:46px; padding:9px 18px; color:var(--ea-paper); background:var(--ea-ink); font:700 .97rem/1 var(--ea-sans);
 }
 #root .wl-book .ea-quick h2 {margin:20px 0 12px}
+#root .wl-book main[data-view=hoje]>.ea-journey {
+  font:700 1.46rem/1.25 var(--ea-serif); letter-spacing:-.035em; color:inherit; margin:20px 0 12px;
+}
+#root .wl-book .ea-link-group {display:grid; align-content:start; gap:10px; min-width:0}
+#root .wl-book[data-handheld=true] .ea-link-group:first-child h2 {display:none}
+#root .wl-book .ea-store-tiles .ea-destination:only-child {grid-column:1/-1; flex-direction:row; align-items:center}
+#root .wl-book .ea-store-tiles .ea-destination:only-child .ea-arrow {display:block}
 #root .wl-book .ea-shortcuts {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
 #root .wl-book .ea-shortcuts button {
   display:flex; flex-direction:column; justify-content:start; align-items:center; gap:10px; padding:12px 2px; min-width:0;
@@ -108,22 +115,8 @@
 #root .wl-book .ea-shortcuts .ea-art {width:60px; height:60px}
 #root .wl-book .ea-shortcuts button:hover {background:var(--ea-tint)}
 #root .wl-book .ea-news:focus {outline-color:var(--ea-focus)}
-#root .wl-book[data-handheld=true] {
-  --ea-head:calc(63px + env(safe-area-inset-top)); --ea-foot:calc(69px + env(safe-area-inset-bottom));
-  background:var(--ea-paper); padding:0 0 calc(var(--ea-foot) + 12px); width:100%; min-width:0;
-  & .revista-layout {display:block; width:100%; max-width:none}
-  & nav.atlas-nav {
-    position:sticky; top:0; z-index:20; display:block; padding:env(safe-area-inset-top) 0 0;
-    width:100%; height:var(--ea-head); box-sizing:border-box; overflow:visible; min-height:0; max-height:none;
-    background:var(--ea-paper); border-bottom:1px solid var(--ea-line);
-  }
-  & .atlas-list {display:none}
-  & .atlas-mobile-icons {display:block; position:static; margin:0; padding:0}
-  & .ea-nav-head {
-    display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 clamp(10px,3.5vw,20px);
-    width:100%; max-width:900px; margin:0 auto; height:62px; border:0;
-  }
-  & .ea-nav-head button.wl-signature {font-size:clamp(1.6rem,7.6vw,2.1rem); flex:none; min-width:0; width:auto}
+/* A identificação e os saldos acompanham os cinco atalhos nas duas larguras. */
+#root .wl-book[data-handheld] {
   & .atlas-nav .ea-player {
     flex:1; min-height:44px; display:grid; grid-template-columns:minmax(0,1fr) auto 42px; padding:0; gap:8px;
     background:none; border:0; color:var(--ea-ink); max-width:285px; box-shadow:none; border-radius:10px;
@@ -140,6 +133,25 @@
   & .ea-funds b {font-size:inherit}
   & .ea-funds b[data-short] {font-size:0}
   & .ea-funds b[data-short]::before {font-size:12px; content:attr(data-short)}
+  & .ea-hello::after {content:'!'}
+  & .atlas-nav .ea-player:focus-visible {outline:3px solid var(--ea-focus); outline-offset:1px}
+}
+#root .wl-book[data-handheld=true] {
+  --ea-head:calc(63px + env(safe-area-inset-top)); --ea-foot:calc(69px + env(safe-area-inset-bottom));
+  background:var(--ea-paper); padding:0 0 calc(var(--ea-foot) + 12px); width:100%; min-width:0;
+  & .revista-layout {display:block; width:100%; max-width:none}
+  & nav.atlas-nav {
+    position:sticky; top:0; z-index:20; display:block; padding:env(safe-area-inset-top) 0 0;
+    width:100%; height:var(--ea-head); box-sizing:border-box; overflow:visible; min-height:0; max-height:none;
+    background:var(--ea-paper); border-bottom:1px solid var(--ea-line);
+  }
+  & .atlas-list {display:none}
+  & .atlas-mobile-icons {display:block; position:static; margin:0; padding:0}
+  & .ea-nav-head {
+    display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 clamp(10px,3.5vw,20px);
+    width:100%; max-width:900px; margin:0 auto; height:62px; border:0;
+  }
+  & .ea-nav-head button.wl-signature {font-size:clamp(1.6rem,7.6vw,2.1rem); flex:none; min-width:0; width:auto}
   & .atlas-nav .ea-tabs.atlas-strip {
     position:fixed; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); inset:auto 0 0; z-index:20;
     gap:0; height:var(--ea-foot); background:var(--ea-panel); box-shadow:0 -2px 18px #16352d09;
@@ -159,7 +171,6 @@
   & main[data-view=hoje]>.ea-today {min-height:62px; margin:0}
   & .ea-today>div {display:none}
   & .ea-hello {font-size:clamp(1.42rem,6.5vw,2rem)}
-  & .ea-hello::after {content:'!'}
   & main[data-view=hoje]>.ea-quick {margin:14px 0 4px}
   & main.revista-page>.wl-naturalist.wl-highlights {
     display:flex; flex-direction:column; justify-content:end; min-height:clamp(270px,73vw,330px); background:#10372c;
@@ -226,17 +237,19 @@ html:has(.wl-book[data-handheld=true]) {
   container-type:inline-size; min-height:clamp(312px,80vw,354px);
   & .wl-slide-controls {position:absolute; top:10px; right:10px; left:auto; bottom:auto; margin:0}
   & .wl-feature-copy button.wl-title {-webkit-line-clamp:2}
-  & .wl-plate[data-editorial=true]::after {display:none}
+}
+#root .wl-book[data-handheld] main.revista-page[data-view=hoje]>.wl-highlights.wl-naturalist {
+  & .wl-plate.field-photo[data-editorial=true]::after {display:none}
   &:has(.wl-plate[data-editorial=true]) {
     & .wl-plate.field-photo {width:61%; height:100%; top:0; right:0; left:auto; position:absolute}
     & .wl-feature-copy {width:44%; align-self:center; margin-right:auto; padding:16px}
-    & .wl-feature-copy h1 {margin:6px 0 14px}
+    & .wl-feature-copy h1 {display:block; overflow:visible; margin:6px 0 14px}
     & .wl-feature-copy button.wl-title {font-size:clamp(24px,4.5cqi,36px); -webkit-line-clamp:3}
     & .wl-feature-action {max-width:none; width:fit-content}
   }
 }
 @container (max-width:650px) {
-  #root .wl-book[data-handheld=true] main.revista-page>.wl-highlights.wl-naturalist:has(.wl-plate[data-editorial=true]) {
+  #root .wl-book[data-handheld] main.revista-page[data-view=hoje]>.wl-highlights.wl-naturalist:has(.wl-plate[data-editorial=true]) {
     & .wl-plate.field-photo {width:100%; height:calc(100% - 151px); position:absolute; top:0; left:0; bottom:auto}
     & .wl-feature-copy {padding:0 16px 12px; width:100%; align-self:end}
     & .wl-feature-copy button.wl-title {font-size:1.49rem; -webkit-line-clamp:2; max-width:none; min-height:44px}

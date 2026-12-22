@@ -34,7 +34,7 @@ function catalog(){
 async function check(browser,width,en){
  const mobile=width<=850;
  const page=await browser.newPage({viewport:{width,height:width===320?640:840},reducedMotion:'reduce',hasTouch:true});
- const q=s=>page.locator(s),nav=mobile?'.atlas-mobile-icons':'.atlas-list';
+ const q=s=>page.locator(s),nav='.ea-tabs';
  const writes=[],errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.setDefaultTimeout(6000);
@@ -47,8 +47,8 @@ async function check(browser,width,en){
 
  const open=async label=>{
    const toggle=q(nav+' [data-group=colecao]');
-   if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
-   await q(mobile?'.atlas-flyout':'#atlas-colecao').getByRole('button',{name:label,exact:true}).click();
+   await toggle.click();
+   await q('.ea-segments').getByRole('button',{name:label,exact:true}).click();
  };
  const collection=()=>open(en?'Collection':'Coleção');
  const shortcut=async()=>{
@@ -115,7 +115,7 @@ async function check(browser,width,en){
    await page.evaluate(()=>book.slow=true);
    await q('.ea-specimen .ea-spec-primary').click();
    await page.waitForFunction(()=>!!book.next);
-   await q(nav).getByRole('button',{name:mobile?(en?'Home':'Início'):(en?'Today':'Hoje'),exact:true}).click();
+   await q(nav).getByRole('button',{name:en?'Home':'Início',exact:true}).click();
    await q('main[data-view=hoje]').waitFor();
    await page.evaluate(()=>{book.slow=false;book.next()});
    await open(en?'Encyclopedia':'Enciclopédia');

@@ -66,8 +66,8 @@
     t('Monte um baralho de 16 a 20 cartas. Use + e − nos apoios para incluir cópias. Em Minha coleção, vale a quantidade que você tem. Em seis rodadas, enfrente o robô ou coopere com ele. Use até 3 de energia por rodada para jogar uma principal e até dois reforços.',
       'Build a deck of 16 to 20 cards. Use + and − to choose support copies. My collection limits copies to those you own. Play six rounds with or against a bot. Spend up to 3 energy per round on one main card and up to two supporting cards. The board is in Portuguese.'),
     t('Jogar Equilíbrio','Play Equilíbrio'),'baralho deck caderno de campo pantanal cerrado hospital',
-    t('Em Aprender a jogar, acompanhe o resgate do Quati. Em Nova partida, use Minha coleção para montar seu baralho ou jogue com cartas livres. A partida é local e não consome cartas. Sair encerra a partida. Seu diário de expedições continua em Hoje.',
-      'Choose Aprender a jogar for a guided rescue. Use Minha coleção in Nova partida to play with your own cards, or choose free play. Leaving ends the session. Your expedition history stays in Today.')]:
+    t('Em Aprender a jogar, acompanhe o resgate do Quati. Em Nova partida, use Minha coleção para montar seu baralho ou jogue com cartas livres. A partida é local e não consome cartas. Sair encerra a partida. Consulte as expedições em Mais → Diário de campo.',
+      'Choose Aprender a jogar for a guided rescue. Use Minha coleção in Nova partida to play with your own cards, or choose free play. Leaving ends the session. View past outings under More → Field diary.')]:
    ['field','caderno',1,t('Como jogo o Caderno de Campo?','How do I play Field Notebook?'),
     t('No Pantanal, monte 12 cartas com oito espécies, dois equipamentos e dois ambientes. Combine as espécies com o habitat e procure oportunidades de usar o disparo especial.',
       'In Pantanal, build a 12-card deck with eight species, two pieces of gear and two habitats. Match species to habitats and look for chances to use the special shot.'),
@@ -79,9 +79,9 @@
       'Go to Play → Quiz, answer wildlife questions and read the explanation after each answer. There is a daily session limit.'),
     t('Jogar quiz','Play quiz')],
    ['diary','hoje',1,t('Onde está meu diário de campo?','Where is my field diary?'),
-    t('Abra o diário em Hoje para rever os registros de saídas anteriores. As fotos das partidas de Trilhas ficam disponíveis só durante a partida.',
-      'Open the diary in Today to revisit past outings. Photos from Trilhas are only available during that game.'),
-    t('Abrir Hoje','Open Today'),'expedições histórico history'],
+    t('Abra Mais → Diário de campo para rever suas saídas. O diário também fica em Início. As fotos das partidas de Trilhas ficam disponíveis só durante a partida.',
+      'Open More → Field diary to revisit past outings. You can also find the diary on Home. Photos from Trilhas are only available during that game.'),
+    t('Abrir Início','Open Home'),'expedições histórico history'],
    ['prizes','conquistas',2,t('Como resgato meus prêmios?','How do I claim rewards?'),
     t('Abra Mais → Conquistas e escolha Para resgatar. Você pode resgatar uma recompensa ou todas de uma vez. Em progresso mostra quanto falta para cada meta.',
       'Open More → Achievements and pick Ready to claim. Claim one reward or all at once. In progress shows how far you are from each goal.'),
@@ -95,8 +95,8 @@
       'In Account → Profile, find the Field Station nursery. All seven plants grow together through recorded play. The bromeliad needs 5, 10, 18, 28 and 40 different species photographed on free outings. The buriti palm also requires different biomes. Unlock the veranda at level 10 and the lookout at 20. Pick a plant and time of day, then save. Previews do not unlock stages.'),
     t('Abrir conta','Open account'),'raízes raizes árvores viveiro ipê araucária mandacaru quaresmeira vitória régia crescimento progresso station'],
    ['profile','conta',2,t('Como personalizo meu perfil?','How do I customise my profile?'),
-    t('Em Mais → Conta → Perfil, toque em Personalizar. Em Pele, escolha o tom. Em Cabelo, combine a cor com o penteado. A prévia mostra como fica com o chapéu e o cenário. Toque em Salvar visual para atualizar também o perfil público. Os tons de pele, os penteados, as cores de cabelo e os cenários Pantanal, Mata e Anoitecer são grátis. Você pode trocar o avatar, ver as insígnias e escolher até três selos.',
-      'In More → Account → Profile, select Customize. Choose a tone under Skin and a style and color under Hair. The preview keeps your hat and scene. Select Save outfit to update your public profile too. All skin tones, hairstyles and hair colors are free, as are the Pantanal, Forest and Nightfall scenes. You can change your avatar, view insignias and choose up to three seals.'),
+    t('Abra Mais → Personalizar. Em Pele, escolha o tom. Em Cabelo, combine a cor com o penteado. A prévia mostra como fica com o chapéu e o cenário. Toque em Salvar visual para atualizar também o perfil público. Os tons de pele, os penteados, as cores de cabelo e os cenários Pantanal, Mata e Anoitecer são grátis. Você pode trocar o avatar, ver as insígnias e escolher até três selos.',
+      'Open More → Customize. Choose a tone under Skin and a style and color under Hair. The preview keeps your hat and scene. Select Save outfit to update your public profile too. All skin tones, hairstyles and hair colors are free, as are the Pantanal, Forest and Nightfall scenes. You can change your avatar, view insignias and choose up to three seals.'),
     t('Abrir conta','Open account')],
    ['privacy','conta',2,t('Quem pode ver minha coleção?','Who can see my collection?'),
     t('Em Conta → Perfil, desative Mostrar minha coleção para outros para manter a coleção completa privada. As cartas em destaque continuam no perfil público.',
@@ -107,8 +107,8 @@
       'In Account → Sign-in, edit your name, email or password. Family contains invites, linked accounts and guardian permissions.'),
     t('Abrir conta','Open account'),'login'],
    ['support','feedback',2,t('Como aviso sobre um problema?','How do I report a problem?'),
-    t('Em Feedback e contato, conte o que fez e o que aconteceu. Em Seus envios, acompanhe as mensagens recentes.',
-      'In Feedback and contact, describe what you did and what happened. Track recent messages under Your submissions.'),
+    t('Em Mais → Feedback e contato, conte o que fez e o que aconteceu. Em Seus envios, acompanhe as mensagens recentes.',
+      'In More → Feedback and contact, describe what you did and what happened. Track recent messages under Your submissions.'),
     t('Abrir Feedback','Open Feedback'),'bug ajuda suporte help']
   ];
  }

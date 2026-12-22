@@ -205,13 +205,13 @@
     const quick=(key,title,action)=>h('button',{type:'button',onClick:action,
       'aria-label':key==='trilhas'?(en?'Play Trilhas':'Jogar Trilhas'):undefined,
       'aria-haspopup':key==='personal'||key==='versos'?'dialog':undefined},art(key,profile),title);
-    return h('div',{className:'ea-quick'},
+    return h(React.Fragment,null,h('div',{className:'ea-quick'},
       h('div',{className:'ea-free-slot',ref:slot}),
       h('h2',null,en?'Shortcuts':'Atalhos'),
       h('div',{className:'ea-shortcuts'},quick('trilhas','Trilhas',()=>onNavigate('trilhas')),
         quick('personal',en?'Customize':'Personalizar',personal),
-        window.EmaeVersos?quick('versos',en?'My card backs':'Meus versos',()=>backs()):quick('colecao',en?'Collection':'Coleção',()=>onNavigate('colecao'))),
-      h('h2',null,en?'Your journey':'Sua jornada'));
+        window.EmaeVersos?quick('versos',en?'My card backs':'Meus versos',()=>backs()):quick('colecao',en?'Collection':'Coleção',()=>onNavigate('colecao')))),
+      h('h2',{className:'ea-journey'},en?'Your journey':'Sua jornada'));
   }
   function FreePack({en,ready,opened,onNavigate,wait}){
     const text=opened?(en?'Opened today':'Aberto hoje'):ready?(en?'Available now':'Disponível agora'):wait;
@@ -221,11 +221,10 @@
       h('button',{type:'button',onClick:()=>onNavigate(opened?'colecao':'pacotes')},action));
   }
   function Destinations({items,current,pick,label,badges,en,profile,account,diary}){
-    const {mobile,personal,avatar,backs,back,previous}=useNavigation();
+    const {personal,avatar,backs,back,previous}=useNavigation();
     if(current==='hoje')return null;
     const hub=current.startsWith('menu-')?current.slice(5):null;
     const collection=['colecao','especies','albuns'].includes(current);
-    if(!mobile&&!hub)return null;
     const group=items.find(item=>item.key===(hub||'colecao'));
     const t=(pt,eng)=>en?eng:pt;
     const name=key=>key==='trocas'?t('Trocas','Trades'):label('tab_'+key);
@@ -237,7 +236,7 @@
         h('span',{className:'ea-nav-circle','aria-hidden':true},'‹'),!hub&&t('Voltar','Back')),
       title&&h('h1',null,title));
     if(collection)return h(React.Fragment,null,heading,h('nav',{className:'atlas-flyout ea-destinations ea-segments','aria-label':label('nav_colecao')},
-      group.items.map(({key,disabled})=>h('button',{type:'button',key,disabled,'aria-current':key===current?'page':undefined,
+      group.items.map(({key,disabled})=>h('button',{type:'button',key,disabled,'data-to':key,'aria-current':key===current?'page':undefined,
         onClick:()=>pick(key)},name(key)))));
     if(!hub||!group)return heading;
     const options=new Map(group.items.map(item=>[item.key,item]));
@@ -252,6 +251,7 @@
     function row(key,title,action,sub){
       const count=badges[key]||0;
       return h('button',{key,type:'button',className:'ea-destination','data-to':key,disabled:options.get(key)?.disabled,
+        'aria-haspopup':['personal','avatar','mine'].includes(key)?'dialog':undefined,
         'aria-label':title+(count?' ('+count+')':''),onClick:action},art(key,profile),
         h('span',{className:'ea-dest-copy'},h('strong',null,title),sub&&h('small',null,sub)),
         h('span',{'aria-hidden':true,className:'ea-arrow'},count||'›'));
@@ -261,13 +261,17 @@
     const owned=window.EmaeVersos&&row('mine',t('Meus versos','My card backs'),()=>backs(),t('Padrão e escolhas por carta','Default and individual choices'));
     let body;
     if(hub==='mais'){
+      const section=(title,...rows)=>h('section',{className:'ea-link-group'},h('h2',null,title),...rows);
+      const extras=group.items.filter(x=>!['conquistas','ranking','conta','instrucoes'].includes(x.key));
       body=h(React.Fragment,null,
-        row('profile',t('Meu perfil','My profile'),()=>pick('conta'),profile.username),customize,
-        row('avatar',t('Avatares','Avatars'),avatar),owned,
-        h('h2',null,t('Progresso','Progress')),item('conquistas'),item('ranking'),
-        row('especies',t('Diário de campo','Field diary'),diary,t('Histórico de expedições','Past outings')),
-        h('h2',null,t('Conta e ajuda','Account and help')),
-        options.has('conta')&&row('conta',name('conta'),()=>typeof fieldAccountNav!=='undefined'&&fieldAccountNav?fieldAccountNav.edit(pick):pick('conta'),subtitles.conta),item('instrucoes'),...group.items.filter(x=>!['conquistas','ranking','conta','instrucoes'].includes(x.key)).map(x=>item(x.key)),
+        section(t('Perfil e visual','Profile and appearance'),
+          row('profile',t('Meu perfil','My profile'),()=>pick('conta'),profile.username),customize,
+          row('avatar',t('Avatares','Avatars'),avatar),owned),
+        section(t('Progresso','Progress'),item('conquistas'),item('ranking'),
+          row('especies',t('Diário de campo','Field diary'),diary,t('Histórico de expedições','Past outings'))),
+        section(t('Conta e ajuda','Account and help'),
+          options.has('conta')&&row('conta',name('conta'),()=>typeof fieldAccountNav!=='undefined'&&fieldAccountNav?fieldAccountNav.edit(pick):pick('conta'),subtitles.conta),
+          item('instrucoes'),...extras.map(x=>item(x.key))),
         account(()=>{},true));
     }else if(hub==='loja'){
       body=h(React.Fragment,null,h('div',{className:'ea-store-tiles'},
@@ -289,12 +293,12 @@
     }
     return cards;
   }
-  function CollectionTools({en,scope,setScope,f,setF,hasPack,locked,mobile}){
+  function CollectionTools({en,scope,setScope,f,setF,hasPack,locked}){
     const search=en?'Search by name':'Buscar por nome';
     const filter=(value,name)=>h('button',{type:'button','data-filter':value,'aria-pressed':scope===value,
       disabled:locked,onClick:()=>setScope(value===scope?'all':value)},name);
     return h('div',{className:'ea-card-tools'},
-      mobile&&h('input',{type:'search','aria-label':search,placeholder:search,value:f.q,
+      h('input',{type:'search','aria-label':search,placeholder:search,value:f.q,
         onChange:e=>setF({...f,q:e.target.value})}),
       h('div',{role:'group','aria-label':en?'Show cards':'Exibir cartas'},
         hasPack&&filter('all',en?'All':'Todas'),filter('repeats',en?'Duplicates':'Repetidas'),

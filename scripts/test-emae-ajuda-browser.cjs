@@ -1,7 +1,7 @@
 // Páginas reais com sessão, histórico, mensagens e pedidos de dados simulados.
 const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 function service(){
  const db=window.supabase.createClient(),from=db.from,rpc=db.rpc;
  const data=window.helpFixture={rows:[],writes:[],failRead:false,refuse:false};
@@ -63,9 +63,9 @@ async function test(){
    assert.equal(await q('.wl-highlights,.cs-shortcut').count(),0);
   };
   const menu=async name=>{
-   const button=q('.atlas-list [data-group=mais]');
-   if(await button.getAttribute('aria-expanded')!=='true')await button.click();
-   await q('#atlas-mais>button').getByText(name,{exact:true}).click();
+   const button=q('.ea-tabs [data-group=mais]');
+   await button.click();
+   await q('.ea-hub-mais').getByRole('button',{name,exact:true}).click();
   };
   const contact=q('main .ea-contact');
   async function about(en=false){
@@ -83,8 +83,8 @@ async function test(){
   await view('instrucoes');await page.evaluate(()=>document.fonts.ready);
   assert.equal(await q('.ea-start').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 55, 44)');
   await sizes('instructions');
-  await page.getByRole('button',{name:'Recolher menu'}).click();await fit(851);await fit(1366);
-  await page.getByRole('button',{name:'Expandir menu'}).click();
+  await fit(851);await fit(1366);
+
   const replay=btn('Ver apresentação');
   await replay.focus();await page.keyboard.press('Enter');await q('.wl-welcome-dialog').waitFor();await page.keyboard.press('Escape');
   await q('.wl-welcome-dialog').waitFor({state:'detached'});assert.ok(await replay.evaluate(el=>el===document.activeElement));
@@ -152,14 +152,13 @@ async function test(){
   await q('.ea-tabs [data-group=mais]').tap();await q('.ea-hub [data-to=feedback]').tap();await view('feedback');await q('.ea-history summary').tap();await fit(320);
   assert.equal(await q('.ea-history article:visible').count(),10);
   await q('.atlas-strip [data-group=mais]').tap();await q('.atlas-flyout').getByText('Instruções',{exact:true}).tap();
-  await view('instrucoes');await fit(1366);await q('.atlas-list [data-group=mais]').evaluate(el=>{if(el.getAttribute('aria-expanded')!=='true')el.click()});
-  await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();await btn('Show welcome').waitFor();
+  await view('instrucoes');await fit(1366);await switchLanguage(page,'EN');await btn('Show welcome').waitFor();
   await sizes('guideEN');await menu('Feedback and contact');await q('.ea-history article').first().waitFor();await sizes('formEN');
   await about(true);await view('sobre');await topic('odds').click();await sizes('aboutEN');
   await page.route('**/brand/naturalismo/jaguarundi.webp',route=>route.abort());
   await menu('Instructions');await view('instrucoes');await q('.ea-start img').waitFor({state:'detached'});
   await search.fill('packs');await topic('packs').click();await btn('Open packs').click();await q('main[data-view=pacotes]').waitFor();
-  await q('.atlas-list button[aria-label=Today]').click();await q('main[data-view=hoje]').waitFor();
+  await q('.ea-tabs button[aria-label=Home]').click();await q('main[data-view=hoje]').waitFor();
   assert.equal((await events()).length,6);assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   console.log('PASS Ajuda PT/EN, 8 larguras, teclado, toque, termos, falhas e operações simuladas');
  }finally{await browser.close()}

@@ -19,6 +19,7 @@ function service(){
     if(name==='app_field_rewards'&&['today','view'].includes(args.p_action)){
       return {data:{wear:{},owned:{},prices:{},progress:{},showShop:flags.shop!==false,canBuy:!!flags.buy}};
     }
+    if(name==='app_missions_status')return {data:[{mission_key:'pack',progress:1,target:1,reward:5,claimed:false}]};
     if(name==='app_is_admin')return {data:!!flags.admin};
     if(name==='app_my_access')return {data:{show_purchases:flags.shop!==false,allow_purchases:!!flags.buy}};
     if(name==='app_my_character')return {data:{character,items}};
@@ -34,7 +35,9 @@ function service(){
   };
 }
 async function check(browser,flags={}){
-  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
+  const desktop=!!flags.desktop;
+  const viewport=desktop?{width:1366,height:768}:{width:390,height:844};
+  const page=await browser.newPage({hasTouch:!desktop,isMobile:!desktop,viewport,reducedMotion:'reduce',serviceWorkers:'block'});
   page.setDefaultTimeout(6000);
   const q=s=>page.locator(s),writes=[],errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -46,7 +49,7 @@ async function check(browser,flags={}){
   await routeApp(page,writes,service);
   await page.goto(origin);
   const view=id=>q('main[data-view="'+id+'"]').waitFor();
-  const tap=selector=>q(selector).tap();
+  const tap=selector=>desktop?q(selector).click():q(selector).tap();
   const tab=key=>tap('.ea-tabs [data-group="'+key+'"]');
   const action=key=>tap('.ea-hub [data-to="'+key+'"]');
   const logo=()=>tap('.ea-nav-head .wl-signature');
@@ -56,6 +59,9 @@ async function check(browser,flags={}){
   const en=flags.lang==='en';
   await view('hoje');
   await q('.ea-daily').waitFor();
+  const packMission=q('.today-activity').filter({hasText:en?'Pack mission':'Missão do pacote'});
+  await packMission.getByRole('button',{name:en?'Claim':'Resgatar',exact:true}).waitFor();
+  assert.equal(await page.getByText(en?'Free pack':'Pacote grátis',{exact:true}).count(),1);
   await page.evaluate(()=>document.fonts.ready);
   const geometry=()=>page.evaluate(()=>{
     const rect=el=>el.getBoundingClientRect();
@@ -70,7 +76,49 @@ async function check(browser,flags={}){
       document.documentElement.scrollWidth>innerWidth+1)throw Error('Navegação ou largura em '+innerWidth);
     return boxes;
   });
-  if(!en&&flags.shop!==false){
+  if(desktop){
+    assert.equal(await q('.atlas-list,.wl-colophon,.wild-footer').count(),0);
+    assert.equal(await q('.ea-shortcuts button').count(),3);
+    for(const [width,scale] of [[851,100],[1024,100],[1101,125],[1366,100],[1440,150],[1920,100]]){
+      await page.setViewportSize({width,height:768});
+      await page.evaluate(scale=>document.documentElement.style.fontSize=scale+'%',scale);
+      await frames();
+      const start=await geometry();
+      assert.ok(start.slice(2).every(([,y,,height])=>y+height<=76),'Barra no topo '+width);
+      assert.ok(await q('.ea-tabs button').evaluateAll(buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth+1)),'Rótulos '+width);
+      await page.evaluate(()=>scrollTo(0,800));await frames();
+      assert.deepEqual(await geometry(),start,'Menu fixo '+width);
+      await logo();await frames();
+    }
+    await page.setViewportSize(viewport);
+    await q('.ea-tabs [data-group=colecao]').press('Enter');await view('colecao');
+    await tap('[data-filter=repeats]');
+    await q('.ea-card-tools input').fill('Zorrilho');
+    for(const width of [850,851,390,1366]){
+      await page.setViewportSize({width,height:768});await frames();
+      await geometry();
+      assert.equal(await q('.ea-card-tools input').inputValue(),'Zorrilho');
+      assert.equal(await q('[data-filter=repeats]').getAttribute('aria-pressed'),'true');
+      assert.equal(await q('.wl-collection-cards .tcard').count(),2);
+      assert.equal(await q('.ea-tabs').evaluate(el=>el.getBoundingClientRect().top>500),width<=850);
+    }
+    await tab('mais');await view('menu-mais');
+    const feedback=q('.ea-hub [data-to=feedback]');
+    assert.ok(await feedback.evaluate(b=>{
+      const r=b.getBoundingClientRect();
+      return r.top>=76&&r.bottom<=innerHeight&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }),'Contato visível sem rolar');
+    await feedback.press('Enter');await view('feedback');
+    assert.equal(await q('.ea-contact-link').getAttribute('href'),'mailto:contato@wildlens.com.br');
+    await q('.ea-contact summary').click();
+    assert.equal(await q('.ea-contact .ea-credits a').count(),3);
+    await page.goBack();await view('menu-mais');
+    await q('.ea-hub [data-to=feedback]:focus').waitFor();
+    await tap('button.ea-return');await view('colecao');
+    await q('[data-filter=repeats][aria-pressed=true]').waitFor();
+    assert.equal(await q('.ea-card-tools input').inputValue(),'Zorrilho');
+    await tap('.ea-player');await view('conta');
+  }else if(!en&&flags.shop!==false){
     for(const [width,height] of [[320,640],[360,800],[390,844],[412,915],[768,1024],[844,390],[915,412]]){
       await page.setViewportSize({width,height});await frames();
       await logo();await frames();
@@ -203,7 +251,9 @@ async function check(browser,flags={}){
 (async()=>{
   const browser=await chromium.launch();
   try{
-    for(const flags of [{},{shop:false},{admin:true,lang:'en',buy:true}])await check(browser,flags);
-    console.log('PASS navigation, rotation, history, focus, permissions, wardrobe, card backs, PT/EN, no writes');
+    for(const desktop of [false,true]){
+      for(const flags of [{},{shop:false},{admin:true,lang:'en',buy:true}])await check(browser,{...flags,desktop});
+    }
+    console.log('PASS desktop and mobile navigation, resize, rotation, history, focus, permissions, wardrobe, card backs, PT/EN, no writes');
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

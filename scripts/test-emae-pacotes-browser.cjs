@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 const out=process.env.WL_ARTIFACTS,photos=process.env.WL_PACK_PHOTOS;
 function packs(){
  const client=window.supabase.createClient();
@@ -61,9 +61,9 @@ async function test(){
     assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('html,.wl-pack-offer,dialog[open],.wl-pack-dialog-content')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.className)),[]);
    };
    const store=async()=>{
-    const group=q('.atlas-list [data-group=loja]');
-    if(await group.getAttribute('aria-expanded')!=='true')await group.click();
-    await q('#atlas-loja').getByRole('button',{name:'Pacotes',exact:true}).click();
+    const group=q('.ea-tabs [data-group=loja]');
+    await group.click();
+    await q('.ea-hub-loja').getByRole('button',{name:'Pacotes',exact:true}).click();
     await q('.wl-pack-offer').waitFor();
    };
    const open=async()=>{
@@ -86,12 +86,10 @@ async function test(){
     }
     assert.equal(await q('.wl-pack-locked :is(input,button,a)').count(),0);
     async function language(choice){
-     const more=q('.atlas-list [data-group=mais]');
-     if(await more.getAttribute('aria-expanded')!=='true')await more.click();
-     await q('.atlas-list .wl-prefs').getByText(choice,{exact:true}).click();
+     await switchLanguage(page,choice);
     }
     await page.evaluate(()=>fixture.paid=true);
-    await q('.atlas-list').getByRole('button',{name:'Hoje',exact:true}).click();
+    await q('.ea-tabs').getByRole('button',{name:'Início',exact:true}).click();
     await store();await language('EN');
     await q('.wl-shop-header h2').filter({hasText:'Pack shop'}).waitFor();
     await q('.wl-pack-details input').fill('2');
@@ -102,7 +100,7 @@ async function test(){
     assert.deepEqual(await page.evaluate(()=>window.orders),[]);
     await language('PT');
     await page.evaluate(()=>fixture.paid=false);
-    await q('.atlas-list').getByRole('button',{name:'Hoje',exact:true}).click();
+    await q('.ea-tabs').getByRole('button',{name:'Início',exact:true}).click();
     await store();
    }
    await open();
@@ -205,9 +203,9 @@ async function test(){
    await paid.goto(origin+'?login&paid');
    const q=s=>paid.locator(s);
    await q('.wl-welcome-dialog').waitFor();await paid.keyboard.press('Escape');
-   const group=q('.atlas-list [data-group=loja]');
-   if(await group.getAttribute('aria-expanded')!=='true')await group.click();
-   await q('#atlas-loja').getByRole('button',{name:'Pacotes',exact:true}).click();
+   const group=q('.ea-tabs [data-group=loja]');
+   await group.click();
+   await q('.ea-hub-loja').getByRole('button',{name:'Pacotes',exact:true}).click();
    await q('.eq-offer').filter({hasText:'2 apoios'}).waitFor();
    paid.once('dialog',d=>d.accept());
    await q('.wl-pack-details>button').click();

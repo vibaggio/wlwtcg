@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 const out=process.env.WL_ARTIFACTS,photos=process.env.WL_STUDIO_PHOTOS;
 function studioService(){
  const api=window.supabase.createClient(),from=api.from,rpc=api.rpc;
@@ -144,8 +144,7 @@ async function test(){
   await opts.first().selectOption('c1');
   await q('.cs-grid .cs-print img').first().waitFor();
   await close();
-  await q('.atlas-list [data-group=mais]').click();
-  await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();
+  await switchLanguage(page,'EN');
   await page.evaluate(()=>fixture.empty=true);
   await page.emulateMedia({reducedMotion:'reduce'});
   await open();

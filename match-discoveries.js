@@ -66,6 +66,6 @@ function MatchDiscoveries({seen,userId,lang,target,setTarget,onNavigate}){
  const id=String(sp.species_id),habitats=sp.biomes?.length?sp.biomes:sp.primary_biome?[sp.primary_biome]:[];
  return h("article",{key:id,className:"match-discovery-item"},h("strong",null,sp.common_name),h("p",{className:"small muted"},habitats.join(" · ")),String(target)===id?h("p",{role:"status"},t("Objetivo ativo","Active goal")):h("button",{type:"button",className:"ghost",onClick:()=>choose(sp)},t("Definir como objetivo","Set as goal")),
  pending?.id===id&&h("div",{role:"group","aria-label":t("Confirmar troca de objetivo","Confirm goal replacement")},h("p",null,t("Substituir seu objetivo atual?","Replace your current goal?")),h("button",{type:"button",onClick:()=>{if(target&&String(target)!==pending.previous&&String(target)!==id){confirm({id,previous:String(target)});return}setTarget(id);confirm(null)}},t("Substituir","Replace"))," ",h("button",{type:"button",className:"ghost",onClick:()=>confirm(null)},t("Cancelar","Cancel"))),
- String(target)===id&&h("button",{type:"button",className:"ghost",onClick:()=>onNavigate("hoje")},t("Ver objetivo e rotas em Hoje","View goal and routes in Today")));
+ String(target)===id&&h("button",{type:"button",className:"ghost",onClick:()=>onNavigate("hoje")},t("Ver objetivo e rotas em Início","View goal and routes on Home")));
  }))));
 }

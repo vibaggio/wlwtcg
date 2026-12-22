@@ -1,7 +1,7 @@
 // Album regression in index.html. All account reads and writes remain inside this fixture.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),path=require('node:path');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 function albums(){
  const client=window.supabase.createClient(),from=client.from.bind(client),rpc=client.rpc.bind(client);
  const state=window.albumTest={failBook:false,failCopies:false,failPaste:false,empty:false,mutations:[],filters:[]};
@@ -67,12 +67,12 @@ async function test(){
   await page.goto(origin);
   await q('.wl-welcome-dialog').waitFor();
   await page.keyboard.press('Escape');
-  await q('.atlas-list [data-group=colecao]').click();
-  await q('#atlas-colecao').getByRole('button',{name:'Álbuns'}).click();
+  await q('.ea-tabs [data-group=colecao]').click();
+  await q('.ea-segments').getByRole('button',{name:'Álbuns'}).click();
   const progress=q('.wl-album-progress strong');
   await progress.waitFor();
   await page.evaluate(()=>document.fonts.ready);
-  const current=q('#atlas-colecao [aria-current=page]');
+  const current=q('.ea-segments [aria-current=page]');
   await current.hover();
   assert.equal(await current.evaluate(n=>getComputedStyle(n).backgroundColor),await page.evaluate(()=>{
    const probe=document.createElement('div');
@@ -181,9 +181,7 @@ async function test(){
   assert.ok(await page.evaluate(()=>albumTest.filters.length>0&&albumTest.filters.every(id=>id==='fixture')));
   await page.setViewportSize({width:1366,height:860});
   const language=async lang=>{
-   const more=q('.atlas-list [data-group=mais]');
-   if(await more.getAttribute('aria-expanded')!=='true')await more.click();
-   await q('.atlas-list .wl-prefs').getByText(lang,{exact:true}).click();
+   await switchLanguage(page,lang);
   };
   await page.evaluate(()=>albumTest.failBook=true);
   await language('EN');
