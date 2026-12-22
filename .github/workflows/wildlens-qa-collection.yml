@@ -8,7 +8,7 @@ permissions: {}
 concurrency: wildlens-qa-login
 jobs:
   login:
-    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'cdaee8c03feac0e4496e1c184f56f1e1d3684084')
+    if: github.repository == 'vibaggio/wlwtcg' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '35364f8846422654387e3b5001d1ad8364bc790a')
     environment: wildlens-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -39,7 +39,7 @@ jobs:
           const allowed=new Set(('legal_status_v2 my_access account_status is_admin alpha_status achievements_to_claim checkin_status missions_status next_free_pack free_pack_today quiz_status quiz_coins_today match_status my_summary my_character my_avatars my_progress field_display field_weather encyclopedia_photos extra_pack_price family_children knowledge_status encounter_odds expedition_history hand_layout_summary field_notebook_cards player_binder player_cards public_profile species_expansion species_field_history species_photo_options shop_offer visit_stickers pack_discoveries photo_alerts').split(' ').map(s=>'app_'+s));
           function safe(name,args){
            if(allowed.has(name))return true;
-           if(['app_field_station','app_field_discoveries','app_field_horizons'].includes(name))return Object.keys(args).length===0||Object.keys(args).length===1&&typeof args.p_username==='string';
+           if(['app_field_station','app_field_discoveries','app_field_horizons','app_nature_cycle'].includes(name))return Object.keys(args).length===0||Object.keys(args).length===1&&typeof args.p_username==='string';
            if(name==='app_photo_contract')return args.p_id===null&&['pt','en'].includes(args.p_lang);
            if(name==='app_photo_desk')return args.p_admin===false;
            if(name==='app_field_rewards')return ['view','today'].includes(args.p_action);
