@@ -17,12 +17,12 @@ const cat = {
     { key: 'lvl30', name: 'Marco nivel 30', category: 'level', sort_order: 30 },
     { key: 'lvl40', name: 'Marco nivel 40', category: 'level', sort_order: 40 },
     { key: 'lvl50', name: 'Marco nivel 50', category: 'level', sort_order: 50 },
-    { key: 'ins_saber', name: 'Sábio', category: 'insignia', sort_order: 101 },
+    { key: 'ins_saber', name: 'Sabedoria', category: 'insignia', sort_order: 101 },
     { key: 'ins_especie', name: 'Especialista', category: 'insignia', sort_order: 102 },
-    { key: 'ins_arena', name: 'Campeão', category: 'insignia', sort_order: 103 },
-    { key: 'ins_familia', name: 'Guardião da família', category: 'insignia', sort_order: 104 },
-    { key: 'ins_bioma', name: 'Guardião do bioma', category: 'insignia', sort_order: 105 },
-    { key: 'ins_colecao', name: 'Colecionador', category: 'insignia', sort_order: 106 },
+    { key: 'ins_arena', name: 'Pódio', category: 'insignia', sort_order: 103 },
+    { key: 'ins_familia', name: 'Família completa', category: 'insignia', sort_order: 104 },
+    { key: 'ins_bioma', name: 'Vida no bioma', category: 'insignia', sort_order: 105 },
+    { key: 'ins_colecao', name: 'Coleção', category: 'insignia', sort_order: 106 },
     { key: 'ins_completo', name: 'Complecionista', category: 'insignia', sort_order: 107 },
   ],
   cosmetics: [
@@ -59,7 +59,7 @@ const api={items:fixture.cosmetics.map(i=>({...i,owned:['comum','colete','jaleco
  avatars:fixture.avatars.map(i=>({...i,owned:i.category==='base'||i.key==='lvl10',selected:i.key==='av1'})),
  rights:{show_purchases:true,allow_purchases:true},equipment:{price:5,owned:['tripod']},writes:[],coins:1200};
 const supabase={createClient:()=>({
- from(){return {select:()=>({not:()=>({data:[{title:'Mestre da Fauna',reward_avatar_key:'ins_saber'}]})})}},
+ from(){return {select:()=>({not:()=>({data:[{title:'Maestria em fauna',reward_avatar_key:'ins_saber'}]})})}},
  async rpc(name,args){
  if(name==='app_my_character')return {data:{character:api.character,items:api.items,...api.catalogue}};
  if(name==='app_my_avatars')return {data:api.avatars};
@@ -195,7 +195,7 @@ async function load(p) {
     assert.ok(await button('Bloqueado').isDisabled());
     await button('Conquistas').click();
     assert.equal(await loc('.fs-face').count(), 7);
-    await p.getByText(/Mestre da Fauna/).waitFor();
+    await p.getByText(/Maestria em fauna/).waitFor();
     await button('Iniciais').click();
     await button('Cerrado').click();
     assert.equal(await count(), 0);
@@ -428,6 +428,18 @@ async function load(p) {
     await mount('profile');
     await button('Corpo').click();
     await fit('all silhouettes');
+    await p.setViewportSize({width:720,height:1050});
+    await p.evaluate(()=>document.documentElement.style.zoom='200%');
+    await fit('body at 200%');
+    const round=button('Tronco arredondado');
+    await round.focus(); await p.keyboard.press('Space');
+    assert.equal(await round.getAttribute('aria-pressed'),'true');
+    assert.doesNotMatch(await loc('.fs-rack').innerText(),/masculino|feminino|não binário|gênero/i);
+    await button('Detalhes').click(); await fit('details at 200%');
+    await button('Cabelo').click(); await fit('hair at 200%');
+    await p.evaluate(()=>document.documentElement.style.zoom='');
+    await p.setViewportSize({width:360,height:780});
+    await button('Corpo').click();
     for (const key of 'abcde') await click('[data-shape='+key+']');
     await button('Postura').click(); await click('[data-stance=lean]');
     await button('Detalhes').click(); await button('Finas').click();

@@ -40,7 +40,7 @@
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     if (Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') !== digest) throw Error('load');
     const payload = JSON.parse(new TextDecoder().decode(bytes));
-    if (payload.version !== 6 || !payload.document.includes('__WL_SPECIES__') || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_ECO__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
+    if (payload.version !== 6 || !payload.document.includes('__WL_LOOK__') || !payload.document.includes('__WL_SPECIES__') || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_ECO__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
     return payload.document;
   }
 

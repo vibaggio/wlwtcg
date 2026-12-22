@@ -62,12 +62,12 @@ const FieldStudio = (() => {
     av6: 'Sun',
     av7: 'Night',
     av8: 'Sand',
-    ins_saber: 'Sage',
+    ins_saber: 'Wisdom',
     ins_especie: 'Specialist',
-    ins_arena: 'Champion',
-    ins_familia: 'Family guardian',
-    ins_bioma: 'Biome guardian',
-    ins_colecao: 'Collector',
+    ins_arena: 'Podium',
+    ins_familia: 'Complete family',
+    ins_bioma: 'Life in the biome',
+    ins_colecao: 'Collection',
     ins_completo: 'Completionist',
   };
   const scenes = [

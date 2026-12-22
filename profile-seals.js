@@ -13,7 +13,7 @@ function SealPopup({title,onDismiss,locked,children,profile=false}) {
 }
 function ProfileSeals({data,en,editable=true}) {
  const h=React.createElement;
- const names=en?{alpha:'Alpha tester',photo:'Photography partner',field:'Field notebook',quiz:'Quiz champion'}:{alpha:'Participação no alfa',photo:'Fotografia parceira',field:'Caderno de Campo',quiz:'Destaque do Quiz'};
+ const names=en?{alpha:'Alpha participation',photo:'Photography partner',field:'Field notebook',quiz:'Quiz highlight'}:{alpha:'Participação no alfa',photo:'Fotografia parceira',field:'Caderno de Campo',quiz:'Destaque do Quiz'};
  const messages=en?{
    alpha:'Helped bring Ema\'ẽ to life from its very first days.',
    photo:'Shared a glimpse of wildlife through the lens and turned a real encounter into a card others can discover.',

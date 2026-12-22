@@ -43,7 +43,7 @@ window.FieldRewards=(()=>{
  const descriptions={
  frame:['Emoldura seu avatar no menu e no perfil.','Decorates your menu and profile avatar.'],
  effect:['Uma camada animada sobre seu cenário de perfil.','Adds motion to your profile scenery.'],
- camera:['Acabamento da câmera de mão do personagem. Requer a peça Câmera equipada. Não altera Trilhas.','Finish for the handheld Camera item. Equip the camera on your character. No gameplay effects.'],
+ camera:['Acabamento da câmera de mão do personagem. Requer a peça Câmera equipada. Em Trilhas, só muda a aparência.','Finish for the handheld Camera item. Equip the camera on your character. No gameplay effects.'],
  cover:['Decora a capa do álbum, inclusive para visitantes autorizados.','Decorates the album for you and permitted visitors.'],
  display:['Fundo das suas cartas em destaque no perfil público.','Backdrop for showcased cards in your public profile.'],
  opening:['Animação ao romper o lacre. Não altera cartas nem probabilidades.','An animation when breaking the seal. Cards and odds are unchanged.'],
