@@ -158,7 +158,6 @@
 .cs-tier,
 .cs-wl-lock,
 .cs-biotag,
-.cs-holotag,
 .cs-imprint,
 .cs-k,
 .cs-taxon {
@@ -193,8 +192,7 @@
   left: calc(var(--photo) + 2.6cqw);
   gap: 1.3cqw;
 }
-.cs-biotag,
-.cs-holotag {
+.cs-biotag {
   font: bold 3.48cqw/1 DM;
   letter-spacing: 0.02cqw;
   color: #fff;
@@ -204,13 +202,6 @@
   height: 6.9cqw;
   padding: 0 2.4cqw;
   box-shadow: 0 0 0 0.24cqw #fff8;
-}
-.cs-holotag {
-  color: #071521;
-  background: var(--foil);
-  font-size: 3.1cqw;
-  letter-spacing: 0.12cqw;
-  text-transform: uppercase;
 }
 .cs-emblem {
   width: 14cqw;
@@ -348,6 +339,20 @@
 .cs-imprint b {
   color: var(--ink);
 }
+.cs-imprint:has(.cs-tier) b { margin-left:auto }
+.cs-imprint .cs-tier {
+  flex:none;
+  justify-content:center;
+  width:6.1cqw;
+  height:6.1cqw;
+  border-radius:50%;
+  background:#0b211f;
+  color:var(--tone);
+  box-shadow:inset 0 0 0 .38cqw currentColor;
+}
+.cs-specimen[data-tier="lendaria"] .cs-imprint .cs-tier { color:#ffd675 }
+.cs-specimen[data-tier="lendaria_reversa"] .cs-imprint .cs-tier { color:#dcbdff }
+.cs-imprint .cs-tier svg { width:4.25cqw; height:4.25cqw }
 .cs-score {
   display: inline-flex;
   align-items: center;
@@ -467,9 +472,7 @@
   top: 68.8cqw;
 }
 .cs-kraft .cs-biotag,
-.cs-kraft .cs-holotag,
-.cs-film .cs-biotag,
-.cs-film .cs-holotag {
+.cs-film .cs-biotag {
   border-radius: 0.4cqw;
 }
 .cs-kraft .cs-biotag {

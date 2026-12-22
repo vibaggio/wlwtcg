@@ -19,7 +19,7 @@ async function compareModes(node){
     const card={...landingGalleryCards[0],frame_key:edition==='original'?null:edition,art_style_key,
      minted_at:edition==='original'?'2026-12-21T19:03:59Z':'2026-12-21T19:04:00Z',
      common_name:c.name,scientific_name:c.latin,image_url:id===55?'equilibrio/fauna/55.webp':null,
-     serial_number:234,max_supply:500,rarity_tier:'lendaria_reversa',float_score:.000123,
+     serial_number:234,max_supply:500,rarity_tier:'lendaria_reversa',float_score:.000127,
      attributes:{mass:{value:.000123,unit:'kg'},length:{value:509,unit:'cm'},lifespan:{value:23,unit:'anos'}}};
     cases.push(h('div',{key:cases.length},[false,true].map(eq=>h(WildLensCards.Face,
      {key:String(eq),c:card,notebookView:eq?{equilibrio:true}:null,lang:id===55?'en':'pt'}))));
@@ -41,6 +41,7 @@ async function compareModes(node){
    const outer=card=>{
     const clone=card.cloneNode(true);
     clone.querySelector('.ea-trump,.eq-face').remove();
+    clone.querySelector('.ea-series-mark')?.remove();
     return clone.outerHTML;
    };
    if(outer(st)!==outer(eq))fail('elementos da frente');
@@ -57,8 +58,41 @@ async function compareModes(node){
    const cost=b.querySelector('.eq-cost');
    if(!/^\d$/.test(cost.innerText.trim())||!rect(cost.querySelector('svg')).width||
       rect(cost).width>=rect(b.querySelector('.stat')).width)fail('energia');
-   for(const entry of a.querySelectorAll('.ea-stat,.ea-trump-grade'))if(entry.scrollWidth>entry.clientWidth+1)fail(entry.className);
+   for(const entry of st.querySelectorAll('.ea-stat,.ea-float,.ea-rank,.ea-float-row'))
+    if(entry.scrollWidth>entry.clientWidth+1)fail(entry.className);
+   const marks=st.querySelector('.ea-rank'),meter=st.querySelector('[role="meter"]');
+   if(!marks||marks.dataset.rank!=='lendaria_reversa'||!marks.querySelector('svg')||
+      marks.textContent!==''||rect(marks).width>width*.1||rect(marks.querySelector('svg')).width<width*.05||
+      marks.getAttribute('aria-label')!==(eq.dataset.eq==='55'||eq.querySelector('[data-eq="55"]')?'Reverse legendary':'Lendária reversa'))
+    fail('selo');
+   for(const card of [st,eq]){
+    if(card.querySelector('.ea-holo,.cs-holotag')||/\bHolo\b/.test(card.innerText))fail('selo de acabamento');
+    const star=card.querySelector('.ea-rank');
+    if(!star||star.outerHTML!==marks?.outerHTML||card.querySelectorAll('.ea-rank').length!==1){fail('estrela ausente ou duplicada');continue}
+    const r=rect(star),bar=card.querySelector('.ea-track');
+    if(bar){
+     const track=rect(bar);
+     if(r.left<=track.right||Math.abs(r.top+r.height/2-track.top-track.height/2)>1)fail('estrela na barra');
+    }else{
+     const num=rect(card.querySelector('.eq-number')),foot=rect(card.querySelector('.eq-stamp'));
+     if(r.left<=num.right||r.top<foot.top||r.bottom>foot.bottom)fail('estrela no rodapé');
+    }
+   }
+   if(st.querySelectorAll('[role="meter"]').length!==1||meter.getAttribute('aria-valuenow')!=='0.000127'||
+      !rect(meter.querySelector('.ea-track')).width||/0[.,]000127/.test(st.innerText))fail('barra de float');
    count++;
+  }
+ }
+ // A cópia antiga sem float deve mostrar uma única estrela junto à série.
+ for(const width of [128,199,390]){
+  container.style.width=width+'px';
+  ReactDOM.flushSync(()=>root.render(['holographic','holo_full_art'].map(art_style_key=>
+   h(WildLensCards.Face,{key:art_style_key,model:'legacy',lang:'pt',c:{...landingGalleryCards[0],art_style_key,
+    minted_at:null,rarity_tier:'lendaria',float_score:null,serial_number:12345,max_supply:50000}}))));
+  for(const card of container.children){
+   const star=card.querySelector('.ea-series-mark .ea-rank'),serial=card.querySelector('.pserial');
+   if(!star||!serial||rect(star).left<=rect(serial).right||card.querySelector('[role=meter]')||
+      card.querySelectorAll('.ea-rank').length!==1)problems.push([width,'estrela sem float']);
   }
  }
  root.unmount();container.remove();
@@ -204,7 +238,10 @@ module.exports=async function auditFaces(browser){
       const fail=message=>errors.push([c.id,message]);
       if(!!q('.holo')!==type.includes('holo')||!!q('.fa-scrim')!==type.includes('full_art'))fail('acabamento');
       const meter=q('.floatbar'),foot=q('.pfoot,.fa-foot'),effect=q('.eq-effect');
-      if(!q('.rdot,.rgem')||!q('.pserial')||!foot.textContent.includes('Felipe Peters'))fail('identidade');
+      if(q('.ea-rank')?.textContent!==''||!q('.ea-float-row .ea-rank[data-rank=rara][aria-label="Rara"] svg')||
+         !q('.pserial')||!foot.textContent.includes('Felipe Peters'))fail('identidade');
+      if(q('.ea-holo')||/\bHolo\b/.test(card.innerText))fail('selo de acabamento');
+      if(!q('.fa-scrim')&&rect(card).bottom-rect(q('.plate')).bottom>rect(card).width*.09)fail('faixa inferior');
       if(!effect.innerText||effect.textContent!==c.effect||q('.eq-cost b').textContent!==String(c.energy)||
         [...card.querySelectorAll('.stat b')].map(n=>n.textContent).join()!==c.points.join())fail('conteúdo');
       if(rect(effect).bottom>rect(meter).top+1||rect(meter).bottom>rect(foot).top+1||

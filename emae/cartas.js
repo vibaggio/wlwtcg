@@ -50,7 +50,10 @@
   function Facts({card,lang,notebook,t}){
     const en=lang==='en',values=card.attributes||{};
     const labels={mass:t('Massa','Mass'),length:t('Comprimento','Length'),lifespan:t('Vida','Lifespan')};
-    const score=Number(card.float_score);
+    const score=globalThis.EmaeAcervo?.floatText
+      ?EmaeAcervo.floatText(card.float_score,en)
+      :card.float_score!=null&&Number.isFinite(Number(card.float_score))?String(card.float_score).replace('.',en?'.':','):null;
+    const finish=globalThis.EmaeAcervo?.finishLabel(card.art_style_key,en)||card.art_style;
     const author=cardAuthor(card.photographer);
     const row=(key,value)=>value&&h('div',null,h('dt',null,key),h('dd',null,value));
     return h(React.Fragment,null,
@@ -69,17 +72,16 @@
       h('details',{className:'ea-spec-edition'},
         h('summary',null,t('Detalhes da carta','Card details')),
         h('dl',{className:'ea-spec-data'},
-          row(t('Estilo','Style'),card.art_style),
+          row(t('Acabamento','Finish'),finish),
           row(t('Número de série','Serial number'),card.serial_number?'#'+card.serial_number+(card.max_supply?' / '+card.max_supply:''):null),
           !notebook&&ATTR_ORDER.map(key=>{
             const attr=values[key];
             if(!attr||String(attr.value)===fmtCardValue(attr.value))return null;
             return h('div',{key},h('dt',null,labels[key]),h('dd',null,attr.value,' ',attrUnitLabel(key,attr.unit,en)));
           }),
-          row('Float',card.float_score!=null&&Number.isFinite(score)?score.toLocaleString(en?'en-US':'pt-BR',
-            {style:'percent',minimumFractionDigits:1,maximumFractionDigits:1}):null)),
-        h('p',null,t('O float mostra a posição média dos três atributos entre os mínimos e máximos da espécie. As cartas mais raras estão nos extremos. As lendárias ficam perto do máximo e as lendárias reversas, perto do mínimo.',
-          'Float averages the position of the three attributes within the species’ ranges. The rarest cards are at the extremes, legendary at the top and reverse legendary at the bottom.'))));
+          row('Float',score)),
+        score&&h('p',null,t('A barra mostra a média das posições de massa, comprimento e vida nas faixas da espécie. Abaixo de 0,06, a carta é lendária reversa. A partir de 0,94, é lendária. O brilho holográfico é um acabamento independente.',
+          'The bar shows the average position of mass, length and lifespan within the species’ ranges. Below 0.06 the card is reverse legendary. At 0.94 or above it is legendary. Holographic foil is a separate finish.'))));
   }
 
   function Specimen({c:card,lang,onClose,onNavigate,manage,showcase,onToggleShowcase,onPaste,onRelease}){
@@ -89,6 +91,7 @@
     const [back,flip]=useState(false),[photo,showPhoto]=useState(false),[broken,fail]=useState(false);
     const [zoom,enlarge]=useState(false),[confirm,ask]=useState(null),[busy,wait]=useState(false),[error,report]=useState('');
     const t=(pt,en)=>lang==='en'?en:pt;
+    const rank=packRarityPresentation(card,lang);
     const hasPhoto=card.image_url&&!broken,author=cardAuthor(card.photographer);
     const stop=()=>{if(!lock.current)ask(null)};
     const zoomChanged=useRef(false);
@@ -148,7 +151,8 @@
     return h('dialog',{ref:dialog,className:'modal ea-specimen','aria-labelledby':id,'data-zoom':zoom,
       onClick:e=>dismiss(e,close),onCancel:e=>dismiss(e,close)},
       h('div',{className:'ea-spec-bar'},
-        h('span',{className:'ea-spec-tier',style:{'--tier-color':rarityOf(card.rarity_tier).color}},rarityLabel(card.rarity_tier,lang==='en')),
+        h('span',{className:'ea-spec-tier',style:{'--tier-color':rank?.color}},
+          rank&&globalThis.WildLensCards?.editionIcon?.(rank.tier),rank?.label||t('Raridade indisponível','Rarity unavailable')),
         card.serial_number&&h('span',null,'#',card.serial_number,card.max_supply?' / '+card.max_supply:''),
         action('close',zoom?minimize:t('Fechar','Close'),close,{ref:closeButton})),
       h('div',{className:'ea-spec-scroll',ref:scroll},

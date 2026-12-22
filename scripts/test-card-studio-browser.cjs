@@ -196,13 +196,17 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
         }
         for (const c of root.querySelectorAll(".cs-specimen")) {
           const rect = (s) => c.querySelector(s).getBoundingClientRect();
+          if (c.querySelector(".cs-holotag") || /\bHolo\b/.test(c.innerText)) problems.push("unexpected finish badge");
           if (
             rect(".cs-name").top < rect(".cs-photo-foot").bottom ||
             rect(".cs-taxon").bottom > rect(".cs-wl-stats").top ||
             rect(".cs-wl-stats").bottom > rect(".cs-meter").top + 0.25
           )
             problems.push("overlap");
-          if (rect(".cs-tier").left < rect(".cs-wl-lock").right) problems.push("header");
+          const mark = c.querySelector('.cs-imprint .cs-tier[role="img"]');
+          if (!mark || !mark.getAttribute("aria-label") || mark.textContent || !mark.querySelector("svg") ||
+              rect(".cs-tier").left < rect(".cs-imprint b").right || rect(".cs-tier").top <= rect(".cs-meter").bottom)
+            problems.push("rarity symbol");
           for (const icon of c.querySelectorAll(".cs-k svg,.cs-tier svg,.cs-photo-foot svg")) {
             const r = icon.getBoundingClientRect(),
               outer = icon.parentElement.getBoundingClientRect();
@@ -230,7 +234,9 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
     assert.equal(await el(".cs-keep-button").count(), 0);
     await el("#album button").first().click();
     await el(".modal .cs-inspector").waitFor();
-    assert.ok((await el(".modal .cs-imprint").first().textContent()).includes("0,012345"));
+    assert.doesNotMatch(await el(".modal .cs-imprint").first().textContent(), /0[.,]012345/);
+    assert.equal(await el(".modal .cs-meter").first().getAttribute("aria-valuenow"), "0.012345");
+    assert.match(await el(".modal .detrow").allTextContents().then(rows => rows.join(" ")), /0,012345/);
     await p.evaluate(() => mount("other", "en"));
     await p.getByRole("button", { name: "Card studio", exact: true }).waitFor();
     assert.equal(await el("#album .tcard").getAttribute("data-frame"), "atlas");

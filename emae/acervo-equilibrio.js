@@ -147,9 +147,38 @@
   return c?EmaeFrenteEQ.face(h,c,en):en?'No Equilíbrio profile yet':'Ainda sem ficha do Equilíbrio';
  }
  function imageError(event){event.currentTarget.hidden=true}
- function trump(card,en){
-  const score=Number(card.float_score),hasScore=card.float_score!=null&&Number.isFinite(score);
-  const tier=rarityOf(card.rarity_tier);
+ // Raridade e acabamento são dados independentes da emissão. Não deduzir
+ // um nível da cor da moldura ou de uma aproximação do float.
+ function placeRank(rank,meter){
+  if(!rank)return {marks:null,meter};
+  const symbol=globalThis.WildLensCards?.editionIcon?.(rank.tier);
+  if(!symbol)return {marks:null,meter};
+  const badge=h('span',{className:'ea-rank','data-rank':rank.tier,style:{'--tier':rank.color},
+   role:'img','aria-label':rank.label},symbol);
+  // O símbolo fica fora da escala e tem seu próprio nome para leitores de tela.
+  if(meter)return {marks:null,meter:h('span',{className:'ea-float-row'},meter,badge)};
+  return {marks:h('span',{className:'ea-series-mark'},badge),meter};
+ }
+ function floatValue(value){
+  if(typeof value!=='number'&&typeof value!=='string')return null;
+  if(typeof value==='string'&&!/^\d+(?:\.\d+)?$/.test(value.trim()))return null;
+  const n=Number(value);
+  return Number.isFinite(n)&&n>=0&&n<=1?n:null;
+ }
+ function floatText(value,en){
+  const n=floatValue(value);
+  return n===null?null:n.toFixed(6).replace('.',en?'.':',');
+ }
+ function meterFor(card,en,rank,original){
+  const n=floatValue(card.float_score);
+  if(n===null)return null;
+  return h('span',{className:original?'ea-float floatbar':'ea-float',role:'meter',
+    'aria-label':'Float','aria-valuemin':0,'aria-valuemax':1,'aria-valuenow':n,
+    'aria-valuetext':floatText(n,en),style:{'--tier':rank?.color||'currentColor'}},
+   h('b',{'aria-hidden':true},'Float'),
+   h('span',{className:'ea-track'},h('span',{className:'ea-fill',style:{width:Math.round(n*1e6)/1e4+'%'}})));
+ }
+ function trump(card,en,meter){
   const labels=en?['Mass','Length','Lifespan']:['Massa','Comprimento','Vida'];
   return h('span',{className:'ea-trump'},
    h('span',{className:'ea-trump-values'},ATTR_ORDER.map((key,i)=>{
@@ -160,19 +189,21 @@
      h('b',{'data-digits':value.length>7?'long':value.length>5?'medium':'short'},value),
      h('span',{className:'ea-stat-unit'},unit));
    })),
-   h('span',{className:'ea-trump-grade'},
-    h('span',null,h('i',{style:{backgroundColor:tier.color},'aria-hidden':true}),rarityLabel(card.rarity_tier,en)),
-    hasScore&&h('span',null,'Float ',String(card.float_score).replace('.',en?'.':','))));
+   meter);
  }
  function Fauna({card,lang,frame='legacy',props,foil,engraving,emblem,reveal,equilibrio=true}){
   const c=animal(card);
   if(!c)return null;
-  const en=lang==='en',panel=equilibrio?EmaeFrenteEQ.face(h,c,en):trump(card,en);
+  const en=lang==='en';
+  const original=frame==='legacy'&&EmaeFrenteEQ.original(card.minted_at)&&typeof ClassicFace==='function';
+  const rank=typeof packRarityPresentation==='function'?packRarityPresentation(card,lang):null;
+  const {marks,meter}=placeRank(rank,(original||!equilibrio)?meterFor(card,en,rank,original):null);
+  const panel=equilibrio?EmaeFrenteEQ.face(h,c,en):trump(card,en,original?null:meter);
   // O modelo antigo conserva a fotografia, o medidor e a cor de origem.
-  if(frame==='legacy'&&EmaeFrenteEQ.original(card.minted_at)&&typeof ClassicFace==='function'){
-   const fieldInfo=h('div',{className:'eq-classic','data-eq':c.id,'data-short':String(c.effect.length<=80)},panel);
+  if(original){
+   const fieldInfo=h('div',{className:'eq-classic','data-eq':c.id,'data-short':String(c.effect.length<=125)},panel);
    const habitats=globalThis.EmaeAmbientes?.badge(h,c.latin,en);
-   return h(ClassicFace,{c:card,lang,reveal,fieldInfo,habitats});
+   return h(ClassicFace,{c:card,lang,reveal,fieldInfo,habitats,marks,meter});
   }
   const meta={
    name:card.common_name,latin:card.scientific_name,family:card.family,
@@ -181,7 +212,8 @@
    supply:card.max_supply,format:card.art_style_key,src:card.image_url,
    position:(card.focal_x??50)+'% '+(card.focal_y??50)+'%'
   };
-  return EmaeFrenteEQ.print(h,c,{meta,en,frame,props,foil,engraving,emblem,imageError,panel});
+  const content=marks?h(React.Fragment,null,marks,panel):panel;
+  return EmaeFrenteEQ.print(h,c,{meta,en,frame,props,foil,engraving,emblem,imageError,panel:content});
  }
  function Support({id,copy,en,enlarge,format='common_frame'}){
   const finish=globalThis.WildLensCards?.supportFinish?.(format);
@@ -253,5 +285,5 @@
     filtered.length?h(SupportList,{items:filtered,en}):h('p',null,en?'No cards of this type yet.':'Você ainda não tem cartas desse tipo.')):
     h('p',null,en?'Open a pack to start.':'Abra um pacote para começar.'));
  }
- globalThis.EmaeAcervo=Object.freeze({animal,stats,Fauna,details,Support,Shelf,Opening,Receipt,drawStart,supportCount,finishStart,finishLabel,inventory,loadDeck,playable,forReceipt,collection,sequence});
+ globalThis.EmaeAcervo=Object.freeze({animal,stats,Fauna,floatText,details,Support,Shelf,Opening,Receipt,drawStart,supportCount,finishStart,finishLabel,inventory,loadDeck,playable,forReceipt,collection,sequence});
 })();

@@ -68,9 +68,7 @@
 .tcard .eq-classic .eq-effect{font:400 4.2cqw/1.18 DM,Arial,sans-serif;letter-spacing:-.013em;overflow-wrap:normal;word-break:normal}
 .tcard .eq-classic .eq-effect strong{color:inherit;font-weight:700}
 .tcard.framed:has(.eq-classic) .plate{gap:1.15cqw;padding:2.4cqw 3cqw}
-.tcard.framed:has(.eq-classic) .floatbar{margin-top:.8cqw}
 .tcard.fullart:has(.eq-classic) .fa-scrim{gap:1.45cqw;padding-top:12cqw;background:linear-gradient(transparent,#0d1c18ee 17%,#081611)}
-.tcard.fullart:has(.eq-classic) .floatbar{margin:0;height:1.35cqw}
 .tcard.fullart:has(.eq-classic) .eq-classic{color:#fff}
 .tcard.fullart:has(.eq-classic) .eq-classic .stat{background:#153e39;box-shadow:inset 0 0 0 .28cqw #ffffff44}
 
@@ -81,18 +79,18 @@
 }
 
 /* A área de jogo permanece do mesmo tamanho ao alternar de modalidade. */
-.tcard .eq-classic[data-short=true]{height:38.6cqw}
-.tcard .eq-classic{height:45.6cqw;flex:none;display:flex;flex-direction:column;justify-content:center}
+.tcard .eq-classic[data-short=true]{height:35.75cqw}
+.tcard .eq-classic{height:41.4cqw;flex:none;display:flex;flex-direction:column;justify-content:center}
 .tcard .eq-classic .eq-stats{grid-template-columns:11.8cqw repeat(4,minmax(0,1fr));align-items:center}
 .tcard .eq-classic .eq-factor.eq-cost{padding:.98cqw .55cqw;border-radius:5cqw;display:flex;justify-content:center}
 .tcard .eq-classic .eq-cost b{display:flex;gap:.3cqw;align-items:center;font-size:4.45cqw;line-height:1}
 .tcard .eq-classic .eq-cost svg{display:block;width:4.2cqw;height:4.45cqw;color:inherit}
 :is(#root,body) .tcard .ea-trump{
- display:flex;flex-direction:column;justify-content:center;gap:3.2cqw;
+ display:flex;flex-direction:column;justify-content:center;gap:4.7cqw;
  color:inherit;font-family:DM,Arial,sans-serif;min-width:0
 }
 :is(#root,body) .eq-print .ea-trump{
- position:absolute;inset:87.15cqw 4.3cqw 9.72cqw;border-top:.32cqw solid var(--rule);color:var(--deep)
+ position:absolute;inset:87.15cqw 4.3cqw 8.95cqw;border-top:.32cqw solid var(--rule);color:var(--deep)
 }
 :is(#root,body) .tcard .ea-trump-values{
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;width:100%
@@ -114,17 +112,60 @@
 :is(#root,body) .tcard .ea-stat b[data-digits=medium]{font-size:5.95cqw}
 :is(#root,body) .tcard .ea-stat b[data-digits=long]{font-size:4.85cqw}
 :is(#root,body) .tcard .ea-stat-unit{font:400 3.86cqw/1.06 DM,Arial,sans-serif;color:inherit;min-height:4.1cqw}
-:is(#root,body) .tcard .ea-trump-grade{
- display:flex;align-items:center;justify-content:space-between;
- border-top:.29cqw solid var(--rule,#949e9266);padding-top:1.7cqw;gap:.8cqw
+/* As cinco raridades usam a mesma posição e deixam a fotografia livre. */
+:is(#root,body) .tcard .ea-float-row{
+ display:flex;align-items:center;gap:2cqw;height:5.6cqw;flex:none;width:100%;min-width:0
 }
-:is(#root,body) .tcard .ea-trump-grade>span{
- display:flex;align-items:center;gap:1.25cqw;white-space:nowrap;color:inherit;
- font:700 3.72cqw/1.1 DM,Arial,sans-serif;font-variant-numeric:tabular-nums
+:is(#root,body) .tcard .ea-float-row .ea-float{flex:1}
+:is(#root,body) .tcard .ea-rank[role=img]{
+ display:inline-grid;place-items:center;flex:none;width:7.8cqw;height:7.8cqw;
+ border-radius:50%;background:#0b211f;color:var(--tier);box-shadow:inset 0 0 0 .38cqw currentColor
 }
-:is(#root,body) .tcard .ea-trump-grade i{
- display:block;width:3cqw;height:3cqw;border-radius:50%;box-shadow:0 0 0 .29cqw currentColor
+:is(#root,body) .tcard .ea-rank[role=img][data-rank=lendaria]{color:#ffd675}
+:is(#root,body) .tcard .ea-rank[role=img][data-rank=lendaria_reversa]{color:#dcbdff}
+:is(#root,body) .tcard .ea-rank[role=img] svg{display:block;width:5.25cqw;height:5.25cqw;color:inherit}
+/* Sem medidor, o selo acompanha a numeração, sem cobrir a habilidade. */
+:is(#root,body) .tcard .ea-series-mark{
+ position:absolute;right:4.3cqw;bottom:1.25cqw;display:flex;z-index:2;pointer-events:none
 }
+:is(#root,body) .eq-print[data-frame=legacy] .ea-series-mark{bottom:1.72cqw}
+:is(#root,body) .tcard .ea-series-mark .ea-rank{width:6.15cqw;height:6.15cqw}
+:is(#root,body) .tcard .ea-series-mark svg{width:4.4cqw;height:4.4cqw}
+:is(#root,body) .tcard:has(>.ea-series-mark) .eq-stamp{padding-right:12cqw}
+:is(#root,body) .tcard:has(>.ea-series-mark) :is(.pfoot,.fa-foot){padding-right:8.5cqw}
+:is(#root,body) .tcard.fullart .ea-series-mark{bottom:1.7cqw}
+#root .wl-collection-cards .selcard:has(.fullart .ea-habitats) .selmark{
+ top:12%;right:5%;z-index:4;pointer-events:none
+}
+/* O marcador continua visível em 0 e em 1. O número fica nos detalhes. */
+:is(#root,body) .tcard .ea-float{
+ display:flex;align-items:center;gap:2.3cqw;overflow:visible;margin:0;height:5.6cqw;
+ width:100%;min-width:0;background:none;color:inherit;border-radius:0;
+ --track:#ffffff36;--cursor:#fffef3;--keyline:#0c231f
+}
+:is(#root,body) .tcard .ea-float b{font:700 4.1cqw/1 DM,Arial,sans-serif;letter-spacing:-.02em;color:inherit}
+:is(#root,body) .tcard .ea-float .ea-track{
+ flex:1;display:block;margin-right:.62cqw;position:relative;height:1.65cqw;border-radius:2cqw;
+ background:var(--track)
+}
+:is(#root,body) .tcard .ea-fill{display:block;position:relative;height:100%;border-radius:inherit;background:var(--tier)}
+:is(#root,body) .tcard .ea-fill::after{
+ content:'';position:absolute;right:0;top:50%;transform:translate(50%,-50%);
+ width:max(1.4px,.9cqw);height:2.95cqw;border-radius:.28cqw;background:var(--cursor);box-shadow:0 0 0 .2cqw var(--keyline)
+}
+:is(#root,body) .tcard:is(.framed,[data-frame=atlas],[data-frame=kraft]) .ea-float{
+ --track:#152d282b;--cursor:#162f2a;--keyline:#fffcef
+}
+:is(#root,body) .tcard:is(.framed,[data-frame=atlas],[data-frame=kraft]) .ea-fill{
+ background:color-mix(in srgb,var(--tier) 67%,#11231e)
+}
+:is(#root,body) .tcard.framed:has(.eq-classic) .pfoot{
+ border:0;margin:1.45cqw 3.55cqw 1.55cqw;padding-top:0;line-height:1.2;color:#ffffffe0
+}
+:is(#root,body) .tcard.framed:has(.eq-classic) .pserial{color:#fffffff0}
+:is(#root,body) .tcard.framed:has(.eq-classic) .pfoot .pcred{color:inherit}
+:is(#root,body) .tcard.fullart:has(.eq-classic) .fa-scrim{padding-bottom:2cqw}
+:is(#root,body) .tcard.fullart:has(.eq-classic) .fa-foot{margin:0}
 .pack-opening .eq-award{width:100%;max-width:246px;justify-self:center;min-width:0;text-align:center}
 .pack-opening:has(.cs-pack-large) .eq-award{max-width:390px}
 .pack-opening .eq-award :is(.pack-new,.pack-extra){margin-top:8px}
