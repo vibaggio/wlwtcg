@@ -13,7 +13,7 @@ test('Trilhas is a separate destination in both Play menus',()=>{
   assert.ok(app.includes('h(AtlasMobile,{items,current,pick,label,badges,en,account})'));
   assert.ok(app.includes('key:"jogar",items:[{key:"trilhas"},{key:"quiz"},{key:"jogar"},{key:"caderno"}]'));
   assert.equal(app.split('tab_trilhas:"Trilhas"').length,3);
-  assert.ok(app.includes('a==="trilhas"&&React.createElement(window.WildLensTrilhas||TrilhasUnavailable,{key:e.user.id,userId:e.user.id,client:db'));
+  assert.ok(app.includes('a==="trilhas"&&React.createElement(window.WildLensTrilhas||TrilhasUnavailable,{key:e.user.id,userId:e.user.id,character:c?.character,client:db'));
   assert.ok(index.includes('trilhas/play.js?v=') && index.indexOf('trilhas/play.js?v=')<index.indexOf('app.min.js?v='));
   assert.ok(index.includes('trilhas/play.css?v='));
   assert.doesNotMatch(index,/campo-v6\.json/);

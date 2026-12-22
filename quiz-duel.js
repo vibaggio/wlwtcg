@@ -120,12 +120,12 @@ function QuizDuel({ client, en, userId }) {
       h("label", null, t("Código da sala","Room code"), h("input", {value:input, maxLength:12, autoCapitalize:"characters", onChange:e=>setInput(e.target.value.trim().toUpperCase())})),
       button(t("Entrar","Join"), () => request("join", input), busy || !/^[A-F0-9]{12}$/.test(input)));
   } else if (!room || room.phase === "waiting") {
-    items.push(h("p", null, t("Código para convidar seu adversário","Invite your opponent with this code")), h("strong", null, code),
-      h("p", null, t("Aguardando o outro jogador. O convite vale por 15 minutos.", "Waiting for the other player. Invite valid for 15 minutes.")));
+    items.push(h("p", null, t("Código de convite","Invite your opponent with this code")), h("strong", null, code),
+      h("p", null, t("Aguardando alguém entrar. O convite vale por 15 minutos.", "Waiting for the other player. Invite valid for 15 minutes.")));
   } else {
-    items.push(h("strong", null, t("Você","You")+" "+room.mine+" × "+room.theirs+" "+t("Adversário","Opponent")));
+    items.push(h("strong", null, t("Você","You")+" "+room.mine+" × "+room.theirs+" "+t("Rival","Opponent")));
     if (room.phase === "done") {
-      announcement = room.mine===room.theirs ? t("Empate!","Draw!") : room.mine>room.theirs ? t("Você venceu!","You won!") : t("Seu adversário venceu.","Your opponent won.");
+      announcement = room.mine===room.theirs ? t("Empate!","Draw!") : room.mine>room.theirs ? t("Você venceu!","You won!") : t("A outra pessoa venceu.","Your opponent won.");
       rematchButton = button(room.voted ? t("Aguardando revanche…","Waiting for rematch…") : t("Pedir revanche","Request rematch"),
           () => request("rematch",code,{p_game:room.game}), busy || room.voted);
     } else {

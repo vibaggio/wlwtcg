@@ -11,9 +11,9 @@ const bodies = ['masc', 'fem', 'nb'];
 const hats = ['none', 'chapeu', 'bandana', 'gorro', 'palha', 'bone', 'capacete', 'viseira', 'touca', 'cangaceiro'];
 const eyes = ['none', 'oculos', 'sol', 'protecao', 'ambar'];
 
-test('all bodies retain a distinct hairstyle and all nine dyes under every hat', () => {
-  const colors = ['natural', ...Object.keys(art.hairColors)];
-  assert.equal(colors.length, 10);
+test('legacy styles retain the twelve independent colors under every hat', () => {
+  const colors = Object.keys(art.hairColors);
+  assert.equal(colors.length, 12);
   for (const cabeca of hats) {
     for (const olhos of eyes) {
       const heads = new Set();
@@ -27,6 +27,7 @@ test('all bodies retain a distinct hairstyle and all nine dyes under every hat',
     }
   }
   for (const body of bodies) {
+    assert.deepEqual(art.person({ body, hair: 'natural' }), art.person({ body }));
     assert.deepEqual(art.person({ body, hair: 'unknown' }), art.person({ body }));
   }
 });
@@ -74,8 +75,8 @@ test('each handheld object fits the existing sprite with a visible wrist and gri
   }
 });
 
-test('nine cuts fit every hat, retain the hat artwork and leave the glasses visible', () => {
-  assert.equal(art.styles.length, 9);
+test('eleven cuts fit every hat, retain the hat artwork and leave the glasses visible', () => {
+  assert.equal(art.styles.length, 11);
   // Shop icons are cropped to the outline. Pin the top-left of each one on the sprite.
   const origin = {
     chapeu: [4, 2], bandana: [4, 6], gorro: [8, 0], palha: [4, 2], bone: [9, 1],

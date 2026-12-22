@@ -48,7 +48,7 @@
       'In Shop → Cosmetics, pick an outfit to review its items and scene. Save 20% when you need at least two paid items. A single missing item costs its regular price. You only pay for what you need. After purchase, select Save outfit to wear the set.'),
     t('Abrir cosméticos','Open cosmetics'),'cenário cabelo pele penteado roupas scene hair skin hairstyle outfit'],
    ['trade','loja',0,t('Onde posso trocar ou vender cartas?','Where can I trade or sell cards?'),
-    t('Quando sua conta tem acesso, Loja → Trocas permite negociar com outro jogador. Em Mercado, você pode comprar ou anunciar cartas por moedas. Confira os exemplares e os valores antes de confirmar.',
+    t('Quando sua conta tem acesso, Loja → Trocas permite negociar com outra pessoa. Em Mercado, você pode comprar ou anunciar cartas por moedas. Confira os exemplares e os valores antes de confirmar.',
       'If your account has access, go to Shop → Trades to swap with another player. In Market you can buy or list cards for coins. Check the cards and amounts before confirming.'),
     null,'vitrine duplicates repetidas'],
    ['trilhas','trilhas',1,t('Como fotografo em Trilhas?','How do I take photos in Trilhas?'),
@@ -95,8 +95,8 @@
       'In Account → Profile, find the Field Station nursery. All seven plants grow together through recorded play. The bromeliad needs 5, 10, 18, 28 and 40 different species photographed on free outings. The buriti palm also requires different biomes. Unlock the veranda at level 10 and the lookout at 20. Pick a plant and time of day, then save. Previews do not unlock stages.'),
     t('Abrir conta','Open account'),'raízes raizes árvores viveiro ipê araucária mandacaru quaresmeira vitória régia crescimento progresso station'],
    ['profile','conta',2,t('Como personalizo meu perfil?','How do I customise my profile?'),
-    t('Em Mais → Conta → Perfil, toque em Personalizar. Em Pele, escolha o tom. Em Cabelo, combine a cor com o penteado. A prévia mostra como fica com o chapéu e o cenário. Toque em Salvar visual para atualizar também o perfil público. Os tons de pele, os penteados, as cores de cabelo e os cenários Pantanal, Mata e Anoitecer são grátis. Você pode trocar o avatar, ver as insígnias e escolher até três selos.',
-      'In More → Account → Profile, select Customize. Choose a tone under Skin and a style and color under Hair. The preview keeps your hat and scene. Select Save outfit to update your public profile too. All skin tones, hairstyles and hair colors are free, as are the Pantanal, Forest and Nightfall scenes. You can change your avatar, view insignias and choose up to three seals.'),
+    t('Em Mais → Conta → Perfil, toque em Personalizar. Combine Corpo, Postura, Cabelo e Pele como quiser. Em Detalhes, escolha as sobrancelhas, os cílios, o brinco e a barra da calça. A prévia mostra como fica com o chapéu e o cenário. Toque em Salvar visual para atualizar também o perfil público. Corpo, postura, cabelo, pele, detalhes e os cenários Pantanal, Mata e Anoitecer são grátis. Você pode trocar o avatar, ver as insígnias e escolher até três selos.',
+      'In More → Account → Profile, select Customize. Mix and match Body, Stance, Hair and Skin. Under Details, choose eyebrows, lashes, earring and trouser cuffs. The preview keeps your hat and scene. Select Save outfit to update your public profile too. Body, stance, hair, skin, details and the Pantanal, Forest and Nightfall scenes are free. You can change your avatar, view insignias and choose up to three seals.'),
     t('Abrir conta','Open account')],
    ['privacy','conta',2,t('Quem pode ver minha coleção?','Who can see my collection?'),
     t('Em Conta → Perfil, desative Mostrar minha coleção para outros para manter a coleção completa privada. As cartas em destaque continuam no perfil público.',
@@ -206,7 +206,7 @@
    }catch{set('error')}
    finally{lock.current=false}
   }
-  if(question&&done)return h('p',{role:'status'},t('Resposta recebida. Obrigado!','Answer received. Thank you!'));
+  if(question&&done)return h('p',{role:'status'},t('Agradecemos sua resposta!','Answer received. Thank you!'));
   const label=question?t('O que você gostaria de fazer na próxima vez que entrar?','What would you like to do next time you play?'):
    category==='problema'?t('O que aconteceu?','What happened?'):category==='sugestao'?t('Qual é a sua ideia?','What is your idea?'):t('Sua mensagem','Your message');
   const reset=()=>{if(!sending)set('')};
@@ -229,7 +229,7 @@
     'Leave out passwords. The browser, page, screen size and time are included.')),
    state==='short'&&h('p',{role:'alert'},t('Escreva pelo menos 3 caracteres.','Enter at least 3 characters.')),
    state==='error'&&h('p',{role:'alert'},t('Não foi possível confirmar o envio. Sua mensagem continua aqui.','Could not confirm delivery. Your message is still here.')),
-   done&&h('p',{role:'status'},t('Mensagem recebida. Obrigado!','Message received. Thank you!')),
+   done&&h('p',{role:'status'},t('Agradecemos sua mensagem!','Message received. Thank you!')),
    h('button',{className:'ea-cta',disabled:sending||done||(question&&text.trim().length<3),type:'submit'},
     sending?t('Enviando…','Sending…'):question?t('Enviar resposta','Send answer'):t('Enviar feedback','Send feedback')));
  }
