@@ -255,8 +255,15 @@ async function test(){
    assert.ok(effects.every(Boolean));
    const shapes=()=>fronts.evaluateAll(cards=>cards.map(card=>{
     const copy=card.cloneNode(true);
+    const rank=copy.querySelector('.ea-rank');
+    const anchor=copy.querySelector('.ea-float')?'.ea-float-row':'.ea-series-mark';
+    if(copy.querySelectorAll('.ea-rank').length!==1||!rank.closest(anchor)||rank.textContent)
+     throw Error('Símbolo de raridade fora de posição ou duplicado');
+    // A âncora muda com o painel. Compare o símbolo completo nos dois modos.
+    const symbol=rank.outerHTML;
     copy.querySelector('.eq-face,.ea-trump').remove();
-    return copy.outerHTML;
+    copy.querySelector('.ea-series-mark')?.remove();
+    return [copy.outerHTML,symbol];
    }));
    const originals=await shapes();
    await q('.eq-pack-view').click();
@@ -266,6 +273,7 @@ async function test(){
    assert.equal(await q('.pack-grid .tcard').count(),5);
    await q('.eq-pack-view').click();
    assert.deepEqual(await fronts.locator('.eq-effect').allTextContents(),effects);
+   assert.deepEqual(await shapes(),originals);
    for(const width of [320,390,851,1366]){
     await paid.setViewportSize({width,height:850});
     const standard=await q('.pack-grid .pack-turn').first().boundingBox();

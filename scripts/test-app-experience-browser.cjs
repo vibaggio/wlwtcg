@@ -146,6 +146,8 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
   const news=from('function newsCatColor(','function readWildLensTheme(');
   await page.addScriptTag({content:`
    (()=>{
+    ${read('field-reward-art.js')}
+    ${read('field-rewards.js')}
     ${highlights}
     ${shell}
     ${news}

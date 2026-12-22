@@ -12,6 +12,10 @@ Legado, Atlas, Caderneta, Reserva, Fotograma, Várzea e Jubileu conservam seus m
 
 O mesmo exemplar tem a mesma frente em Super Trunfo e Equilíbrio. A modalidade troca apenas o painel de dados. Super Trunfo mostra massa, comprimento, expectativa de vida, raridade e float. Equilíbrio mostra os quatro fatores, o custo em forma de raio e número e a regra completa. O leitor de tela anuncia o nome e o valor da Energia. A foto, a moldura, o título, os símbolos de ambiente, o acabamento e o rodapé ficam nas mesmas posições.
 
+Na coleção, a raridade aparece à direita da barra de float. Nas cartas sem barra, o símbolo fica junto à numeração no rodapé. O círculo cinza marca a Comum, o triângulo verde a Incomum, o losango azul a Rara, a estrela dourada a Lendária e a estrela violeta invertida a Lendária reversa. Os nomes aparecem na ficha e ficam disponíveis aos leitores de tela. O brilho holográfico e a borda iridescente da moldura recente indicam o acabamento. O nome do acabamento fica nos detalhes. A frente respeita `rarity_tier` e `art_style_key` da emissão, inclusive ao reabrir um pacote. Os apoios têm acabamento próprio e não recebem o float da fauna.
+
+A barra do Super Trunfo usa a escala de 0 a 1 e mantém o marcador visível nos extremos. No Legado original ela aparece também em Equilíbrio. A ficha mostra o float com seis casas decimais em “Detalhes da carta”. Quando falta o float, a carta mantém o selo de raridade e omite o medidor. O rodapé compacto do Legado original preserva a autoria e a numeração.
+
 O Legado tem duas gerações. Antes de 21/12/2026 às 16h04 de Brasília (19h04 UTC), o exemplar usa a moldura original de `ClassicFace`. A partir desse instante, usa o modelo escuro com a borda de raridade contínua. A escolha usa `minted_at` da emissão nos dois jogos. Uma troca de titular não a altera. Datas ausentes, inválidas ou sem indicação de fuso preservam o original. As seis molduras bônus independem desse corte.
 
 A mesa recebe o índice 7 para o Legado anterior e 0 para o novo. Reproduz a cor do bioma e a ordem dos fatores do original, usando a miniatura da espécie. A data, o medidor e a numeração do exemplar ficam no acervo.

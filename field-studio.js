@@ -236,13 +236,15 @@ const FieldStudio = (() => {
     );
   }
   function Postcard({ scene, cfg, change, en, mini = false, locked = false }) {
+    const live = typeof FieldRewards === "undefined" ? null : FieldRewards.current();
     const t = tr(en);
     return h(
       'div',
       { className: 'fs-postcard' + (mini ? ' fs-mini' : '') },
       h(Pixel, { className: 'fs-land', token: scene, draw: () => fieldPostcard(scene) }),
       h('span', { className: 'fs-shadow' }),
-      h(Character, { cfg, scale: mini ? 2.4 : 5 }),
+      h(Character, { cfg: mini ? cfg : {...cfg,camera:live?.wear.camera}, scale: mini ? 2.4 : 5 }),
+      !mini && live && h(FieldRewardArt.Layer,{visitor:live.wear.visitor,effect:live.wear.effect,scene,still:live.still}),
       change &&
         h(
           React.Fragment,

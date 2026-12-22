@@ -1,0 +1,285 @@
+// Ema'ẽ • Coleções de campo. All ownership, prices and eligibility come from the server.
+// No RPC in this file grants coins, creates a photo or edits the player's character.
+window.FieldRewards=(()=>{
+ 'use strict';
+ const h=React.createElement,{useState,useEffect,useRef,useContext}=React, Art=window.FieldRewardArt;
+ const ctx=React.createContext(null);
+ const fields={
+ visitor:['Visitantes','Visitors'],frame:['Molduras','Frames'],effect:['Ambiente','Weather'],title:['Títulos','Titles'],
+ stamp:['Selos','Stamps'],camera:['Câmeras','Cameras'],cover:['Capas','Covers'],display:['Vitrines','Displays'],
+ opening:['Aberturas','Openings'],mat:['Mesas','Tables'],reaction:['Reações','Reactions']};
+ const entries={};
+ function add(slot,id,pt,en,go,a,b){entries[id]={id,slot,go,name:[pt,en],note:[a,b]}}
+ add('visitor','capivara','Capivara na margem','Capybara on the bank','trilhas','Fotografe uma capivara em Margens do rio, no Pantanal. Use a saída livre. Não precisa publicar.','Photograph a capybara on Margens do rio in the Pantanal. Choose free play. No publication needed.');
+ add('visitor','quati','Quati da serra','Mountain coati','trilhas','Fotografe um quati na Trilha da serra, na Mata Atlântica.','Photograph a coati on Trilha da serra in the Atlantic Forest.');
+ add('visitor','beija-flor','Beija-flor na vereda','Hummingbird','trilhas','Fotografe um beija-flor na Vereda dos buritis, no Cerrado.','Photograph a hummingbird on Vereda dos buritis in the Cerrado.');
+ add('visitor','coruja','Coruja ao luar','Moonlit owl','trilhas','Encontre uma ave de hábitos noturnos. Fotografe um bacurau-tesoura.','Find a nocturnal bird. Photograph a scissor-tailed nightjar.');
+ add('visitor','borboletas','Bando de borboletas','Butterfly swarm','insetos','Complete a coleção de três insetos ilustrados.','Complete all three illustrated insects.');
+ add('visitor','onca','Onça-pintada','Jaguar','trilhas','Fotografe uma onça-pintada e publique cinco espécies diferentes na Revista.','Photograph a jaguar and publish five distinct species in the magazine.');
+ const biome={mata:'Mata Atlântica',cerrado:'Cerrado',pantanal:'Pantanal'};
+ const steps=[10,25,50,75,100],phase=[['Broto','Sprout'],['Folhagem','Foliage'],['Floração','Blossom'],['Borboletas','Butterflies'],['Visitante','Visitor']];
+ for(const [id,b] of Object.entries(biome))add('frame',id,b,b,'albuns','Cole espécies na seção '+b+' do álbum. A moldura cresce automaticamente e conserva a etapa alcançada.','Paste species into the '+b+' album. Your frame grows automatically and keeps its highest stage.');
+ add('frame','aguape','Flor de aguapé','Water hyacinth','albuns','Cole três espécies diferentes na seção Pantanal do álbum.','Paste three different species into the Pantanal album.');
+ add('effect','vaga-lumes','Noite de vaga-lumes','Firefly night','trilhas','Publique três espécies diferentes na Revista, sem prazo. As luzes aparecem em Anoitecer e Manguezal ao luar.','Publish three different species in the magazine. Lights appear at Dusk and in Moonlit mangroves.');
+ add('title','olhar','Olhar de campo','Field observer','quiz','Conclua um quiz fora do treino em três dias diferentes. Os dias não precisam ser seguidos.','Finish a non-practice quiz on three different days. They need not be consecutive.');
+ add('title','naturalista','Naturalista','Naturalist','albuns','Cole cartas em três biomas diferentes.','Paste cards in three biomes.');
+ add('title','ornitologo','Ornitólogo','Ornithologist','albuns','Cole cinco espécies de aves no álbum.','Paste five bird species into your album.');
+ add('title','guardiao','Guardião das trilhas','Trail guardian','trilhas','Fotografe ao menos uma espécie em cada uma das sete trilhas.','Photograph a species on each of the seven trails.');
+ add('stamp','noturna','Guardiões da Noite','Guardians of the Night','trilhas','Fotografe o bacurau-tesoura para receber a lua e a coruja.','Photograph a scissor-tailed nightjar to earn the moon and the owl.');
+ add('stamp','insetos','Reino dos Insetos','Insect kingdom','colecao','Complete os três registros ilustrados abaixo para liberar o selo e as borboletas.','Complete all three illustrated records to earn the stamp and butterflies.');
+ add('stamp','amazonia','Expedição Amazônica','Amazon expedition','trilhas','Fotografe três espécies diferentes em Copas da floresta, na Amazônia.','Photograph three species in Copas da floresta, in the Amazon.');
+ add('stamp','aves','Observadores de Aves','Birdwatchers','albuns','Cole três espécies diferentes de aves no álbum.','Paste three bird species into the album.');
+ add('stamp','micro','Mundo Microscópico','Microscopic world','quiz','Conclua um quiz fora do treino em cinco dias diferentes.','Finish a non-practice quiz on five different days.');
+ add('stamp','fosseis','Era dos Fósseis','Age of fossils','albuns','Cole dez espécies diferentes no álbum.','Paste ten species into the album.');
+ const shop={
+ frame:[['penas','Plumas tropicais','Tropical feathers'],['fossil','Espiral fóssil','Fossil spiral']],
+ effect:[['chuva','Chuva fina','Drizzle'],['neblina','Névoa da manhã','Morning mist'],['folhas','Folhas ao vento','Drifting leaves']],
+ camera:[['cam-musgo','Musgo e lona','Moss and canvas'],['cam-cobre','Couro e cobre','Leather and copper'],['cam-azul','Azul de arara','Macaw blue']],
+ cover:[['couro','Couro costurado','Stitched leather'],['herbario','Herbário','Herbarium'],['caderno','Caderno de campo','Field notebook']],
+ display:[['cortica','Painel de cortiça','Cork board'],['museu','Museu de história natural','Natural history museum'],['lab','Laboratório','Laboratory']],
+ opening:[['plumas','Chuva de penas','Feather shower'],['rastro','Pegadas','Footprints'],['revelacao','Revelação fotográfica','Darkroom']],
+ mat:[['madeira','Madeira de demolição','Reclaimed wood'],['floresta','Clareira','Forest glade'],['estacao','Estação de pesquisa','Research station']],
+ reaction:[['viva','Capivara comemora','Cheering capybara'],['uau','Coruja surpresa','Surprised owl']]};
+ const descriptions={
+ frame:['Emoldura seu avatar no menu e no perfil.','Decorates your menu and profile avatar.'],
+ effect:['Uma camada animada sobre seu cenário de perfil.','Adds motion to your profile scenery.'],
+ camera:['Acabamento da câmera de mão do personagem. Requer a peça Câmera equipada. Não altera Trilhas.','Finish for the handheld Camera item. Equip the camera on your character. No gameplay effects.'],
+ cover:['Decora a capa do álbum, inclusive para visitantes autorizados.','Decorates the album for you and permitted visitors.'],
+ display:['Fundo das suas cartas em destaque no perfil público.','Backdrop for showcased cards in your public profile.'],
+ opening:['Animação ao romper o lacre. Não altera cartas nem probabilidades.','An animation when breaking the seal. Cards and odds are unchanged.'],
+ mat:['Decora a mesa do Supertrunfo na sua tela.','Decorates the Top Trumps table on your screen.'],
+ reaction:['Envie esta reação para o adversário em um duelo de quiz. Intervalo de oito segundos.','Send this reaction in a quiz duel. Eight seconds between reactions.']};
+ for(const [slot,rows] of Object.entries(shop))for(const [id,a,b] of rows)add(slot,id,a,b,null,...descriptions[slot]);
+ const themes={noturna:['coruja','vaga-lumes','neblina','uau'],insetos:['borboletas','mata','herbario','folhas'],amazonia:['onca','chuva','cam-musgo','floresta'],aves:['beija-flor','ornitologo','penas','plumas','cam-azul'],micro:['olhar','lab','estacao','revelacao'],fosseis:['naturalista','fossil','museu','rastro']};
+ const keys=Object.keys(entries);
+ const current=()=>useContext(ctx);
+ const useWear=()=>current()?.wear||{};
+ const icon=(id,stage=1)=>h(Art.Icon,{item:id,stage});
+ const small=(id,stage)=>h('span',{className:'fr-icon'},icon(id,stage));
+ const notify=()=>window.dispatchEvent(new Event('wl-rewards-refresh'));
+ function useDisplays(names){
+  const key=JSON.stringify(names.filter(Boolean).slice(0,55)),[loaded,set]=useState(null);
+  useEffect(()=>{
+   if(key==='[]')return;
+   let live=true;
+   db.rpc('app_field_display',{p_names:JSON.parse(key)}).then(({data})=>{if(live&&data)set({key,data})}).catch(()=>{});
+   return ()=>{live=false};
+  },[key]);
+  return key===loaded?.key?loaded.data:{};
+ }
+ function Provider({children,account,view,profile,avatar,lang,navigate,refresh,navigation}){
+  const en=lang==='en',[data,set]=useState(null),[selected,focus]=useState(''),[fault,fail]=useState(false);
+  const [trailHint,hint]=useState(null);
+  const [news,announce]=useState(''),[busy,lock]=useState(false),version=useRef(0),active=useRef(true),writing=useRef(false),history=useRef(null);
+  const [still,pause]=useState(()=>{try{return localStorage.getItem('emae-motion')==='off'}catch{return false}});
+  const t=(a,b)=>en?b:a;
+  async function call(action='view',item=null,price=null){
+   const write=['equip','remove','buy'].includes(action);
+   if(writing.current)return false;
+   if(write){writing.current=true;lock(true)}
+   const id=++version.current;
+   try{
+    const {data:r,error}=await db.rpc('app_field_rewards',{p_action:action,p_item:item,p_price:price});
+    if(!active.current||version.current!==id)return false;
+    if(error||!r?.wear||!r?.owned||!r?.progress||!r?.prices)throw Error(error?.message||'unavailable');
+    const prev=history.current;
+    if(!write&&prev){const found=keys.find(k=>r.owned[k]>(prev[k]||0));if(found)announce(found)}
+    history.current=r.owned;set(r);fail(false);
+    if(action==='buy')Promise.resolve(refresh()).catch(()=>{});
+    return true;
+   }catch(e){
+    if(active.current&&version.current===id)fail(write?e.message:true);
+    return false;
+   }finally{if(write){writing.current=false;if(active.current)lock(false)}}
+  }
+  useEffect(()=>{
+   active.current=true;
+   const update=()=>call();
+   window.addEventListener('wl-album-updated',update);window.addEventListener('wl-rewards-refresh',update);
+   return ()=>{active.current=false;version.current++;window.removeEventListener('wl-album-updated',update);window.removeEventListener('wl-rewards-refresh',update)};
+  },[]);
+  useEffect(()=>{if(view!=='trilhas')hint(null);if(view==='hoje'||!history.current||['conquistas','conta','loja'].includes(view))call(view==='hoje'?'today':'view')},[view]);
+  function travel(to,id){if(to==='trilhas')hint(id);navigate(to)}
+  function open(k){if(writing.current)return;fail(false);announce('');focus(k||'capivara')}
+  function motion(){pause(!still);try{localStorage.setItem('emae-motion',still?'on':'off')}catch{}}
+  const wear=data?{...data.wear,stage:data.owned[data.wear.frame],avatar}: {};
+  return h(ctx.Provider,{value:{en,t,data,wear,open,call,profile,navigate:travel,trailHint,still,motion,busy,fault}},
+    h(globalThis.EmaeMobile?.Shell||'div',{className:'wrap revista-shell wl-book','data-mat':wear.mat,'data-rest':still||undefined,
+     ...(navigation?{navigation,'data-handheld':navigation.mobile}:{})},
+     children,
+     news&&!selected&&h('aside',{className:'fr-notice',role:'status'},
+       h('button',{type:'button',onClick:()=>open(news)},small(news,data.owned[news]),h('span',null,t('Nova conquista','New reward'),h('b',null,entries[news].name[+en]+' ›'))),
+       h('button',{type:'button',onClick:()=>announce(''),'aria-label':t('Fechar','Close')},'×')),
+     selected&&h(Gallery,{initial:selected,close:()=>{if(!writing.current)focus('')}})));
+ }
+ function Entry({place}){
+  const c=current();if(!c)return null;
+  const {data:d,en,t,navigate,open}=c;
+  if(!d)return place==='account'&&c.fault?h('button',{type:'button',onClick:()=>c.call()},t('Recarregar recompensas','Retry rewards')):null;
+  if(place==='account')return h('button',{type:'button',onClick:()=>open('mata')},t('Recompensas','Rewards'));
+  const today=place==='today',shop=place==='shop';
+  const task=today?['capivara','quati','beija-flor','coruja','onca'].find(k=>!d.owned[k]):null;
+  const id=task||(shop?'penas':'mata'),entry=entries[id],total=keys.filter(k=>entries[k].go&&d.owned[k]).length;
+  if(shop&&!d.showShop)return null;
+  return h('section',{className:'fr-entry','data-place':place},
+   small(id,d.owned[id]||1),h('div',null,
+    h('strong',null,task==='capivara'?t('De quem são essas pegadas?','Whose tracks are these?'):
+     task?entry.name[+en]:shop?t('Molduras, capas e efeitos','Frames, covers and effects'):t('Coleções de campo','Field collections')),
+    h('p',null,task?entry.note[+en]:shop?t('Veja os detalhes no seu visual antes de comprar.','Preview details before buying.'):
+     total+' / '+keys.filter(k=>entries[k].go).length+t(' recompensas gratuitas · três molduras evolutivas',' free rewards · three growing frames'))),
+   h('div',{className:'fr-actions'},task&&h('button',{type:'button',onClick:()=>navigate('trilhas',id)},t('Abrir Trilhas','Open trails')),
+    h('button',{type:'button',onClick:()=>open(id)},shop?t('Experimentar','Try on'):t('Ver recompensas','View rewards'))));
+ }
+ function Hint(){
+  const c=current();if(!c?.trailHint||!c.data)return null;
+  const {trailHint:id,t,en}=c;
+  return h('section',{className:'fr-entry','data-place':'hint'},small(id),
+   h('div',null,h('strong',null,entries[id].name[+en]),h('p',null,entries[id].note[+en]),
+    h('p',null,t('Escolha Saída livre e use seus próprios equipamentos. A câmera básica basta.','Choose Saída livre with your own gear. The basic camera is enough.'))),
+   h('button',{type:'button',onClick:()=>c.open(id)},t('Ver meta','View goal')));
+ }
+ function Scene({cfg,wear,still=false}){
+  const scene=FieldStudio.sceneOf(cfg);
+  return h('div',{className:'fs-postcard fr-scene'},
+   h(FieldSprites.Pixel,{className:'fs-land',token:scene,draw:()=>fieldPostcard(scene)}),
+   h('span',{className:'fs-shadow'}),h(FieldSprites.Character,{cfg:{...cfg,camera:wear.camera},scale:5}),
+   h(Art.Layer,{visitor:wear.visitor,effect:wear.effect,scene,still}));
+ }
+ function Identity({wear,name,en}){
+  const c=current();
+  return h('div',{className:'fr-identity'},
+   h(FieldSprites.Portrait,{akey:wear.avatar,size:60,frame:wear.frame,stage:wear.stage,still:c?.still}),
+   h('span',null,h('b',null,name),wear.title&&h('em',null,entries[wear.title]?.name[+en])),
+   wear.stamp&&small(wear.stamp));
+ }
+ function Details({wear,en,cfg}){
+  const c=current();
+  const ids=['visitor','frame','effect','stamp','title','camera','display'].map(k=>wear[k]).filter(k=>Object.hasOwn(entries,k));
+  if(!ids.length)return null;
+  return h('details',{className:'fr-details'},h('summary',null,en?'How to earn these items':'Como conseguir estes itens'),
+   cfg&&h('section',{className:'fr-zoom'},h(Scene,{wear,still:c?.still,cfg})),
+   ids.map(k=>h('div',{key:k},small(k,wear.stage),h('span',null,h('b',null,entries[k].name[+en]),' · ',
+   ['insetos','borboletas'].includes(k)?(en?'Paste a species, finish a non-practice quiz and photograph a species.':'Cole uma espécie, conclua um quiz fora do treino e fotografe uma espécie.'):
+   entries[k].go?entries[k].note[+en]:(en?'Cosmetics shop':'Loja de cosméticos')))));
+ }
+ function Gallery({initial,close}){
+  const {t,en,data:d,wear,profile,navigate,call,still,motion,busy,fault}=current();
+  const [id,select]=useState(initial),[step,preview]=useState(0),[ask,confirm]=useState(false),[info,say]=useState('');
+  const [scene,change]=useState(null),dialog=useRef(),scroller=useRef(),confirmButton=useRef();
+  const {slot,name,note,go}=entries[id],own=d.owned[id]||0,using=wear[slot]===id,price=d.prices[id];
+  const stage=step||own||1,plant=d.biomes?.[id],progress=d.progress[id],next=plant&&own<5?Math.ceil(plant.total*steps[own]/100):0;
+  const available=k=>entries[k].go||d.prices[k]||d.owned[k];
+  const tabs=Object.keys(fields).filter(group=>keys.some(k=>entries[k].slot===group&&available(k)));
+  const choices=keys.filter(k=>entries[k].slot===slot&&available(k));
+  const pic={...wear,[slot]:id,stage:plant?stage:wear.stage};
+  const base=FieldStudio.sceneOf(profile.character);
+  const cfg={...profile.character,scene:scene??(pic.effect==='vaga-lumes'&&![2,8].includes(base)?2:base)};
+  if(slot==='camera')cfg.mao='camera';
+  const trim=['mat','cover','display','opening','reaction'].includes(slot);
+  const blocked=!d.canBuy||price>d.balance||(slot==='camera'&&!d.camera);
+  useEffect(()=>{const el=dialog.current;el.showModal();return ()=>el.close()},[]);
+  useEffect(()=>{if(ask)confirmButton.current?.focus()},[ask]);
+  React.useLayoutEffect(()=>{const tab=dialog.current.querySelector('nav [aria-pressed=true]');tab?.scrollIntoView({block:'nearest',inline:'nearest'})},[slot]);
+  function pick(k){
+   if(busy||ask)return;
+   select(k);preview(0);say('');change(null);
+   if(scroller.current)scroller.current.scrollTop=0;
+  }
+  async function act(action){
+   if(busy)return;
+   const ok=await call(action,id,action==='buy'?price:null);
+   confirm(false);
+   say(ok?(action==='buy'?t('Compra concluída. Agora você pode equipar.','Purchased. You can equip it now.'):
+    action==='remove'?t('Removido do visual.','Removed.'):t('Equipado e salvo.','Equipped and saved.')):'');
+  }
+  function route(to){if(to==='insetos'){pick(to);return}if(busy)return;close();navigate(to,id)}
+  const button=(label,fn,extra={})=>h('button',{type:'button',disabled:busy,onClick:fn,...extra},label);
+  const goal=to=>({trilhas:t('Abrir Trilhas','Open trails'),albuns:t('Abrir álbum','Open album'),quiz:t('Jogar quiz','Play quiz'),insetos:t('Ver insetos','See insects')})[to];
+  const levels=plant&&h('div',{className:'fr-grow'},
+    h('div',{className:'fr-steps'},steps.map((pct,i)=>button(h(React.Fragment,null,small(id,i+1),h('b',null,pct+'%')),()=>preview(i+1),
+      {key:pct,'aria-pressed':stage===i+1,'data-has':own>=i+1,'aria-label':phase[i][+en]+' '+pct+'%',disabled:ask||busy}))),
+    h('p',null,phase[stage-1][+en],stage>own?t(' · Prévia',' · Preview'):'', ' · ',plant.pasted+'/'+plant.total,t(' coladas',' pasted'),
+     own===5?t(' · Etapa final',' · Final stage'):t(' · Próxima etapa com ',' · Next stage at ')+next));
+  function bead(k){
+   const [a,b]=d.progress[k]||[],n=d.owned[k];
+   return button(h(React.Fragment,null,small(k,n||1),h('span',null,entries[k].name[+en],
+    h('small',null,wear[entries[k].slot]===k?t('Em uso','Equipped'):n?(biome[k]?phase[n-1][+en]:t('Disponível','Owned')):
+    d.prices[k]?d.prices[k]+t(' moedas',' coins'):b?a+' / '+b:t('Broto · 10%','Sprout · 10%')))),
+    ()=>pick(k),{key:k,'data-item':k,'aria-pressed':id===k,disabled:ask||busy});
+  }
+  const prompt=ask?h('div',{className:'fr-check',role:'alertdialog','aria-label':t('Confirmar compra','Confirm purchase')},
+    h('strong',null,name[+en]+' · '+price+t(' moedas',' coins')),
+    h('p',null,t('Saldo após a compra','Balance after purchase')+' · '+(d.balance-price)),
+    h('div',{className:'fr-actions'},button(t('Cancelar','Cancel'),()=>confirm(false),{ref:confirmButton}),
+     button(t('Confirmar compra','Confirm purchase'),()=>act('buy'),{className:'fr-primary',disabled:busy||blocked})))
+   :h('div',{className:'fr-actions'},
+    own?button(using?t('Remover','Remove'):plant?t('Equipar · ','Equip · ')+phase[own-1][+en]:t('Equipar','Equip'),()=>act(using?'remove':'equip'),{className:'fr-primary'}):
+    price?button(t('Comprar por ','Buy for ')+price+t(' moedas',' coins'),()=>{say('');confirm(true)},{className:'fr-primary',disabled:busy||blocked}):
+    goal(go)?button(goal(go),()=>route(go),{className:'fr-primary'}):null,
+    price&&!own&&blocked&&h('small',null,!d.canBuy?t('Compras indisponíveis nesta conta.','Purchases are unavailable on this account.'):
+     slot==='camera'&&!d.camera?t('Adquira a Câmera antes de comprar um acabamento.','Get the Camera before buying a finish.'):t('Saldo insuficiente.','Insufficient coins.')));
+  const challenge=id==='insetos'?h('div',{className:'fr-bugs'},[
+   ['albuns','Besouro · Cole uma espécie','Beetle · Paste a species'],['quiz','Abelha · Complete um quiz fora do treino','Bee · Complete a non-practice quiz'],
+   ['trilhas','Borboleta · Fotografe uma espécie','Butterfly · Photograph a species']].map(([to,pt,eg],i)=>button(h(React.Fragment,null,h(Bug,{i}),t(pt,eg),d.insects[i]?' ✓':' ›'),()=>route(to),{key:to,disabled:ask||busy,'data-done':d.insects[i]}))):null;
+  return h('dialog',{ref:dialog,className:'fr-dialog','aria-label':t('Coleções de campo','Field collections'),
+    onCancel:e=>{e.preventDefault();if(!busy)ask?confirm(false):close()}},
+    h('header',null,h('h2',null,t('Coleções de campo','Field collections')),
+     d.showShop&&h('b',null,d.balance+t(' moedas',' coins')),button('×',close,{'aria-label':t('Fechar','Close')})),
+    h('nav',{'aria-label':t('Categorias','Categories')},tabs.map(group=>button(fields[group][+en],
+     ()=>pick(keys.find(k=>entries[k].slot===group&&available(k))),{key:group,'aria-pressed':slot===group,disabled:ask||busy}))),
+    h('div',{className:'fr-scroll',ref:scroller},
+     h('div',{className:'fr-main'},
+      h('div',{className:'fr-preview'},
+       trim?h('div',{className:'fr-trim',key:id,['data-'+slot]:id},small(id)):h(Scene,{cfg,wear:pic,still}),
+       h(Identity,{wear:pic,name:profile.username,en}),
+       !trim&&h('div',{className:'fr-scene-tools'},
+        button(cfg.scene===2?t('Ver de dia','Daytime'):t('Ver à noite','Nighttime'),()=>change(cfg.scene===2?0:2),{disabled:ask||busy}),
+        button(still?t('Ativar movimento','Play'):t('Pausar movimento','Pause'),motion,{disabled:ask||busy}))),
+      h('div',{className:'fr-story'},h('small',null,fields[slot][+en]+' · '+(price?t('Loja','Shop'):t('Conquista gratuita','Free reward'))),
+       h('h3',null,name[+en]),h('p',null,note[+en]),levels,
+       progress&&h('div',{className:'fr-tally'},h('progress',{value:Math.min(...progress),max:progress[1],'aria-label':name[+en]}),h('b',null,Math.min(...progress)+' / '+progress[1])),
+       id==='onca'&&h('p',null,(d.jaguar?'✓ ':'○ ')+t('Onça fotografada','Jaguar photo')+' · '+d.prints+t(' na Revista',' published')),
+       challenge,
+       id==='vaga-lumes'&&![2,8].includes(base)&&h('p',null,t('Para ver as luzes no perfil, salve o cenário Anoitecer ou Manguezal ao luar em Personalizar.','Save Dusk or Moonlit mangroves in Customize to see the lights on your profile.')),
+       prompt,
+       h('span',{role:'status'},busy?t('Aguarde…','Working…'):info),
+       fault&&h('div',{role:'alert'},t('Confira seus itens antes de tentar de novo.','Check your items before trying again.'),
+        button(t('Atualizar','Refresh'),()=>call())))),
+     h('div',{className:'fr-grid'},choices.map(bead)),
+     themes[id]&&h('section',{className:'fr-theme'},h('h3',null,t('Combine com','Pairs with')),
+      h('p',null,t('O desafio libera o selo. As peças da loja são opcionais.','The challenge unlocks a stamp. Shop items are optional.')),
+      h('div',{className:'fr-grid'},themes[id].filter(available).map(bead))),
+     (plant||go==='albuns')&&h('p',{className:'fr-note'},t('As colagens anteriores contam. Uma carta colada sai da coleção e não volta.','Previous entries count. A pasted card permanently leaves your collection.'))));
+ }
+ function Bug({i}){
+  const path=(d,fill)=>h('path',{d,fill});
+  return h('svg',{viewBox:'0 0 36 36',width:32,height:32,stroke:'#203e38',strokeWidth:1.6,'aria-hidden':true},
+   path('M17 12L11 4M19 12L25 4M5 15L9 19L27 19L31 15M5 29L9 24H27L31 29','none'),
+   i>0&&path('M17 20Q1 -3 3 15Q3 23 12 21Q1 33 14 30L18 23L22 30Q35 33 24 21Q33 23 33 15Q35 -3 19 20Z',i===1?'#e9f8ff':'#64c9e0'),
+   h('ellipse',{cx:18,cy:20,rx:[8,6,2][i],ry:11,fill:['#66bd91','#ffc54b','#ede3af'][i]}),
+   path(i===0?'M10 16H26M18 16V31':i===1?'M12 17H24M12 21H24M13 25H23':'M4 14L15 20M32 14L21 20','none'),
+   h('circle',{cx:18,cy:11,r:3,fill:'#284a40'}));
+ }
+ function Signal({game,client,beat}){
+  const c=current(),mine=c?.wear.reaction;
+  const [rival,receive]=useState(null),[waiting,wait]=useState(false),[error,fail]=useState(false);
+  useEffect(()=>{
+    if(!game||!c?.data)return;
+    let live=true;
+    if(!document.hidden)client.rpc('app_field_signal',{p_game:game}).then(({data})=>{if(live)receive(data?.rival)}).catch(()=>{});
+    const timer=setTimeout(()=>receive(null),8000);
+    return ()=>{live=false;clearTimeout(timer)};
+  },[game,beat,!!c?.data]);
+  useEffect(()=>{if(waiting){const id=setTimeout(()=>wait(false),8100);return()=>clearTimeout(id)}},[waiting]);
+  if(!game||!c||(!mine&&!rival))return null;
+  async function send(){
+   if(waiting)return;
+   wait(true);fail(false);
+   try{const res=await client.rpc('app_field_signal',{p_game:game,p_send:true});if(res.error)throw res.error}catch{fail(true)}
+  }
+  return h('div',{className:'fr-signals'},mine&&h('button',{type:'button',disabled:waiting,onClick:send},small(mine),
+    error?c.t('Tente novamente','Try again'):waiting?c.t('Enviado','Sent'):entries[mine].name[+c.en]),
+   rival&&h('span',{role:'status'},small(rival),c.t('Adversário','Opponent')+' · '+entries[rival]?.name[+c.en]));
+ }
+ return {Provider,Entry,Hint,Details,Scene,Identity,Signal,useWear,useDisplays,current,notify,entries};
+})();

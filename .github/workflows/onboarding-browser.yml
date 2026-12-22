@@ -33,6 +33,13 @@ on:
       - field-sprites.js
       - profile-seals.js
       - scripts/test-field-studio-browser.cjs
+      - field-rewards.js
+      - field-rewards.css
+      - field-reward-art.js
+      - field-reward-art.css
+      - field-reward-trims.css
+      - scripts/test-field-rewards-browser.cjs
+      - scripts/test-field-reward-art-browser.cjs
       - field-training.js
       - pantanal/**
       - pantanal.html
@@ -107,6 +114,8 @@ jobs:
       - run: node scripts/test-emae-cartas-browser.cjs
       - run: node scripts/test-emae-integracao-browser.cjs
       - run: node scripts/test-field-studio-browser.cjs
+      - run: node scripts/test-field-rewards-browser.cjs
+      - run: node scripts/test-field-reward-art-browser.cjs
       - run: node scripts/test-pantanal-browser.cjs
       - run: node scripts/test-trilhas-pages-browser.cjs
       - run: node scripts/test-card-studio-browser.cjs

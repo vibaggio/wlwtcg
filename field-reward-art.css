@@ -1,0 +1,87 @@
+/* Ema'ẽ • Keep every visual layer transparent to the underlying controls. */
+canvas.fra-scene,
+svg.fra-frame,
+span.fra-icon,
+canvas.fra-sample {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+canvas.fra-scene,
+svg.fra-frame {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+}
+canvas.fra-scene,
+canvas.fra-sample {
+  image-rendering: pixelated;
+}
+/* The studio and public ID place the landscape at z-index -2.
+   Keep camera, face, and hat in front of the rain and mist. */
+:is(.ea-portrait, .fs-postcard) > canvas.fra-scene {
+  z-index: -1;
+}
+span.fra-icon {
+  position: relative;
+  aspect-ratio: 1;
+}
+.fra-icon > svg.fra-frame,
+.fra-icon > svg.fra-extra {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+canvas.fra-sample {
+  border-radius: 18%;
+}
+.fs-avatar:has(> .fra-frame) > canvas {
+  width: 76%;
+  height: 76%;
+  margin: auto;
+}
+.fs-avatar:has(> .fra-frame) > .fs-medal {
+  z-index: 1;
+}
+/* Preserve the boot baseline. Reserve space to the right for the camera
+   and the ground visitor even in the narrow public ID portrait. */
+:has(> canvas.fra-ground) > canvas.fs-person {
+  max-width: 60% !important;
+  object-fit: contain;
+  object-position: center bottom;
+  translate: -18% 0;
+}
+:has(> canvas.fra-ground) > .fs-shadow {
+  left: 39%;
+}
+:has(> canvas.fra-wing) > canvas.fs-person {
+  max-width: 74% !important;
+  object-fit: contain;
+  object-position: center bottom;
+  translate: -11% 0;
+}
+:has(> canvas.fra-wing) > .fs-shadow {
+  left: 43%;
+}
+.fs-postcard:has(> canvas.fra-scene) :is(.fs-scene, .fs-scene-name) {
+  z-index: 1;
+}
+@media (max-width: 760px) {
+  .fs-root .fs-preview .fs-postcard:has(> canvas.fra-scene) .fs-scene {
+    top: 37%;
+    bottom: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fra-flutter {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fra-flutter 3.8s infinite ease-in-out;
+  }
+  @keyframes fra-flutter {
+    0%, 56%, 70%, 84%, 100% { transform: scaleX(1) }
+    63%, 77% { transform: scaleX(.68) }
+  }
+}

@@ -149,6 +149,7 @@ function QuizDuel({ client, en, userId }) {
   const status = h("p", {key:"duel-status", role:"status", "aria-live":"polite", "aria-atomic":true,
     style:announcement ? undefined : {position:"absolute",margin:0}}, announcement);
   items.push(status);
+  if(room?.game&&room.phase!=='waiting'&&window.FieldRewards)items.push(h(FieldRewards.Signal,{key:room.game,game:room.game,client,beat:room}));
   if (rematchButton) items.push(rematchButton);
   if (error) items.push(h("p",{role:"alert"},error));
   items.push(button(t("Recolher duelo","Collapse duel"), () => setOpen(false), false, "collapse"));

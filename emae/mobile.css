@@ -321,3 +321,6 @@ html:has(.wl-book[data-handheld=true]) {
     &>button:only-of-type {grid-column:1/-1}
   }
 }
+
+/* Preserve o acesso às abas ao receber uma recompensa de campo. */
+#root .wl-book[data-handheld=true] .fr-notice {bottom:calc(var(--ea-foot) + 10px)}

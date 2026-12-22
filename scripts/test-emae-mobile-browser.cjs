@@ -14,6 +14,11 @@ function service(){
   window.effects=[];
   client.auth.getSession=async()=>({data:{session:{user:{id:'fixture'},access_token:'fixture'}}});
   client.rpc=async(name,args={})=>{
+    // Only the two automatic reads at startup are expected. Keep checking
+    // buy, equip, remove and any future action as unexpected effects.
+    if(name==='app_field_rewards'&&['today','view'].includes(args.p_action)){
+      return {data:{wear:{},owned:{},prices:{},progress:{},showShop:flags.shop!==false,canBuy:!!flags.buy}};
+    }
     if(name==='app_is_admin')return {data:!!flags.admin};
     if(name==='app_my_access')return {data:{show_purchases:flags.shop!==false,allow_purchases:!!flags.buy}};
     if(name==='app_my_character')return {data:{character,items}};
@@ -93,6 +98,21 @@ async function check(browser,flags={}){
     for(const [width,height] of [[320,568],[844,390]]){
       await page.setViewportSize({width,height});await frames();
       await tab('colecao');await view('colecao');
+      const modes=q('.notebook-view-switch button');
+      assert.deepEqual(await modes.allTextContents(),['Super Trunfo','Equilíbrio']);
+      assert.ok(await modes.evaluateAll(items=>items.every(el=>{
+        const r=el.getBoundingClientRect();
+        return r.height>=44&&r.width>=44&&r.left>=0&&r.right<=innerWidth&&
+          el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      })),'Both collection modes reachable at '+width);
+      await modes.last().tap();await q('.eq-library summary').waitFor();
+      assert.equal(await modes.last().getAttribute('aria-pressed'),'true');
+      await tab('jogar');await view('menu-jogar');
+      await tab('colecao');await view('colecao');await q('.eq-library summary').waitFor();
+      assert.equal(await modes.last().getAttribute('aria-pressed'),'true');
+      await modes.first().tap();await q('.wl-collection-view[data-mode=super] .tcard').first().waitFor();
+      assert.equal(await modes.first().getAttribute('aria-pressed'),'true');
+      assert.equal(await q('.eq-library').count(),0);
       const arrow=()=>q('main .ea-return .ea-nav-circle').boundingBox();
       const anchor=await arrow();
       assert.equal(anchor.width,44);assert.equal(anchor.height,44);
