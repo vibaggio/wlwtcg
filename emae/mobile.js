@@ -163,12 +163,12 @@
     return h(Context.Provider,{value:navigation},h('div',props,children));
   }
   const useNavigation=()=>useContext(Context);
-  const icon=name=>h(CleanNavIcon,{name});
+  const icon=name=>h(CleanNavIcon,{name:name==='jornada'?'colecao':name});
   function Strip({items,current,pick,label,badges,en}){
     return h('div',{className:'atlas-mobile-icons'},h('div',{className:'atlas-strip ea-tabs'},items.map(group=>{
       const key=group.key,children=group.items||[group];
       const active=children.some(item=>item.key===current)||current==='menu-'+key||
-        (key==='mais'&&current==='jogador')||(key==='jogar'&&current==='expedition');
+        (key==='mais'&&['jogador','diario','jornada'].includes(current))||(key==='jogar'&&current==='expedition');
       const alerts=children.some(item=>badges[item.key]>0);
       const name=key==='hoje'?(en?'Home':'Início'):label('nav_'+key);
       const destination=key==='hoje'||key==='colecao'?key:'menu-'+key;
@@ -209,26 +209,6 @@
       h('svg',{width:23,height:23,viewBox:'0 0 24 24',stroke:'currentColor',fill:'none',strokeWidth:1.8,strokeLinecap:'round','aria-hidden':true},
         h('path',{d:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4Zm6 3q2 3 4 0M12 2v1'})));
   }
-  function QuickLinks({en,profile,onNavigate,slot}){
-    const {personal,backs}=useNavigation();
-    const quick=(key,title,action)=>h('button',{type:'button',onClick:action,
-      'aria-label':key==='trilhas'?(en?'Play Trilhas':'Jogar Trilhas'):undefined,
-      'aria-haspopup':key==='personal'||key==='versos'?'dialog':undefined},art(key,profile),title);
-    return h(React.Fragment,null,h('div',{className:'ea-quick'},
-      h('div',{className:'ea-free-slot',ref:slot}),
-      h('h2',null,en?'Shortcuts':'Atalhos'),
-      h('div',{className:'ea-shortcuts'},quick('trilhas','Trilhas',()=>onNavigate('trilhas')),
-        quick('personal',en?'Customize':'Personalizar',personal),
-        window.EmaeVersos?quick('versos',en?'My card backs':'Meus versos',()=>backs()):quick('colecao',en?'Collection':'Coleção',()=>onNavigate('colecao')))),
-      h('h2',{className:'ea-journey'},en?'Your journey':'Sua jornada'));
-  }
-  function FreePack({en,ready,opened,onNavigate,wait}){
-    const text=opened?(en?'Opened today':'Aberto hoje'):ready?(en?'Available now':'Disponível agora'):wait;
-    const action=opened?(en?'View cards':'Ver cartas'):ready?(en?'Open':'Abrir'):(en?'Packs':'Pacotes');
-    return h('div',{className:'ea-daily'},art('pacotes'),
-      h('span',null,h('strong',null,en?'Free pack':'Pacote grátis'),h('small',null,text)),
-      h('button',{type:'button',onClick:()=>onNavigate(opened?'colecao':'pacotes')},action));
-  }
   function Destinations({items,current,pick,label,badges,en,profile,account,diary}){
     const calendar=window.EmaeCalendar?.useCalendar();
     const {personal,avatar,backs,back,previous}=useNavigation();
@@ -237,8 +217,8 @@
     const collection=['colecao','especies','albuns'].includes(current);
     const group=items.find(item=>item.key===(hub||'colecao'));
     const t=(pt,eng)=>en?eng:pt;
-    const name=key=>key==='trocas'?t('Trocas','Trades'):label('tab_'+key);
-    const title=hub?label('nav_'+hub):null;
+    const name=key=>key==='diario'?t('Diário de campo','Field diary'):key==='jornada'?t('Minha jornada','My journey'):key==='trocas'?t('Trocas','Trades'):label('tab_'+key);
+    const title=hub?label('nav_'+hub):['diario','jornada'].includes(current)?name(current):null;
     const from=!previous||previous==='hoje'?t('Início','Home'):previous.startsWith('menu-')?label('nav_'+previous.slice(5)):previous==='jogador'?t('Perfil','Profile'):
       previous==='expedition'?t('Expedição','Expedition'):name(previous||'hoje');
     const heading=h('div',{className:'ea-route'},
@@ -278,6 +258,7 @@
           row('profile',t('Meu perfil','My profile'),()=>pick('conta'),profile.username),customize,
           row('avatar',t('Avatares','Avatars'),avatar),owned),
         section(t('Progresso','Progress'),item('conquistas'),item('ranking'),
+          row('jornada',name('jornada'),()=>pick('jornada'),t('Última carta, estúdio e objetivo','Latest card, studio and goal')),
           calendar&&row('calendar',t('Calendário de campo','Field calendar'),calendar.open,t('Check-ins, eventos e atividades','Check-ins, events and activity')),
           row('especies',t('Diário de campo','Field diary'),diary,t('Histórico de expedições','Past outings'))),
         section(t('Conta e ajuda','Account and help'),
@@ -315,5 +296,5 @@
         hasPack&&filter('all',en?'All':'Todas'),filter('repeats',en?'Duplicates':'Repetidas'),
         hasPack&&filter('pack',en?'From pack':'Do pacote')));
   }
-  window.EmaeMobile={scopeCards,CollectionTools,useRoutes,useNavigation,Shell,Strip,NewsLink,QuickLinks,FreePack,Destinations};
+  window.EmaeMobile={scopeCards,CollectionTools,useRoutes,useNavigation,Shell,Strip,NewsLink,Destinations};
 })();

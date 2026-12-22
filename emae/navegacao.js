@@ -10,7 +10,7 @@
     return function GoalLink({onNavigate,...props}){
       const follow=useCallback(view=>{
         pendingGoal=view==='hoje'?props.target:null;
-        onNavigate(view);
+        onNavigate(pendingGoal?'jornada':view);
       },[onNavigate,props.target]);
       return h(Screen,{...props,onNavigate:onNavigate?follow:onNavigate});
     };

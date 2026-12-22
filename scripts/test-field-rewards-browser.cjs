@@ -36,7 +36,8 @@ function mock(){
  const errors=[],writes=[],q=s=>page.locator(s),click=s=>q(s).first().click(),shot=async n=>{if(process.env.WL_ARTIFACTS)await page.screenshot({path:path.join(process.env.WL_ARTIFACTS,'garden-'+n+'.png')})};
  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});
  await routeApp(page,writes,mock);await page.addInitScript(()=>localStorage.setItem('wl_app_welcome_v1_fixture','seen'));
- await page.goto(origin);await click('.fr-entry button:last-child');await q('.fr-dialog').waitFor();
+ await page.goto(origin);await q('.ea-tabs [data-group=mais]').click();await q('.ea-hub [data-to=jornada]').click();
+  await click('.fr-entry button:last-child');await q('.fr-dialog').waitFor();
  await shot('home');assert.equal(await q('.fr-dialog .fra-ground').count(),1);
  const tab=async n=>q('.fr-dialog nav button').nth(n).click();
  const pick=k=>click('[data-item="'+k+'"]');

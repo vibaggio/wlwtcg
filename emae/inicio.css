@@ -215,18 +215,18 @@
   display:inline-flex; align-items:center; min-height:44px; margin:0; padding:4px 0;
   color:var(--ea-ink); font:700 15px/1.3 var(--ea-sans); border:0; box-shadow:none; background:none;
 }
-#root .wl-book main[data-view=hoje] .wl-entries .wl-record button.wl-entry-link { padding-right:18px }
+#root .wl-book main[data-view=jornada] .wl-entries .wl-record button.wl-entry-link { padding-right:18px }
 #root .wl-book .wl-record .cs-shortcut { width:auto; text-align:left }
 #root .wl-book .wl-entries button:hover { text-decoration:underline; text-underline-offset:.25em }
 #root .wl-book .revista-page[data-view=hoje] :is(.today-dashboard>.panel,.trails-link,.discovery-diary-hub,.today-news) {
   border:1px solid var(--ea-line); border-radius:18px; background:var(--ea-panel); color:var(--ea-ink); box-shadow:none;
 }
 #root .wl-book .revista-page[data-view=hoje]>.trails-link { background:var(--ea-tint); margin-top:0 }
-#root .wl-book main[data-view=hoje] :is(.today-dashboard,.discovery-diary-hub,.trails-link) :is(h2,h3,.section-title) {
+#root .wl-book main[data-view=hoje] :is(.today-activities-panel,.today-checkin-panel,.trails-link) :is(h2,h3,.section-title) {
   color:var(--ea-ink); font-family:var(--ea-serif); letter-spacing:-.035em;
 }
-#root .wl-book main[data-view=hoje] :is(.today-dashboard,.discovery-diary-hub,.trails-link) :is(small,.muted,p) { color:var(--ea-soft) }
-#root .wl-book main[data-view=hoje] :is(.today-dashboard,.discovery-diary-hub,.trails-link) button,
+#root .wl-book main[data-view=hoje] :is(.today-activities-panel,.today-checkin-panel,.trails-link) :is(small,.muted,p) { color:var(--ea-soft) }
+#root .wl-book main[data-view=hoje] :is(.today-activities-panel,.today-checkin-panel,.trails-link) button,
 #root .wl-welcome-dialog .wl-welcome-actions button {
   background:var(--ea-ink); color:var(--ea-paper); border:0; box-shadow:none;
   border-radius:26px; font-family:var(--ea-sans);
@@ -234,7 +234,7 @@
 #root .wl-book main[data-view=hoje] .today-dashboard button:is(:disabled,[aria-disabled=true]) {
   background:var(--ea-tint); color:var(--ea-soft); box-shadow:inset 0 0 0 1px var(--ea-line);
 }
-#root .wl-book main[data-view=hoje] :is(.today-dashboard,.discovery-diary-hub,.trails-link) button:not(:disabled):hover { filter:brightness(1.16) }
+#root .wl-book main[data-view=hoje] :is(.today-activities-panel,.today-checkin-panel,.trails-link) button:not(:disabled):hover { filter:brightness(1.16) }
 #root .wl-book .revista-page footer.wild-footer.wl-colophon {
   background:#10372c; border:0; border-radius:18px; box-shadow:none;
 }
@@ -270,3 +270,43 @@
   #root .wl-book .revista-page[data-view=hoje] { padding-inline:12px }
   .ea-hello { font-size:19px }
 }
+
+/* A capa e as tarefas vêm antes de qualquer aviso. Com a agenda aberta,
+   o aviso completo toma o lugar da chamada curta do mesmo Dia de campo. */
+#root .wl-book main.revista-page[data-view=hoje] > .today-dashboard {
+  display:contents;
+  & > * {grid-column:1/-1; min-width:0}
+  & > .today-activities-panel {
+    display:flex; justify-content:center; flex-direction:column;
+    padding:16px clamp(14px,1.6vw,24px); border-radius:20px; align-self:stretch;
+  }
+  & > .today-activities-panel > .section-title {font:700 1.48rem/1.15 var(--ea-serif); margin:0 0 6px}
+  & .today-activity {padding-block:9px; grid-template-columns:26px minmax(0,1fr) auto; gap:10px}
+  & .today-activity-icon {width:24px; height:26px}
+  & .today-activity-copy {min-width:0; overflow-wrap:anywhere; font:700 1rem/1.23 var(--ea-sans)}
+  & .today-activity-copy .small, & .today-mission-total .small {font:400 .87rem/1.35 var(--ea-sans); color:var(--ea-soft)}
+  & .today-activity button, & .today-mission-total button {
+    padding:9px 15px; min-height:44px; min-width:92px; border-radius:24px; font-size:.9rem
+  }
+  & .today-mission-total {padding-top:12px; gap:6px; margin-top:0; align-items:center}
+  & .today-mission-total button:disabled {background:none; color:var(--ea-soft); padding-inline:4px; min-width:0; border:0; opacity:1}
+  & > .today-news {margin:0 0 18px}
+  & > .today-activities-panel + .today-news {margin-top:14px}
+  &:has(.today-news[open]) > .dt-banner {display:none}
+  & > .today-activities-panel + .dt-banner {margin-top:14px}
+}
+#root .wl-book[data-handheld=false] main.revista-page[data-view=hoje] .today-dashboard > .today-activities-panel {
+  grid-column:2; grid-row:auto; margin:0
+}
+#root .wl-book[data-handheld=true] main.revista-page[data-view=hoje] .today-dashboard > .today-activities-panel {
+  margin:14px 0 0
+}
+@media(max-width:374px) {
+  #root .wl-book main.revista-page[data-view=hoje] .today-dashboard {
+    & .today-activity {grid-template-columns:minmax(0,1fr) auto; gap:6px}
+    & .today-activity-icon {display:none}
+    & .today-activity button, & .today-mission-total button {min-width:0; padding-inline:11px}
+  }
+}
+#root .wl-book main[data-view=jornada] .wl-entries {margin:0; padding-block:12px}
+#root .wl-book main[data-view=diario] .discovery-diary-hub {margin:0; background:var(--ea-panel); color:var(--ea-ink)}

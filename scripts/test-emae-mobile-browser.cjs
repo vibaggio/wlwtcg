@@ -58,8 +58,8 @@ async function check(browser,flags={}){
   const closed=()=>page.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.emae?.sheet);
   const en=flags.lang==='en';
   await view('hoje');
-  await q('.ea-daily').waitFor();
-  const packMission=q('.today-activity').filter({hasText:en?'Pack mission':'Missão do pacote'});
+  await q('.today-activity').first().waitFor();
+  const packMission=q('.today-activity').filter({hasText:en?'Free pack':'Pacote grátis'});
   await packMission.getByRole('button',{name:en?'Claim':'Resgatar',exact:true}).waitFor();
   assert.equal(await page.getByText(en?'Free pack':'Pacote grátis',{exact:true}).count(),1);
   await page.evaluate(()=>document.fonts.ready);
@@ -78,7 +78,8 @@ async function check(browser,flags={}){
   });
   if(desktop){
     assert.equal(await q('.atlas-list,.wl-colophon,.wild-footer').count(),0);
-    assert.equal(await q('.ea-shortcuts button').count(),3);
+    assert.equal(await q('.ea-shortcuts button').count(),0);
+    assert.equal(await q('.today-activity').count(),3);
     for(const [width,scale] of [[851,100],[1024,100],[1101,125],[1366,100],[1440,150],[1920,100]]){
       await page.setViewportSize({width,height:768});
       await page.evaluate(scale=>document.documentElement.style.fontSize=scale+'%',scale);
@@ -123,7 +124,7 @@ async function check(browser,flags={}){
       await page.setViewportSize({width,height});await frames();
       await logo();await frames();
       const start=await geometry();
-      const anchors=()=>page.evaluate(()=>['.wl-slide-controls','.wl-feature-action','.ea-daily','.ea-shortcuts'].map(sel=>
+      const anchors=()=>page.evaluate(()=>['.wl-slide-controls','.wl-feature-action','.today-activities-panel','.today-activity'].map(sel=>
         Math.round(document.querySelector(sel).getBoundingClientRect().top)));
       const first=await anchors();
       await tap('.wl-slide-controls button:last-child');await frames();
@@ -198,7 +199,7 @@ async function check(browser,flags={}){
     await page.goForward();await view('especies');
     await tap('.ea-return');await view('colecao');
     await tab('mais');await view('menu-mais');
-    await action('especies');await view('hoje');
+    await action('especies');await view('diario');
     await q('.discovery-diary-hub .diary-content').waitFor();
     await page.goBack();await view('menu-mais');
     await action('instrucoes');await view('instrucoes');
@@ -206,7 +207,7 @@ async function check(browser,flags={}){
     await q('.ea-hub [data-to=instrucoes]:focus').waitFor();
     assert.ok(await page.evaluate(()=>window.scrollY>0));
     await logo();await view('hoje');
-    await tap('.ea-shortcuts button:nth-child(2)');await overlay();
+    await tab('mais');await action('personal');await overlay();
     await tap('dialog [data-shape=d]');
     await q('dialog').getByRole('button',{name:'Cabelo',exact:true}).tap();
     await tap('dialog [data-hair=violeta]');
@@ -230,7 +231,7 @@ async function check(browser,flags={}){
     await q('dialog [data-shape=d][aria-pressed=true]').waitFor();
     await page.goBack();await closed();await view('loja');
     await logo();await view('hoje');
-    await tap('.ea-shortcuts button:last-child');await overlay();
+    await tab('mais');await action('mine');await overlay();
     await tap('.vb-picker .ea-bridge');await view('versos');
     await q('.vb-store').getByRole('button',{name:'Meus versos',exact:true}).tap();
     await q('.vb-picker').waitFor();await overlay();

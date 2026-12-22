@@ -39,7 +39,7 @@ function mock(){
      }
    }
    const items=codes.map((code,i)=>{
-    const date='2027-'+dates[i],at=new Date(date+'T03:00Z').valueOf();
+    const date='2027-'+dates[i],at=new Date(date+'T03:00Z').valueOf()+(code==='aurora'?6*86400000:0);
     const local=(days,hour=0)=>new Date(at+86400000*days+hour*3600000).toISOString();
     const events=[['preview',local(-8,9)],['open',local(-1)],['live',local(0)],['last',local(1,9)],
       [entries[date]?'result':'past',local(2)],['past',local(4)]];
@@ -100,11 +100,20 @@ async function run(driver=mock()){
    assert.equal(await q('.dt-info').count(),2);
    const bulletin=await q('.dt-info').allInnerTexts();
    assert.match(bulletin[0],/03.09.2027.*00:00/);assert.match(bulletin[1],/01.09.2027.*09:00/);
-   await snap('avisos','.today-news');
+   await q('.dt-info[data-phase=preview] .dt-story time').waitFor();
+   for(const width of [320,360,390,768,1366]){
+     await fit(width);
+     assert(await q('.dt-info').evaluateAll(nodes=>nodes.every(el=>{
+       const r=e=>e.getBoundingClientRect(),badge=r(el.querySelector('.dt-seal')),title=r(el.querySelector('b'));
+       return badge.right<=title.left&&title.height>0&&r(el).bottom>=r(el.querySelector('time')).bottom;
+     })),'seal and title at '+width);
+   }
+   await fit(390);await snap('avisos','.today-news');
    await tap('.dt-info[data-phase=preview]');await q('.dt-book').waitFor();
    assert.match(await q('.dt-hours').innerText(),/08.09.2027.*00:00.*10.09.2027.*23:59/);
    assert.equal(await q('.dt-play').count(),0);
    await esc();assert.equal(await q('.dt-badge').first().innerText(),'1');
+   await tap('.today-news summary');
    await tap(banner);await q('.dt-play').waitFor();
    assert.equal(await q('[data-day]').count(),18);
    const designs=new Set(),landscapes=new Set(),sheets=new Set();
@@ -185,14 +194,14 @@ async function run(driver=mock()){
    await snap('mangue-en');
    await esc();
    await page.evaluate(()=>localStorage.removeItem('fieldLang'));
-   clock='2026-12-24T11:59:59.000Z';
+   clock='2026-12-30T11:59:59.000Z';
    await page.reload();await q('.cy-banner').waitFor();await q('.dt-link').first().waitFor({state:'attached'});
    assert.equal(await q('.dt-badge,.dt-info,'+banner).count(),0);
-   await advance('2026-12-24T12:00:00.000Z');
+   await advance('2026-12-30T12:00:00.000Z');
    assert.equal(await q(banner).getAttribute('data-phase'),'preview');
-   assert.match(await q('.dt-info').textContent(),/24.12.2026.*09:00/);
-   await advance('2026-12-31T03:00:00.000Z');await tap(banner);
-   assert.match(await q('.dt-hours').innerText(),/31.12.2026.*00:00.*02.01.2027.*23:59/);
+   assert.match(await q('.dt-info').textContent(),/30.12.2026.*09:00/);
+   await advance('2027-01-06T03:00:00.000Z');await tap(banner);
+   assert.match(await q('.dt-hours').innerText(),/06.01.2027.*00:00.*08.01.2027.*23:59/);
    await esc();
    clock='2027-02-02T18:29:00.600Z';
    await page.reload();await q('.cy-banner').getByText('Caminhos do igapó').waitFor();

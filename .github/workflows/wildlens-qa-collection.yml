@@ -244,7 +244,10 @@ jobs:
             stage=name;
             try{await run()}catch(e){const step=[...String(e?.stack).matchAll(/\[stdin\]:(\d+)/g)].map(m=>m[1]).join('-');issue('route-'+(step||'control'));for(let n=0;n<3&&await q('dialog[open]').count();n++)await p.keyboard.press('Escape').catch(()=>{});await p.setViewportSize({width:360,height:800});await frame()}
            }
-           await test('home',async()=>{await scan('home');await tap('.ea-bell');await q('details.today-news[open]').waitFor();await tap('.ea-nav-head button.wl-signature')});
+           await test('home',async()=>{
+            await q('.today-activity').first().waitFor();
+            if(await q('.today-activity').count()!==3||await q('.wl-entries,.gg-entry,.today-collection-panel,.today-checkin-panel,.discovery-diary-hub,.ea-quick').count())issue('home-content');
+            await scan('home');await tap('.ea-bell');await q('details.today-news[open]').waitFor();await tap('.ea-nav-head button.wl-signature')});
            const center=async loc=>{await loc.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await frame()};
            const cards=q('.wl-collection-cards [role=button]'),doc=q('dialog.ea-specimen[open]');
            const mode=q('.notebook-view-switch button');
@@ -486,7 +489,8 @@ jobs:
             console.log('QA cross-links');
            });
            await test('avatars',async()=>{await tab('mais');await row('avatar');await scan('avatars','dialog.fs-modal[open]');await close()});
-           await test('diary',async()=>{await tab('mais');await row('especies');await view('hoje');await q('.discovery-diary-hub .diary-content').waitFor();await scan('diary')});
+           await test('journey',async()=>{await tab('mais');await row('jornada');await view('jornada');await q('.cs-shortcut').waitFor();await scan('journey')});
+           await test('diary',async()=>{await tab('mais');await row('especies');await view('diario');await q('.discovery-diary-hub .diary-content').waitFor();await scan('diary')});
            await test('logo',async()=>{await tab('mais');await tap('.ea-nav-head button.wl-signature');await view('hoje')});
            await test('try-back',async()=>{
             await tab('loja');await row('versos');await q('.vb-tile').first().tap();

@@ -67,6 +67,7 @@ async function test(){
   const models=['legacy','atlas','kraft','jade','film','water','sun'];
   await page.goto(origin);
   await q('.wl-welcome-dialog').waitFor();await keys('Escape');
+  await q('.ea-tabs [data-group=mais]').click();await q('.ea-hub [data-to=jornada]').click();
   await open();
   await page.evaluate(()=>document.fonts.ready);
   assert.deepEqual(await q('.cs-grid [data-frame]').evaluateAll(a=>a.map(e=>e.dataset.frame)),models);
@@ -156,7 +157,7 @@ async function test(){
   await zoom.waitFor();await fit(320);await keys('Escape');await zoom.waitFor({state:'detached'});
   await close();
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
-  console.log('PASS studio in Today, seven frames, zoom and focus, two themes, eight widths, PT/EN, Equilíbrio offline and feedback retries, legacy, missing image and public samples');
+  console.log('PASS studio in My journey, seven frames, zoom and focus, two themes, eight widths, PT/EN, Equilíbrio offline and feedback retries, legacy, missing image and public samples');
  }finally{await b.close()}
 }
 test().catch(err=>{console.error(err);process.exitCode=1});

@@ -92,3 +92,28 @@
 #root .wl-book main .dt-stamp .dt-pin-btn{margin-top:8px}
 /* An event bulletin is already news, even if the editorial feed is empty. */
 #root .wl-book main .today-news .dt-info ~ .ea-news-status{display:none}
+
+/* O aviso traz o período de jogo em primeiro plano. A data de publicação fica separada. */
+#root .wl-book main[data-view=hoje] .today-news button.dt-banner.dt-info {
+  background:var(--ea-tint); color:var(--ea-ink); border:1px solid var(--ea-line);
+  box-shadow:none; text-align:left; text-transform:none; height:auto; white-space:normal;
+  padding:16px; gap:12px 18px; margin-block:0 12px; border-radius:16px;
+  & .dt-story { display:grid; gap:5px; max-width:68ch; font:400 .98rem/1.45 var(--ea-sans) }
+  & small {display:flex; align-items:center; gap:6px; color:var(--ea-soft); font-weight:700}
+  & i {display:block; flex:none; background:var(--ea-ink)}
+  & b {font:700 clamp(1.3rem,2vw,1.6rem)/1.12 var(--ea-serif); letter-spacing:-.025em}
+  & .dt-story>span {font-size:inherit}
+  & .dt-story .dt-when {margin-top:3px; font-weight:700; font-size:.9rem}
+  & time {font:400 .8rem/1.4 var(--ea-sans); color:var(--ea-soft)}
+  &>span:last-child {font:700 .95rem/1.3 var(--ea-sans)}
+  @media(max-width:640px) {
+    grid-template-columns:48px minmax(0,1fr); padding:14px; gap:8px 12px;
+    & .dt-story { display:contents }
+    & .dt-seal { grid-row:1/3 }
+    & small,& b {grid-column:2}
+    & b {margin:0}
+    & .dt-story>:is(span,strong,time),&>span:last-child {grid-column:1/-1}
+    & .dt-story>span {font:400 .95rem/1.4 var(--ea-sans)}
+    & .dt-story .dt-when {font-size:.85rem; font-weight:700}
+  }
+}

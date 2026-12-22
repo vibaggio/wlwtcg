@@ -212,7 +212,8 @@ async function access(browser,mode){
    await q('.pack-opening').getByRole('button',{name:'Revelar todas'}).click();
    await main.getByRole('button',{name:'Ver meu diário de descobertas'}).click();
    await q('.discovery-diary-hub h3:focus').waitFor();
-   assert.ok(await page.evaluate(()=>scrollY>0));
+   await q('main[data-view=diario] .diary-content').waitFor();
+   assert.ok(await page.evaluate(()=>document.activeElement.getBoundingClientRect().top<innerHeight));
    await go('loja','Pacotes','pacotes');await q('.ea-pack-wait').waitFor();await fit();
    await page.evaluate(()=>document.documentElement.dataset.theme='dark');
    await switchLanguage(page,'EN');
@@ -227,7 +228,7 @@ async function access(browser,mode){
    await cosmetics.waitFor();
    if(mode==='paid'){
     await btn.filter({hasText:'Comprar · 50 moedas'}).waitFor();
-    assert.ok(await btn.isEnabled());await q('.wl-pack-details input').fill('2');
+    await btn.and(page.locator(':enabled')).waitFor();assert.ok(await btn.isEnabled());await q('.wl-pack-details input').fill('2');
     await btn.filter({hasText:'Comprar · 100 moedas'}).waitFor();
    }else{
     await btn.filter({hasText:'Ver coleção'}).waitFor();assert.equal(await q('.wl-pack-details input').count(),0);

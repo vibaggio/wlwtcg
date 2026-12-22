@@ -159,9 +159,11 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
     const FieldAlbums=()=>h('h1',{style:{minHeight:'200vh'}},'Meu álbum'),SpeciesTab=()=>h('h1',null,'Enciclopédia');
     const NotebookCollection=({children})=>children,HomeTab=()=>h('h1',null,'Acervo');
     const QuizTab=()=>h('h1',null,'Quiz'),PackShop=()=>h('h1',null,'Pacotes');
-    const HojeTab=({posts})=>h(NewsTab,{posts,lang:"pt"});
+    const HojeTab=({posts})=>h("section",{className:"today-dashboard",style:{minHeight:"100vh"}},h(NewsTab,{posts,lang:"pt"}));
     const tr=(lang,k)=>({tab_hoje:"Hoje",hi:"Olá, ",coins:"Moedas",knowledge:"Conhecimento",signout:"Sair",nav_jogar:"Jogar",nav_colecao:"Coleção",nav_loja:"Loja",nav_mais:"Mais"})[k]||labels[k]||k;
-    // Include the optional studio destination in mobile width checks.
+    window.mountJourney=lang=>window.testRoot.render(h('div',{className:'wl-book'},
+      h('main',{className:'revista-page','data-view':'jornada'},
+        h(PlayerJourney,{lang,userId:'qa'},h(AlbumGoalToday)))));
     window.WildLensCards={Shortcut:()=>h('button',{className:'cs-shortcut'},'Estúdio de cartas')};
     window.feedReads=0;
     window.mountOffline=()=>{
@@ -224,8 +226,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
       for(const lang of ['pt','en']){
         await page.evaluate(lang=>window.mountShell(lang),lang);
         await feed.getByRole('button',{name:lang==='pt'?'Próximo destaque':'Next highlight'}).waitFor();
-        const shortcut=await page.locator('.cs-shortcut').boundingBox();
-        assert.ok(shortcut.x+shortcut.width<=width+1,'studio shortcut width '+width);
+        assert.equal(await page.locator('.cs-shortcut,.wl-entries,.today-goal').count(),0);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'width '+width);
         await feed.locator('img').evaluate(el=>el.decode());
         if(process.env.WL_ARTIFACTS&&lang==='pt'&&theme==='light'){
@@ -323,7 +324,7 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
       ['jogar','Quiz','quiz'],['loja','Pacotes','pacotes']
     ]){
       if(mobile&&view==='albuns'){
-        await page.locator('.cs-shortcut').scrollIntoViewIfNeeded();
+        await page.locator('.today-dashboard').scrollIntoViewIfNeeded();
         await page.evaluate(()=>window.scrollTo(0,220));
         assert.ok(await page.evaluate(()=>window.scrollY>0));
       }
@@ -331,11 +332,23 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
       if(view==='albuns')assert.equal(await page.evaluate(()=>window.scrollY),0);
       assert.deepEqual(await page.locator(homeOnly).evaluateAll(els=>els.map(el=>el.className)),[],view+' at '+width);
       await go('hoje','Hoje','hoje');
-      for(const sel of ['.wl-highlights','.wl-record','.today-goal','.cs-shortcut'])
+      assert.equal(await page.locator('.wl-record,.today-goal,.cs-shortcut').count(),0);
+      for(const sel of ['.wl-highlights','.today-dashboard'])
         assert.equal(await page.locator(sel).count(),1,sel+' on return from '+view);
     }
   }
-  console.log('Today cover, album goal and studio are exclusive to Today across ten round trips.');
+  for(const width of [320,360,390,430,768,851,1024,1440]){
+    await page.setViewportSize({width,height:844});
+    for(const lang of ['pt','en']){
+      await page.evaluate(lang=>window.mountJourney(lang),lang);
+      await page.locator('main[data-view=jornada] .wl-record').waitFor();
+      assert.equal(await page.locator('.today-goal').count(),1);
+      assert.equal(await page.locator('.wl-highlights,.today-dashboard').count(),0);
+      const shortcut=await page.locator('.cs-shortcut').boundingBox();
+      assert.ok(shortcut.x+shortcut.width<=width+1,'studio shortcut width '+width);
+    }
+  }
+  console.log('Cover and tasks stay on Home across ten round trips. Goal and studio stay in My journey.');
   let interrupted=false;
   await page.route(/\/rabo-branco\.webp\?offline=1$/,route=>{interrupted=true;return route.abort()});
   await page.evaluate(()=>window.mountOffline());
