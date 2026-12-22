@@ -70,7 +70,7 @@ window.EmaeCycles=(()=>{
     const {data:r,error:err}=await db.rpc('app_nature_cycle',args);
     if(seq!==serial.current)return;
     if(err||!r||!guest&&(!events[r.edition]||!Array.isArray(r.calendar)))throw Error();
-    set(r);see(null);
+    set({...r,received:performance.now()});see(null);
     if(!guest&&nextEvent(r)?.code===r.edition)remember(r.upcoming?0:r.phase);
     if(share!=null)say(share?t('Paisagem no perfil público.','Landscape shown on public profile.'):t('Paisagem retirada do perfil.','Landscape removed.'));
    }catch{if(seq===serial.current)fail(true)}
@@ -119,6 +119,7 @@ window.EmaeCycles=(()=>{
      h('div',null,h('small',null,season(current)+' · '+r[2+l]+' · '+(data.upcoming?t('Agendado','Scheduled'):data.ended?t('Encerrado','Ended'):t('Em andamento','Active'))),
       h('h3',null,r[l]),h('b',null,(preview!==null||data.upcoming?t('Prévia · ','Preview · '):'')+stage))),
     h('p',{className:'cy-date'},when(data.started,true)+' → '+when(inclusiveEnd(data.ends),true)+t(' · Brasília',' · Brasília time')),
+    window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:data.clock,received:data.received,start:data.started,end:data.ends,en}),
     window.EmaeDates?.Agenda&&h(EmaeDates.Agenda,{cycles:data.calendar.filter(c=>events[c.code]).map(c=>({...c,
      title:events[c.code][l],kind:season(c.code)+' · '+events[c.code][2+l],state:status(c),live:c.code===data.active,
      phase:c.closed?'past':c.code===data.active?'live':'scheduled'}))}),
@@ -157,15 +158,16 @@ window.EmaeCycles=(()=>{
      h('strong',null,live?(data.today[id]||0)+' / '+max+t(' hoje',' today'):max+t(' por dia',' per day'))),h('p',null,txt)))),
     button(t('Atualizar progresso','Refresh progress'),()=>read(current)))
   }
-  if(!data&&mode!=='hub')return null;
-  const trigger=button(banner?h(React.Fragment,null,h(Art,{id:overview.code,phase:!data.active&&!overview.closed?0:activePhase}),
+  const trigger=!data&&mode!=='hub'?null:button(banner?h(React.Fragment,null,h(Art,{id:overview.code,phase:!data.active&&!overview.closed?0:activePhase}),
     h('span',null,h('small',null,title+' · '+season(overview.code)+' · '+(data.active?t('Expedição coletiva','Community expedition'):overview.closed?t('Arquivo','Archive'):t('Próxima expedição','Next expedition'))),h('b',null,banner[l]),
-     h('small',null,banner[2+l]+' · '+range(overview))),h('span',null,t('Ver calendário','Calendar')+' →')):title,
+     h('small',null,banner[2+l]+' · '+range(overview)),
+     window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:data.clock,received:data.received,start:overview.start,end:overview.end,en})),h('span',null,t('Ver calendário','Calendar')+' →')):title,
     ()=>{show(true);read()},'cy-banner',{'aria-haspopup':'dialog'});
-  return h(React.Fragment,null,trigger,open&&h(FieldProfileDialog,{title,close:()=>show(false),locked:busy,en},
+  return h(React.Fragment,null,trigger,mode==='today'&&window.EmaeGuardians&&h(EmaeGuardians.Entry,{lang,place:mode}),open&&h(FieldProfileDialog,{title,close:()=>show(false),locked:busy,en},
    h('div',{className:'cy-book',ref:panel,tabIndex:-1},busy&&h('p',{role:'status'},t('Atualizando…','Updating…')),
     error&&h('div',{role:'alert'},t('Falha na conexão. ','Connection error. '),button(t('Recarregar ciclos','Reload cycles'),()=>read())),
     data&&body())))
  }
+ Cycles.Art=Art;Cycles.events=events;
  return Cycles
 })();

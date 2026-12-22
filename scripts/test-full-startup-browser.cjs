@@ -7,7 +7,7 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end()}
  try{const bytes=fs.readFileSync(file);const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml'};res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(bytes)}catch{res.writeHead(404);res.end()}
 });
-async function verifyEntry(page){
+async function verifyEntry(page,checkPhoto=false){
  const play=page.getByRole('button',{name:'Jogar agora',exact:true});
  await play.waitFor({timeout:20000});
  assert.equal(await page.locator('#capa h1').textContent(),'que tudo aquilo que a gente coleciona aqui, continue vivo lá fora');
@@ -15,6 +15,13 @@ async function verifyEntry(page){
  await page.locator('#gallery').click();
  await page.locator('#reader[open] .card .word').waitFor({timeout:5000});
  assert.equal(await page.locator('#reader .progress').textContent(),'Galeria · 1 / 9');
+ if(checkPhoto){
+  // The first card already uses a local asset. Also exercise a public photo through the QA route.
+  await page.locator('#reader #last').click();
+  assert.equal(await page.locator('#reader .progress').textContent(),'Galeria · 9 / 9');
+  const original=page.locator('#reader img.original');
+  if(await original.count())await original.evaluate(img=>img.decode());
+ }
  await page.keyboard.press('Escape');
  await page.locator('html[data-emae-modal]').waitFor({state:'detached'});
  await play.click();
@@ -46,9 +53,12 @@ async function inspect(browser,site,device,options){
  const page=await browser.newPage({...options,serviceWorkers:'block',locale:'pt-BR'});
  const origin=new URL(site).origin;
  let stage='load';
+ const photosQA=require('./qa-photos.cjs').photoPolicy(published?process.env:{});
  const monitor=watch(page,origin,()=>device+'-'+stage);
  await page.route('**/*',route=>{
   const req=route.request();
+  const handled=photosQA.handle(route);
+  if(handled)return handled;
   if(new URL(req.url()).origin!==origin&&(!published||req.resourceType()==='script'))return route.abort();
   return route.continue();
  });
@@ -58,13 +68,14 @@ async function inspect(browser,site,device,options){
   assert(doc?.ok()&&(await doc.body()).equals(html),'Unexpected HTML');
   for(const [,file] of expected)assert.equal(monitor.responses.get(file),200,file);
   stage='entry';
-  await verifyEntry(page);
+  await verifyEntry(page,true);
   const ready=await page.evaluate(()=>!!document.querySelector('#root')?.hasChildNodes()&&
     !document.querySelector('#startup-error:not([hidden])')&&
     typeof window.React?.createElement==='function'&&typeof window.ReactDOM?.createRoot==='function'&&
     typeof window.supabase?.createClient==='function');
   assert(ready,'Not mounted');
   assert.equal(monitor.issues.length,0,'Startup diagnostics');
+  await photosQA.report(fetch,true);
   console.log('PASS',published?'published':'local',device,'entry, gallery, login, recovery and local scripts');
  } finally {await page.close()}
 }

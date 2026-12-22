@@ -7,8 +7,14 @@
 .wl-book .trails-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px clamp(18px,3vw,48px);align-items:center;padding:clamp(20px,3.6vw,48px)}
 :root .wl-book .trails-copy h2{font:700 clamp(23px,2.35vw,34px)/1.12 var(--serif);margin:0 0 10px;letter-spacing:-.025em;color:var(--ink)}
 :root .wl-book .trails-copy p{font:400 17px/1.55 DM,sans-serif;color:var(--secondary);margin:0;max-width:62ch}
-:root .wl-book .trails-copy #trails-notice{border-top:1px solid var(--rule);padding-top:18px;grid-column:1/-1;max-width:none;font-size:15px}
-.wl-book #trails-notice strong{color:var(--ink)}
+:root .wl-book .trails-copy #trails-rules{border-top:1px solid var(--rule);padding-top:18px;grid-column:1/-1;max-width:none;font-size:15px}
+.wl-book .trails-copy>*{min-width:0;overflow-wrap:anywhere}
+.wl-book .trails-action{width:min(17rem,100%);min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+:root .wl-book .trails-copy #trails-notice{font-size:1rem;line-height:1.4;color:var(--ink)}
+.wl-book .trails-start{white-space:normal;scroll-margin-block-start:7em}
+@media(max-width:740px),(min-width:851px) and (max-width:1030px){
+ .wl-book .trails-action{width:100%}
+}
 :root .wl-book .trails-copy button,dialog.trails-leave button,dialog.trails-player button{display:inline-flex;justify-content:center;align-items:center;gap:10px;padding:12px 20px;min-height:46px;cursor:pointer;border-radius:8px;background:#2e4924;color:#fffbe9;border:1px solid transparent;font:700 16px/1.3 DM,sans-serif;letter-spacing:normal;box-shadow:none}
 :root .wl-book .trails-copy button.trails-start{min-height:55px;padding:14px 26px;color:var(--sheet);background:var(--leaf)}
 :root .trails-intro button:focus-visible,dialog.trails-player button:focus-visible,dialog.trails-leave button:focus-visible{outline:3px solid #d89029;outline-offset:3px}
@@ -30,7 +36,7 @@ dialog.trails-leave button{width:100%;background:#ffd37a;color:#1a382c}
 dialog.trails-leave button[data-confirm]{color:#fffbea;background:transparent;margin-top:9px}
 dialog.trails-leave::backdrop{background:#03190dcc}
 @media(max-width:740px){
- .wl-book .trails-copy{grid-template-columns:1fr;gap:16px}
+ .wl-book .trails-copy{grid-template-columns:minmax(0,1fr);gap:16px}
  .wl-book .trails-landscape{min-height:clamp(158px,49vw,248px);background-position:78% center}
  .wl-book .trails-intro{margin-top:0}
  :root .wl-book .trails-copy .trails-start{width:100%}

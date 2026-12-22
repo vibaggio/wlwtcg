@@ -559,6 +559,7 @@ window.FieldRewardArt = (() => {
       shape('M-10 8C-15 -6 -2 -16 7 -7C16 1 4 14 -4 6 C-9 1 -4 -6 2 -4 C6 -1 3 4 0 2','#ffc96e','#783c26',2.5)));
   }
   function Frame({frame,stage=1,still=false}) {
+    if(frame==='g27frame'&&window.EmaeGuardianArt)return h(EmaeGuardianArt.Frame,{stage});
     if (!Object.hasOwn(themes,frame))return null;
     const level=Math.max(1,Math.min(5,Math.floor(Number(stage))||1));
     const fixed=frame==='aguape'?3:frame==='fossil'||frame==='penas'?1:level;
@@ -759,6 +760,7 @@ window.FieldRewardArt = (() => {
       strokeLinecap:'round',strokeLinejoin:'round'},draw(item,type));
   }
   function Icon({item,stage=1}){
+    if(/^g27(?:frame|(?:title|pin)[1-5]|cup[12])$/.test(item)&&window.EmaeGuardianArt)return h(EmaeGuardianArt.Icon,{item,stage});
     const frame=Object.hasOwn(themes,item),extra=Object.hasOwn(extras,item);
     if(!frame&&!extra&&!Object.hasOwn(visitors,item)&&!effects.includes(item))return null;
     return h('span',{className:'fra-icon','aria-hidden':true},
