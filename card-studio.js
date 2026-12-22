@@ -181,6 +181,11 @@
       h("path", { d: ico[k] }),
     );
   }
+  function editionIcon(key) {
+    if (!Object.hasOwn(bitmap, key)) return null;
+    return h("svg", { viewBox: "0 0 24 24", width: "1em", height: "1em", "aria-hidden": true },
+      h("path", { d: bitmap[key], fill: "currentColor", fillRule: "evenodd" }));
+  }
   const arr = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
   function lines(n, stroke, step = 360 / n, start = 0) {
     return arr(n, (i) => h("path", { key: i, transform: "rotate(" + (start + i * step) + ")", d: stroke }));
@@ -449,15 +454,15 @@
   }
   function printFace(card, t, field, lang, reveal, motion) {
     const en = lang === "en";
+    const rankIcon = editionIcon(card.rarity_tier);
     const holo = ["holographic", "holo_full_art"].includes(card.art_style_key),
       full = ["full_art", "holo_full_art"].includes(card.art_style_key);
     const r = rarityOf(card.rarity_tier),
       b = biomeStyle(card.primary_biome),
       status = iucnBadge(card.conservation_status);
     const value = Number(card.float_score),
-      valid = card.float_score != null && Number.isFinite(value),
-      pc = valid ? Math.max(0, Math.min(100, Math.round(value * 1000) / 10)) : 0,
-      score = valid ? String(card.float_score).replace(".", en ? "." : ",") : "—";
+      valid = card.float_score != null && String(card.float_score).trim() !== "" &&
+        Number.isFinite(value) && value >= 0 && value <= 1;
     const name = card.common_name || "—",
       long = name.length > 19,
       format = card.art_style_key || "common_frame";
@@ -504,22 +509,6 @@
         "div",
         { className: "cs-ribbon" },
         h(JournalMark, { className: "cs-wl-lock" }),
-        h(
-          "span",
-          { className: "cs-tier" },
-          h(
-            "svg",
-            { width: "4.5cqw", height: "4.5cqw", viewBox: "0 0 24 24", "aria-hidden": true },
-            h("path", {
-              fill: r.color,
-              stroke: "currentColor",
-              strokeWidth: 1.05,
-              fillRule: "evenodd",
-              d: bitmap[card.rarity_tier] || bitmap.comum,
-            }),
-          ),
-          rarityLabel(card.rarity_tier, en),
-        ),
       ),
       h(
         "div",
@@ -530,7 +519,6 @@
           icon("leaf", "3.9cqw"),
           en && b.s === "Amplo" ? "Widespread" : b.s,
         ),
-        holo && h("span", { className: "cs-holotag" }, icon("flash", "3.8cqw"), "Holo"),
       ),
       t > 0 && h("div", { className: "cs-emblem" }, symbol("seal", "seal", t)),
       h(
@@ -550,18 +538,18 @@
         ),
       ),
       metrics(card, field, en),
-      h("div", { className: "cs-meter", title: "Float " + score }, h("span", { style: { width: pc + "%" } })),
+      valid && h("div", { className: "cs-meter", role: "meter", "aria-label": "Float",
+        "aria-valuemin": 0, "aria-valuemax": 1, "aria-valuenow": value },
+        h("span", { style: { width: Math.round(value * 1e6) / 1e4 + "%" } })),
       h(
         "div",
         {
           className: "cs-imprint",
           "data-long":
             (card.photographer || "").length > 15 ||
-            score.length > 8 ||
             String(card.serial_number || "").length + String(card.max_supply || "").length > 9,
         },
         h("span", { className: "cs-author" }, cardAuthor(card.photographer) || "—"),
-        h("span", { className: "cs-score", title: "Float", "aria-label": "Float " + score }, score),
         h(
           "b",
           null,
@@ -569,6 +557,7 @@
             ? (en ? "No. " : "Nº ") + card.serial_number + (card.max_supply ? "/" + card.max_supply : "")
             : "—",
         ),
+        rankIcon && h("span", { className: "cs-tier", role: "img", "aria-label": rarityLabel(card.rarity_tier, en) }, rankIcon),
       ),
     );
   }
@@ -1136,6 +1125,7 @@
   }
   window.WildLensCards = Object.freeze({
     supportFinish,
+    editionIcon,
     Provider,
     Symbols,
     Face,

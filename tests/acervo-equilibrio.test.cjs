@@ -316,3 +316,59 @@ test('Acabamentos por exemplar, sem mudar a quantidade, os títulos nem as emiss
  assert.deepEqual(JSON.parse(JSON.stringify(deck.supportPrints)),[[data.items[0].id,[3]],[data.items[1].id,[3]]]);
  assert.doesNotMatch(JSON.stringify(deck),/ffff|aaaa|opening|user_id/);
 });
+
+test('Float mantém seis casas nas duas línguas e não inventa um zero para dados ausentes',()=>{
+ for(const [n,s] of [[0,'0.000000'],['0.000001','0.000001'],[.059999,'0.059999'],[.06,'0.060000'],
+  [.65,'0.650000'],[.82,'0.820000'],[.939999,'0.939999'],['0.94','0.940000'],[.98077,'0.980770'],[1,'1.000000']]){
+  assert.equal(api.floatText(n,true),s);
+  assert.equal(api.floatText(n,false),s.replace('.',','));
+ }
+ for(const n of [null,undefined,NaN,Infinity,'',' ','0x1','0,94',true,[],{},-1,1.001])assert.equal(api.floatText(n),null);
+});
+
+test('A frente mostra a raridade emitida nas quatro artes, sem recalcular pela barra nem graduar os apoios',()=>{
+ const h=(tag,props,...children)=>({tag,props,children:children.flat().filter(x=>x!=null&&x!==false)});
+ const ctx=vm.createContext({EmaeEquilibrio:{active:true},React:{createElement:h,Fragment:'fragment'},
+  iucnBadge:()=>null,cardAuthor:s=>s,fmtCardValue:n=>String(n??'-'),AttrIcon:'icon',ATTR_ORDER:['mass','length','lifespan']});
+ for(const f of ['equilibrio/cartas.js','equilibrio/frente.js','emae/acervo-equilibrio.js'])vm.runInContext(load(f),ctx);
+ const app=load('app.min.js');
+ vm.runInContext('const '+app.slice(app.indexOf('RARITY={'),app.indexOf('const SCRAP='))+
+  'const rarityOf=k=>RARITY[k]||RARITY.comum;'+app.slice(app.indexOf('function packRarityPresentation('),app.indexOf('function PackRarityLabel(')),ctx);
+ const visit=el=>typeof el!=='object'?[el]:[el,...el.children.flatMap(visit)];
+ const match=(nodes,cls)=>nodes.filter(e=>e.props?.className===cls);
+ const card={scientific_name:'Puma concolor',float_score:.98077,minted_at:'2026-12-22T00:00:00Z'};
+ const withoutIcon=ctx.EmaeAcervo.Fauna({card:{...card,rarity_tier:'lendaria'},lang:'pt'});
+ assert.equal(match(visit(withoutIcon),'ea-rank').length,0);
+ ctx.WildLensCards={editionIcon:tier=>h('svg',{tier})};
+ const withoutFloat=visit(ctx.EmaeAcervo.Fauna({card:{...card,float_score:null,rarity_tier:'lendaria'},lang:'pt',equilibrio:false}));
+ assert.equal(match(withoutFloat,'ea-series-mark').length,1);
+ assert.equal(match(withoutFloat,'ea-float').length,0);
+ for(const lang of ['pt','en'])for(const format of ['common_frame','holographic','full_art','holo_full_art']){
+  for(const rarity_tier of ['comum','incomum','rara','lendaria','lendaria_reversa',null,'desconhecida']){
+   const input=Object.freeze({...card,art_style_key:format,rarity_tier});
+   for(const equilibrio of [false,true]){
+    const tree=visit(ctx.EmaeAcervo.Fauna({card:input,lang,equilibrio}));
+    const rank=ctx.packRarityPresentation(input,lang);
+    const badges=match(tree,'ea-rank');
+    assert.equal(badges.length,rank?1:0);
+    if(rank){
+     assert.equal(badges[0].props['data-rank'],rarity_tier);
+     assert.equal(badges[0].children.length,1);
+     assert.equal(badges[0].props.role,'img');
+     assert.equal(badges[0].props['aria-label'],rank.label);
+     assert.equal(badges[0].children[0].props.tier,rarity_tier);
+     assert.equal(match(tree,'ea-float-row').length,equilibrio?0:1);
+     assert.equal(match(tree,'ea-series-mark').length,equilibrio?1:0);
+     assert.ok(!tree.includes(rank.label));
+    }
+    assert.equal(match(tree,'ea-holo').length,0);
+    assert.ok(!tree.includes('Holo'));
+    assert.equal(match(tree,'ea-float').length,equilibrio?0:1);
+    if(!equilibrio)assert.equal(match(tree,'ea-fill')[0].props.style.width,'98.077%');
+    assert.ok(!tree.some(v=>typeof v==='string'&&v.includes('98077')));
+   }
+  }
+  const support=visit(ctx.EmaeAcervo.Support({id:90,copy:1,en:lang==='en',format}));
+  assert.equal(match(support,'ea-rank').length+match(support,'ea-float').length,0);
+ }
+});

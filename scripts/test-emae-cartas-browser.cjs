@@ -13,7 +13,9 @@ function specimens(){
    common_name:i===2?'Rabo-branco-de-garganta-rajada':'Zorrilho',scientific_name:i===2?'Phaethornis eurynome':'Conepatus chinga',
    image_url:i===3?'missing-photo.webp':'brand/naturalismo/'+(i===2?'rabo-branco':'zorrilho')+'.webp',
    photographer:i===2?'Photographer - © Alan da Costa':i===6?'© Joares May':'Fotógrafo - Felipe Peters',
-   alt_art:i===2,rarity_tier:i===2?'lendaria_reversa':'rara'
+   alt_art:i===2,rarity_tier:['rara','comum','lendaria_reversa','incomum','lendaria','rara','rara'][i],
+   float_score:['0.865878','0.403888','0.000012','0.712334','0.980770','0.865878','0.865878'][i],
+   art_style_key:i===4||i===6?'holographic':'common_frame'
  }));
  client.from=table=>{
    const query=from(table);
@@ -66,6 +68,37 @@ function specimens(){
   const last=q('.wl-entry-link').first();await last.click();await dialog.waitFor();
   assert.equal(await dialog.locator('.ea-spec-actions button').count(),1);
   await esc();await focus(last);await collection();
+  assert.equal(await cards.nth(4).getAttribute('aria-description'),'Lendária · Holográfica');
+  await page.setViewportSize({width:320,height:800});
+  const ranks=['Rara','Comum','Lendária reversa','Incomum','Lendária'];
+  for(const [index,label] of ranks.entries()){
+   const mark=cards.nth(index).locator('.ea-rank[role="img"]');
+   assert.equal(await mark.getAttribute('aria-label'),label);
+   assert.equal(await mark.textContent(),'');
+   assert.ok(await mark.evaluate(el=>{
+    const card=el.closest('.tcard'),r=el.getBoundingClientRect(),c=card.getBoundingClientRect();
+    const bar=card.querySelector('.ea-track').getBoundingClientRect();
+    return !card.querySelector('.ea-holo')&&r.left>bar.right&&Math.abs(r.top+r.height/2-bar.top-bar.height/2)<1&&
+     r.width<=c.width*.1&&Math.abs(r.width-r.height)<1&&el.querySelector('svg').getBoundingClientRect().width>c.width*.05;
+   }));
+  }
+  await q('.wl-collection-toolbar').getByText('Selecionar várias',{exact:true}).tap();
+  const selected=q('.wl-collection-cards .selcard');
+  for(const index of [4,6]){
+   const cell=selected.nth(index);
+   await cell.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+   await cell.tap();
+   assert.ok(await cell.evaluate(el=>{
+    const mark=el.querySelector('.selmark').getBoundingClientRect();
+    return el.classList.contains('on')&&!!el.querySelector('.cs-foil,.holo')&&!el.querySelector('.ea-holo')&&
+      [...el.querySelectorAll('.ea-rank,.ea-habitats')].every(item=>{
+       const r=item.getBoundingClientRect();
+       return r.top>=mark.bottom||r.bottom<=mark.top||r.right<=mark.left||r.left>=mark.right;
+      });
+   }),'seleção sobreposta ou acabamento ausente');
+  }
+  await q('.wl-collection-toolbar').getByText('Sair da seleção',{exact:true}).tap();
+  await page.setViewportSize({width:1366,height:840});
   await open(0);
   await focus(btn('Fechar'));
   assert.equal(await dialog.locator('.ea-author').innerText(),'Felipe Peters');
@@ -90,12 +123,24 @@ function specimens(){
   await esc();await focus(btn('Ampliar foto'));await btn('Ver a carta').tap();
   await btn('Ampliar carta').tap();await q('dialog.ea-specimen[data-zoom=true] .scene').waitFor();
   await btn('Reduzir').tap();await focus(btn('Ampliar carta'));
-  await dialog.locator('.ea-spec-edition summary').click();await dialog.getByText('Float',{exact:true}).waitFor();
+  const edition=dialog.locator('.ea-spec-edition');
+  const meter=dialog.getByRole('meter',{name:'Float'});
+  assert.equal(await meter.count(),1);
+  assert.equal(await meter.getAttribute('aria-valuetext'),'0,865878');
+  assert.doesNotMatch(await dialog.innerText(),/0[.,]865878/);
+  await edition.locator('summary').tap();
+  assert.equal(await edition.locator('div:has(>dt:text-is("Float")) dd').textContent(),'0,865878');
+  assert.doesNotMatch(await dialog.locator('.face.front').innerText(),/0[.,]865878/);
   await fit(320);await shot('details');await esc();await focus(cards.first());
   assert.deepEqual(await ops(),[]);
   for(const [i,frame] of ['atlas','jade','kraft','water','film','sun','legacy'].entries()){
    await open(i);await dialog.locator(frame==='legacy'?'[data-frame=legacy]':'.cs-'+frame).waitFor();
    await fit(320);await fit(1366);
+   if(ranks[i])assert.equal(await dialog.locator('.ea-spec-tier').innerText(),ranks[i]);
+   if(i===4){
+    await edition.locator('summary').click();
+    assert.match(await edition.innerText(),/Holográfica/);
+   }
    if(i===2){
     assert.equal(await dialog.locator('.ea-author').innerText(),'Alan da Costa');
     await fit(320);await shot('long');
@@ -283,6 +328,8 @@ function specimens(){
   await collection();await q('.atlas-list [data-group=mais]').click();
   await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();
   await open(0);await btn('See photo').click();await btn('See card').click();
+  await edition.locator('summary').click();
+  assert.equal(await edition.locator('div:has(>dt:text-is("Float")) dd').textContent(),'0.865878');
   await btn('Paste into album').click();await btn('Cancel').click();
   await fit(320);await shot('english');await page.mouse.click(1,1);await dialog.waitFor({state:'detached'});
   assert.equal((await ops()).length,5);assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
