@@ -220,6 +220,14 @@ async function check(browser,flags={}){
     await tap('.vb-picker .ea-bridge');await view('versos');
     await q('.vb-store').getByRole('button',{name:'Meus versos',exact:true}).tap();
     await q('.vb-picker').waitFor();await overlay();
+    // Com toque, o modo de bolso ainda vale em 1024 × 500. A rotação não pode recriar o diálogo.
+    const picker=await q('.vb-picker').elementHandle();
+    for(const [width,height,handheld] of [[1024,500,true],[1024,501,false],[1025,500,false],[390,844,true]]){
+      await page.setViewportSize({width,height});
+      await q('.wl-book[data-handheld="'+handheld+'"]').waitFor();
+      assert.ok(await picker.isVisible(),'Meus versos em '+width+' × '+height);
+      assert.equal(await page.evaluate(()=>history.state.emae.sheet),true);
+    }
     await page.goBack();await closed();await view('versos');
     await tap('.ea-player');await view('conta');
     await tap('.ea-sections [data-page=family]');
