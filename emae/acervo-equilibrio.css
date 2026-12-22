@@ -119,18 +119,20 @@
 :is(#root,body) .tcard .ea-float-row .ea-float{flex:1}
 :is(#root,body) .tcard .ea-rank[role=img]{
  display:inline-grid;place-items:center;flex:none;width:7.8cqw;height:7.8cqw;
- border-radius:50%;background:#0b211f;color:var(--tier);box-shadow:inset 0 0 0 .38cqw currentColor
+ color:var(--tier)
 }
 :is(#root,body) .tcard .ea-rank[role=img][data-rank=lendaria]{color:#ffd675}
 :is(#root,body) .tcard .ea-rank[role=img][data-rank=lendaria_reversa]{color:#dcbdff}
-:is(#root,body) .tcard .ea-rank[role=img] svg{display:block;width:5.25cqw;height:5.25cqw;color:inherit}
+:is(#root,body) .tcard .ea-rank[role=img] svg{display:block;width:100%;height:100%;color:inherit}
+:is(#root,body) .tcard .ea-rank svg g{transform-origin:center;transform:scale(calc(5.25 / 7.8))}
 /* Sem medidor, o selo acompanha a numeração, sem cobrir a habilidade. */
 :is(#root,body) .tcard .ea-series-mark{
  position:absolute;right:4.3cqw;bottom:1.25cqw;display:flex;z-index:2;pointer-events:none
 }
 :is(#root,body) .eq-print[data-frame=legacy] .ea-series-mark{bottom:1.72cqw}
 :is(#root,body) .tcard .ea-series-mark .ea-rank{width:6.15cqw;height:6.15cqw}
-:is(#root,body) .tcard .ea-series-mark svg{width:4.4cqw;height:4.4cqw}
+:is(#root,body) .tcard .ea-series-mark svg circle{r:11.25px;stroke-width:1.5}
+:is(#root,body) .tcard .ea-series-mark svg g{transform:scale(calc(4.4 / 6.15))}
 :is(#root,body) .tcard:has(>.ea-series-mark) .eq-stamp{padding-right:12cqw}
 :is(#root,body) .tcard:has(>.ea-series-mark) :is(.pfoot,.fa-foot){padding-right:8.5cqw}
 :is(#root,body) .tcard.fullart .ea-series-mark{bottom:1.7cqw}

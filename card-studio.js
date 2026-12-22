@@ -153,7 +153,7 @@
     return h(Studio.Provider, { value }, h(Symbols), children);
   }
   const bitmap = {
-    comum: "M12 4a8 8 0 1 0 .01 0Z",
+    comum: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z",
     incomum: "M12 2L22 20H2Z",
     rara: "M12 1L22 12 12 23 2 12Z",
     lendaria: "M12 1L15 8 23 9 17 14 19 22 12 18 5 22 7 14 1 9 9 8Z",
@@ -181,10 +181,16 @@
       h("path", { d: ico[k] }),
     );
   }
-  function editionIcon(key) {
+  // Alinha o centro de área de cada figura com o aro. No triângulo, y passa de (2+20+20)/3 a 12.
+  const offsetY = { incomum: -2, lendaria: -0.6, lendaria_reversa: 0.6 };
+  function editionIcon(key, badge = false) {
     if (!Object.hasOwn(bitmap, key)) return null;
+    const shape = h("path", { d: bitmap[key], fill: "currentColor", fillRule: "evenodd",
+      transform: badge && offsetY[key] ? `translate(0 ${offsetY[key]})` : undefined });
+    // Aro e figura compartilham a origem, sem arredondamentos de pixels separados.
     return h("svg", { viewBox: "0 0 24 24", width: "1em", height: "1em", "aria-hidden": true },
-      h("path", { d: bitmap[key], fill: "currentColor", fillRule: "evenodd" }));
+      badge && h("circle", { cx: 12, cy: 12, r: 11.415, fill: "#0b211f", stroke: "currentColor", strokeWidth: 1.17 }),
+      badge ? h("g", null, shape) : shape);
   }
   const arr = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
   function lines(n, stroke, step = 360 / n, start = 0) {
@@ -454,7 +460,7 @@
   }
   function printFace(card, t, field, lang, reveal, motion) {
     const en = lang === "en";
-    const rankIcon = editionIcon(card.rarity_tier);
+    const rankIcon = editionIcon(card.rarity_tier, true);
     const holo = ["holographic", "holo_full_art"].includes(card.art_style_key),
       full = ["full_art", "holo_full_art"].includes(card.art_style_key);
     const r = rarityOf(card.rarity_tier),
