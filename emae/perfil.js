@@ -203,6 +203,7 @@ function InsigniasModal({onClose,lang}){
 function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [dialog,open]=React.useState(''),close=()=>open('');
+ const navigation=globalThis.EmaeMobile?.useNavigation();
  const username=profile?.username;
  const state=useFieldProfile(()=>username?readFieldProfile(username):null,username);
  if(!username)return null;
@@ -213,6 +214,7 @@ function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit}
   h(FieldStatus,{state,en}),
   h('div',{className:'crh-actions'},
    h('button',{type:'button',className:'ea-primary',onClick:()=>open('look')},t('Personalizar','Customize')),
+   navigation&&window.EmaeVersos&&h('button',{type:'button','aria-haspopup':'dialog',onClick:()=>navigation.backs()},t('Meus versos','My card backs')),
    h('button',{type:'button',onClick:edit||(()=>fieldAccountNav.edit(onNavigate))},t('Editar conta','Edit account')),
    h('button',{type:'button',onClick:()=>onNavigate('conquistas')},t('Conquistas','Achievements')),
    h('button',{type:'button',onClick:()=>open('public')},t('Ver perfil público','View public profile'))),
@@ -449,7 +451,9 @@ function AccessFields({session,profile,lang,onChanged}){
 }
 function SettingsTab({session,profile,profileTab,onChanged,lang,onNavigate=fieldAccountNav.go,editInitially=fieldAccountNav.editing()}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
- const [page,setPage]=React.useState(editInitially?'access':'profile');
+ const memo=globalThis.EmaeMobile?.useNavigation()?.memo;
+ const [page,setPage]=React.useState(editInitially?'access':memo?.account||'profile');
+ React.useLayoutEffect(()=>{if(memo)memo.account=page},[page,memo]);
  // O atalho do menu também volta ao perfil a partir das abas Acesso e Família.
  React.useImperativeHandle(profileTab,()=>()=>setPage('profile'),[]);
  const tabs=React.useRef(null);

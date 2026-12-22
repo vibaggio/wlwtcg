@@ -115,7 +115,7 @@ async function check(browser,width,en){
    await page.evaluate(()=>book.slow=true);
    await q('.ea-specimen .ea-spec-primary').click();
    await page.waitForFunction(()=>!!book.next);
-   await q(nav).getByRole('button',{name:en?'Today':'Hoje',exact:true}).click();
+   await q(nav).getByRole('button',{name:mobile?(en?'Home':'Início'):(en?'Today':'Hoje'),exact:true}).click();
    await q('main[data-view=hoje]').waitFor();
    await page.evaluate(()=>{book.slow=false;book.next()});
    await open(en?'Encyclopedia':'Enciclopédia');

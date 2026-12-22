@@ -73,12 +73,15 @@ function albumIcon(name){
  return React.createElement("svg",{"aria-hidden":true,width:20,height:20,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round"},React.createElement("path",{d:paths[name]}));
 }
 function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
+ const memo=globalThis.EmaeMobile?.useNavigation()?.memo;
+ const filters=memo?.album;
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const [input,write]=React.useState(""),[owner,visit]=React.useState(""),[revision,refresh]=React.useReducer(n=>n+1,0);
- const [loaded,setBook]=React.useState(null),[error,fail]=React.useState(""),[group,groupBy]=React.useState("biome");
+ const [loaded,setBook]=React.useState(null),[error,fail]=React.useState(""),[group,groupBy]=React.useState(filters?.group||"biome");
  const book=loaded?.owner===owner&&loaded.userId===userId?loaded:null;
  const [picker,choose]=React.useState(null),[saving,lock]=React.useState(false),[message,notify]=React.useState("");
- const [query,setQuery]=React.useState(""),[onlyReady,setOnlyReady]=React.useState(false);
+ const [query,setQuery]=React.useState(filters?.query||""),[onlyReady,setOnlyReady]=React.useState(filters?.onlyReady||false);
+ React.useLayoutEffect(()=>{if(memo&&!owner)memo.album={query,onlyReady,group}},[memo,owner,query,onlyReady,group]);
  const guard=React.useRef(false),focusAfterPaste=React.useRef(null);
  React.useEffect(()=>{
   let live=true;setBook(null);fail("");choose(null);notify("");

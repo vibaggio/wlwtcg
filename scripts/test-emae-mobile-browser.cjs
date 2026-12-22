@@ -1,0 +1,167 @@
+// Real index, CSS and React. Synthetic account. routeApp blocks external connections.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+
+function service(){
+  const client=window.supabase.createClient(),rpc=client.rpc;
+  const flags=JSON.parse(localStorage.getItem('nav-flags')||'{}');
+  fixture.lang=flags.lang||'pt';
+  const character={body:'masc',outfit:'comum',cabeca:'none',olhos:'none',mao:'none'};
+  const items=['comum','colete','poncho'].map((key,i)=>({
+    key,name:['Roupa comum','Colete','Poncho'][i],slot:'outfit',owned:i<2,price:50
+  }));
+  window.effects=[];
+  client.auth.getSession=async()=>({data:{session:{user:{id:'fixture'},access_token:'fixture'}}});
+  client.rpc=async(name,args={})=>{
+    if(name==='app_is_admin')return {data:!!flags.admin};
+    if(name==='app_my_access')return {data:{show_purchases:flags.shop!==false,allow_purchases:!!flags.buy}};
+    if(name==='app_my_character')return {data:{character,items}};
+    if(name==='app_card_backs'){
+      const op=args.p_operation;
+      if(op==='mine')return {data:{owned:['original','alfa'],cards:{},revision:1,base:'original',status:'ok'}};
+      if(op==='store')return {data:{balance:500,allowed:!!flags.buy,offers:{guara:{price:250,owned:false}},status:'ok'}};
+      if(op==='level_notice')return {data:{status:'seen'}};
+      effects.push(op);
+    }
+    if(/^app_(buy|set_character|set_avatar|claim|shop_checkout|checkin$)/.test(name)||args.p_action)effects.push(name);
+    return rpc(name,args);
+  };
+}
+async function check(browser,flags={}){
+  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
+  page.setDefaultTimeout(6000);
+  const q=s=>page.locator(s),writes=[],errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(flags=>{
+    localStorage.setItem('wl_app_welcome_v1_fixture','seen');
+    localStorage.setItem('nav-flags',JSON.stringify(flags));
+    if(flags.lang==='en')document.documentElement?.setAttribute('data-theme','dark');
+  },flags);
+  await routeApp(page,writes,service);
+  await page.goto(origin);
+  const view=id=>q('main[data-view="'+id+'"]').waitFor();
+  const tap=selector=>q(selector).tap();
+  const tab=key=>tap('.ea-tabs [data-group="'+key+'"]');
+  const action=key=>tap('.ea-hub [data-to="'+key+'"]');
+  const logo=()=>tap('.ea-nav-head .wl-signature');
+  const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+  const overlay=()=>page.waitForFunction(()=>!!history.state?.emae?.sheet);
+  const closed=()=>page.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.emae?.sheet);
+  const en=flags.lang==='en';
+  await view('hoje');
+  await q('.ea-daily').waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  const geometry=()=>page.evaluate(()=>{
+    const rect=el=>el.getBoundingClientRect();
+    const controls=[...document.querySelectorAll('.ea-nav-head .wl-signature,.ea-nav-head .ea-player,.ea-tabs button')];
+    const boxes=controls.map(el=>{
+      const {x,y,width,height}=rect(el);
+      if(width<44||height<44||x<0||y<0||x+width>innerWidth+1||y+height>innerHeight+1||
+        !el.contains(document.elementFromPoint(x+width/2,y+height/2)))throw Error('Alvo encoberto ou pequeno '+[innerWidth,x,y,width,height]+' '+el.outerHTML.slice(0,90));
+      return [Math.round(x),Math.round(y),Math.round(width),Math.round(height)];
+    });
+    if(boxes.length!==7||document.querySelectorAll('.ea-tabs [aria-current=page]').length!==1||
+      document.documentElement.scrollWidth>innerWidth+1)throw Error('Navegação ou largura em '+innerWidth);
+    return boxes;
+  });
+  if(!en&&flags.shop!==false){
+    for(const [width,height] of [[320,640],[360,800],[390,844],[412,915],[768,1024],[844,390],[915,412]]){
+      await page.setViewportSize({width,height});await frames();
+      await logo();await frames();
+      const start=await geometry();
+      const anchors=()=>page.evaluate(()=>['.wl-slide-controls','.wl-feature-action','.ea-daily','.ea-shortcuts'].map(sel=>
+        Math.round(document.querySelector(sel).getBoundingClientRect().top)));
+      const first=await anchors();
+      await tap('.wl-slide-controls button:last-child');await frames();
+      assert.deepEqual(await anchors(),first,'Destaque instável '+width);
+      await page.evaluate(()=>scrollTo(0,800));await frames();
+      assert.deepEqual(await geometry(),start,'Cabeçalho em '+width);
+      for(const group of ['jogar','loja','mais','colecao']){
+        await tab(group);await view(group==='colecao'?group:'menu-'+group);await frames();
+        const saved=await geometry();
+        assert.deepEqual(saved[0],start[0],'Marca em '+group+' '+width);
+        assert.deepEqual(saved.slice(2),start.slice(2),'Atalhos em '+group+' '+width);
+        await page.evaluate(()=>scrollTo(0,900));await frames();
+        assert.deepEqual(await geometry(),saved,'Rolagem em '+group+' '+width);
+      }
+    }
+    await page.setViewportSize({width:390,height:844});
+    await logo();await view('hoje');
+    await tap('.wl-feature-action');await view('especies');
+    await q('.wl-species-list').waitFor();
+    await tap('.ea-return');await view('hoje');
+    await tap('.ea-bell');
+    await q('details.today-news[open] summary:focus').waitFor();
+    await tap('.wl-footer-brand button');await view('hoje');await frames();
+    assert.equal(await page.evaluate(()=>scrollY),0);
+    await tab('colecao');await view('colecao');
+    await tap('[data-filter=repeats]');
+    assert.equal(await q('.wl-collection-cards .tcard').count(),2);
+    await tap('.wl-collection-filters summary');
+    await q('.ea-card-tools input').first().fill('Zorrilho');
+    await tap('.ea-segments button:last-child');await view('especies');
+    await page.goBack();await view('colecao');
+    await q('.wl-collection-filters[open] select').first().waitFor();
+    assert.equal(await q('.ea-card-tools input').first().inputValue(),'Zorrilho');
+    await q('button[data-filter=repeats][aria-pressed=true]').waitFor();
+    await page.goForward();await view('especies');
+    await tap('.ea-return');await view('colecao');
+    await tab('mais');await view('menu-mais');
+    await action('especies');await view('hoje');
+    await q('.discovery-diary-hub .diary-content').waitFor();
+    await page.goBack();await view('menu-mais');
+    await action('instrucoes');await view('instrucoes');
+    await page.goBack();await view('menu-mais');
+    await q('.ea-hub [data-to=instrucoes]:focus').waitFor();
+    assert.ok(await page.evaluate(()=>window.scrollY>0));
+    await logo();await view('hoje');
+    await tap('.ea-shortcuts button:nth-child(2)');await overlay();
+    await q('dialog .fs-item').filter({hasText:'Colete'}).tap();
+    await tap('dialog .ea-bridge');await view('loja');
+    await q('main .fs-item[aria-pressed=true]').filter({hasText:'Colete'}).waitFor();
+    await q('main .fs-item').filter({hasText:'Poncho'}).tap();
+    await tap('main .ea-bridge');await overlay();
+    await q('dialog .fs-item[aria-pressed=true]').filter({hasText:'Colete'}).waitFor();
+    assert.equal(await q('dialog .fs-item').filter({hasText:'Poncho'}).count(),0);
+    await page.goBack();await closed();await view('loja');
+    await logo();await view('hoje');
+    await tap('.ea-shortcuts button:last-child');await overlay();
+    await tap('.vb-picker .ea-bridge');await view('versos');
+    await q('.vb-store').getByRole('button',{name:'Meus versos',exact:true}).tap();
+    await q('.vb-picker').waitFor();await overlay();
+    await page.goBack();await closed();await view('versos');
+    await tap('.ea-player');await view('conta');
+    await tap('.ea-sections [data-page=family]');
+    await tab('jogar');await page.goBack();await view('conta');
+    await q('.ea-sections [data-page=family][aria-pressed=true]').waitFor();
+  }
+  await logo();await view('hoje');
+  assert.deepEqual(await q('.ea-tabs button').allTextContents(),en?['Home','Collection','Play','Shop','More']:['Início','Coleção','Jogar','Loja','Mais']);
+  await tab('mais');await view('menu-mais');
+  assert.equal(await q('.ea-hub [data-to=admin]').count(),flags.admin?1:0);
+  assert.equal(await q('.ea-hub .wl-prefs button:visible').count(),3);
+  await tab('jogar');await view('menu-jogar');
+  assert.deepEqual(await q('.ea-hub button').evaluateAll(list=>list.map(b=>b.dataset.to)),['trilhas','quiz','jogar','caderno']);
+  await tab('loja');await view('menu-loja');
+  assert.equal(await q('.ea-store-tiles button').count(),flags.shop===false?1:4);
+  assert.equal(await q('.ea-hub [data-to=trocas]').count(),flags.shop===false?0:1);
+  await action('personal');await q('dialog .fs-item').first().waitFor();await overlay();
+  assert.equal(await q('dialog .ea-bridge').count(),flags.shop===false?0:1);
+  await page.goBack();await closed();await view('menu-loja');
+  if(flags.shop===false){
+    await tap('.ea-hub [data-to=mine]');
+    await q('.vb-picker').waitFor();assert.equal(await q('.vb-picker .ea-bridge').count(),0);
+    await page.keyboard.press('Escape');await closed();
+  }
+  assert.deepEqual(await page.evaluate(()=>effects),[]);
+  assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
+  await page.close();
+}
+(async()=>{
+  const browser=await chromium.launch();
+  try{
+    for(const flags of [{},{shop:false},{admin:true,lang:'en',buy:true}])await check(browser,flags);
+    console.log('PASS navigation, rotation, history, focus, permissions, wardrobe, card backs, PT/EN, no writes');
+  }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

@@ -22,6 +22,7 @@ function packs(){
  const when='2026-12-22T12:00:00+00:00',from=client.from;
  client.from=table=>{
   const q=from(table);
+  if(table==='v_card_full')q.then=(ok,fail)=>Promise.resolve({data:[...samples(),{...samples()[0],card_id:'older'}]}).then(ok,fail);
   if(table==='pack_openings')q.range=async()=>({data:[{id:fixture.paid?'f1234567-9999-4000-8000-f90000ffffff':'41234567-9999-4000-8000-f00000000002',user_id:id,source:fixture.paid?'purchased':'free',opened_at:when}]});
   return q;
  };
@@ -168,6 +169,12 @@ async function test(){
     assert.equal(orders.length,2);
     assert.deepEqual(orders[0],orders[1]);
     assert.ok(orders[0].p_free);
+    await q('.ea-view-pack').tap();
+    await q('main[data-view=colecao] button[data-filter=pack][aria-pressed=true]').waitFor();
+    assert.equal(await q('.wl-collection-cards .tcard').count(),5);
+    await q('button[data-filter=all]').tap();
+    assert.equal(await q('.wl-collection-cards .tcard').count(),6);
+    assert.deepEqual(await page.evaluate(()=>window.orders),orders);
    }else{
     await page.keyboard.press('Escape');await face.waitFor({state:'detached'});
     await open();await seal.tap();

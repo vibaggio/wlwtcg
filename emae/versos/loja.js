@@ -219,6 +219,7 @@ window.EmaeVersos=(()=>{
     return picture(personal(mine.cards[card.card_id]||mine.base,translate(lang)));
   }
   function Picker({userId,card,lang,close,onSave,initial}){
+    const nav=globalThis.EmaeMobile?.useNavigation();
     const t=translate(lang),[data,set,failed,retry]=useRemote(userId,'mine');
     const [key,choose]=state(null),[confirm,ask]=state(false),[busy,wait]=state(false),[error,report]=state(''),lock=ref(false);
     const title=card?t('Verso desta carta','Back for this card'):t('Meus versos','My card backs');
@@ -246,6 +247,8 @@ window.EmaeVersos=(()=>{
       finally{wait(false);lock.current=false;ask(false)}
     }
     return h(Modal,{t,title,close,kind:'vb-picker',busy},
+      !card&&nav?.shop&&button(t('Loja de versos','Card back shop'),()=>{close();nav.pick('versos')},
+        {className:'vb-btn ea-bridge',disabled:busy||confirm}),
       h('div',{className:'vb-split'},
         h('div',{className:'vb-choice'},h('div',{className:'vb-cover'},picture(active)),h('strong',null,active.nome)),
         h('div',{className:'vb-column'},
@@ -421,6 +424,7 @@ window.EmaeVersos=(()=>{
   }
 
   function Store({userId,lang,onChanged,onNavigate}){
+    const nav=globalThis.EmaeMobile?.useNavigation();
     const t=translate(lang),[data,set,failed,retry]=useRemote(userId,'store');
     const [filter,filterBy]=state('all'),[group,groupBy]=state('all'),[featured,feature]=state('');
     const [session,open]=state(null),[help,explain]=state(false),origin=ref(null),grid=ref(null),reset=ref(null);
@@ -451,6 +455,7 @@ window.EmaeVersos=(()=>{
     return h('section',{className:'vb vb-store'},
       h('div',{className:'vb-top'},h('h1',{className:'vb-title'},t('Versos de carta','Card backs')),
         row(h('strong',{className:'vb-coins'},t('Saldo: ','Balance: ')+money(data.balance,t)),
+          nav&&button(t('Meus versos','My card backs'),()=>nav.backs(),{'aria-haspopup':'dialog'}),
           button(t('Como funciona','How it works'),()=>explain(true)))),
       active&&h('section',{className:'vb-hero'},
         button(h(React.Fragment,null,picture(active),h('span',{'aria-hidden':true},'⤢')),e=>trial(active,e),
