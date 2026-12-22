@@ -18,7 +18,7 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=4-conservacao-1';
+   css.href='emae/entrada.css?v=4-conservacao-2';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
@@ -516,7 +516,7 @@ function preview(pos,order=sample){
   const k=order[pos],finished=inPack&&pos===order.length-1;
   front.classList.remove('turned');
   front.innerHTML=card(k)+back(k);
-  $('#counter').textContent=(inPack?t('Pacote de amostra','Sample pack'):t('Galeria','Gallery'))+' · '+(pos+1)+' / '+order.length;
+  $('#counter').textContent=(inPack?t('Pacote de amostra','Sample card'):t('Galeria','Gallery'))+' · '+(pos+1)+' / '+order.length;
   prev.disabled=inPack&&pos===0;
   next.textContent=finished?t('Jogar agora','Play now'):t('Próxima carta','Next card');
   next.dataset.act=finished?'login':'later';
@@ -555,7 +555,11 @@ area.addEventListener('keydown',e=>{
 });
 function navigate(target){
  opener=null;
- if(dialog.open)dialog.close();
+ if(dialog.open){
+  dialog.close();
+  // A navegação deve poder rolar antes do evento assíncrono de fechamento.
+  document.documentElement.removeAttribute('data-emae-modal');
+ }
  target.tabIndex=-1;
  target.focus({preventScroll:true});
  target.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
