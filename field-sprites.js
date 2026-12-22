@@ -643,6 +643,7 @@ const FieldSprites = (() => {
   const skins = ['#ffc28c', '#d98b5b', '#a95d3a', '#794331', '#f7aa76', '#c37546'];
   const portraitHair = ['#503033', '#252233', '#9c4831', '#49314a', '#d9ccb6', '#e8913f', '#563431'];
   const hairColors = Object.freeze({
+    cafe: '#503033', cobre: '#9c4831', ameixa: '#49314a',
     preto: '#302c42',
     castanho: '#774337',
     loiro: '#e6a346',
@@ -658,11 +659,57 @@ const FieldSprites = (() => {
     '#ffe1ca', '#f7c7ab', '#ffc28c', '#dc935f', '#bb7149', '#99563c', '#743f32', '#512c29',
   ]);
   const styles = Object.freeze([
-    'original', 'liso_curto', 'liso_longo', 'cacheado_curto', 'cacheado_longo',
+    'topete', 'tranca_lateral', 'cachos_laterais', 'liso_curto', 'liso_longo', 'cacheado_curto', 'cacheado_longo',
     'crespo_curto', 'crespo_longo', 'trancas', 'coques',
   ]);
   const skinOf = (tone) => Number.isInteger(tone) && tone >= 1 && tone <= skinTones.length ? tone : 3;
-  const styleOf = (cut) => styles.includes(cut) ? cut : 'original';
+  const styleOf = (cut) => styles.includes(cut) ? cut : styles[0];
+  // Changes to the outline at shoulder, sleeve and waist height, in logical pixels per side.
+  // Centre line x=22 and soles y=52 are invariant. The classic cut is pixel-identical.
+  const fits = {
+    a: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    b: [-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2],
+    c: [1,2,3,4,4,4,4,3,3,3,2,2,2,1,1,1,1,1],
+    d: [0,0,0,0,0,0,0,1,1,2,2,3,3,4,4,4,4,4],
+    e: [1,2,3,3,4,4,5,5,5,5,5,5,5,5,5,5,5,5],
+  };
+  const poses = {wide:[11,24], close:[13,23], lean:[11,22]};
+  // Translate previous saves once at the boundary. These defaults never bind future choices.
+  function appearance(c = {}) {
+    const side = c.body === 'fem', curls = c.body === 'nb';
+    const cut = styles.includes(c.hairstyle) ? c.hairstyle :
+      side ? 'tranca_lateral' : curls ? 'cachos_laterais' : 'topete';
+    const legacyPin = c.hairstyle && c.hairstyle !== 'original' ? 'none' :
+      side ? 'gold' : curls ? 'aqua' : 'none';
+    return {
+      shape: Object.hasOwn(fits,c.shape) ? c.shape : 'a',
+      stance: Object.hasOwn(poses,c.stance) ? c.stance : side ? 'close' : curls ? 'lean' : 'wide',
+      hairstyle: cut, skin: skinOf(c.skin),
+      hair: Object.hasOwn(hairColors,c.hair) ? c.hair : side ? 'cobre' : curls ? 'ameixa' : 'cafe',
+      brows: ['line','arch','bold'].includes(c.brows) ? c.brows : side ? 'arch' : curls ? 'line' : 'bold',
+      lashes: typeof c.lashes === 'boolean' ? c.lashes : side,
+      cuffs: typeof c.cuffs === 'boolean' ? c.cuffs : curls,
+      stud: ['none','gold','aqua'].includes(c.stud) ? c.stud : legacyPin,
+    };
+  }
+  // Centre details (zip, laces and scarf) and outer sleeves retain their own pixel widths.
+  // Fit the two fabric panels between them, following the waist row by row.
+  function dress(s,key,skin,fit) {
+    const garment = outfit(key,skin);
+    if (fit === fits.a) return s.layer(garment,9,28,true);
+    const rows = garment.map((row,y) => {
+      const d = fit[y], out = Array(36).fill(null);
+      for(let side=0; side<2; side++) {
+        const origin=12+side, sign=2*side-1;
+        for(let j=0; j<13+d; j++) {
+          const k = j<3 ? j : j>=8+d ? j-d : 3+Math.floor((j-2.5)*5/(5+d));
+          out[origin+5+sign*j]=row[origin+sign*k];
+        }
+      }
+      return out;
+    });
+    s.layer(rows,4,28,true);
+  }
   function skinPalette(id) {
     const skin = skinTones[id - 1];
     return {
@@ -862,12 +909,12 @@ const FieldSprites = (() => {
       }
     }
   }
-  function fieldHair(s, body, hair, headwear) {
+  function fieldHair(s, cut, hair, headwear) {
     const { box, oval, line, dot } = s;
     const dark = tint(hair, -0.32),
       mid = tint(hair, 0.19),
       light = tint(hair, 0.4);
-    if (body === 'fem') {
+    if (cut === 'tranca_lateral') {
       // A side part with a curved fringe, and two locks in front of the ears.
       for (const [x, y, w, h] of [
         [7, 11, 8, 14], [8, 10, 10, 7], [13, 8, 9, 7], [18, 9, 8, 4],
@@ -903,9 +950,7 @@ const FieldSprites = (() => {
       box(8, 34, 4, 2, amber);
       box(8, 34, 3, 1, gold);
       dot(9, 34, white);
-      box(31, 24, 2, 2, gold);
-      dot(31, 24, white);
-    } else if (body === 'nb') {
+    } else if (cut === 'cachos_laterais') {
       // Cropped curls with an asymmetric fringe and narrow shaved line.
       box(9, 11, 26, 4, dark, 1);
       box(31, 13, 4, 8, dark, 1);
@@ -922,8 +967,7 @@ const FieldSprites = (() => {
         box(x - 2, y - r + 2, r - 1, 1, mid);
         dot(x - 2, y - r + 3, light);
       }
-      box(34, 24, 2, 2, cyan);
-      dot(34, 24, white);
+
     } else {
       // Short, brushed crown, clipped temples and staggered tips.
       box(10, 10, 25, 5, hair, 2);
@@ -955,7 +999,7 @@ const FieldSprites = (() => {
       mid = tint(hair, 0.2),
       shine = tint(hair, 0.37);
     const long = ['tail', 'braid', 'wave'].includes(p.style);
-    if (p.body === 'fem' && p.cut === 'original') {
+    if (p.cut === 'tranca_lateral') {
       const dark = tint(hair, -0.34);
       for (const x of [11, 32]) {
         oval(x, 21, 6, 13, ink);
@@ -1007,10 +1051,14 @@ const FieldSprites = (() => {
     box(12, 13, 21, 15, skin, 4);
     box(13, 16, 18, 9, skin);
     box(14, 17, 3, 1, hi);
-    if (p.body && p.cut !== 'original') {
-      styledHair(s, p.cut, hair, p.hat);
-    } else if (p.body) {
-      fieldHair(s, p.body, hair, p.hat);
+    if (p.tone) {
+      if (['topete','tranca_lateral','cachos_laterais'].includes(p.cut)) fieldHair(s, p.cut, hair, p.hat);
+      else styledHair(s, p.cut, hair, p.hat);
+      if (p.stud === 'gold' || p.stud === 'aqua') {
+        const x = p.cut === 'tranca_lateral' ? 31 : 34;
+        box(x,24,2,2,p.stud === 'gold' ? gold : cyan);
+        dot(x,24,white);
+      }
     } else if (p.style !== 'bald') {
       box(10, 11, 24, 5, hair, 2);
       if (p.style === 'curl') {
@@ -1041,16 +1089,16 @@ const FieldSprites = (() => {
       box(32, 13, 3, 8, hair, 1);
     }
     for (const x of [16, 27]) {
-      const brow = p.tone && skin === skinTones[7] ? '#221521' : p.body ? tint(hair, -0.44) : hair;
+      const brow = p.tone && skin === skinTones[7] ? '#221521' : p.tone ? tint(hair, -0.44) : hair;
       box(x - 1, 17, 4, 1, brow);
-      if (p.body === 'masc') box(x, 16, 3, 1, brow);
-      if (p.body === 'fem') dot(x + 1, 16, brow);
+      if (p.brows === 'bold') box(x, 16, 3, 1, brow);
+      if (p.brows === 'arch') dot(x + 1, 16, brow);
       box(x, 19, 3, 5, ink, 1);
       box(x, 20, 3, 3, p.tone && skin === skinTones[7] ? '#180f20' : ink);
       dot(x, 19, '#fffef5');
       dot(x + 1, 19, white);
       dot(x + 1, 23, '#734139');
-      if (long || p.body === 'fem') dot(x === 16 ? x - 1 : x + 3, 19, ink);
+      if (long || p.lashes) dot(x === 16 ? x - 1 : x + 3, 19, ink);
       box(x === 16 ? 13 : 29, 23, 3, 1, p.tone?.cheek || (p.skin === 3 ? '#c56d52' : '#e97c69'));
     }
     if (p.beard) {
@@ -1074,7 +1122,7 @@ const FieldSprites = (() => {
       }
       box(8, 34, 4, 2, gold);
     }
-    if (p.body) fitCrown(s.grid, p.hat);
+    if (p.tone) fitCrown(s.grid, p.hat);
     if (p.hat !== 'none') layer(hat(p.hat, p.color), 5, 1, true);
     if (p.eyes !== 'none') layer(glasses(p.eyes), 11, 18);
   }
@@ -1090,14 +1138,20 @@ const FieldSprites = (() => {
     cantil: [34, 29, 'side'],
     bussola: [33, 26, 'palm'],
   };
-  function hold(s, key, tone, camera) {
-    const { box, line, layer, dot } = s;
+  function hold(s, key, tone, camera, cuff) {
+    // Keep tool and fingers as one rigid group. Bend only the forearm, never the handle.
+    const toolGrid=tool(key,camera);
+    const width=Math.max(...toolGrid.map(row=>row.findLastIndex(Boolean)))+1;
+    const reach=Math.min(cuff, 47-grips[key][0]-width);
+    const box=(x,...rest)=>s.box(x+reach,...rest);
+    const dot=(x,...rest)=>s.dot(x+reach,...rest);
+    const line=(x,y,x2,...rest)=>s.line(x+cuff,y,x2+reach,...rest);
     const [x, y, grip] = grips[key];
     const { skin, shade: shadow, glint: bright } = tone;
     line(32, 38, 35, 36, ink, 6);
     line(33, 39, 36, 37, shadow, 4);
     line(33, 39, 36, 37, skin, 3);
-    layer(tool(key, camera), x, y);
+    s.layer(toolGrid, x+reach, y);
     if (grip === 'rod') {
       // A bent thumb at the top, curled fingers reaching around the shaft.
       box(34, 36, 6, 6, ink, 1);
@@ -1123,20 +1177,21 @@ const FieldSprites = (() => {
     }
   }
   function person(c = {}) {
-    const body = ['fem', 'nb'].includes(c.body) ? c.body : 'masc',
-      fem = body === 'fem',
-      s = surface(),
-      { box, tile, layer, line, dot } = s;
+    const look=appearance(c), fit=fits[look.shape];
+    const arm = fit[10], waist = fit[13];
+    const s = surface(), { box, tile, dot } = s;
     const tone = skinPalette(skinOf(c.skin)), { skin } = tone;
-    tile(6, 27, 13, 13, '#aa5838', ink, 2);
-    box(7, 29, 3, 9, '#d5863d');
-    tile(5, 32, 6, 7, '#974832');
-    box(6, 33, 4, 2, gold);
-    box(12, 39, 20, 6, ink);
-    box(14, 40, 16, 4, '#203645');
-    const stance = fem ? [13, 23] : body === 'nb' ? [11, 22] : [11, 24];
+    tile(6-fit[4], 27, 13+fit[4], 13, '#aa5838', ink, 2);
+    box(7-fit[4], 29, 3, 9, '#d5863d');
+    tile(5-fit[4], 32, 6, 7, '#974832');
+    box(6-fit[4], 33, 4, 2, gold);
+    box(12-waist, 39, 20+2*waist, 6, ink);
+    box(14-waist, 40, 16+2*waist, 4, '#203645');
+    const stance = poses[look.stance];
     for (const x of stance) {
-      tile(x, 41, 10, 9, '#38526a');
+      const ease=Math.round(waist/2);
+      const outer=x===stance[0] ? x-ease : x;
+      tile(outer, 41, 10+ease, 9, '#38526a');
       box(x + 1, 43, 4, 4, '#54728c');
       box(x + 1, 45, 7, 1, '#233950');
       tile(x - 1, 47, 12, 6, '#724033', ink, 1);
@@ -1144,33 +1199,31 @@ const FieldSprites = (() => {
       box(x + 2, 48, 5, 1, gold);
       box(x + 6, 49, 3, 1, '#cc8650');
       box(x, 52, 10, 1, ink);
-      if (body === 'nb') {
-        box(x, 45, 9, 2, '#7a9eaa');
+      if (look.cuffs) {
+        box(outer, 45, 9+ease, 2, '#7a9eaa');
         box(x + 1, 45, 4, 1, '#c5d4c1');
       }
     }
-    layer(outfit(c.outfit, skin), 9, 28, true);
+    dress(s, c.outfit, skin, fit);
     if (c.outfit !== 'jaleco' && c.outfit !== 'pala') {
-      box(13, 41, 18, 2, '#613b31');
+      box(13-waist, 41, 18+2*waist, 2, '#613b31');
       tile(19, 40, 6, 4, amber, gold);
-      tile(26, 39, 5, 5, '#ad5931');
-      dot(28, 41, gold);
+      tile(26+waist, 39, 5, 5, '#ad5931');
+      dot(28+waist, 41, gold);
     }
     const held = Object.hasOwn(grips, c.mao);
-    for (const x of held ? [9] : [9, 31]) {
+    for (const x of held ? [9-arm] : [9-arm, 31+arm]) {
       tile(x, 38, 6, 6, tone.shade, ink, 2);
       box(x + 1, 39, 4, 3, skin, 1);
     }
     face(s, {
       tone,
-      cut: styleOf(c.hairstyle),
-      body,
-      hair: fem ? 2 : body === 'nb' ? 3 : 0,
-      hairColor: Object.hasOwn(hairColors, c.hair) ? hairColors[c.hair] : null,
+      cut: look.hairstyle, brows: look.brows, lashes: look.lashes, stud: look.stud,
+      hairColor: hairColors[look.hair],
       hat: c.cabeca || 'none',
       eyes: c.olhos || 'none',
     });
-    if (held) hold(s, c.mao, tone, c.camera);
+    if (held) hold(s, c.mao, tone, c.camera, arm);
     return s.grid;
   }
   // Palette, silhouette, headwear, eyewear and field jacket for each portrait.
@@ -1318,7 +1371,7 @@ const FieldSprites = (() => {
       special && h('span', { className: 'fs-medal', 'aria-hidden': true }, level ? akey.slice(3) : '✦'),
     );
   }
-  return { person, portrait, piece, Character, Portrait, Item, Pixel, surface, hairColors, skinTones, skinOf, styles, styleOf };
+  return { person, appearance, portrait, piece, Character, Portrait, Item, Pixel, surface, hairColors, skinTones, skinOf, styles, styleOf };
 })();
 
 // Postcards behind the fitting room. Fixed seed keeps scenery still while changing pieces.

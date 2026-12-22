@@ -3,7 +3,7 @@
 const FieldStudio = (() => {
   const { createElement: h, useState, useRef, useEffect } = React;
   const { Portrait, Character, Item, Pixel } = FieldSprites;
-  const empty = { body: 'masc', outfit: 'comum', cabeca: 'none', olhos: 'none', mao: 'none' };
+  const empty = { outfit: 'comum', cabeca: 'none', olhos: 'none', mao: 'none' };
   const slots = ['outfit', 'cabeca', 'olhos', 'mao'];
   const labels = {
     outfit: ['Roupas', 'Clothes'],
@@ -15,6 +15,9 @@ const FieldStudio = (() => {
     scene: ['Cenários', 'Scenes'],
     hair: ['Cabelo', 'Hair'],
     skin: ['Pele', 'Skin'],
+    shape: ['Corpo', 'Body'],
+    stance: ['Postura', 'Stance'],
+    details: ['Detalhes', 'Details'],
     all: ['Tudo', 'All'],
   };
   const itemsEn = {
@@ -79,18 +82,35 @@ const FieldStudio = (() => {
     ['Manguezal ao luar', 'Moonlit mangrove'],
   ];
   const hairs = {
-    natural: ['Natural', 'Natural'], preto: ['Preto', 'Black'], castanho: ['Castanho', 'Brown'],
+    cafe: ['Café', 'Coffee'], cobre: ['Cobre', 'Copper'], ameixa: ['Ameixa', 'Plum'], preto: ['Preto', 'Black'], castanho: ['Castanho', 'Brown'],
     loiro: ['Loiro', 'Blond'], ruivo: ['Ruivo', 'Auburn'], vermelho: ['Vermelho', 'Red'],
     grisalho: ['Grisalho', 'Silver'],
     azul: ['Azul', 'Blue'], violeta: ['Violeta', 'Violet'], rosa: ['Rosa', 'Pink'],
   };
   const cuts = {
-    original: ['Original', 'Original'],
+    topete: ['Topete curto', 'Short quiff'], tranca_lateral: ['Trança lateral', 'Side braid'],
+    cachos_laterais: ['Cachos laterais', 'Side curls'],
     liso_curto: ['Liso curto', 'Short straight'], liso_longo: ['Liso longo', 'Long straight'],
     cacheado_curto: ['Cacheado curto', 'Short curly'], cacheado_longo: ['Cacheado longo', 'Long curly'],
     crespo_curto: ['Crespo curto', 'Short coily'], crespo_longo: ['Crespo longo', 'Long coily'],
     trancas: ['Duas tranças', 'Twin braids'], coques: ['Dois coques', 'Twin buns'],
   };
+  const shapes = {
+    a: ['Tronco reto','Straight torso'], b: ['Tronco estreito','Narrow torso'],
+    c: ['Ombros largos','Broad shoulders'], d: ['Quadris largos','Wide hips'],
+    e: ['Tronco arredondado','Rounded torso'],
+  };
+  const stances = {
+    close: ['Pés próximos','Feet together'], lean: ['Apoio à esquerda','Weight to the left'],
+    wide: ['Pés afastados','Feet apart'],
+  };
+  const detailGroups = [
+    ['brows', ['Sobrancelhas','Eyebrows'], [['line','Finas','Fine'],['arch','Arqueadas','Arched'],['bold','Espessas','Thick']]],
+    ['lashes', ['Cílios','Lashes'], [[false,'Discretos','Subtle'],[true,'Marcados','Defined']]],
+    ['stud', ['Brinco','Earring'], [['none','Sem brinco','No earring'],['gold','Dourado','Gold'],['aqua','Turquesa','Turquoise']]],
+    ['cuffs', ['Barra da calça','Trouser cuffs'], [[false,'Reta','Straight'],[true,'Dobrada','Rolled']]],
+  ];
+  const free = ['shape','stance','hair','skin','details'];
   // Preview-only fallback during rollout. The server supplies the purchasable sets.
   const looks = [
     ['Safari fotográfico', 'Photo safari', 0, 'colete', 'chapeu', 'none', 'camera'],
@@ -112,9 +132,7 @@ const FieldStudio = (() => {
   const normalize = (c) => ({
     ...Object.fromEntries(Object.keys(empty).map((k) => [k, c?.[k] || empty[k]])),
     scene: sceneOf(c),
-    hair: typeof c?.hair === 'string' && Object.hasOwn(hairs, c.hair) ? c.hair : 'natural',
-    hairstyle: FieldSprites.styleOf(c?.hairstyle),
-    skin: FieldSprites.skinOf(c?.skin),
+    ...FieldSprites.appearance(c || {}),
   });
   const owns = (items, slot, key) =>
     key === empty[slot] || items.some((i) => i.slot === slot && i.key === key && i.owned === true);
@@ -583,6 +601,7 @@ const FieldStudio = (() => {
     const en = lang === 'en',
       t = tr(en),
       { busy, run } = useLock();
+    const equippedCamera = typeof FieldRewards === 'undefined' ? undefined : FieldRewards.current()?.wear?.camera;
     const nav = globalThis.EmaeMobile?.useNavigation();
     // Only the appearance and category travel between these two screens.
     // Ownership, prices, balance and permissions always come from a fresh read.
@@ -594,7 +613,7 @@ const FieldStudio = (() => {
       [access, allow] = useState(null);
     const [epoch, refresh] = useState(0),
       [draft, wear] = useState(normalize);
-    const [filter, choose] = useState(resume?.category || (shop ? 'looks' : 'outfit')),
+    const [filter, choose] = useState(resume?.category || (shop ? 'looks' : 'shape')),
       [focus, inspect] = useState(null),
       [confirm, ask] = useState(null);
     const [notice, tell] = useState(''),
@@ -624,7 +643,7 @@ const FieldStudio = (() => {
       if (shop) {
         rpc('app_my_access')
           .then((x) => {
-            if (live) allow(x);
+            if (live) { allow(x); if (!x?.show_purchases && !resume) choose('shape'); }
           })
           .catch(() => {
             if (live) allow(false);
@@ -789,7 +808,7 @@ const FieldStudio = (() => {
       });
     }
     function filters() {
-      const options = canSee ? ['looks', 'scene', 'hair', 'skin', 'all', ...slots, 'gear'] : [...slots, 'scene', 'hair', 'skin'];
+      const options = canSee ? ['looks', 'scene', ...free, 'all', ...slots, 'gear'] : [...free, ...slots, 'scene'];
       return h(Tabs, {
         value: filter,
         options: options.map((id) => [id, labels[id][+en]]),
@@ -815,6 +834,24 @@ const FieldStudio = (() => {
         () => setChoice(field, key),
         { key, ['data-' + field]: key, 'aria-pressed': draft[field] === key }, 'item');
       }
+      if (filter === 'shape' || filter === 'stance') {
+        const poses = filter === 'stance';
+        return h(React.Fragment,null,
+          h('p',{className:'fs-hint'},t('Combine os detalhes como quiser. Você pode mudar depois.',
+            'Mix and match the details. You can always change them later.')),
+          h('div',{className:'fs-forms',role:'group','aria-label':labels[filter][+en]},
+            Object.entries(poses ? stances : shapes).map(([key,name]) =>
+              btn(h(React.Fragment,null,
+                h('span',{className:'fs-mannequin','aria-hidden':true},
+                  h(Character,{cfg:{...draft,[filter]:key,camera:equippedCamera}})),
+                h('b',null,name[+en])),
+                ()=>setChoice(filter,key),{key,['data-'+filter]:key,'aria-pressed':draft[filter]===key},'item'))));
+      }
+      if (filter === 'details') return h('div',{className:'fs-detail-list'},
+        detailGroups.map(([field,name,options])=>h('div',{key:field},
+          h('div',{className:'fs-caption'},name[+en]),
+          h(Tabs,{value:draft[field],label:name[+en],set:key=>setChoice(field,key),
+            options:options.map(([key,pt,eng])=>[key,t(pt,eng)])}))));
       if (skin) return h('div', { className: 'fs-catalog fs-hair-grid fs-tones',
         role: 'group', 'aria-label': t('Tom de pele', 'Skin tone') },
         FieldSprites.skinTones.map((tone, i) => portrait('skin', i + 1, t('Tom ', 'Tone ') + (i + 1), tone)));
@@ -832,7 +869,7 @@ const FieldStudio = (() => {
           FieldSprites.styles.map((key) => portrait('hairstyle', key, cuts[key][+en]))));
     }
     function catalogue() {
-      if (filter === 'hair' || filter === 'skin') return appearance();
+      if (free.includes(filter)) return appearance();
       if (isGear && canSee)
         return kit
           ? h(Equipment, { items: gear, en, onPick: preview, selected: picked?.key })
@@ -1099,20 +1136,6 @@ const FieldStudio = (() => {
                 h(Item, { item: picked || gear[0] }),
               )
             : h(Postcard, { scene: draft.scene, cfg: draft, change: backdrop, en, locked: absent.includes('scene') }),
-          !isGear &&
-            h(Tabs, {
-              value: draft.body,
-              set: (body) => {
-                wear({ ...draft, body });
-                tell('');
-              },
-              label: t('Personagem', 'Character'),
-              options: [
-                ['masc', t('Masculino', 'Male')],
-                ['fem', t('Feminino', 'Female')],
-                ['nb', t('Não binário', 'Non-binary')],
-              ],
-            }),
           controls(),
         ),
         h(
@@ -1136,14 +1159,17 @@ const FieldStudio = (() => {
               isGear
                 ? t('Equipamentos permanentes', 'Permanent equipment')
                 : filter === 'hair' ? t('Cor do cabelo · ', 'Hair color · ') + hairs[draft.hair][+en]
-                : filter === 'skin' ? t('Tom de pele · grátis', 'Skin tone · free')
+                : filter === 'skin' ? t('Tom de pele · ', 'Skin tone · ') + draft.skin
+                : filter === 'shape' ? shapes[draft.shape][+en]
+                : filter === 'stance' ? stances[draft.stance][+en]
+                : filter === 'details' ? t('Acabamentos', 'Finishing touches')
                 : filter === 'scene' ? t('Cenários do perfil', 'Profile scenes')
                 : filter === 'looks' && canSee
                   ? t('Experimente uma combinação', 'Try a combination')
                   : t('Peças de personagem', 'Character items'),
             ),
-            filter === 'hair' && h('small', null, t('Grátis', 'Free')),
-            !isGear && filter !== 'hair' && filter !== 'skin' &&
+            free.includes(filter) && h('small', null, t('Grátis', 'Free')),
+            !isGear && !free.includes(filter) &&
               h(
                 'small',
                 null,

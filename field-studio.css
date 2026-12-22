@@ -971,3 +971,33 @@ button.fs-badge-body {
   .fs-root .fs-breakdown li {font-size: 13px; gap: 5px; grid-template-columns: 34px minmax(0,1fr) auto}
   .fs-root .fs-purchase:has(.fs-breakdown) {font-size: 13px}
 }
+
+/* Shape and stance previews use the complete saved outfit, including the tool. */
+.fs-root .fs-forms {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:9px;
+}
+.fs-root .fs-forms .fs-item {grid-template-rows:auto 1fr;align-items:start;min-width:0;gap:7px}
+.fs-mannequin {display:grid;place-items:center;width:100%;min-width:0;background:var(--fs-tile);border-radius:9px}
+.fs-mannequin .fs-person {width:100% !important;max-width:144px;height:auto !important;aspect-ratio:8/9}
+.fs-root .fs-forms b {font-size:14px;line-height:1.25;overflow-wrap:anywhere;text-wrap:balance}
+.fs-root .fs-hint {margin:0;font-size:14px;line-height:1.4;color:var(--fs-ink)}
+.fs-detail-list {display:grid;gap:14px}
+.fs-root .fs-detail-list .fs-tabs {display:flex;border:0;margin:6px 0 0;padding:0}
+.fs-root .fs-detail-list .fs-tabs .fs-tab {flex:1 1 96px;min-height:44px}
+.fs-root .fs-colors {grid-template-columns:repeat(6,minmax(0,1fr))}
+.fs-root .fs-color {min-width:0}
+.fs-root .fs-dye {width:min(30px,100%);height:auto;aspect-ratio:1}
+.fs-root .fs-rack button {scroll-margin-block:12px}
+.fs-root .fs-rack button:focus-visible {outline:3px solid var(--fs-ink);outline-offset:2px}
+.fs-root .fs-rack button[aria-pressed=true].fs-color .fs-dye::after {
+  content:'✓';display:grid;place-items:center;border-radius:50%;background:#10231cd9;
+  color:white;width:17px;height:17px;margin:4px auto;line-height:1;font-size:13px;
+}
+@media(max-width:520px) {
+  .fs-root .fs-rack > .fs-tabs:has(> :nth-child(7)) {grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px}
+  .fs-root .fs-rack > .fs-tabs:has(> :nth-child(7)) .fs-tab:nth-child(n) {grid-column:auto;min-height:44px;overflow-wrap:anywhere}
+  .fs-root .fs-forms {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fs-root .fs-forms .fs-item {padding:5px 5px 9px}
+  .fs-root .fs-colors {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .fs-root .fs-hair-grid .fs-item b {overflow-wrap:anywhere}
+}
