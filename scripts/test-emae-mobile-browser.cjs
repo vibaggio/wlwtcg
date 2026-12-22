@@ -88,6 +88,27 @@ async function check(browser,flags={}){
     }
     await page.setViewportSize({width:390,height:844});
     await logo();await view('hoje');
+    // The frame of the back button stays fixed even when the view has its
+    // own rules for all buttons, or collection tabs share the same line.
+    for(const [width,height] of [[320,568],[844,390]]){
+      await page.setViewportSize({width,height});await frames();
+      await tab('colecao');await view('colecao');
+      const arrow=()=>q('main .ea-return .ea-nav-circle').boundingBox();
+      const anchor=await arrow();
+      assert.equal(anchor.width,44);assert.equal(anchor.height,44);
+      for(const [group,key] of [['jogar','quiz'],['jogar','jogar'],['mais','ranking'],['loja','pacotes']]){
+        await tab(group);await action(key);await view(key);await frames();
+        assert.deepEqual(await arrow(),anchor,key+' back, '+width);
+        if(key==='pacotes'){
+          await q('.wl-shop-header .wl-shop-route').first().waitFor();
+          const title=await q('.wl-shop-header h2').boundingBox();
+          const link=await q('.wl-shop-header .wl-shop-route').first().boundingBox();
+          assert.ok(title.y+title.height<=link.y+1||title.x+title.width<=link.x+1,'Pack header '+width);
+        }
+      }
+    }
+    await page.setViewportSize({width:390,height:844});
+    await logo();await view('hoje');
     await tap('.wl-feature-action');await view('especies');
     await q('.wl-species-list').waitFor();
     await tap('.ea-return');await view('hoje');

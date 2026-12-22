@@ -18,10 +18,10 @@
   font:400 1rem/1.4 var(--ea-sans); color:var(--ea-ink); min-width:0;
 }
 #root .wl-book .ea-route {
-  display:flex; align-items:center; gap:14px; margin:0 auto 12px; max-width:780px; min-height:44px;
+  display:flex; align-items:center; gap:14px; margin:0 auto 8px; padding-top:4px; max-width:780px; min-height:44px;
 }
 #root .wl-book .ea-route h1 {font:700 2rem/1.1 var(--ea-serif); margin:0; letter-spacing:-.035em; color:inherit}
-#root .wl-book .ea-return {
+#root .wl-book main>.ea-route button.ea-return {
   display:flex; align-items:center; gap:9px; min-height:44px; border:0; box-shadow:none; background:none;
   font:700 .93rem/1.15 var(--ea-sans); color:inherit; padding:0; border-radius:25px;
 }
@@ -267,9 +267,9 @@ html:has(.wl-book[data-handheld=true]) {
 /* Na coleção, a busca, os filtros e as duas modalidades ficam ao alcance
    antes das cartas. A abertura dos painéis devolve a eles a linha inteira. */
 #root .wl-book[data-handheld=true] main:is([data-view=colecao],[data-view=especies],[data-view=albuns]) {
-  & .ea-route {float:left; width:44px; margin:4px 0 0}
+  & .ea-route {float:left; width:44px; margin:0 0 0 max(0px,calc((100% - 780px)/2))}
   & .ea-return {font-size:0; gap:0}
-  & .ea-segments.ea-destinations {width:calc(100% - 51px); margin:0 0 12px auto}
+  & .ea-segments.ea-destinations {width:calc(100% - 51px); max-width:729px; margin:0 max(0px,calc((100% - 780px)/2)) 12px auto}
   & .ea-segments button {font-size:clamp(.75rem,3.65vw,1rem)}
   & .ea-card-tools {margin:0; gap:6px}
   & .ea-card-tools [role=group] {flex:0 1 auto}
@@ -310,4 +310,14 @@ html:has(.wl-book[data-handheld=true]) {
   }
   & .wl-feature-copy button.wl-feature-action {padding-inline:10px; letter-spacing:-.02em; font-size:clamp(.81rem,3.7vw,1rem); white-space:normal}
   & .wl-plate.field-photo figcaption {bottom:24px; max-width:37%}
+}
+
+/* Os links da loja não comprimem o título em telas estreitas. */
+@media (max-width:620px) {
+  #root .wl-book[data-handheld=true] .wl-pack-catalog .wl-shop-header {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 8px; padding-bottom:14px;
+    &>div {grid-column:1/-1}
+    &>button.wl-shop-route {width:100%; min-height:44px; padding:8px 5px; white-space:normal}
+    &>button:only-of-type {grid-column:1/-1}
+  }
 }
