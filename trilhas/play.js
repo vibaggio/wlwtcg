@@ -183,6 +183,7 @@
           if (closed) return;
           if (write) sync(result,false);
           send(seq,result);
+          if(action==='capture'||action==='publish')window.FieldRewards?.notify();
         } catch(e) {
           if (closed) return;
           if (['session','outing'].includes(e.message)) return stop(e.message);
@@ -335,6 +336,7 @@
 
     const supported = !!window.HTMLDialogElement?.prototype.showModal && !!window.crypto?.subtle && !!window.crypto?.randomUUID;
     return h(React.Fragment,null,
+      window.FieldRewards&&h(FieldRewards.Hint),
       h('section',{className:'trails-intro','aria-labelledby':'trails-name'},
         h('div',{className:'trails-landscape'},
           h('div',null,h('span',null,t('Fotografia · Até 3 min por saída','Photography · Up to 3 min per outing')),h('h1',{id:'trails-name',ref:heading,tabIndex:-1},'Trilhas'))),

@@ -73,7 +73,10 @@ function FieldProfileDialog({title,close,en,children,locked=false}){
   h('div',{className:'ea-dialog-body'},
    h('header',null,h('h2',null,title),h('button',{type:'button',disabled:locked,onClick:close},en?'Close':'Fechar')),children));
 }
-function CrachaBody({data,pending,cornerHint,onAvatarClick,onBadges,lang,editable=false}){
+function CrachaBody({data,pending,cornerHint,onAvatarClick,onBadges,lang,editable=false,decor}){
+ const live=FieldRewards.current();
+ const looks=FieldRewards.useDisplays(!editable&&!decor?[data?.username]:[]);
+ const wear=(editable?live?.wear:decor||looks[data?.username])||{};
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [detail,show]=React.useState(null);
  if(!data)return null;
@@ -84,16 +87,18 @@ function CrachaBody({data,pending,cornerHint,onAvatarClick,onBadges,lang,editabl
  }
  return h('div',{className:'ea-identity'},
   h('div',{className:'ea-id-top'},
-   data.character&&h(onAvatarClick?'button':'div',{type:onAvatarClick?'button':undefined,className:'ea-portrait',
+   (data.character||wear.visitor||wear.effect)&&h(onAvatarClick?'button':'div',{type:onAvatarClick?'button':undefined,className:'ea-portrait',
     onClick:onAvatarClick,'aria-label':onAvatarClick?t('Personalizar personagem','Customize character'):undefined},
     h(FieldSprites.Pixel,{className:'fs-land',token:scene,draw:()=>fieldPostcard(scene)}),
-    h(PixelCharacter,{cfg:data.character,scale:3})),
-   h('div',null,h('strong',{className:'ea-name'},data.username),
+    h(PixelCharacter,{cfg:{...data.character,camera:wear.camera},scale:3}),
+    h(FieldRewardArt.Layer,{scene,visitor:wear.visitor,effect:wear.effect,still:live?.still})),
+   h('div',null,wear.frame||wear.title||wear.stamp?h(FieldRewards.Identity,{wear,name:data.username,en}):h('strong',{className:'ea-name'},data.username),
     h('div',{className:'ea-level'},data.account_level!=null&&t('Nível ','Level ')+data.account_level,cornerHint)),
    h('dl',{className:'ea-stats'},
     count!=null&&total>0&&metric(t('Espécies','Species'),count+' / '+total,Math.round(count*100/total)+'%'),
     data.education_points!=null&&metric(t('Conhecimento','Knowledge'),data.education_points,data.knowledge_pos!=null?'Rank #'+data.knowledge_pos:null),
     data.ranked_rating!=null&&metric('Arena',data.ranked_rating,data.arena_pos!=null?'Rank #'+data.arena_pos:null))),
+  !pending&&h(FieldRewards.Details,{wear,en,cfg:data.character}),
   !pending&&h('div',{className:'ea-distinction'},
    h('section',null,h('h3',null,t('Insígnias','Insignias')),
     h('div',{className:'ea-badges'},badges.length?badges.map((b,i)=>
@@ -104,8 +109,8 @@ function CrachaBody({data,pending,cornerHint,onAvatarClick,onBadges,lang,editabl
     onBadges&&h('button',{type:'button',onClick:onBadges,'aria-haspopup':'dialog'},t('Ver insígnias','View insignias'))),
    h(ProfileSeals,{data,en,editable})));
 }
-function FieldGallery({cards,lang}){
- return React.createElement('div',{className:'grid ea-highlights'},cards.map(c=>
+function FieldGallery({cards,lang,display}){
+ return React.createElement('div',{className:'grid ea-highlights','data-display':display},cards.map(c=>
   React.createElement(CardFace,{key:c.card_id,c,lang,reveal:true})));
 }
 function FieldPlayerCards({username,lang}){
@@ -119,11 +124,12 @@ function FieldPublicProfile({username,lang,expanded=false}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const state=useFieldProfile(()=>readFieldProfile(username),username),p=state.data;
  const [opened,open]=React.useState(false);
+ const decor=FieldRewards.useDisplays([username])[username]||{};
  if(!p)return h(FieldStatus,{state,en});
  return h(React.Fragment,null,
-  h(CrachaBody,{data:p,lang}),
+  h(CrachaBody,{data:p,lang,decor}),
   h('h2',null,t('Cartas em destaque','Showcased cards')),
-  p.showcase?.length?h(FieldGallery,{cards:p.showcase,lang}):
+  p.showcase?.length?h(FieldGallery,{cards:p.showcase,lang,display:decor.display}):
    h('p',null,p.is_me?t('Abra uma carta na Coleção e escolha Destacar.','Open a card in Collection and choose Showcase.'):
     t('Este jogador ainda não destacou cartas.','This player has no featured cards yet.')),
   h('h2',null,t('Coleção','Collection')),
@@ -213,6 +219,7 @@ function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit}
   h(FieldStatus,{state,en}),
   h('div',{className:'crh-actions'},
    h('button',{type:'button',className:'ea-primary',onClick:()=>open('look')},t('Personalizar','Customize')),
+   h(FieldRewards.Entry,{place:'account'}),
    h('button',{type:'button',onClick:edit||(()=>fieldAccountNav.edit(onNavigate))},t('Editar conta','Edit account')),
    h('button',{type:'button',onClick:()=>onNavigate('conquistas')},t('Conquistas','Achievements')),
    h('button',{type:'button',onClick:()=>open('public')},t('Ver perfil público','View public profile'))),
