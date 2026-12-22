@@ -220,6 +220,7 @@
       h('div',{className:'ea-shortcuts'},quick('trilhas','Trilhas',()=>onNavigate('trilhas')),
         quick('personal',en?'Customize':'Personalizar',personal),
         window.EmaeVersos?quick('versos',en?'My card backs':'Meus versos',()=>backs()):quick('colecao',en?'Collection':'Coleção',()=>onNavigate('colecao')))),
+      EmaeMobile.TodayEvents&&h(EmaeMobile.TodayEvents,{lang:en?'en':'pt'}),
       h('h2',{className:'ea-journey'},en?'Your journey':'Sua jornada'));
   }
   function FreePack({en,ready,opened,onNavigate,wait}){

@@ -126,7 +126,7 @@ window.EmaeDates=(()=>{
  function Trigger({place}){
    const c=useContext(ctx),[chosen,choose]=useState(null);
    if(!c)return null;
-   const {name,t,status,date,span,mode,copy,windowText,when,notices,items,busy,error,load,read,unread}=c;
+   const {name,t,status,span,mode,copy,when,notices,items,busy,error,load,read,unread}=c;
    // Results stay in News while another event may already need the Today banner.
    const launch=notices.find(e=>live(e)||e.phase==='preview');
    const next=launch||notices[0]||items.find(e=>e.phase==='scheduled')||items.at(-1);
@@ -138,20 +138,40 @@ window.EmaeDates=(()=>{
    const today=place==='today',news=place==='news',pinned=items.find(x=>x.date===c.pin&&stamp(x));
    function button(e,feed=false){
      const b=copy(e),result=e.phase==='result';
-     return h('button',{className:'dt-banner'+(feed?' dt-info':''),key:e.date,type:'button','aria-haspopup':'dialog',
+     if(feed){
+       const left=3-score(e);
+       const days=new Intl.DateTimeFormat(c.en?'en-GB':'pt-BR',{timeZone:zone,day:'numeric',month:'long'});
+       const until=new Date(Date.parse(e.end)-1);
+       const range=days.formatRange?.(new Date(e.start),until)||span(e);
+       const hour=until.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:zone});
+       const action=result?t('Ver resultado','See results'):!live(e)?t('Ver a prévia','Preview'):
+         won(e)?t('Ver meu verso','See my card back'):stamp(e)?t('Continuar','Continue'):t('Jogar','Play');
+       const text=result?(won(e)?t('Você resolveu as três pistas. O verso já está na sua coleção.','You solved all three clues. Your card back is in your collection.'):
+          t('Seu selo está guardado. Você acertou ','Your stamp is safe. You solved ')+score(e)+t(' de 3 pistas.',' of 3 clues.')):
+         won(e)?t('Três acertos! Você já pode usar o verso desta edição.','All three solved! You can use this edition’s card back now.'):
+         stamp(e)?(left===1?t('Falta uma pista para ganhar o verso.','One more clue earns the card back.'):
+           t('Seu selo já está guardado. Faltam ','Your stamp is safe. Just ')+left+t(' pistas para ganhar o verso.',' clues left to earn the card back.')):
+         b.note;
+       return h('button',{className:'dt-banner dt-info',key:e.date,type:'button','aria-haspopup':'dialog',
+        'data-edition':e.date,'data-phase':e.phase,onClick:()=>open(e)},
+        h(Plate,{e,seal:true}),h('span',{className:'dt-story'},
+         h('small',null,unread.includes(e)&&h('i',{'aria-label':t('Novo','New')}),status(e),' · ',b.occasion),
+         h('b',null,b.title),h('span',null,text),
+         gold(e)&&h('strong',null,t('Você também ganhou a edição ouro.','You also earned the gold edition.')),
+         !result&&h('span',{className:'dt-when'},range,t(' · até ',' · until '),c.en?hour:hour.replace(':','h'),t(' de Brasília',' Brasília time')),
+         h('time',{dateTime:e.posted},t('Aviso de ','Posted '),when(e.posted),t(' · Brasília',' · Brasília time'))),
+        h('span',null,action,' →'))
+     }
+     return h('button',{className:'dt-banner',key:e.date,type:'button','aria-haspopup':'dialog',
        'data-edition':e.date,'data-phase':e.phase,onClick:()=>open(e)},
        h(Plate,{e,seal:true}),h('span',null,
-        h('small',null,feed?t('Publicado em ','Published ')+when(e.posted)+t(' · Brasília',' · Brasília time'):name+' · '+status(e)),
-        h('b',null,feed?status(e)+' · '+b.occasion:b.title),
-        h('span',null,(feed?date(e):b.occasion+' · '+span(e))+' · '+mode(e)),
-        feed&&h('span',null,windowText(e)),
-        window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:c.clock,received:c.received,start:e.start,end:e.end,en:c.en}),
-        result&&h('strong',null,won(e)?t('Verso conquistado','Card back earned'):t('Selo guardado','Stamp collected'),
-         gold(e)&&t(' + edição ouro',' + gold edition'))),
+        h('small',null,name+' · '+status(e)),
+        h('b',null,b.title),h('span',null,b.occasion+' · '+span(e)+' · '+mode(e)),
+        window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:c.clock,received:c.received,start:e.start,end:e.end,en:c.en})),
        h('span',null,unread.includes(e)&&h('i',{'aria-label':t('Novo','New')}),live(e)?t('Jogar','Play'):t('Ver','View'),' →'))
    }
    const hub=h('button',{type:'button',className:'dt-link',onClick:()=>open(next),'aria-haspopup':'dialog'},
-     name,' · ',t('Calendário e selos','Calendar and stamps'),' →');
+     place==='news'?t('Calendário e selos','Calendar and stamps'):name+' · '+t('Calendário e selos','Calendar and stamps'),' →');
    return h(Fragment,null,
      place==='profile'?(pinned&&h('button',{type:'button',className:'dt-pin',onClick:()=>open(pinned),'aria-haspopup':'dialog'},
        h(Plate,{e:pinned,seal:true}),h('span',null,h('small',null,t('Meu broche · Só eu vejo','My pin · Private')),

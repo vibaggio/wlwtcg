@@ -70,9 +70,11 @@ body:has(#fc-sheet[open]) {overflow:hidden}
   & .fc-entry {padding:12px; border-radius:16px; background:var(--ea-tint); font-size:.97rem}
   & .fc-pill:is(:hover,button) {min-height:44px; padding:10px 14px; border-radius:22px; color:var(--fc-bg); background:var(--fc-c); flex:none; white-space:nowrap}
   & .fc-event {padding:12px; background:var(--ea-panel); border:1px solid var(--ea-line); border-radius:16px; gap:12px; line-height:1.26}
-  & .fc-art {flex:none; display:grid; place-items:center; width:58px; height:58px}
-  & .fc-art :is(canvas,svg) {display:block; width:100%; height:100%; object-fit:cover; border-radius:10px; overflow:hidden}
-  & .fc-art svg {object-fit:contain}
+  /* A paisagem mede 320 × 120. O tamanho natural não pode alargar a coluna da miniatura. */
+  & .fc-art {flex:none; position:relative; display:block; width:58px; height:58px; overflow:hidden; border-radius:10px}
+  & .fc-art > :is(canvas,svg) {display:block; position:absolute; inset:0; width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain}
+  & .fc-art > canvas {object-fit:cover; image-rendering:pixelated}
+  & .fc-event > span:not(.fc-art) {flex:1; min-width:0}
   & .fc-item .fc-art {width:46px; height:46px}
   & .fc-event strong {display:block; font:700 1.15rem/1.2 var(--ea-serif); margin:4px 0}
   & .fc-kind {font-size:.77rem; color:var(--fc-kind,#855117); font-weight:700}

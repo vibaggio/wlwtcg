@@ -12,10 +12,16 @@
       readers.set(posts,onRead);
       return ()=>readers.delete(posts);
     },[posts,onRead]);
-    return h(React.Fragment,null,h(Cover,props),
-     window.EmaeCycles&&h(EmaeCycles,{mode:'today',lang:props.lang}),
-     window.EmaeDates&&h(EmaeDates.Trigger,{place:'today'}));
+    return h(React.Fragment,null,h(Cover,props),!props.featureSpecies&&h(TodayEvents,{lang:props.lang}));
   };
+
+  // A capa e os atalhos formam uma única linha no computador. Os eventos
+  // vêm depois dos dois, inclusive quando os dados chegam em momentos diferentes.
+  function TodayEvents({lang}){
+    return h(React.Fragment,null,window.EmaeCycles&&h(EmaeCycles,{mode:'today',lang}),
+      window.EmaeDates&&h(EmaeDates.Trigger,{place:'today'}));
+  }
+  if(window.EmaeMobile)EmaeMobile.TodayEvents=TodayEvents;
 
   function secureUrl(value){
     if(!/^https:\/\//i.test(value))return null;
@@ -23,7 +29,6 @@
   }
   function icon(name){
     const path={
-      page:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',
       pin:'m14 3 7 7-3 1-4 4-1 4-8-8 4-1 4-4zM9 15l-6 6',
       arrow:'M4 12h16m-6-6 6 6-6 6',
       close:'m6 6 12 12M18 6 6 18',
@@ -39,15 +44,28 @@
       post.pinned&&h('span',{role:'img','aria-label':pin,title:pin},icon('pin')),
       post.category&&h('b',null,post.category),
       date&&Number.isFinite(date.valueOf())&&h('time',{dateTime:date.toISOString()},
-        date.toLocaleDateString(en?'en-US':'pt-BR',{day:'numeric',month:'short',year:'numeric'})));
+        date.toLocaleDateString(en?'en-US':'pt-BR',{day:'numeric',month:'short',year:'numeric',timeZone:'America/Sao_Paulo'})));
   }
-  function Photo({post,full}){
+  const artwork={
+    'brand/trilhas/river.webp':['O rio entre as árvores do Pantanal','River among Pantanal trees'],
+    'brand/trilhas/atlantic.webp':['Mata Atlântica entre as serras','Atlantic Forest in the mountains'],
+    'brand/trilhas/grassland.webp':['Os campos do Pampa','Grasslands of the Pampa'],
+    'brand/packs/arara-fechado-v1.webp':['Pacote de cartas','Card pack','pack'],
+    'emae/versos/artes/guara.webp':['Verso de carta','Card back','back']
+  };
+  function Photo({post,full,en}){
     const src=secureUrl(post.image_url);
+    const media=src&&new URL(src);
+    const path=media&&(media.origin===location.origin||media.origin==='https://wildlens.com.br')?media.pathname.slice(1):'';
+    const info=artwork[path],photo=typeof headerPhotos==='undefined'?null:headerPhotos.find(x=>x.preview===path);
+    const credit=post.image_credit||photo?.photographer;
+    const alt=post.image_alt||(en?photo?.english:photo?.common_name)||info?.[+en]||'';
     const [broken,setBroken]=useState(null);
-    const image=src&&broken!==src&&h('img',{src,alt:full?post.image_alt||'':'',referrerPolicy:'no-referrer',
+    const image=src&&broken!==src&&h('img',{src,alt:full?alt:'',referrerPolicy:'no-referrer',
       loading:full?'eager':'lazy',onError:()=>setBroken(src)});
-    if(!full)return h('span',{className:'ea-news-photo'},image||icon('page'));
-    return image&&h('figure',null,image,post.image_credit&&h('figcaption',null,post.image_credit));
+    if(!full)return image&&h('span',{className:'ea-news-photo','data-object':info?.[2]},image,
+      credit&&h('span',{className:'ea-byline'},'© ',credit));
+    return image&&h('figure',{'data-object':info?.[2]},image,credit&&h('figcaption',null,credit));
   }
 
   NewsTab=function NewsWithCalendar(props){
@@ -71,7 +89,7 @@
       h('div',{className:'ea-news-list',ref:list},items.slice(0,limit).map(post=>
         h('button',{type:'button',key:post.id,className:'ea-news-story','aria-haspopup':'dialog',
           onClick:()=>readers.get(posts)?.(post)},
-          h(Photo,{post}),
+          h(Photo,{post,en}),
           h('span',{className:'ea-news-copy'},
             h(Metadata,{post,en}),
             h('strong',null,post.title),
@@ -105,8 +123,8 @@
       h('article',{tabIndex:0,'aria-labelledby':'ea-news-heading'},
         h('h2',{id:'ea-news-heading'},p.title),
         summary&&summary!==p.title.trim()&&!body?.startsWith(summary)&&h('p',{className:'ea-news-intro'},summary),
-        h(Photo,{post:p,full:true}),
-        body&&h('p',null,body),
+        h(Photo,{post:p,full:true,en}),
+        body&&body.split(/\n\s*\n/).map((para,i)=>h('p',{key:i},para)),
         (p.cta_tab||url)&&h('footer',null,
           p.cta_tab&&h('button',{type:'button',onClick:()=>{onNavigate(p.cta_tab);onClose()}},
             p.cta_label||(en?'Open':'Abrir'),icon('arrow')),

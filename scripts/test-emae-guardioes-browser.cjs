@@ -39,7 +39,19 @@ function session(){
   page.setDefaultTimeout(6500);page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
   page.on('console',m=>{if(m.text().includes('attribute d:'))errors.push(m.text())});
   await routeApp(page,writes,session);await page.addInitScript(()=>localStorage.setItem('wl_app_welcome_v1_fixture','seen'));
-  await page.goto(origin);await tap('.gg-entry');await q('.gg-book').waitFor();
+  await page.goto(origin);await q('.gg-entry').waitFor();
+  for(const width of [390,850,851,1024,1366,1920]){
+   await page.setViewportSize({width,height:860});
+   await page.evaluate(()=>document.fonts.ready);
+   assert(await page.evaluate(()=>{
+    const rect=s=>document.querySelector(s).getBoundingClientRect();
+    const hero=rect('.wl-highlights'),quick=rect('.ea-quick'),entry=rect('.gg-entry');
+    const desktop=document.querySelector('.wl-book').dataset.handheld==='false';
+    return (desktop?Math.abs(hero.top-quick.top)<2&&quick.left>=hero.right:quick.top>=hero.bottom-1)
+      &&entry.top>=Math.max(hero.bottom,quick.bottom)-1;
+   }),'home layout with yearbook at '+width);
+  }
+  await page.setViewportSize({width:390,height:850});await tap('.gg-entry');await q('.gg-book').waitFor();
   const shot=async n=>{if(process.env.WL_ARTIFACTS)await q('dialog:has(.gg-book)').screenshot({path:path.join(process.env.WL_ARTIFACTS,n+'.png')})};
   const fit=async width=>{
    await page.setViewportSize({width,height:870});await page.waitForTimeout(45);

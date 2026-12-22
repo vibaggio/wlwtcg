@@ -65,6 +65,17 @@ function session(){
  assert.match(await q('.fc-right').innerText(),/Pendente/);
  await click('[data-mode="events"]');await shot('list');
  await click('.fc-list [data-code="vazante"]');await wait('.fc-right canvas');
+ for(const width of [320,390,746,850,1024,1366]){
+   await p.setViewportSize({width,height:844});
+   const fits=await p.evaluate(()=>Array.from(document.querySelectorAll('.fc-event')).every(card=>{
+     const [art,copy]=card.children;
+     const a=art.getBoundingClientRect(),img=art.firstElementChild.getBoundingClientRect();
+     return img.width>0&&img.height>0&&img.left>=a.left-1&&img.right<=a.right+1&&
+       img.top>=a.top-1&&img.bottom<=a.bottom+1&&copy.getBoundingClientRect().left>=img.right+6;
+   }));
+   assert(fits,'calendar thumbnail overlaps its label at '+width);
+ }
+ await p.setViewportSize({width:390,height:844});
  await click('.fc-month .fc-now');
  await p.evaluate(()=>{calendarQA.bad=true});
  await click('.fc-entry .fc-pill');await wait('.fc-right [role=status]');

@@ -16,24 +16,30 @@
   & .ea-news { padding-bottom:16px }
   & .ea-news-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(calc((100% - 32px)/3),1fr)); gap:16px }
   & button.ea-news-story {
-    padding:0 0 12px; gap:0; min-width:0; white-space:normal; align-content:start;
+    padding:0 0 16px; gap:0; min-width:0; white-space:normal; align-content:start;
     display:grid; grid-template-columns:minmax(0,1fr) auto; overflow:hidden; text-align:left;
     background:var(--ea-paper); color:var(--ea-ink); border:1px solid var(--ea-line);
     border-radius:14px; font:400 1rem/1.4 var(--ea-sans); box-shadow:none; cursor:pointer;
   }
   & button.ea-news-story:not(:disabled):hover { background:var(--ea-tint); border-color:var(--ea-soft); filter:none }
   & .ea-news-photo {
-    display:grid; place-items:center; grid-column:1/-1; height:clamp(115px,16cqi,175px); overflow:hidden;
+    display:grid; place-items:center; grid-column:1/-1; position:relative; height:clamp(120px,17cqi,192px); overflow:hidden;
     background:var(--ea-tint); color:var(--ea-soft);
   }
   & .ea-news-photo img { display:block; width:100%; height:100%; min-height:0; object-fit:cover; object-position:50% 28% }
-  & .ea-news-photo svg { width:30px; height:30px }
+  & .ea-news-photo[data-object] img { object-fit:contain; padding:8px }
+  & .ea-news-photo[data-object=back] img { transform:rotate(-7deg) scale(.92) }
+  & .ea-news-photo .ea-byline {
+    position:absolute; bottom:7px; right:7px; padding:3px 7px; background:#061b17ce;
+    color:#fffdf3; border-radius:8px; font:400 .73rem/1.25 var(--ea-sans);
+  }
+  & .ea-news-story:not(:has(.ea-news-photo)) { grid-template-columns:minmax(0,1fr) auto }
+  & .ea-news-story:not(:has(.ea-news-photo)) .ea-news-copy {grid-column:1}
+
   & .ea-news-copy { display:grid; gap:7px; min-width:0; align-self:start; padding:13px 0 0 14px; overflow-wrap:anywhere }
   & .ea-news-copy strong { font:700 clamp(1.14rem,2.4cqi,1.48rem)/1.13 var(--ea-serif); letter-spacing:-.03em }
   & .ea-news-deck { color:var(--ea-soft); font-size:.9rem }
-  & .ea-news-copy :is(strong,.ea-news-deck) {
-    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
-  }
+
   & .ea-news-story>svg { margin:13px 12px 0 6px; align-self:start }
   & .ea-news-pages {
     display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap;
@@ -69,9 +75,11 @@
       align-items:center; align-content:center; padding:13px 0; border:0;
       border-top:1px solid var(--ea-line); border-radius:0; background:transparent;
     }
+    & button.ea-news-story:not(:has(.ea-news-photo)) { grid-template-columns:minmax(0,1fr) auto }
+    & .ea-news-photo .ea-byline { display:none }
     & .ea-news-photo { grid-column:1; border-radius:10px; height:clamp(78px,22cqi,110px) }
     & .ea-news-copy { align-self:center; padding:0; gap:5px }
-    & .ea-news-copy strong { -webkit-line-clamp:3 }
+    & .ea-news-copy strong { font-size:1.14rem }
     & .ea-news-story>svg { align-self:center; margin:0 }
     & .ea-news-pages { margin-top:5px }
   }
@@ -79,7 +87,15 @@
 @container (max-width:460px) {
   #root .wl-book main[data-view=hoje] .today-dashboard>.today-news .ea-news {
     & button.ea-news-story { grid-template-columns:clamp(68px,24cqi,104px) minmax(0,1fr) }
-    & .ea-news-story>svg, & .ea-news-deck { display:none }
+    & button.ea-news-story:not(:has(.ea-news-photo)) {grid-template-columns:1fr}
+    & .ea-news-story>svg { display:none }
+    & .ea-news-copy .ea-news-deck { grid-column:1/-1; display:block; font-size:.89rem; line-height:1.45 }
+    & button.ea-news-story:has(.ea-news-photo) .ea-news-copy { display:contents }
+    & .ea-news-photo { grid-row:1/3; height:100%; min-height:85px; max-height:118px }
+    & .ea-news-meta { align-self:end }
+    & .ea-news-copy strong {align-self:start}
+    & button.ea-news-story {row-gap:7px}
+
   }
 }
 
@@ -110,6 +126,7 @@ html:has(.ea-news-reader[open]) { overflow:hidden }
   & p { color:inherit; font:inherit; white-space:pre-wrap }
   & .ea-news-intro { color:var(--ea-soft); font-size:1.07rem }
   & img:not([hidden]) { width:100%; max-height:37dvh; object-fit:contain; margin:0; border-radius:12px; background:var(--ea-paper) }
+  & figure:not([data-object]) img {display:block; height:auto}
   & figcaption { color:var(--ea-soft); text-align:right; font-size:.83rem; padding-top:4px }
   & footer { display:flex; flex-wrap:wrap; gap:10px; padding:16px 0 0; border-top:1px solid var(--ea-line) }
   & a { background:none; color:var(--ea-ink); text-underline-offset:4px; text-decoration:underline }
