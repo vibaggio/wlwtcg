@@ -49,7 +49,10 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
 function Postcard({art,seal,look,avatar,stage}){
  const h=React.createElement, portal=ReactDOM.createPortal;
  const scene=[0,7,5][look],visitor=['capivara','quati','beija-flor'][look];
- const configs=[{body:'fem',skin:5,cabeca:'chapeu',outfit:'colete',mao:'camera',camera:'cam-cobre',hairstyle:'cacheado_longo'},{body:'masc',skin:3,cabeca:'gorro',outfit:'moletom',olhos:'oculos',mao:'binoculo'},{body:'nb',skin:7,cabeca:'bandana',outfit:'safari',mao:'camera',camera:'cam-azul',hairstyle:'crespo_curto'}];
+ const configs=[
+  {shape:'d',stance:'close',hair:'cobre',lashes:true,brows:'arch',skin:5,cabeca:'chapeu',outfit:'colete',mao:'camera',camera:'cam-cobre',hairstyle:'cacheado_longo'},
+  {shape:'e',stance:'wide',hair:'cafe',hairstyle:'topete',skin:3,cabeca:'gorro',outfit:'moletom',olhos:'oculos',mao:'binoculo'},
+  {shape:'c',stance:'lean',hair:'ameixa',cuffs:true,brows:'line',skin:7,cabeca:'bandana',outfit:'safari',mao:'camera',camera:'cam-azul',hairstyle:'crespo_curto'}];
  return h(React.Fragment,null,
   portal(h(React.Fragment,null,
    h(FieldSprites.Pixel,{className:'scene',token:scene,draw:()=>fieldPostcard(scene)}),
@@ -555,7 +558,11 @@ area.addEventListener('keydown',e=>{
 });
 function navigate(target){
  opener=null;
- if(dialog.open)dialog.close();
+ if(dialog.open){
+  dialog.close();
+  // Release the scroll lock before focusing the destination. The close event is asynchronous.
+  document.documentElement.removeAttribute('data-emae-modal');
+ }
  target.tabIndex=-1;
  target.focus({preventScroll:true});
  target.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
