@@ -39,6 +39,7 @@
   return h('section',{className:'ea-equilibrio','data-full':full,'aria-label':'Equilíbrio'},
    h('div',{className:'eq-tools'},
     h('span',null,en?'Local game in Portuguese · No rewards or collection changes':'Partida local · Sem prêmios ou alterações na coleção'),
+    !full&&window.EmaeDiscoveries&&h(EmaeDiscoveries,{key:userId,mode:'game',lang}),
     h('button',{type:'button',className:'ghost','aria-pressed':full,onClick:()=>expand(!full)},label),
     !full&&h('button',{type:'button',className:'ghost',onClick:()=>onNavigate('hoje')},en?'Leave':'Sair')),
    status==='loading'&&h('p',{role:'status'},en?'Preparing the game…':'Preparando a partida…'),
