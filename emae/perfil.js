@@ -132,6 +132,7 @@ function FieldPublicProfile({username,lang,expanded=false}){
   window.EmaeRoots&&window.EmaeStationArt&&h(EmaeRoots,{key:username,data:p,decor,lang,guardian}),
   window.EmaeDiscoveries&&h(EmaeDiscoveries,{key:'discover-'+username,mode:'public',username,lang}),
   window.EmaeHorizons&&h(EmaeHorizons,{key:'horizons-'+username,mode:'public',username,lang,onStation:setGuardian}),
+  window.EmaeCycles&&h(EmaeCycles,{mode:'public',username,lang,key:'cycle-'+username}),
   h('h2',null,t('Cartas em destaque','Showcased cards')),
   p.showcase?.length?h(FieldGallery,{cards:p.showcase,lang,display:decor.display}):
    h('p',null,p.is_me?t('Abra uma carta na Coleção e escolha Destacar.','Open a card in Collection and choose Showcase.'):
@@ -308,6 +309,7 @@ function AchievementsTab({onClaimed,lang}){
    window.EmaeDiscoveries&&h(EmaeDiscoveries,{mode:'awards',lang}),
    window.EmaeHorizons&&h(EmaeHorizons,{mode:'awards',lang}),
    ready.length>0&&h('button',{className:'ea-gold',onClick:()=>claim(),disabled:busy},t('Resgatar tudo','Claim all'),' (',ready.length,')')),
+  window.EmaeCycles&&h(EmaeCycles,{lang,mode:'hub'}),
   notice&&h('p',{className:'ea-message',ref:feedback,role:notice.error?'alert':'status'},notice.text),
   h(FieldStatus,{state,en}),
   state.data&&(all.length?h(React.Fragment,null,

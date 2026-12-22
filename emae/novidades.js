@@ -12,7 +12,8 @@
       readers.set(posts,onRead);
       return ()=>readers.delete(posts);
     },[posts,onRead]);
-    return h(Cover,props);
+    return h(React.Fragment,null,h(Cover,props),
+     window.EmaeCycles&&h(EmaeCycles,{mode:'today',lang:props.lang}));
   };
 
   function secureUrl(value){
