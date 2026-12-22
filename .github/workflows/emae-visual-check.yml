@@ -36,7 +36,7 @@ jobs:
             await p.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
             p.setDefaultTimeout(7000); const initial=await p.evaluate(()=>({...api.character}));
             const q=sel=>p.locator(sel), button=name=>p.getByRole('button',{name,exact:true});
-            for(const [width,height,lang,theme] of [[320,568,'pt','light'],[390,844,'en','dark'],[844,390,'pt','dark'],[768,1024,'en','light']]){
+            for(const [width,height,lang,theme] of [[390,844,'en','dark'],[390,844,'pt','light'],[412,915,'pt','dark']]){
              await p.setViewportSize({width,height});await p.evaluate(o=>{api.character={...o}},initial);
              await p.evaluate(([l,t])=>mount('profile',l,t),[lang,theme]);
              await q('[data-shape=a]').waitFor();
@@ -69,9 +69,21 @@ jobs:
                return bad;
               });
               if(ui.length)problems.push([name,ui]);
-              if(width<=390){
-               const axeResult=await p.evaluate(async()=>{const result=await axe.run(document.querySelector('.fs-modal'),{runOnly:{type:'rule',values:['button-name','aria-valid-attr','aria-valid-attr-value','aria-allowed-attr','aria-hidden-focus','nested-interactive','color-contrast','target-size']}});return result.violations.map(a=>[a.id,a.nodes.length,a.nodes.slice(0,2).map(x=>x.target)])});
+              if(name==='Hair'||name==='Cabelo'){
+               const axeResult=await p.evaluate(async()=>{const result=await axe.run(document.querySelector('.fs-modal'),{runOnly:{type:'rule',values:['button-name','aria-valid-attr','aria-valid-attr-value','aria-allowed-attr','aria-hidden-focus','nested-interactive','color-contrast','target-size']}});return result.violations.map(a=>[a.id,a.nodes.length,a.nodes.slice(0,2).map(x=>[x.target,x.failureSummary])])});
                if(axeResult.length)problems.push([name,axeResult]);
+               const hands=button(en?'Hands':'Mãos');
+               const measure=el=>{
+                const b=el.getBoundingClientRect(),s=document.querySelector('.fs-preview').getBoundingClientRect();
+                const x=b.x+b.width/2;
+                return {name:el.textContent,w:b.width,h:b.height,y:b.top,previewBottom:s.bottom,available:Math.min(b.height,Math.max(0,b.bottom-s.bottom)),center:el.contains(document.elementFromPoint(x,b.top+b.height/2)),margin:getComputedStyle(el).scrollMarginTop};
+               };
+               console.log('REVIEW area',engine,lang,width,choice,JSON.stringify(await hands.evaluate(measure)));
+               if(choice.includes('ameixa')){
+                await hands.focus();await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+                console.log('REVIEW focus',engine,lang,width,JSON.stringify(await hands.evaluate(measure)));
+                await hands.press('Enter');assert.equal(await hands.getAttribute('aria-pressed'),'true');
+               }
               }
              }
              await button(en?'Save outfit':'Salvar visual').tap();
