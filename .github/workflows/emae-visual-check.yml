@@ -14,10 +14,12 @@ jobs:
           persist-credentials: false
       - run: npm install --no-audit --no-fund --ignore-scripts --no-save playwright@1.56.1 react@18.3.1 react-dom@18.3.1
       - run: ./node_modules/.bin/playwright install chromium --only-shell
-      - run: node scripts/test-emae-browser.cjs
+      - run: node scripts/test-notebook-deck-browser.cjs
       - if: always()
-        run: node scripts/test-entrada-browser.cjs
+        run: node scripts/test-pantanal-browser.cjs
       - if: always()
-        run: node scripts/test-emae-perfil-browser.cjs
+        run: node scripts/test-emae-integracao-browser.cjs
       - if: always()
-        run: node scripts/test-trilhas-visual-browser.cjs
+        run: node scripts/test-emae-loja-browser.cjs
+      - if: always()
+        run: node scripts/test-trilhas-pages-browser.cjs

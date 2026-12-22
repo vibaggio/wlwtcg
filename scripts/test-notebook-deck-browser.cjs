@@ -121,7 +121,7 @@ const contrast=(a,b)=>{
  await page.getByText('Nenhuma carta encontrada com estes filtros.',{exact:true}).waitFor();
  assert.deepEqual(await mutations(),[]);
  await page.getByRole('button',{name:'Criar sala',exact:true}).click();
- await page.getByText('Convide outro jogador',{exact:true}).waitFor();
+ await page.getByText('Convide alguém para jogar',{exact:true}).waitFor();
  assert.deepEqual((await mutations()).map(x=>x.args),[{p_action:'create',p_cards:['cap-alt','otter','coati']}]);
  await page.evaluate(()=>mount('en','synthetic-en'));
  await page.getByText('0/3 species',{exact:true}).waitFor();
