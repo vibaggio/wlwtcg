@@ -326,8 +326,10 @@ async function load(p) {
     await button('Corpo').click(); await click('[data-shape=e]');
     await button('Cabelo').click();
     assert.equal(await loc('[data-hair]').count(), 12);
-    assert.equal(await loc('[data-hairstyle]').count(), 11);
+    assert.equal(await loc('[data-hairstyle]').count(), 12);
     await button('Vermelho').click();
+    await button('Sem cabelo').click();
+    assert.equal(await button('Vermelho').getAttribute('aria-pressed'), 'true');
     await button('Crespo longo').click();
     await button('Pele').click();
     assert.equal(await loc('[data-skin]').count(), 8);

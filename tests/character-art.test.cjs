@@ -75,8 +75,8 @@ test('each handheld object fits the existing sprite with a visible wrist and gri
   }
 });
 
-test('eleven cuts fit every hat, retain the hat artwork and leave the glasses visible', () => {
-  assert.equal(art.styles.length, 11);
+test('twelve styles fit every hat, retain the hat artwork and leave the glasses visible', () => {
+  assert.equal(art.styles.length, 12);
   // Shop icons are cropped to the outline. Pin the top-left of each one on the sprite.
   const origin = {
     chapeu: [4, 2], bandana: [4, 6], gorro: [8, 0], palha: [4, 2], bone: [9, 1],
@@ -123,5 +123,46 @@ test('tones apply to the face, neck, arms and both hands, with and without an ob
     const base = art.person({ body });
     for (const skin of [0, '2', null, 9, 3.5, {}, false])
       assert.deepEqual(art.person({ body, skin, hairstyle: 'constructor' }), base);
+  }
+});
+
+test('a bare head follows the skin tone and keeps the dye out of every view', () => {
+  for (const cabeca of hats) for (let skin=1;skin<=8;skin++) {
+    const cfg={hairstyle:'sem_cabelo',skin,cabeca,hair:'ameixa',stud:'aqua'};
+    const other={...cfg,hair:'azul'};
+    assert.equal(art.appearance(cfg).hair,'ameixa');
+    assert.deepEqual(art.person(cfg),art.person(other));
+    assert.deepEqual(art.trailFrames(cfg),art.trailFrames(other));
+    if (cabeca==='none') assert.equal(art.person(cfg)[10][22],art.skinTones[skin-1]);
+  }
+});
+
+test('Trilhas preserves lashes and brows in front and profile, behind lenses', () => {
+  function views(cfg) {
+    const {frames,palette}=art.trailFrames(cfg);
+    return frames.map(grid=>grid.map(row=>row.map(i=>palette[i])));
+  }
+  for (const hairstyle of art.styles) for(const skin of [1,4,8]) {
+    const cfg={hairstyle,skin};
+    const off=views(cfg), on=views({...cfg,lashes:true});
+    const brows=['line','arch','bold'].map(brows=>views({...cfg,brows}));
+    for (const i of [0,1]) {
+      assert.notDeepEqual(off[i],on[i],hairstyle);
+      assert.equal(new Set(brows.map(f=>JSON.stringify(f[i]))).size,3);
+    }
+    assert.deepEqual(off[2],on[2]);
+    for (const olhos of eyes.slice(1)) {
+      assert.deepEqual(views({...cfg,olhos}),views({...cfg,olhos,lashes:true}));
+    }
+  }
+});
+
+test('camera finish follows the grip and the shop icon, leaving other tools alone', () => {
+  const finishes=[undefined,'cam-musgo','cam-cobre','cam-azul'];
+  for (const mao of ['camera','lupa']) {
+    for (const draw of [camera=>art.piece('mao',mao,camera),camera=>art.person({mao,camera})]) {
+      const variants=finishes.map(c=>JSON.stringify(draw(c)));
+      assert.equal(new Set(variants).size,mao==='camera'?4:1);
+    }
   }
 });
