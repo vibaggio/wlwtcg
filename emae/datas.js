@@ -1,0 +1,241 @@
+// Dias de campo · one authenticated snapshot for Today, the bell, News
+// and Achievements. Nothing from the device clock decides eligibility.
+window.EmaeDates=(()=>{
+ 'use strict';
+ const {createElement:h,Fragment,useRef,useState,useEffect,useLayoutEffect,useContext}=React;
+ const themes=window.EmaeDateThemes,art=window.EmaeDateArt;
+ if(!themes||!art)return null;
+ const ctx=React.createContext(null),zone='America/Sao_Paulo';
+ const live=e=>['open','live','last'].includes(e.phase);
+ const stamp=e=>Array.isArray(e.solved),score=e=>e.solved?.length||0;
+ const won=e=>score(e)===3,gold=e=>e.goal>0&&e.points>=e.goal&&score(e)>0;
+ const key=e=>e.date+'/'+e.phase;
+ const byPriority=(a,b)=>Number(live(b))-Number(live(a))||Number(b.phase==='result')-Number(a.phase==='result')||a.date.localeCompare(b.date);
+ const id=(e,g=false)=>'data-'+e.code+'-'+e.date.slice(0,4)+(g?'-ouro':'');
+ function dictionary(lang){
+   const en=lang==='en',t=(pt,eng)=>en?eng:pt,locale=en?'en-GB':'pt-BR';
+   const fmt=new Intl.DateTimeFormat(locale,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:zone});
+   const date=new Intl.DateTimeFormat(locale,{day:'2-digit',month:'short',year:'numeric',timeZone:zone});
+   const statuses={scheduled:t('No calendário','Scheduled'),preview:t('Em breve','Coming up'),open:t('Rodada aberta','Now open'),
+    live:t('Em campo','In progress'),last:t('Último dia','Last day'),result:t('Resultado','Results'),past:t('Encerrado','Closed')};
+   return {en,t,name:t('Dias de campo','Field Days'),date:e=>date.format(new Date(e.date+'T12:00:00Z')),
+    when:value=>fmt.format(new Date(value)),status:e=>statuses[e.phase],copy:e=>themes[e.code][en?'en':'pt'],
+    mode:e=>e.goal?t('Em comunidade','Community'):t('Individual','Solo'),
+    windowText:e=>t('De ','From ')+fmt.format(new Date(e.start))+t(' até ',' until ')+fmt.format(new Date(e.end)-1)+t(' · Brasília',' · Brasília time')};
+ }
+ function Provider({children,account,view,lang}){
+   const [snapshot,set]=useState(null),[error,fail]=useState(false),[busy,lock]=useState(false);
+   const [seen,mark]=useState(()=>{try{const value=JSON.parse(localStorage.getItem('emae-dates:'+account));return Array.isArray(value)?value:[]}catch{return []}});
+   const [watch,observe]=useState(false);
+   const run=useRef(null),mounted=useRef(false),pending=useRef(false);
+   const active=view==='hoje'||view==='conquistas'||view==='conta';
+   async function load(play){
+     if(!mounted.current)return;
+     if(run.current){
+       if(!play){pending.current=true;return}
+       return 'busy';
+     }
+     const handle=new AbortController(),began=performance.now();
+     run.current=handle;lock(true);
+     const timeout=setTimeout(()=>handle.abort(),12000);
+     try{
+       let q=db.rpc('app_field_dates',{p_player:account,...play});
+       if(typeof q.abortSignal==='function')q=q.abortSignal(handle.signal);
+       const {data,error:err}=await q;
+       if(run.current!==handle||!mounted.current)return;
+       if(err||!Array.isArray(data?.items)||!Number.isFinite(Date.parse(data.next)-Date.parse(data.clock)))throw Error('unavailable');
+       const items=data.items.filter(e=>Object.hasOwn(themes,e.code));
+       const until=Date.parse(data.next)-Date.parse(data.clock)-(performance.now()-began);
+       if(until<=0){set(null);pending.current=true;return}
+       set({items,pin:data.pin,expires:performance.now()+until});fail(false);
+       return data.status;
+     }catch{
+       if(mounted.current&&run.current===handle){set(null);fail(true)}
+     }finally{
+       clearTimeout(timeout);
+       if(run.current===handle){
+         run.current=null;
+         if(mounted.current){
+           lock(false);
+           if(pending.current){pending.current=false;load()}
+         }
+       }
+     }
+   }
+   useEffect(()=>{
+     mounted.current=true;
+     return ()=>{mounted.current=false;run.current?.abort();run.current=null}
+   },[]);
+   useEffect(()=>{
+     if(!active)return;
+     load();
+     function resume(){if(!document.hidden)load()}
+     document.addEventListener('visibilitychange',resume);
+     window.addEventListener('pageshow',resume);
+     window.addEventListener('online',resume);
+     return ()=>{
+       document.removeEventListener('visibilitychange',resume);
+       window.removeEventListener('pageshow',resume);
+       window.removeEventListener('online',resume)
+     }
+   },[active,view]);
+   useEffect(()=>{
+     if(!snapshot||!active)return;
+     const ms=snapshot.expires-performance.now();
+     const timer=setTimeout(()=>{
+       if(performance.now()>=snapshot.expires-10)set(null);
+       if(!document.hidden)load()
+     },Math.max(0,Math.min(2147483000,ms+15)));
+     return ()=>clearTimeout(timer)
+   },[snapshot,active]);
+   const items=snapshot&&snapshot.expires>performance.now()?snapshot.items:[],notices=items.filter(e=>e.posted).sort(byPriority);
+   const observing=active&&watch&&items.some(e=>live(e)&&e.goal>e.points);
+   useEffect(()=>{
+     if(!observing)return;
+     const timer=setInterval(()=>{if(!document.hidden&&!run.current)load()},60000);
+     return ()=>clearInterval(timer)
+   },[observing]);
+   useEffect(()=>{
+     function sync(event){
+       if(event.key!=='emae-dates:'+account)return;
+       try{const list=JSON.parse(event.newValue);mark(Array.isArray(list)?list:[])}catch{}
+     }
+     window.addEventListener('storage',sync);
+     return ()=>window.removeEventListener('storage',sync)
+   },[account]);
+   function read(e){
+     let saved=[];
+     try{const list=JSON.parse(localStorage.getItem('emae-dates:'+account));if(Array.isArray(list))saved=list}catch{}
+     const next=notices.map(key).filter(k=>k===key(e)||seen.includes(k)||saved.includes(k));
+     mark(next);try{localStorage.setItem('emae-dates:'+account,JSON.stringify(next))}catch{}
+   }
+   const value={...dictionary(lang),account,lang,items,notices,load,error,read,busy,observe,pin:snapshot?.pin,
+    unread:notices.filter(e=>!seen.includes(key(e)))};
+   return h(ctx.Provider,{value},children)
+ }
+ function Badge(){
+   const c=useContext(ctx);
+   return c?.unread.length?h('span',{className:'dt-badge',role:'status','aria-label':c.t('Avisos novos','New notices')+' · '+c.unread.length},c.unread.length):null
+ }
+ function Plate({e,seal=false,foil=false}){
+   const {t}=useContext(ctx);
+   return h(art.Plate,{a:art.design(id(e,foil),t),stamp:seal,cls:seal?'dt-seal':'dt-print'})
+ }
+ function Trigger({place}){
+   const c=useContext(ctx),[chosen,choose]=useState(null);
+   if(!c)return null;
+   const {name,t,status,date,mode,copy,windowText,when,notices,items,busy,error,load,read,unread}=c;
+   // Results stay in News while another event may already need the Today banner.
+   const launch=notices.find(e=>live(e)||e.phase==='preview');
+   const next=launch||notices[0]||items.find(e=>e.phase==='scheduled')||items.at(-1);
+   function open(e){
+     if(e?.posted)read(e);
+     choose(e?.date||'auto');
+     if(!busy)load()
+   }
+   const today=place==='today',news=place==='news',pinned=items.find(x=>x.date===c.pin&&stamp(x));
+   function button(e,feed=false){
+     const b=copy(e),result=e.phase==='result';
+     return h('button',{className:'dt-banner'+(feed?' dt-info':''),key:e.date,type:'button','aria-haspopup':'dialog',
+       'data-edition':e.date,'data-phase':e.phase,onClick:()=>open(e)},
+       h(Plate,{e,seal:true}),h('span',null,
+        h('small',null,feed?t('Publicado em ','Published ')+when(e.posted)+t(' · Brasília',' · Brasília time'):name+' · '+status(e)),
+        h('b',null,feed?status(e)+' · '+b.occasion:b.title),
+        h('span',null,(feed?'':b.occasion+' · ')+date(e)+' · '+mode(e)),
+        feed&&h('span',null,windowText(e)),
+        result&&h('strong',null,won(e)?t('Verso conquistado','Card back earned'):t('Selo guardado','Stamp collected'),
+         gold(e)&&t(' + edição ouro',' + gold edition'))),
+       h('span',null,unread.includes(e)&&h('i',{'aria-label':t('Novo','New')}),live(e)?t('Jogar','Play'):t('Ver','View'),' →'))
+   }
+   const hub=h('button',{type:'button',className:'dt-link',onClick:()=>open(next),'aria-haspopup':'dialog'},
+     name,' · ',t('Calendário e selos','Calendar and stamps'),' →');
+   return h(Fragment,null,
+     place==='profile'?(pinned&&h('button',{type:'button',className:'dt-pin',onClick:()=>open(pinned),'aria-haspopup':'dialog'},
+       h(Plate,{e:pinned,seal:true}),h('span',null,h('small',null,t('Meu broche · Só eu vejo','My pin · Private')),
+        h('b',null,copy(pinned).title+' · '+pinned.date.slice(0,4))))):
+     today?(launch?button(launch):null):
+     news?h(Fragment,null,notices.map(e=>button(e,true)),next&&hub):
+     (next||error?hub:null),
+     chosen&&h(FieldProfileDialog,{title:name,en:c.en,close:()=>choose(null)},
+       h(Book,{initial:chosen})))
+ }
+ function Book({initial}){
+   const {items,copy,status,mode,date,t,account,lang,when,windowText,load,read,busy,error,observe,pin}=useContext(ctx);
+   const [selection,pick]=useState(initial),[filter,show]=useState('all'),[back,wear]=useState('');
+   const top=useRef();
+   const e=items.find(x=>x.date===selection)||items.find(live)||items.find(x=>x.phase!=='past')||items.at(-1);
+   useEffect(()=>{observe(true);return ()=>observe(false)},[]);
+   useLayoutEffect(()=>{
+     if(top.current){top.current.closest('dialog').scrollTop=0;top.current.focus({preventScroll:true})}
+   },[selection]);
+   function button(text,fn,attrs={}){
+     return h('button',{type:'button',onClick:fn,...attrs},text)
+   }
+   if(!e)return h('div',{className:'dt-book'},error?
+     h('p',{role:'alert'},t('Sem conexão com o calendário. Confira o progresso antes de repetir a jogada. ','Calendar unavailable. Check your progress before playing again. '),
+       button(t('Recarregar','Retry'),()=>load(),{disabled:busy})):
+     h('p',{role:'status'},t('Conferindo horários…','Checking times…')));
+   const b=copy(e),group=e.goal>0,ended=['past','result'].includes(e.phase);
+   const list=items.filter(x=>filter==='all'||(filter==='stamps'?stamp(x):filter==='group'?x.goal:!x.goal));
+   const title=t('Verso comemorativo','Commemorative back'),special=t('Edição ouro','Gold edition');
+   function prize(g,earned){
+     return h('div',{className:'dt-prize','data-earned':earned},
+       h(Plate,{e,foil:g}),h('div',null,h('b',null,g?special:title),
+        h('small',null,earned?t('Na sua coleção','In your collection'):g?
+         t('Acerte uma pista e ajude a comunidade a chegar a seis acertos.','Solve one clue and help the community reach six matches.'):
+         t('Resolva as três pistas.','Solve all three clues.')),
+        earned?button(t('Usar verso','Use back'),()=>wear(id(e,g)),{className:'dt-use'}):
+          h('small',null,ended?t('Não conquistado','Not earned'):t('Prévia','Preview'))))
+   }
+   return h('div',{className:'dt-book',ref:top,tabIndex:-1},
+    h('div',{className:'dt-hero',style:{background:'linear-gradient(115deg,'+themes[e.code].colors.slice(0,2).join(',')+')'}},
+     h(Plate,{e,seal:true}),h('div',null,h('small',null,status(e)+' · '+mode(e)),h('h3',null,b.title),
+      h('span',null,b.occasion+' · '+date(e)))),
+    h('div',{className:'dt-hours'},h('strong',null,windowText(e)),h('small',null,t('Aviso inicial em ','First notice on ')+when(e.announce)+t(' · Brasília',' · Brasília time'))),
+    h('p',null,b.note),
+    group&&h('div',{className:'dt-progress'},h('div',null,
+     h('strong',null,e.points>=e.goal?t('Meta alcançada','Goal reached'):t('Meta da comunidade','Community goal')),
+     h('b',null,e.points+' / '+e.goal)),h('progress',{value:e.points,max:e.goal,'aria-label':t('Acertos da comunidade','Community matches')}),
+     h('small',null,t('Até 3 acertos por pessoa. Jogue no seu tempo, sem formar equipe.','Up to 3 per person. Play at your own pace, no team setup needed.')),
+     gold(e)&&h('strong',{role:'status'},t('Edição ouro guardada na sua coleção.','Gold edition added to your collection.')),
+     live(e)&&button(t('Atualizar placar','Refresh score'),()=>load(),{disabled:busy})),
+    live(e)&&h(Puzzle,{e,key:e.date}),
+    h('div',{className:'dt-stamp','data-earned':stamp(e)},h(Plate,{e,seal:true}),
+      h('div',null,h('b',null,stamp(e)?t('Selo guardado','Stamp collected'):ended?t('Sem participação','No participation'):t('Selo de participação','Participation stamp')),
+       h('small',null,stamp(e)||ended?t('Suas pistas · ','Your clues · ')+score(e)+' / 3':
+        t('O selo é seu na primeira tentativa, mesmo se errar.','Your first try earns the stamp, even if you miss.')),
+       stamp(e)&&button(pin===e.date?t('Retirar broche do meu perfil','Remove pin from my profile'):t('Usar como broche privado','Wear as a private pin'),
+        ()=>load({p_edition:e.date,p_pin:pin!==e.date}),{className:'dt-pin-btn',disabled:busy,'aria-pressed':pin===e.date}))),
+    h('div',{className:'dt-prizes'},prize(false,won(e)),group&&prize(true,gold(e))),
+    h('small',null,t('Os selos e versos conquistados ficam com você. Veja os versos também em Meus versos.','Keep every stamp and card back you earn. Find your backs under My card backs.')),
+    h('h3',null,t('Calendário','Calendar')),
+    h('div',{className:'dt-filters'},[['all',t('Todos','All')],['solo',t('Individuais','Solo')],['group',t('Coletivos','Community')],['stamps',t('Meus selos','My stamps')+' · '+items.filter(stamp).length]].map(([k,label])=>button(label,()=>show(k),{key:k,'aria-pressed':filter===k}))),
+    h('div',{className:'dt-dates'},list.map(x=>button(h(Fragment,null,
+      h('small',null,date(x)+' · '+mode(x)),h('b',null,copy(x).occasion),
+      h('span',null,status(x)+(stamp(x)?t(' · Selo ✓',' · Stamp ✓'):''))),
+      ()=>{if(x.posted)read(x);pick(x.date);if(selection===x.date)top.current.closest('dialog').scrollTop=0},
+      {key:x.date,'data-day':x.date,'aria-pressed':x.date===e.date}))),
+    !list.length&&h('p',null,t('Seu primeiro selo vai aparecer aqui.','Your first stamp will appear here.')),
+    back&&h(EmaeVersos.Picker,{userId:account,lang,initial:back,close:()=>wear('')}))
+ }
+ function Puzzle({e}){
+   const {load,copy,busy,t}=useContext(ctx),b=copy(e);
+   const [note,tell]=useState(''),guard=useRef(false);
+   const clue=[1,2,3].find(n=>!e.solved?.includes(n));
+   async function answer(n){
+     if(guard.current||busy)return;
+     guard.current=true;tell('');
+     try{
+       const result=await load({p_edition:e.date,p_clue:clue,p_choice:n});
+       if(result==='retry')tell(t('Ainda não. Seu selo está guardado. Tente outra opção.','Not yet. Your stamp is safe. Try another answer.'));
+       else if(result==='correct'||result==='already')tell(t('Pista resolvida!','Clue solved!')+' '+b.labels[n-1]+'.')
+     }finally{guard.current=false}
+   }
+   return h('section',{className:'dt-play','aria-live':'polite'},
+    clue?h(Fragment,null,h('small',null,t('Pista ','Clue ')+clue+' / 3 · '+t('Tente quantas vezes quiser','Try as often as you like')),
+      h('h4',null,b.clues[clue-1]),h('div',null,b.labels.map((label,i)=>h('button',{type:'button',key:label,
+       disabled:busy,onClick:()=>answer(i+1)},label))),note&&h('p',{role:'status'},note)):
+     h('strong',{role:'status'},t('Três acertos! Seu verso já está na coleção.','Three matches! Your back is in the collection.')))
+ }
+ return {Provider,Trigger,Badge};
+})();

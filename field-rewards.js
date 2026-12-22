@@ -106,7 +106,7 @@ window.FieldRewards=(()=>{
   return h(ctx.Provider,{value:{en,t,data,wear,open,call,profile,navigate:travel,trailHint,still,motion,busy,fault}},
     h(globalThis.EmaeMobile?.Shell||'div',{className:'wrap revista-shell wl-book','data-mat':wear.mat,'data-rest':still||undefined,
      ...(navigation?{navigation,'data-handheld':navigation.mobile}:{})},
-     children,
+     globalThis.EmaeDates?h(EmaeDates.Provider,{account,view,lang,key:account},children):children,
      news&&!selected&&h('aside',{className:'fr-notice',role:'status'},
        h('button',{type:'button',onClick:()=>open(news)},small(news,data.owned[news]),h('span',null,t('Nova conquista','New reward'),h('b',null,entries[news].name[+en]+' ›'))),
        h('button',{type:'button',onClick:()=>announce(''),'aria-label':t('Fechar','Close')},'×')),

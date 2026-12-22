@@ -1,0 +1,66 @@
+// Original field emblems. The same vector plate is used in previews,
+// the personal stamp album and the card collection, never in the shop.
+window.EmaeDateArt=(()=>{
+ 'use strict';
+ const h=React.createElement,book=window.EmaeDateThemes;
+ const icons={
+  aurora:'M-33 6H33 M-26 15H26 M-15 24H15 M-20 5A20 20 0 0 1 20 5 M0-23V-34 M-18-15L-25-23 M18-15L25-23 M-26-5L-33-9 M26-5L33-9',
+  brejo:'M0 30V-17 M-4-19A4 4 0 1 0 4-19A4 4 0 1 0-4-19 M0-10Q-34-30-34-13T0-5Q-33 13-25 19T0 0Q23 27 28 15T0-5Q35 3 34-14T0-10 M-27-14L-7-8 M27-14L7-8',
+  fauna:'M-21 17C-20 8-11-9 0-9S22 12 21 18C19 29 7 20 0 20S-22 30-21 17Z M-9-15C-18-14-20-33-11-33S-2-15-9-15Z M9-15C18-14 20-33 11-33S2-15 9-15Z M-24 1C-34 4-37-14-30-16S-16-1-24 1Z M24 1C34 4 37-14 30-16S16-1 24 1Z',
+  agua:'M0-34C-4-22-22-5-22 8A22 22 0 0 0 22 8C22-5 4-22 0-34Z M-13 5Q-15 17 0 21 M-20 0Q-10-7 0 0T20 0',
+  solo:'M0 32V-9 M-1-4Q-24-1-29-23Q-6-26-1-4 M0-9Q1-32 24-32Q23-10 0-9 M-33 3H33 M-17 31L-13 22L0 15L14 22L20 30 M-13 22L-25 19 M14 22L26 16 M-18 10L-6 14 M6 14L14 9',
+  caatinga:'M-8 30V11Q-29 12-29-2V-12A6 6 0 0 1-17-12V-4Q-17 0-8-1V-24A8 8 0 0 1 8-24V4Q18 4 18-4V-8A6 6 0 0 1 30-8V-1Q30 17 8 16V30 M0-19V24 M-20 30H20',
+  vida:'M0-8Q-30-40-32-22Q-34-5-15 2Q-31 12-20 24Q-9 33 0 7Q10 33 20 24Q31 12 15 2Q34-5 32-22Q30-40 0-8Z M0 15V-9L-7-24 M0-9L7-24 M-22-16L-3 0L-14 15 M22-16L3 0L14 15',
+  ambiente:'M0-34V28 M0-34L-22-10H-13L-29 7H-12 M0-34L22-10H13L29 7H12 M-32 26Q0 10 32 26 M-15 30Q0 24 15 30 M-11-9L0 0L11-9',
+  oceanos:'M0-7Q-12-27-34-21Q-31 2-13 3Q-7 6-8 18H8Q7 6 13 3Q31 2 34-21Q12-27 0-7Z M-21-13Q-6-11-3 5 M21-13Q6-11 3 5 M-25 23Q-19 18-13 23T0 23T13 23T25 23',
+  mangue:'M-29 23Q-24 8-12 6Q-4 5-4-8L-16-21 M29 23Q24 8 12 6Q4 5 4-8L16-21 M0-14V-31 M-12 30L0 5L12 30 M-3-12Q-25-8-29-26Q-8-32-3-12Z M3-12Q25-8 29-26Q8-32 3-12Z M-28 18H28',
+  foto:'M0-31A31 31 0 1 1-.1-31Z M-7-12H7L14 0L7 12H-7L-14 0Z M-7-12L-17-25 M7-12L16-26 M14 0H31 M7 12L17 25 M-7 12L-16 26 M-14 0H-31',
+  biologia:'M-24 26L-8 9 M-31 22L-20 33 M-2-24A21 21 0 1 1-2 6A21 21 0 0 1-2-24Z M5-2Q-1-17 21-18Q21 1 5-2L16-13 M5-2L0 4',
+  vet:'M0 27C-8 19-32 3-32-12C-32-33-10-34 0-18C10-34 32-33 32-12C32 3 8 19 0 27Z M-24-3H-12L-5-13L3 8L10-3H24',
+  ave:'M-32 12Q-12 14-6 4Q-19-12-20-30Q-1-24 6-7Q14-19 20-9L35-13L21-4Q10 18-9 14L-25 24L-21 17Z M-9-16L4 0 M14-7H15',
+  pantanal:'M-32 20Q-24 13-16 20T0 20T16 20T32 20 M-20 29Q-14 24-7 29T7 29T20 29 M-23 11Q0-1 23 11 M0 3V-15 M0-15Q-16-27-31-9Q-20-30 0-20Q18-32 30-10Q16-27 0-15 M0-20Q0-28-9-33 M0-20L11-32',
+  onca:'M-20-18Q-34-33-33-11L-25-2Q-28 20 0 31Q28 20 25-2L33-11Q34-33 20-18Q0-28-20-18Z M-18-3L-8 2L-16 3Z M18-3L8 2L16 3Z M-6 11H6L0 16Z M0 16Q-4 23-10 18 M0 16Q4 23 10 18 M-4-14L0-9L4-14 M-17-13L-12-10 M17-13L12-10',
+  montanha:'M-36 16L-12-25L3 0L14-16L35 16Z M-22-8L-13-4L-5-12 M8-6L14-1L20-6 M3 0L-7 16 M-23 24H23 M-9 31H9',
+  pampa:'M-31 18Q-14 4 0 12T31 14 M-27 25Q-11 14 0 21T24 24 M0 12Q-5-9 6-32 M1-27Q-14-27-10-14L0-17 M3-20Q20-31 20-17L0-9 M-1-5Q-24-18-23-4L0 6 M8 4Q13-10 30-8Q28 3 8 4'
+ };
+ const seq=(n,draw)=>Array.from({length:n},(_,i)=>draw(i,360*i/n));
+ function design(id,t){
+   const m=/^data-([a-z]+)-(\d{4})(-ouro)?$/.exec(id),b=m&&book[m[1]];
+   if(!b)return null;
+   return {id,code:m[1],year:m[2],gold:!!m[3],nome:t(b.pt.title,b.en.title)+' · '+m[2]+(m[3]?t(' · Ouro',' · Gold'):'')};
+ }
+ function Plate({a,stamp=false,cls='vb-image'}){
+   const uid=React.useId().replace(/[^a-z0-9]/gi,''),id='dt'+uid;
+   const [ink,mid,tint]=book[a.code].colors,metal=a.gold?'#ffe295':tint,cream='#fff1ca';
+   const line=(d,props)=>h('path',{d,stroke:metal,strokeWidth:1.5,fill:'none',strokeLinecap:'round',strokeLinejoin:'round',...props});
+   const ring=(r,props)=>h('circle',{r,stroke:metal,strokeWidth:1.5,fill:'none',...props});
+   function spray(rot){
+     return h('g',{key:rot,transform:'rotate('+rot+')'},
+       line('M-106-65 Q-94-143 0-136 Q94-143 106-65 M-80-89 Q-76-132-19-111 M80-89 Q76-132 19-111'),
+       ...[-1,1].map(sign=>h('g',{key:sign,transform:'scale('+sign+' 1)'},
+         ...seq(6,i=>h('g',{key:i,transform:'rotate('+(-45+i*10)+' 0 -18) translate(0 -115)'},
+          line('M0 5Q-15-7 0-26Q15-7 0 5Z',{fill:i%2?mid:ink,strokeWidth:1.1}),line('M0 4V-15',{strokeWidth:.9}))),
+         line('M-100-143L-93-151L-86-143L-93-135Z',{fill:metal}),
+         line('M-93-151V-125 M-104-143H-82'))));
+   }
+   return h('svg',{role:'img','aria-label':a.nome,className:cls,viewBox:stamp?'-92 -92 184 184':'-126 -176 252 352',
+    xmlns:'http://www.w3.org/2000/svg',focusable:false},
+    h('defs',null,h('linearGradient',{id,x1:0,x2:1,y1:0,y2:1},
+     h('stop',{stopColor:mid}),h('stop',{offset:'.58',stopColor:ink}),h('stop',{offset:1,stopColor:a.gold?'#996129':mid}))),
+    !stamp&&h('g',null,
+     h('rect',{x:-126,y:-176,width:252,height:352,rx:13,fill:'url(#'+id+')'}),
+     ...[7,12,18].map((n,i)=>h('rect',{key:n,x:n-126,y:n-176,width:252-2*n,height:352-2*n,rx:14+i*4,
+       stroke:metal,fill:'none',strokeWidth:i===1&&a.gold?4:1,strokeDasharray:i===2?'1 4':undefined})),
+     ...seq(24,(i,r)=>line('M0-77L4-95L0-104L-4-95Z',{key:i,transform:'rotate('+r+')',fill:mid,opacity:.8})),
+     spray(0),spray(180)),
+    ring(85,{strokeWidth:stamp?10:2,strokeDasharray:stamp?'3 4':undefined,fill:ink}),
+    ring(78,{strokeWidth:4,strokeDasharray:a.gold?'8 3':'2 5'}),
+    ring(70,{fill:'url(#'+id+')'}),
+    ...seq(12,(i,r)=>line('M0-66L3-60L0-54L-3-60Z',{key:i,transform:'rotate('+r+')',fill:i%3===0?cream:metal,strokeWidth:.6})),
+    ring(50,{fill:ink,stroke:cream}),line(icons[a.code],{stroke:cream,strokeWidth:3.2,transform:'scale(1.15)'}),
+    !stamp&&h('g',null,h('rect',{x:-34,y:125,width:68,height:22,rx:11,fill:ink,stroke:metal}),
+     h('text',{x:1,y:141,fontFamily:'serif',fontSize:15,fontWeight:700,letterSpacing:3,fill:cream,textAnchor:'middle'},a.year),
+     a.gold&&line('M-17-129L-23-146L-10-139L0-152L10-139L23-146L17-129Z',{fill:metal,stroke:ink})));
+ }
+ return {Plate,design};
+})();

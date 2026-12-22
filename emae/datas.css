@@ -1,0 +1,94 @@
+/* Dias de campo. All decorations live inside the event and the earned prints. */
+#root .wl-book .ea-bell:has(.dt-badge){position:relative}
+#root .wl-book .ea-bell .dt-badge{
+ position:absolute;right:-2px;top:-2px;min-width:19px;height:19px;padding:1px 4px;border-radius:20px;
+ background:#ffcc74;color:#15372d;border:1px solid #193f33;font:700 12px/15px var(--ea-sans);
+}
+#root .wl-book main :is(.dt-banner,.dt-link,.dt-book){
+ min-width:0;width:100%;max-width:100%;box-sizing:border-box;font:400 1rem/1.42 var(--ea-sans);
+ white-space:normal;overflow-wrap:anywhere;text-transform:none;text-align:left;letter-spacing:normal;
+ & * {min-width:0;box-sizing:border-box}
+ & :is(small,b,span,strong,svg) {display:block;color:inherit}
+ & small{font:500 .85rem/1.4 var(--ea-sans)}
+ & .dt-seal{width:100%;max-width:86px;height:auto;aspect-ratio:1}
+}
+#root .wl-book main button.dt-banner{
+ background:#f5e8cb;color:#173c33;display:grid;grid-template-columns:68px minmax(0,1fr) auto;
+ align-items:center;gap:14px;padding:12px 18px 12px 14px;min-height:52px;border-radius:15px;
+ margin:0 0 16px;border:1px solid #dcc499;height:auto;cursor:pointer;box-shadow:none;text-shadow:none;
+ & b{font:700 1.33rem/1.17 var(--ea-serif);margin:2px 0}
+ & span span{font-size:.9rem}
+ &>span:last-child{font-weight:700;display:flex;align-items:center;gap:6px}
+ & i{width:9px;height:9px;border-radius:50%;background:#b44e28}
+ &.dt-info{background:var(--ea-tint);color:var(--ea-ink);border-color:var(--ea-line)}
+}
+#root .wl-book main button.dt-link{
+ display:block;border-radius:12px;padding:12px 14px;height:auto;min-height:48px;font-weight:700;cursor:pointer;
+ background:var(--ea-tint);border:1px solid var(--ea-line);color:var(--ea-ink);margin:0 0 12px
+}
+#root .wl-book main :is(button.dt-link,button.dt-banner):is(:hover,:focus-visible){
+ outline:2px solid var(--ea-focus);outline-offset:1px
+}
+#root .wl-book main .ea-personal .dt-book{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:14px;container:datebook / inline-size;outline:none;color:var(--ea-ink);
+ & button{min-height:46px;height:auto;padding:9px 12px;cursor:pointer;touch-action:manipulation}
+ & button:disabled{cursor:wait}
+ & .dt-hero{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:17px;
+   border-radius:15px;padding:18px;color:#fff9eb;background-color:#173c33}
+ & .dt-hero h3{font:700 clamp(1.35rem,4.8cqi,2rem)/1.14 var(--ea-serif);color:inherit;margin:3px 0 6px}
+ & .dt-hero small{font-weight:700}
+ & .dt-hours{display:grid;gap:3px}
+ & .dt-progress,.dt-play{padding:15px;display:grid;gap:10px;background:var(--ea-tint);border-radius:14px}
+ & .dt-progress>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ & .dt-progress button{justify-self:start}
+ & .dt-play{background:var(--ea-panel);border:1px solid var(--ea-line)}
+ & .dt-play h4{margin:0;font:700 1.2rem/1.25 var(--ea-serif);color:var(--ea-ink)}
+ & .dt-play>div,.dt-dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ & .dt-play button,button.dt-use{background:#175441;color:#fff8e9;border-color:#266a55}
+ & .dt-play button:enabled:hover,button.dt-use:hover{background:#103d31;color:white}
+ & .dt-prizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:9px}
+ & .dt-stamp,.dt-prize{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:12px}
+ & .dt-stamp[data-earned=false] .dt-seal{filter:grayscale(1);opacity:.62}
+ & .dt-prize{grid-template-columns:minmax(75px,30%) minmax(0,1fr);padding:12px;border-radius:14px;background:var(--ea-tint)}
+ & .dt-prize>div{display:grid;gap:6px;justify-items:start}
+ & .dt-print{width:100%;max-width:120px;justify-self:center;aspect-ratio:63/88;filter:drop-shadow(0 3px 4px #131d181f)}
+ & .dt-filters{display:flex;flex-wrap:wrap;gap:6px}
+ & .dt-filters button{border-radius:25px;font-size:.9rem}
+ & .dt-dates button{display:grid;align-content:start;text-align:left;gap:6px}
+ & .dt-dates b{font:700 1.04rem/1.18 var(--ea-serif)}
+ & .dt-dates small,.dt-dates span{font:500 .82rem/1.3 var(--ea-sans)}
+ & button[aria-pressed=true]{background:#173f35;color:#fff8e4}
+}
+@container datebook (max-width:580px){
+ #root .wl-book main .ea-personal .dt-book{
+  & .dt-dates{grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .dt-play>div{grid-template-columns:1fr}
+  & .dt-hero{grid-template-columns:62px minmax(0,1fr);gap:10px;padding:12px}
+  & .dt-hero span{font-size:.88rem}
+ }
+}
+@container datebook (max-width:360px){
+ #root .wl-book main .ea-personal .dt-book{
+  & .dt-dates{grid-template-columns:1fr}
+  & .dt-hero{grid-template-columns:1fr}
+  & .dt-seal{max-width:54px}
+  & .dt-prize{grid-template-columns:72px minmax(0,1fr);gap:10px}
+ }
+}
+@media (max-width:640px){
+ #root .wl-book main button.dt-banner{
+  grid-template-columns:50px minmax(0,1fr);padding:12px;gap:6px 11px;
+  &>span:last-child{grid-column:2;font-size:.91rem}
+  & b{font-size:1.15rem}
+ }
+}
+#root .wl-book main .ea-personal button.dt-pin{
+ display:flex;align-items:center;gap:12px;text-align:left;height:auto;
+ background:var(--ea-tint);padding:10px 14px;
+ & svg{width:52px;flex:none}
+ & small{display:block;color:var(--ea-soft);font:500 .86rem/1.4 var(--ea-sans)}
+ & b{font:700 1.1rem/1.2 var(--ea-serif)}
+}
+#root .wl-book main .dt-stamp .dt-pin-btn{margin-top:8px}
+/* An event bulletin is already news, even if the editorial feed is empty. */
+#root .wl-book main .today-news .dt-info ~ .ea-news-status{display:none}

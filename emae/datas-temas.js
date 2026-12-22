@@ -1,0 +1,209 @@
+// The calendar and eligibility come from the server. Each plate has three
+// clues and a separate set of labels. No correct indices or dates here.
+window.EmaeDateThemes=(()=>{
+ 'use strict';
+ const book={};
+ function theme(code,colors,pt,en){
+   const parse=([occasion,title,note,clues,labels])=>({occasion,title,note,clues:clues.split('|'),labels:labels.split('|')});
+   book[code]={colors:colors.split(' ').map(c=>'#'+c),pt:parse(pt),en:parse(en)};
+ }
+ theme('aurora','143447 2b7877 f3ac64',[
+  'Ano-Novo · Confraternização Universal','Primeira luz',
+  'O ano começa antes do primeiro clique. Da beira do rio, observe como o céu muda até a noite voltar.',
+  'Uma faixa rosada anuncia a chegada do Sol.|A sombra do galho fica mais curta perto deste momento.|As estrelas começam a aparecer depois que o Sol se põe.',
+  'Entardecer|Amanhecer|Meio-dia solar'
+ ],[
+  'New Year’s Day','First light',
+  'The year begins before the first click. From the riverbank, watch the sky change until night falls again.',
+  'A pink glow announces the arrival of the Sun.|The branch casts its shortest shadow around this time.|Stars begin to appear after the Sun sets.',
+  'Dusk|Dawn|Solar noon'
+ ]);
+ theme('brejo','113939 337c75 99daac',[
+  'Dia Mundial das Áreas Úmidas','Nas margens da lagoa',
+  'Um som no capim, duas asas paradas no ar e um reflexo na água. Quem divide a lagoa com você?',
+  'Tem quatro asas transparentes e faz curvas rápidas sobre a água.|Coaxa entre as folhas e começa a vida como girino.|De pernas compridas, espera por peixes com o bico apontado para a água.',
+  'Perereca|Garça|Libélula'
+ ],[
+  'World Wetlands Day','At the pond’s edge',
+  'A rustle in the grass, wings in the air and a reflection in the water. Who shares this pond with you?',
+  'It has four clear wings and turns swiftly above the water.|It calls among leaves and begins life as a tadpole.|On long legs, it waits for fish with its bill pointing down.',
+  'Tree frog|Heron|Dragonfly'
+ ]);
+ theme('fauna','392c45 814458 f2ae7c',[
+  'Dia Mundial da Vida Selvagem','Rastros na mata',
+  'Os bichos já passaram quando você chega. A trilha ainda guarda pistas de três visitantes.',
+  'Garras fortes abriram um cupinzeiro para uma língua muito comprida.|Um bico grande e colorido alcança os frutos de um galho fino.|Um casco de placas articuladas desaparece na entrada de uma toca.',
+  'Tucano|Tamanduá-bandeira|Tatu'
+ ],[
+  'World Wildlife Day','Forest tracks',
+  'The animals have moved on. The trail still holds clues to three visitors.',
+  'Strong claws opened a termite mound for a very long tongue.|A large colourful bill reaches fruit on a thin branch.|A shell of jointed plates disappears into a burrow.',
+  'Toucan|Giant anteater|Armadillo'
+ ]);
+ theme('agua','123553 197e99 83dfeb',[
+  'Dia Mundial da Água','Do olho-d’água ao mar',
+  'O mapa de um rio começa pequeno. Acompanhe a corrente desde a primeira nascente até o litoral.',
+  'Água subterrânea aflora entre as pedras.|Um curso menor deságua no rio principal.|O rio termina seu percurso e encontra o mar.',
+  'Foz|Afluente|Nascente'
+ ],[
+  'World Water Day','Spring to sea',
+  'A river starts small on the map. Follow its current all the way to the coast.',
+  'Groundwater comes to the surface among the rocks.|A smaller stream joins the main river.|The river ends its journey and meets the sea.',
+  'River mouth|Tributary|Spring'
+ ]);
+ theme('solo','422b21 985533 e9bf74',[
+  'Dia Nacional da Conservação do Solo','O chão que vive',
+  'Afaste uma folha com os olhos. Há uma floresta em miniatura trabalhando sob seus pés.',
+  'Esta camada de folhas caídas amortece o impacto da chuva.|Abrem galerias que ajudam o ar e a água a entrar na terra.|Prendem as plantas ao chão e ajudam a segurar a terra na encosta.',
+  'Serapilheira|Raízes|Minhocas'
+ ],[
+  'National Soil Conservation Day · Brazil','Living ground',
+  'Look beneath a fallen leaf. A miniature forest is working under your feet.',
+  'This layer of fallen leaves softens the impact of rain.|They tunnel through soil, letting air and water in.|They anchor plants and help hold hillside soil in place.',
+  'Leaf litter|Roots|Earthworms'
+ ]);
+ theme('caatinga','462638 964737 eec35b',[
+  'Dia Nacional da Caatinga','Chuva no sertão',
+  'Na Caatinga, cada planta guarda uma história sobre a espera pela chuva. Reconheça três estratégias para atravessar a seca.',
+  'Sou um cacto alto que guarda água no caule verde.|Guardo água em estruturas arredondadas nas raízes e dou o umbu.|Muitas árvores perdem estas estruturas durante a seca para reduzir a perda de água.',
+  'Folhas|Mandacaru|Umbuzeiro'
+ ],[
+  'National Caatinga Day · Brazil','Rain in the backlands',
+  'In the Caatinga, each plant tells a story of waiting for rain. Recognise three ways of coping with drought.',
+  'I am a tall cactus storing water in a green stem.|I store water in rounded structures on my roots and bear umbu fruit.|Many trees shed these during drought to reduce water loss.',
+  'Leaves|Mandacaru cactus|Umbu tree'
+ ]);
+ theme('vida','1d3a35 4c7940 d1da71',[
+  'Dia Internacional da Diversidade Biológica','Muitas vidas numa folha',
+  'Uma mesma paisagem pode ser lida de perto ou de longe. Descubra as três escalas da biodiversidade.',
+  'Mesmo entre indivíduos de uma espécie há diferenças herdadas.|Na flor há uma abelha, um besouro e uma borboleta.|A região reúne uma floresta, um campo e uma lagoa.',
+  'Diversidade de ecossistemas|Diversidade de espécies|Diversidade genética'
+ ],[
+  'International Day for Biological Diversity','Many lives on a leaf',
+  'One landscape, seen up close or from a distance. Explore three scales of biodiversity.',
+  'Even members of one species have inherited differences.|There is a bee, a beetle and a butterfly on a flower.|The region includes a forest, a grassland and a pond.',
+  'Ecosystem diversity|Species diversity|Genetic diversity'
+ ]);
+ theme('ambiente','153a31 27845a edd383',[
+  'Dia Mundial do Meio Ambiente','Pontes verdes',
+  'Uma estrada corta a paisagem. Ajude a equipe a conectar os trechos de mata e a cuidar das margens do rio.',
+  'Uma faixa de vegetação liga dois fragmentos de floresta.|Uma estrutura permite aos animais atravessar por baixo da pista.|Esta vegetação cresce nas margens e protege o curso d’água.',
+  'Passagem subterrânea de fauna|Corredor ecológico|Mata ciliar'
+ ],[
+  'World Environment Day','Green bridges',
+  'A road cuts through the landscape. Help the team reconnect forest patches and care for the riverbank.',
+  'A strip of vegetation links two forest patches.|A structure allows animals to cross below the road.|This vegetation grows on the banks and protects the stream.',
+  'Wildlife underpass|Ecological corridor|Riparian forest'
+ ]);
+ theme('oceanos','122b50 3753a0 7ccfca',[
+  'Dia Mundial dos Oceanos','Sob a superfície',
+  'Três silhuetas passam sob o barco. Uma delas precisa voltar à superfície para respirar.',
+  'Subo para respirar pelo espiráculo e amamento meus filhotes.|Meus oito braços têm ventosas.|Sou um peixe com esqueleto de cartilagem e fendas branquiais laterais.',
+  'Polvo|Tubarão|Baleia'
+ ],[
+  'World Oceans Day','Below the surface',
+  'Three silhouettes pass beneath the boat. One must surface for air.',
+  'I breathe through a blowhole and nurse my young.|My eight arms have suckers.|I am a fish with a skeleton of cartilage and gill slits on my sides.',
+  'Octopus|Shark|Whale'
+ ]);
+ theme('mangue','193735 477560 e69e61',[
+  'Dia Internacional para a Conservação do Ecossistema de Manguezais','Raízes de maré',
+  'Quando o mar recua, surgem caminhos entre as raízes do mangue. Cada marca na lama conta um pouco da história da costa.',
+  'Minhas raízes saem do tronco como escoras sobre o lodo.|Faço tocas na lama e tenho um par de pinças.|Aqui a água doce do rio se mistura à água salgada do mar.',
+  'Mangue-vermelho|Estuário|Caranguejo-uçá'
+ ],[
+  'International Day for the Conservation of the Mangrove Ecosystem','Tidal roots',
+  'As the sea retreats, paths emerge between mangrove roots. Each mark in the mud tells a coastal story.',
+  'My prop roots grow from the trunk like stilts over mud.|I dig burrows in mud and have a pair of claws.|Fresh river water mixes with salty seawater here.',
+  'Red mangrove|Estuary|Mangrove crab'
+ ]);
+ theme('foto','292839 775362 edae75',[
+  'Dia Mundial da Fotografia','À distância de um olhar',
+  'Uma ave pousou longe da trilha. Faça o retrato sem tirar a ave do seu sossego.',
+  'Aproxima o enquadramento sem encurtar a distância até a ave.|Um tempo de exposição bem curto ajuda a congelar o bater das asas.|Este suporte de três pernas mantém a câmera firme durante a espera.',
+  'Tripé|Teleobjetiva|Obturador em alta velocidade'
+ ],[
+  'World Photography Day','A respectful distance',
+  'A bird lands far from the trail. Make its portrait without disturbing it.',
+  'It tightens the frame without bringing you closer to the bird.|A very short exposure helps freeze beating wings.|This three-legged support keeps a camera steady while you wait.',
+  'Tripod|Telephoto lens|Fast shutter speed'
+ ]);
+ theme('biologia','133637 297864 b5d981',[
+  'Dia do Biólogo · Brasil','Caderno de quem observa',
+  'No fim da saída de campo, alguém vai tentar repetir as observações de hoje. Ajude a equipe de biologia a organizar as anotações.',
+  'Permite ver de longe o desenho das penas de uma ave.|Guarda data, horário, local e condições de cada observação.|Uma sequência de escolhas entre características ajuda a identificar uma espécie.',
+  'Caderno de campo|Chave de identificação|Binóculo'
+ ],[
+  'Biologist’s Day · Brazil','Observer’s notebook',
+  'Someone will try to repeat today’s observations. Help the biology team organise its field notes.',
+  'It brings distant feather patterns into view.|It holds the date, time, place and conditions of each observation.|A sequence of choices between traits helps identify a species.',
+  'Field notebook|Identification key|Binoculars'
+ ]);
+ theme('vet','362948 76517c eab8ca',[
+  'Dia do Médico-Veterinário · Brasil','O caminho de volta',
+  'Uma equipe de fauna acompanha uma ave em recuperação. Do primeiro registro ao voo livre, cada etapa tem um propósito.',
+  'A equipe clínica registra exames e a evolução de cada animal aqui.|Nesta etapa, a equipe acompanha a recuperação das habilidades para a vida livre.|Depois da soltura, os pesquisadores acompanham o retorno da ave ao ambiente.',
+  'Reabilitação|Prontuário veterinário|Monitoramento pós-soltura'
+ ],[
+  'Veterinarian’s Day · Brazil','The way home',
+  'A wildlife team follows a recovering bird. From its first record to free flight, every step has a purpose.',
+  'Clinicians record examinations and each animal’s progress here.|The team tracks the return of skills needed in the wild during this stage.|Researchers follow the bird after it returns to its habitat.',
+  'Rehabilitation|Veterinary record|Post-release monitoring'
+ ]);
+ theme('ave','222e4e 3e6692 f1c963',[
+  'Dia da Ave · Brasil','Coral da manhã',
+  'Antes de enxergar os cantores, repare nos sinais que deixam no jardim.',
+  'Paro no ar diante da flor para alcançar o néctar.|Meu bico bate no tronco como um tambor.|Minha casa arredondada é feita de barro e lembra um forno.',
+  'João-de-barro|Pica-pau|Beija-flor'
+ ],[
+  'Bird Day · Brazil','Dawn chorus',
+  'Before you see the singers, look for signs of them in the garden.',
+  'I hover in front of a flower to reach nectar.|My bill drums against a tree trunk.|My round mud house resembles an oven.',
+  'Rufous hornero|Woodpecker|Hummingbird'
+ ]);
+ theme('pantanal','14333f 2d736e f19b78',[
+  'Dia do Pantanal','O pulso da planície',
+  'Uma régua fincada na margem acompanha o ritmo das águas. Reúna os registros de três momentos na planície.',
+  'As águas sobem e começam a alcançar os campos.|O nível alto mantém grandes áreas inundadas.|O nível baixa e volta a mostrar as margens.',
+  'Vazante|Enchente|Cheia'
+ ],[
+  'Pantanal Day · Brazil','Pulse of the floodplain',
+  'A river gauge follows the rhythm of water. Gather records from three moments on the plain.',
+  'The water rises and begins to reach the grasslands.|High water keeps large areas flooded.|The level drops and reveals the banks again.',
+  'Receding water|Rising water|High water'
+ ]);
+ theme('onca','392824 924a25 f6c856',[
+  'Dia Nacional da Onça-Pintada','Assinatura de rosetas',
+  'Duas fotos noturnas chegaram à base. A equipe quer saber se a mesma onça passou pelas duas trilhas.',
+  'Estas manchas formam padrões individuais que permitem comparar o mesmo lado do corpo.|Registra o animal que passa diante de um sensor sem a presença do fotógrafo.|É a impressão da pata na lama.',
+  'Rosetas|Pegada|Armadilha fotográfica'
+ ],[
+  'National Jaguar Day · Brazil','Signature rosettes',
+  'Two night photographs arrive at camp. Did the same jaguar walk along both trails?',
+  'These markings have individual patterns that can be compared on the same flank.|It records an animal passing a sensor without the photographer being there.|A paw leaves this impression in the mud.',
+  'Rosettes|Footprint|Camera trap'
+ ]);
+ theme('montanha','1c3048 546795 d5ccec',[
+  'Dia Internacional das Montanhas','Além da neblina',
+  'As nuvens se abrem e a paisagem aparece aos poucos. Aponte os três lugares descritos no diário da serra.',
+  'É o ponto mais alto da montanha.|É a parte inclinada que sobe em direção ao topo.|É a faixa mais baixa entre duas montanhas.',
+  'Encosta|Vale|Cume'
+ ],[
+  'International Mountain Day','Beyond the mist',
+  'The clouds part and the landscape emerges. Identify the three places in the mountain diary.',
+  'The highest point of the mountain.|The sloping side leading to the top.|The lower land between two mountains.',
+  'Slope|Valley|Summit'
+ ]);
+ theme('pampa','243d38 6f803e efcd82',[
+  'Dia do Bioma Pampa','Onde o vento passa',
+  'Nos campos do Sul, o capim se move antes de você ouvir o vento. Procure uma ave corredora, um pequeno canídeo e um sentinela.',
+  'Sou a maior ave do Brasil. Corro pelos campos e não voo.|Sou um canídeo de focinho fino e cauda peluda que percorre os campos.|Meu grito parece repetir meu nome. Faço o ninho no chão em áreas abertas.',
+  'Graxaim-do-campo|Ema|Quero-quero'
+ ],[
+  'Pampa Biome Day · Brazil','Where the wind passes',
+  'In the southern grasslands, the grass moves before you hear the wind. Look for a running bird, a small canid and a sentinel.',
+  'I am Brazil’s largest bird. I run across the grassland and cannot fly.|I am a slender-snouted canid with a bushy tail roaming the fields.|My loud alarm call carries over the fields. I nest on open ground.',
+  'Pampas fox|Greater rhea|Southern lapwing'
+ ]);
+ return book;
+})();

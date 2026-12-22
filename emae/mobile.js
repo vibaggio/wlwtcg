@@ -201,6 +201,7 @@
       news.scrollIntoView({block:'start'});
     }
     return h('button',{type:'button',className:'ea-nav-circle ea-bell',onClick:read,'aria-label':en?'News':'Novidades'},
+      window.EmaeDates&&h(EmaeDates.Badge),
       h('svg',{width:23,height:23,viewBox:'0 0 24 24',stroke:'currentColor',fill:'none',strokeWidth:1.8,strokeLinecap:'round','aria-hidden':true},
         h('path',{d:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4Zm6 3q2 3 4 0M12 2v1'})));
   }
