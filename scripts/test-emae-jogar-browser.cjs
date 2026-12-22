@@ -34,14 +34,16 @@ function playService(){
    case 'app_field_guide':return {data:{state:'idle'}};
    case 'app_field_case':return {data:{id:1,title:'Mata ciliar',clue:'Observe a margem do rio.',
     questions:[1,2,3].map(i=>({prompt:'Pista '+i,options:['Floresta','Lagoa']}))}};
-   case 'app_start_quiz':test.plays++;return {data:'quiz-local'};
-   case 'app_get_session_questions':
-    if(test.failQuestions){test.failQuestions=false;return {error:true}}
-    return {data:[1,2,3,4,5].map(i=>({question_id:'q'+i,difficulty:'facil',time_limit_seconds:i===4?1:15,
-      question_text:'Qual destes animais é uma ave?',options:['Anta','Carcará','Jiboia','Gato-maracajá'].map((option_text,k)=>({option_id:k+1,option_text}))}))};
+   case 'app_open_quiz_question':{
+    const i=args.p_position;
+    if(test.failQuestions){test.failQuestions=false;test.plays++;return {error:true}}
+    return {data:{session_id:'quiz-local',total:5,question_id:'q'+i,difficulty:'facil',remaining_ms:i===4?1000:25000,
+      question_text:'Qual destes animais é uma ave?',options:['Anta','Carcará','Jiboia','Gato-maracajá'].map((option_text,k)=>({option_id:k+1,option_text}))}};
+   }
    case 'app_answer_quiz':
     await new Promise(r=>setTimeout(r,120));
-    return args.p_question==='q3'?{error:true}:{data:{correct:args.p_option===2,correct_option_id:2}};
+    if(args.p_question==='q3'&&!test.retried){test.retried=true;return {error:true}}
+    return {data:{correct:args.p_option===2&&args.p_question!=='q3',correct_option_id:2,expired:args.p_question==='q3'||args.p_option===null}};
    case 'app_finish_quiz':
     test.plays=3;return {data:[{total_questions:5,correct_count:2,reward_currency:7,education_points_gained:10}]};
    case 'app_match_start':return {data:{match_id:'match-local',round_no:1,rounds:5,challenge}};
@@ -111,8 +113,8 @@ async function test(){
   await button('Recolher desafio').click();
   await q('.quiz-daily-main button').tap();await q('.quiz-daily [role=alert]').waitFor();
   await button('Tentar novamente').click();await q('.opt').first().waitFor();
-  assert.equal((await log('app_start_quiz')).length,1);
-  assert.deepEqual(await log('app_get_session_questions'),[{p_session:'quiz-local'},{p_session:'quiz-local'}]);
+  const opens=await log('app_open_quiz_question');
+  assert.equal(opens.length,2);assert.deepEqual(opens[0],opens[1]);assert.ok(opens[0].p_run);
   await fit(390);await shot('question');
   await q('.opt').first().evaluate(node=>{node.click();node.click()});
   await q('.opt.correct').waitFor();await shot('answered');
@@ -120,12 +122,18 @@ async function test(){
   assert.equal((await log('app_answer_quiz')).length,1);
   await button('Próxima').click();await q('.opt').nth(1).tap();await button('Próxima').click();
   await q('.opt').nth(1).click();await page.getByText(/Não foi possível confirmar a resposta/).waitFor();
+  await button('Tentar novamente').click();
+  await page.getByText(/chegou fora do prazo/).waitFor();
+  assert.equal(await q('.opt.correct,.opt.wrong').count(),0);
   await button('Próxima').click();
   await page.getByText('Pergunta 5 de 5').waitFor();
   await q('.opt').nth(1).press('Enter');await button('Ver resultado').click();
   await q('.ea-result').waitFor();await button('Treinar').waitFor();await fit(320);await shot('result');
   assert.equal((await log('app_finish_quiz')).length,1);
-  assert.deepEqual((await log('app_answer_quiz')).map(a=>a.p_question),['q1','q2','q3','q5']);
+  assert.deepEqual((await log('app_answer_quiz')).map(a=>a.p_question),['q1','q2','q3','q3','q4','q5']);
+  const replies=await log('app_answer_quiz');
+  assert.deepEqual(replies[2],replies[3]);assert.equal(replies[4].p_option,null);
+  assert.deepEqual((await log('app_open_quiz_question')).map(a=>a.p_position),[1,1,2,3,4,5]);
   await button('Voltar ao quiz').click();await q('.quiz-daily').waitFor();await button('Treinar').waitFor();
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');await sizes('practice');
   await q('.ea-rank-link').click();await q('.ea-standing').first().waitFor();
