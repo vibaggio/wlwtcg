@@ -104,7 +104,12 @@ function session(){
  await esc();await tap('.dt-banner:not(.dt-info)');await q('.dt-play').waitFor();await snap('serie');
  assert.equal(await q('[data-day]').count(),29);
  const stamps=new Set();
- const illustrated=new Set(['brejo','agua','caatinga','ambiente','mangue','vet','pantanal','montanha']);
+ const panels={
+  brejo:[1,0,0],agua:[1,1,0],caatinga:[1,0,1],ambiente:[1,1,1],
+  mangue:[2,0,0],vet:[2,1,0],pantanal:[2,0,1],montanha:[2,1,1],
+  coro:[3,0,0],atlantica:[3,1,0],serie:[4,0,0],mico:[4,1,0],cerrado:[5,0,0],natal:[5,1,0]
+ };
+ const illustrated=new Set();
  for(const [code,date,,goal] of dates){
   await tap('[data-day="'+date+'"]');await fit(320);
   const seal=q('.dt-hero .dt-seal').first();
@@ -115,15 +120,26 @@ function session(){
   }
   assert.equal(await q('.dt-print').count(),goal?2:1);
   const scene=q('.dt-print [data-landscape]');
-  if(illustrated.has(code))assert.equal(await scene.getAttribute('data-landscape'),code);
-  else assert.equal(await scene.count(),0);
+  assert.equal(await scene.count(),goal?1:0);
+  if(goal){
+   assert.equal(await q('.dt-print').last().locator('[data-landscape]').getAttribute('data-landscape'),code);
+   const [sheet,col,row]=panels[code],img=scene.locator('image');
+   const panel=await img.evaluate(async node=>{
+    const url=node.getAttribute('href'),asset=new Image();
+    asset.src=url;await asset.decode();
+    return [url,...['x','y','width','height'].map(k=>Number(node.getAttribute(k))),
+     node.parentNode.getAttribute('visibility')!=='hidden',node.closest('svg').querySelector('text').textContent];
+   });
+   assert.deepEqual(panel,['emae/versos/dias-de-campo/ouro-'+sheet+'.webp',-127-col*254,-177-row*354,508,sheet<=2?708:354,true,'2027']);
+   illustrated.add(code)
+  }
   assert.ok(await page.evaluate(c=>['pt','en'].every(lang=>['labels','clues'].every(k=>new Set(EmaeDateThemes[c][lang][k]).size===3)),code))
  }
- assert.equal(stamps.size,29);await esc();
+ assert.equal(stamps.size,29);assert.equal(illustrated.size,14);await esc();
  await page.evaluate(()=>localStorage.setItem('langQA','en'));now=time('2027-10-20');await page.reload();
  await q('.cy-banner').getByText('Moonlit cacti').waitFor();await tap('.cy-banner');await q('.cy-score').waitFor();
  await tap('.cy-guide summary');await fit(320);assert.match(await q('.cy-guide li[data-live=true]').innerText(),/Moonlit cacti/);
  assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
- console.log('PASS 41 events, 12 cycles, 36 new scenes, 29 stamps, intervals, 8 widths, PT/EN, UTC+14, no writes')
+ console.log('PASS 41 events, 12 cycles, 36 new scenes, 29 stamps, 14 illustrated gold backs, intervals, 8 widths, PT/EN, UTC+14, no writes')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
