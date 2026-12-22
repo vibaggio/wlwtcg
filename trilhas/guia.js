@@ -101,9 +101,9 @@
         h('p',null,t('A primeira publicação de cada espécie na semana rende 5 moedas, até 25 no total. Melhorar uma foto da mesma espécie não paga de novo. O saldo e as compras ficam na conta mesmo depois que as fotos da visita são apagadas.',
           'The first publication of each species each week earns 5 coins, up to 25 in total. Improving a photo of the same species does not pay again. Your balance and purchases remain in your account after this visit’s photos disappear.'))),
       h('details',null,h('summary',null,t('As fotos ficam no meu diário?','Are photos saved to my diary?')),
-        h('p',null,t('As fotos ficam disponíveis até você sair de Trilhas. Para rever saídas antigas, abra o Diário de campo em Hoje.',
-          'Photos are available until you leave Trilhas. To revisit past outings, open your field diary on Today.')),
-        h('button',{type:'button',onClick:()=>onNavigate('hoje')},t('Voltar a Hoje','Back to Today'))));
+        h('p',null,t('As fotos ficam disponíveis até você sair de Trilhas. Para rever saídas antigas, abra Mais → Diário de campo.',
+          'Photos are available until you leave Trilhas. To revisit past outings, open More → Field diary.')),
+        h('button',{type:'button',onClick:()=>onNavigate('hoje')},t('Voltar ao Início','Back to Home'))));
   }
   window.WildLensTrailPages=Object.freeze({Invitation,Shortcut,Guide});
 })();

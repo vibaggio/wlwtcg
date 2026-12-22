@@ -1,0 +1,160 @@
+/* O mesmo menu da versão de bolso. Sem o módulo de rotas, o menu de
+   reserva continua disponível, inclusive nas páginas sem sessão. */
+html:has(.wl-book[data-handheld=false]) {
+  --ea-head:76px;
+  scroll-padding-top:calc(var(--ea-head) + 12px);
+}
+#root .wl-book[data-handheld=false] {
+  --ea-gutter:clamp(20px,3vw,50px);
+  --ea-width:1240px;
+  background:var(--ea-paper);
+  & .revista-layout {display:block; min-height:100dvh}
+  & main.revista-page {
+    width:100%; max-width:calc(var(--ea-width) + 2 * var(--ea-gutter));
+    padding-inline:var(--ea-gutter); padding-top:18px;
+    min-height:calc(100dvh - var(--ea-head));
+  }
+  & main.revista-page::before {content:none}
+  & main.revista-page[data-view^=menu-] {color:var(--ea-ink); background:var(--ea-paper)}
+  & nav.atlas-nav {
+    position:sticky; top:0; z-index:20; display:grid; align-items:center;
+    grid-template-columns:minmax(205px,1fr) minmax(0,640px) minmax(240px,1fr);
+    gap:16px; height:var(--ea-head); max-height:none; width:100%; overflow:visible;
+    padding:0 max(var(--ea-gutter), (100% - var(--ea-width))/2);
+    background:var(--ea-paper); border:0; border-bottom:1px solid var(--ea-line); box-shadow:none;
+  }
+  & .ea-nav-head {display:contents}
+  & .ea-nav-head button.wl-signature {
+    grid-area:1/1; justify-self:start; display:flex; width:fit-content; font-size:clamp(30px,2.75vw,38px);
+  }
+  & .ea-up-slot {grid-area:1/1; justify-self:end; width:44px; height:44px}
+  & .ea-up-slot button.wl-collection-top {
+    position:fixed!important; inset:auto!important; box-shadow:none!important; border:1px solid var(--ea-line);
+    background:var(--ea-tint); color:var(--ea-ink);
+  }
+  & .ea-nav-head .ea-player {
+    grid-column:3; grid-row:1; justify-self:end; max-width:274px; gap:12px; padding:4px;
+  }
+  & .ea-nav-head .ea-player:hover {background:var(--ea-tint); box-shadow:none}
+  & .ea-nav-head .ea-player .ea-player-progress bdi {font-size:.94rem}
+  & .ea-nav-head .ea-funds {font-size:.86rem}
+  & .atlas-mobile-icons {display:block; container-type:inline-size; grid-column:2; grid-row:1; min-width:0}
+  & .atlas-nav .ea-tabs {
+    display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:center; gap:4px;
+  }
+  & .atlas-nav .ea-tabs.atlas-strip button {
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    position:relative; min-width:0; min-height:48px; padding:4px 2px; margin:0;
+    font:700 .96rem/1.15 var(--ea-sans); color:var(--ea-soft); background:none;
+    border:0; border-radius:24px; box-shadow:none; transform:none;
+  }
+  & .ea-tabs .ea-tab-icon {display:grid; place-items:center}
+  & .ea-tabs .wl-nav-icon {width:22px; height:22px; color:inherit}
+  & .ea-tabs.atlas-strip button:hover {background:var(--ea-tint); color:var(--ea-ink)}
+  & .ea-tabs.atlas-strip button[aria-current] {background:var(--ea-ink); color:var(--ea-paper)}
+  & .ea-tabs button i {position:absolute; top:4px; right:10%; width:9px; height:9px; background:#eabe63; border-radius:50%}
+  & .atlas-nav .ea-tabs button:focus-visible {outline:3px solid var(--ea-focus); outline-offset:1px}
+
+  /* A capa e os três atalhos dividem a primeira linha. A mudança de
+     destaque não deve empurrar os controles nem deslocar a jornada. */
+  & main.revista-page[data-view=hoje] {
+    display:grid; grid-template-columns:minmax(0,1.75fr) minmax(350px,1fr);
+    align-content:start; column-gap:clamp(18px,2.2vw,32px); padding-top:0;
+    & > * {grid-column:1/-1; min-width:0}
+    & > .ea-today {min-height:76px}
+    & > .wl-naturalist.wl-highlights {
+      grid-column:1; align-self:stretch; container-type:inline-size;
+      display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end;
+      min-height:clamp(292px,24vw,340px); background:#10372c; border-radius:20px; overflow:hidden;
+      & .wl-plate.field-photo {position:absolute; inset:0; width:100%; height:100%; margin:0}
+      & .wl-plate.field-photo:not([data-editorial=true]) img {width:100%; height:100%; mask-image:none; object-fit:cover; margin:0}
+      & .wl-plate.field-photo::after {
+        content:""; position:absolute; inset:0;
+        background:linear-gradient(0deg,#061a16de,transparent 85%),linear-gradient(90deg,#061a1680,transparent 72%);
+      }
+      & .wl-plate.field-photo figcaption {bottom:22px; right:18px; max-width:37%; color:#fffef9; font-size:.82rem}
+      & .wl-slide-controls {position:absolute; inset:14px 14px auto auto; margin:0; z-index:3}
+      & .wl-feature-copy {display:block; width:100%; margin:0; padding:66px 5% 22px; color:#fffef9}
+      & .wl-feature-copy .wl-eyebrow {min-height:0; font:700 .79rem/1.25 var(--ea-sans); padding:0}
+      & .wl-feature-copy h1 {
+        font:400 clamp(2rem,6.4cqi,3.35rem)/1.06 var(--ea-serif); margin:9px 0 18px;
+        display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+      }
+      & .wl-feature-copy button.wl-title {
+        max-width:100%; min-height:44px; font:inherit; font-size:clamp(1.65rem,5cqi,2.45rem);
+        -webkit-line-clamp:2; text-align:left;
+      }
+      & .wl-feature-copy button.wl-feature-action {min-height:46px; max-width:60%; padding:10px 18px; width:auto; gap:8px}
+    }
+    & > .ea-quick {grid-column:2; margin:0; display:grid; grid-template-rows:auto 1fr auto; gap:14px}
+    & .ea-quick h2 {margin:auto 0 0}
+    & .ea-daily {min-height:clamp(88px,7.5vw,106px); padding-inline:16px}
+    & .ea-quick .ea-shortcuts {gap:10px}
+    & .ea-shortcuts button {padding:16px 3px; justify-content:center; font-size:clamp(.86rem,1.15vw,1rem)}
+    & .ea-shortcuts .ea-art {width:clamp(60px,5.4vw,80px); height:auto; aspect-ratio:1}
+    & .ea-journey {margin:28px 0 0; font-size:1.7rem}
+    & .wl-entries {padding:18px 0 10px}
+  }
+
+  /* Mesma ordem de leitura e de tabulação, com colunas onde há espaço. */
+  & main>.ea-route {max-width:none; margin:0 0 16px; padding-top:0}
+  & .ea-route h1 {font-size:clamp(2rem,3vw,2.75rem)}
+  & main.revista-page[data-view^=menu-] {max-width:calc(1100px + 2 * var(--ea-gutter)); padding-top:30px}
+  & nav.ea-destinations.ea-hub {max-width:none; gap:16px; grid-template-columns:repeat(2,minmax(0,1fr))}
+  & nav.ea-destinations.ea-hub-mais {grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px}
+  & .ea-hub .ea-link-group {gap:12px}
+  & .ea-hub .ea-link-group h2 {margin:6px 0}
+  & .ea-hub .wl-player {
+    grid-column:1/-1; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    margin:4px 0 0; padding-top:18px; border-top:1px solid var(--ea-line);
+  }
+  & .ea-hub .wl-player .wl-prefs {gap:6px}
+  & .ea-hub .wl-player button {display:inline-flex; align-items:center; gap:6px; padding:8px 12px; width:auto}
+  & .ea-hub .ea-destination {padding:14px; min-height:80px}
+  & .ea-hub .ea-destination:enabled:hover {border-color:var(--ea-soft); transform:none}
+  & .ea-hub-jogar .ea-art {width:clamp(112px,12vw,160px); height:110px}
+  & .ea-hub-jogar .ea-destination {font-size:1.3rem; gap:20px}
+  & .ea-hub-jogar .ea-art svg {width:32px; height:32px}
+  & .ea-hub-loja h2, & .ea-store-tiles {grid-column:1/-1}
+  & .ea-store-tiles {grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px}
+  & .ea-store-tiles .ea-destination:not(:only-child) {padding:20px; gap:18px}
+  & .ea-store-tiles:has(:only-child.ea-destination) {grid-column:1}
+  & .ea-store-tiles .ea-destination:only-child .ea-art {width:52px; height:52px}
+
+  & main:is([data-view=colecao],[data-view=especies],[data-view=albuns]) {
+    & > .ea-route {position:absolute; margin:4px 0 0}
+    & > .ea-destinations.ea-segments {width:min(64%,610px); margin:0 auto 16px}
+    & .wl-collection-panel {grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 18px}
+    & .ea-card-tools {margin:0; grid-column:1}
+    & .ea-card-tools [role=group] {flex:0 1 auto}
+    & .ea-card-tools input {flex:1 1 10rem}
+    & .wl-collection-panel>.wl-collection-toolbar {grid-column:2; justify-content:flex-end!important}
+    & .wl-collection-panel>.wl-rarity-legend:not([open]) {grid-column:1; grid-row:2}
+    & .wl-collection-panel>.wl-collection-filters:not([open]) {grid-column:2; grid-row:2}
+    & .wl-collection-panel:has(>details[open],.wl-collection-bulk) > :is(.wl-collection-filters,.wl-rarity-legend,.wl-collection-toolbar,.ea-card-tools) {
+      grid-column:1/-1; grid-row:auto;
+    }
+  }
+  & main[data-view=loja] .fs-root:not(dialog) .fs-preview,
+  & main[data-view=jogar] .ea-team-bar:not(:has(details[open])),
+  & main .field-notebook .ea-field-deck:not(:has(details[open])) {top:calc(var(--ea-head) + 10px)}
+}
+@container (max-width:39rem) {
+  #root .wl-book[data-handheld=false] .atlas-nav .ea-tabs.atlas-strip button {
+    flex-direction:column; border-radius:16px; gap:3px; min-height:56px; font-size:.84rem;
+  }
+}
+@media(max-width:1100px) {
+  #root .wl-book[data-handheld=false] {
+    & nav.atlas-nav {grid-template-columns:172px minmax(0,1fr) 220px; gap:10px}
+    & .atlas-nav .ea-tabs {grid-template-columns:1fr 1.25fr 1fr 1fr 1fr}
+    & .ea-nav-head .ea-player {gap:7px}
+    & .ea-hub .ea-destination {padding:10px; gap:9px}
+    & nav.ea-destinations.ea-hub-mais {gap:12px}
+    & .ea-hub .ea-link-group h2 {font-size:1.31rem}
+  }
+}
+@media(max-height:620px) {
+  html:has(.wl-book[data-handheld=false]) {--ea-head:64px}
+  #root .wl-book[data-handheld=false] main:is([data-view=loja],[data-view=jogar]) :is(.fs-preview,.ea-team-bar) {position:static}
+}

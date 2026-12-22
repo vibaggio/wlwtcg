@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 function specimens(){
  const client=window.supabase.createClient(),rpc=client.rpc,from=client.from;
  const state=window.specimens={ops:[],fail:'',held:false};
@@ -60,8 +60,7 @@ function specimens(){
    }
   };
   const collection=async()=>{
-   if(!await q('#atlas-colecao').isVisible())await q('.atlas-list [data-group=colecao]').click();
-   await q('#atlas-colecao').getByText('Coleção',{exact:true}).click();await cards.first().waitFor();
+   await q('.ea-tabs [data-group=colecao]').click();await cards.first().waitFor();
   };
   const open=async i=>{await cards.nth(i).focus();await page.keyboard.press('Enter');await dialog.waitFor()};
   await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await esc();await page.evaluate(()=>document.fonts.ready);
@@ -231,9 +230,8 @@ function specimens(){
    await checkFaces('.eq-library',30);
    await checkFaces('.wl-collection-cards',7);
   }
-  // No celular a seta fica no cabeçalho. O selo e o rodapé da última
-  // coluna devem permanecer visíveis e acessíveis ao toque.
-  for(const width of [320,390,432]){
+  // A seta no cabeçalho mantém a última coluna livre para toque e clique.
+  for(const width of [320,390,432,851,1024,1366]){
    await page.setViewportSize({width,height:800});
    await page.evaluate(()=>window.scrollTo({top:600,behavior:'instant'}));
    const top=q('.wl-collection-top');
@@ -241,7 +239,8 @@ function specimens(){
    assert.ok(await top.evaluate(button=>{
     const rect=el=>el.getBoundingClientRect(),r=rect(button),profile=rect(document.querySelector('.ea-player'));
     const brand=rect(document.querySelector('.ea-nav-head .wl-signature'));
-    return r.left>=brand.right&&r.right<=profile.left&&r.top>=0&&r.bottom<=profile.bottom+1&&r.right<=innerWidth&&
+    const limit=innerWidth>850?rect(document.querySelector('.ea-tabs')).left:profile.left;
+    return r.left>=brand.right&&r.right<=limit&&r.top>=0&&r.bottom<=profile.bottom+1&&r.right<=innerWidth&&
      document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===button;
    }),'seta no cabeçalho '+width);
   }
@@ -312,7 +311,7 @@ function specimens(){
   await fit(320);await fit(1366);
   assert.equal(await info.locator('.eq-cost,.eq-effect,.eq-skill').count(),0);assert.equal(await dialog.locator('.ea-spec-stats').count(),0);
   await shot('field');await esc();await q('.notebook-view-switch button').first().click();
-  await q('.wl-fold').click();await open(0);await fit(1024);await fit(1366);
+  await open(0);await fit(1024);await fit(1366);
   await btn('Devolver carta').click();await focus(btn('Cancelar'));
   assert.match(await confirm.innerText(),/12 moedas/);await esc();await focus(btn('Devolver carta'));
   await btn('Colar no álbum').click();await btn('Cancelar').click();
@@ -335,10 +334,9 @@ function specimens(){
   await open(1);await btn('Devolver carta').click();await btn('Confirmar').evaluate(el=>{el.click();el.click()});
   await dialog.waitFor({state:'detached'});assert.equal((await ops()).length,5);
   assert.deepEqual((await ops()).at(-1),['app_burn_card',{p_card:'copy1'}]);
-  await q('.wl-fold').click();await open(0);await btn('Ver na Enciclopédia').click();
+  await open(0);await btn('Ver na Enciclopédia').click();
   await q('.wl-species-detail').waitFor();assert.equal(await dialog.count(),0);
-  await collection();await q('.atlas-list [data-group=mais]').click();
-  await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();
+  await collection();await switchLanguage(page,'EN');
   await open(0);await btn('See photo').click();await btn('See card').click();
   await edition.locator('summary').click();
   assert.equal(await edition.locator('div:has(>dt:text-is("Float")) dd').textContent(),'0.865878');

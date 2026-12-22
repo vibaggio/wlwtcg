@@ -152,12 +152,14 @@ const EmaePhotography=(()=>{
      ].map(x=>h('li',{key:x},x)))));
  }
  function Restricted({en,t}){
+   const navigation=globalThis.EmaeMobile?.useNavigation();
    const contract=useContract(en);
    return h('section',{className:'ep-box'},
      h('h2',null,t('Envio indisponível para esta conta','Submissions unavailable for this account')),
      h('p',null,t('Confira a confirmação do e-mail, os dados da conta e os termos do alfa. Se você tiver menos de 18 anos ou precisar de assistência, fale com a equipe junto com seu responsável.',
         'Check email verification, account details and alpha terms. If you are under 18 or need assistance, contact our team with your guardian.')),
-     h('a',{href:'mailto:contato@wildlens.com.br'},'contato@wildlens.com.br'),
+     navigation?btn(t('Feedback e contato','Feedback and contact'),()=>navigation.pick('feedback')):
+       h('a',{href:'mailto:contato@wildlens.com.br'},'contato@wildlens.com.br'),
      h(Terms,{source:contract,en,registration:true}));
  }
  function Send({en,t,refresh}){

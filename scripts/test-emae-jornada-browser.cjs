@@ -1,6 +1,6 @@
 // Exercita o index.html real sem sair da sessão. Todos os serviços são locais.
 const {chromium}=require('playwright'),path=require('node:path'),assert=require('node:assert/strict');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 function journey(){
  const client=window.supabase.createClient(),from=client.from,rpc=client.rpc;
  const id='00000000-0000-4000-8000-000000000001',session={user:{id},access_token:'synthetic'};
@@ -82,16 +82,16 @@ async function setup(browser,width){
  await page.route(origin+'/photo/*',r=>photos?
   r.fulfill({path:path.resolve(photos,r.request().url().split('/').pop()+'.jpg')}):
   r.fulfill({path:path.resolve(__dirname,'../brand/naturalismo/jaguarundi.webp')}));
- const q=s=>page.locator(s),main=q('main[data-view]'),mobile=()=>page.viewportSize().width<=850;
+ const q=s=>page.locator(s),main=q('main[data-view]');
  const shot=async name=>{
   if(process.env.WL_ARTIFACTS){
    await page.waitForTimeout(220);await page.screenshot({path:path.resolve(process.env.WL_ARTIFACTS,name+'-'+width+'.png'),animations:'disabled'});
   }
  };
  const go=async(group,name,view)=>{
-  const toggle=q((mobile()?'.atlas-mobile-icons':'.atlas-list')+' [data-group='+group+']');
-  if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
-  const list=q(mobile()?'.atlas-flyout':'#atlas-'+group);
+  const toggle=q('.ea-tabs [data-group='+group+']');
+  await toggle.click();
+  const list=q('.ea-destinations');
   await list.getByRole('button',{name,exact:true}).click();
   await q('main[data-view='+view+']').waitFor();
  };
@@ -215,7 +215,7 @@ async function access(browser,mode){
    assert.ok(await page.evaluate(()=>scrollY>0));
    await go('loja','Pacotes','pacotes');await q('.ea-pack-wait').waitFor();await fit();
    await page.evaluate(()=>document.documentElement.dataset.theme='dark');
-   await q('.atlas-list [data-group=mais]').click();await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();
+   await switchLanguage(page,'EN');
    await btn.filter({hasText:'View collection'}).waitFor();
    assert.match(await q('.ea-pack-wait').textContent(),/Next free pack/);
    await fit();await shot('night');

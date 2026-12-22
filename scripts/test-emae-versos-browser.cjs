@@ -55,8 +55,8 @@ function service(){
    assert.deepEqual(bad,[],'horizontal overflow at '+w+' '+JSON.stringify(bad));
   };
   await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await esc();
-  await q('.atlas-list [data-group=loja]').click();
-  await q('#atlas-loja').getByText('Versos de carta',{exact:true}).click();
+  await q('.ea-tabs [data-group=loja]').click();
+  await q('.ea-hub-loja').getByText('Versos de carta',{exact:true}).click();
   await items.last().waitFor();assert.equal(await items.count(),20);
   assert.equal(await q('.vb-store img[src*="alfa"]').count(),0);
   for(const [key,n] of [['tracos',11],['fauna',9],['all',20]]){

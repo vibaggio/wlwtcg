@@ -1,7 +1,7 @@
 // Public card metadata and a simulated client. No accounts or external requests.
 const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 const {Acervo}=require('../pantanal/dados.js'),{animals}=require('../pantanal/campo.js');
 const photos=process.env.WL_NOTEBOOK_PHOTOS,out=process.env.WL_ARTIFACTS;
 const owned=[13,2,1,15,3,7,11,12,14].map((i,j)=>{
@@ -62,9 +62,9 @@ async function test(){
   await q('.wl-welcome-dialog').waitFor();
   await page.keyboard.press('Escape');
   async function open(){
-   const group=q('.atlas-list [data-group=jogar]');
-   if(await group.getAttribute('aria-expanded')!=='true')await group.click();
-   await q('#atlas-jogar').getByRole('button',{name:'Caderno de Campo',exact:true}).click();
+   const group=q('.ea-tabs [data-group=jogar]');
+   await group.click();
+   await q('.ea-hub-jogar').getByRole('button',{name:'Caderno de Campo',exact:true}).click();
   }
   await open();
   const card=q('.field-card-grid .field-card-button');
@@ -74,6 +74,8 @@ async function test(){
   await page.evaluate(()=>document.fonts.ready);
   const fit=async width=>{
    await page.setViewportSize({width,height:width<500?812:875});
+   // A consulta de mídia dispara depois do resize. Meça somente quando o menu já tiver mudado.
+   await q('.wl-book[data-handheld="'+(width<=850)+'"]').waitFor();
    const spills=await page.evaluate(()=>{
     const list=[...document.querySelectorAll('.field-notebook :is(h1,h2,h3,button,input,summary,select,.field-site,.field-code,.field-dialog)')];
     return list.filter(el=>{
@@ -168,11 +170,9 @@ async function test(){
   await card.first().waitFor();assert.equal(await decks.count(),0);
   await fit(1366);
   const language=async choice=>{
-   const more=q('.atlas-list [data-group=mais]');
-   if(await more.getAttribute('aria-expanded')!=='true')await more.click();
-   await q('.atlas-list .wl-prefs').getByText(choice,{exact:true}).click();
+   await switchLanguage(page,choice);
   };
-  await language('EN');await q('.field-lobby-actions').getByRole('button',{name:'Create room',exact:true}).waitFor();
+  await language('EN');await classic.click();await q('.field-lobby-actions').getByRole('button',{name:'Create room',exact:true}).waitFor();
   await pick.first().click();await pick.nth(1).click();await pick.nth(2).click();
   await q('.field-lobby-actions summary').click();
   await invite.fill('ABCDEF012345');
@@ -215,7 +215,7 @@ async function test(){
   assert.equal(await card.count(),0);await fit(320);
   await fit(1366);await language('PT');
   await page.evaluate(()=>bookTest.load='ok');
-  await q('.atlas-list').getByRole('button',{name:'Hoje',exact:true}).click();
+  await q('.ea-tabs').getByRole('button',{name:'Início',exact:true}).click();
   await q('main[data-view=hoje]').waitFor();
   await open();await classic.click();await card.first().waitFor();
   assert.equal(await decks.count(),0);

@@ -84,7 +84,19 @@ async function routeApp(page,writes,extend,markup=html){
    return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
   });
 }
-module.exports={origin,routeApp};
+// A troca de idioma usa o mesmo percurso em qualquer largura.
+async function switchLanguage(page,choice){
+ const view=await page.locator('main[data-view]').getAttribute('data-view');
+ await page.locator('.ea-tabs [data-group=mais]').click();
+ const button=page.locator('.ea-hub .wl-prefs').getByText(choice,{exact:true});
+ await button.click();
+ assert.equal(await button.getAttribute('aria-pressed'),'true');
+ if(view!=='menu-mais'){
+   await page.locator('button.ea-return').click();
+   await page.locator('main[data-view="'+view+'"]').waitFor();
+ }
+}
+module.exports={origin,routeApp,switchLanguage};
 async function test(){
  const browser=await chromium.launch({headless:true});
  try{
@@ -111,13 +123,14 @@ async function test(){
   await q('.wl-welcome-dialog').waitFor({state:'hidden'});
   await q('.wl-entries .ea-copy .cs-author').waitFor();
   assert.equal(await q('.ea-hello').innerText(),'Olá, Naturalista');
-  assert.deepEqual(await q('.ea-total b').allTextContents(),['145','18']);
+  assert.equal(await q('.ea-total,.atlas-list').count(),0);
+  await q('.ea-daily').waitFor();
+  assert.equal(await page.getByText('Pacote grátis',{exact:true}).count(),1);
   assert.equal(await q('.wl-record .cs-author').innerText(),'Felipe Peters');
   await logo('.wl-record .cs-wl-lock');
   assert.equal(await q('.wl-colophon,.wild-footer,.ea-contact').count(),0);
   const fit=async width=>{
    await page.setViewportSize({width,height:width<700?844:850});
-   const mobile=width<=850;
    const mark='.ea-nav-head .wl-signature';
    await q(mark).waitFor();
    await logo(mark);
@@ -127,7 +140,7 @@ async function test(){
     return [document.documentElement.scrollWidth<=innerWidth+1,a.right<=innerWidth && (a.left>=b.right || a.top>=b.bottom),c.right<=d.left,c.width>60,d.right<=innerWidth];
    });
    assert.deepEqual(boxes,[true,true,true,true,true],'largura '+width);
-   assert.equal(await q('.atlas-strip button:visible').count(),mobile?5:0);
+   assert.equal(await q('.atlas-strip button:visible').count(),5);
    assert.equal(await q('.ea-nav-head .wl-signature + .ea-player:visible').count(),1);
    assert.deepEqual(await q('.ea-player .ea-funds b').allTextContents(),['145','18']);
    assert.deepEqual(await q('.ea-player progress').evaluate(el=>[el.value,el.max]),[15,60]);
@@ -137,9 +150,8 @@ async function test(){
   await fit(1366);
   assert.ok(await q('.wl-entry-link').evaluate(e=>parseFloat(getComputedStyle(e).paddingRight)>=12));
   await shot('desktop');
-  await q('.wl-fold').click();
+  assert.equal(await q('.ea-tabs [aria-current=page]').count(),1);
   assert.equal(await q('.ea-nav-head .wl-signature svg').isVisible(),true);
-  await q('.wl-fold').click();
   await button('Próximo destaque').click();
   await q('.wl-feature-copy[data-post=true]').waitFor();
   await button('Destaque anterior').click();
@@ -206,7 +218,7 @@ async function test(){
   await button('Jogar Trilhas').click();
   await q('main[data-view=trilhas] .trails-start').waitFor();
   assert.equal(await q('.ea-today').count(),0);
-  await q('.atlas-list').getByRole('button',{name:'Hoje',exact:true}).click();
+  await q('.ea-tabs').getByRole('button',{name:'Início',exact:true}).click();
   await q('.ea-today').waitFor();
   // Inspect the live app tree, including the cascade used on the signed-in site.
   const area=async (selector,name)=>{if(out)await q(selector).screenshot({path:path.join(out,name+'.png'),animations:'disabled'})};
@@ -235,10 +247,9 @@ async function test(){
   for(const [lang,theme] of [['pt','dark'],['en','light']]){
    if(lang==='en'){
     await page.setViewportSize({width:1366,height:844});
-    await q('.atlas-list [data-group=mais]').click();
-    await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();
-    await page.keyboard.press('Escape');
-    await button('Field diary').waitFor();
+    await switchLanguage(page,'EN');
+    await button('Field diary').click();
+    await q('.ea-entry').first().waitFor();
    }
    await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
    for(const width of widths){
@@ -276,15 +287,13 @@ async function test(){
   await q('.atlas-strip [data-group=colecao]').click();
   await q('.atlas-flyout').getByText('Encyclopedia',{exact:true}).waitFor();
   await page.setViewportSize({width:851,height:844});
-  await q('.atlas-flyout').waitFor({state:'detached'});
-  await q('.atlas-list [data-group=mais]').click();
-  await q('.atlas-list .wl-prefs').getByText('PT',{exact:true}).click();
-  await page.keyboard.press('Escape');
-  assert.deepEqual(await q('.atlas-list > button:not(.wl-fold) .wl-nav-label,.atlas-list > section > button .wl-nav-label').allTextContents(),
-   ['Hoje','Coleção','Jogar','Loja','Mais']);
+  await q('.ea-segments').getByText('Encyclopedia',{exact:true}).waitFor();
+  await switchLanguage(page,'PT');
+  assert.deepEqual(await q('.ea-tabs button').allTextContents(),
+   ['Início','Coleção','Jogar','Loja','Mais']);
   assert.equal(await q('[data-group=explorar]').count(),0);
-  await q('.atlas-list [data-group=colecao]').click();
-  await q('#atlas-colecao').getByText('Enciclopédia',{exact:true}).click();
+  await q('.ea-tabs [data-group=colecao]').click();
+  await q('.ea-segments').getByText('Enciclopédia',{exact:true}).click();
   await q('.wl-species-summary').first().waitFor();
   const inspect=async (sel,name)=>{
    for(const width of widths){

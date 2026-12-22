@@ -1,7 +1,7 @@
 // HTML e estilos reais. Sessão, partidas e resultados inteiramente locais.
 const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 const out=process.env.WL_ARTIFACTS,photos=process.env.WL_PLAY_PHOTOS;
 function playService(){
  const api=window.supabase.createClient(),from=api.from,rpc=api.rpc;
@@ -84,10 +84,10 @@ async function test(){
    assert.deepEqual(issues,[],'width '+width+': '+JSON.stringify(issues));
    assert.deepEqual(errors,[]);
   };
-  const group=q('.atlas-list [data-group=jogar]');
+  const group=q('.ea-tabs [data-group=jogar]');
   const go=async(index,view)=>{
-   if(await group.getAttribute('aria-expanded')!=='true')await group.click();
-   await q('#atlas-jogar button').nth(index).click();
+   await group.click();
+   await q('.ea-hub-jogar button').nth(index).click();
    await q('main[data-view='+view+']').waitFor();
    assert.equal(await q('.wl-highlights,.cs-shortcut').count(),0);
   };
@@ -178,7 +178,7 @@ async function test(){
   await go(1,'quiz');await go(2,'jogar');await button('Ver pacotes').waitFor();
   await page.evaluate(()=>{play.empty=false;play.broken=true});
   await go(1,'quiz');await go(2,'jogar');await q('.ea-pick-photo[hidden]').waitFor({state:'attached'});
-  await q('.atlas-list [data-group=mais]').click();await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();
+  await switchLanguage(page,'EN');
   await page.evaluate(()=>document.documentElement.dataset.theme='light');await sizes('game-en');
   await go(1,'quiz');await sizes('quiz-en');
   await fit(390);await q('.atlas-strip [data-group=jogar]').tap();await shot('menu');

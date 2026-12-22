@@ -65,8 +65,8 @@
     h('figcaption',null,'© Felipe Peters')),
    h('div',null,h('strong',null,icon('heart'),en?'Coming soon':'Em breve'),
     h('h1',null,en?"Supporting Ema'ẽ":"Apoio ao Ema'ẽ"),
-    h('p',null,en?'Monthly support helps keep the game running. Look for subscription dates and prices in the News section of Today.':
-     'O apoio mensal ajuda a manter o jogo. Vamos anunciar a abertura das assinaturas e os valores em Hoje, na seção Novidades.')));
+    h('p',null,en?'Monthly support helps keep the game running. Look for subscription dates and prices under News on Home.':
+     'O apoio mensal ajuda a manter o jogo. Vamos anunciar a abertura das assinaturas e os valores em Início, na seção Novidades.')));
  }
  function Benefits({items,en}){
   return h('ul',null,items.map(([symbol,pt,eng])=>h('li',{key:symbol},h('span',null,icon(symbol)),en?eng:pt)));

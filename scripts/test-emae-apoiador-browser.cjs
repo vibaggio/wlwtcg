@@ -1,7 +1,7 @@
 // Apoiador no index real, com sessão e serviços simulados. Sem assinatura.
 const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright');
-const {origin,routeApp}=require('./test-emae-home-browser.cjs');
+const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 const widths=[1366,1024,851,850,768,390,360,320];
 async function test(){
  const browser=await chromium.launch();
@@ -26,10 +26,9 @@ async function test(){
    if(tag)await snapshot(tag+'-'+width);
   };
   const enter=async(name='Apoio')=>{
-   const mobile=page.viewportSize().width<=850;
-   const group=q((mobile?'.atlas-strip':'.atlas-list')+' [data-group=loja]');
-   if(await group.getAttribute('aria-expanded')!=='true')await group.click();
-   await q(mobile?'.atlas-flyout':'#atlas-loja').getByRole('button',{name,exact:true}).click();
+   const group=q('.ea-tabs [data-group=loja]');
+   await group.click();
+   await q('.ea-hub-loja').getByRole('button',{name,exact:true}).click();
    await area.waitFor();
   };
   const matrix=async (indexes,only=false)=>{
@@ -52,8 +51,8 @@ async function test(){
   assert.doesNotMatch(await area.innerText(),/R\$|\bAssinar\b/i);
   const baseline=await page.evaluate(()=>calls.length);
   for(const w of widths)await fit(w,'intro');
-  await fit(1366);await page.getByRole('button',{name:'Recolher menu',exact:true}).click();
-  await fit(851,'compact');await fit(1366);await page.getByRole('button',{name:'Expandir menu',exact:true}).click();
+  await fit(1366);
+  await fit(851,'compact');await fit(1366);
   for(const [i,name] of ['Semente','Broto','Árvore','Floresta'].entries()){
    if(!i)await levels.first().focus();else await page.keyboard.press('ArrowRight');
    assert.ok(await area.getByRole('radio',{name,exact:true}).isChecked());
@@ -93,12 +92,11 @@ async function test(){
   await enter();await area.locator('figure').waitFor({state:'detached'});
   assert.ok(await levels.first().isChecked());
   await fit(320,'fallback');
-  await fit(1366);await q('.atlas-list [data-group=mais]').click();
-  await q('.atlas-list .wl-prefs').getByText('EN',{exact:true}).click();
+  await fit(1366);await switchLanguage(page,'EN');
   await area.getByText('Support levels').waitFor();
   await page.unroute('**/brand/naturalismo/zorrilho.webp');
   await page.evaluate(()=>{localStorage.setItem('test-shop','yes');document.documentElement.dataset.theme='dark'});
-  await q('.atlas-list button[aria-label=Today]').click();await enter('Supporter');
+  await q('.ea-tabs button[aria-label=Home]').click();await enter('Supporter');
   await area.locator('figure img').waitFor();
   for(const [i,name] of ['Seed','Sprout','Tree','Forest'].entries()){
    await area.locator('label').nth(i).click();
