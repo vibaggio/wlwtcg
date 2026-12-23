@@ -69,6 +69,7 @@ window.EmaeCalendar=(()=>{
        setStatus({...status,can_checkin:false,streak:entry.streak,longest:entry.longest});
        result=h(RewardReceipt,{coins:entry.reward,petals:entry.reward_petals,en,kind:'checkin'});
        window.FieldRewards?.notify();
+       window.dispatchEvent(new Event('wl-packs-updated'));
      }catch{
        result=t('Confira o estado do check-in antes de tentar novamente.','Check your status before trying again.');
      }finally{
@@ -201,7 +202,7 @@ window.EmaeCalendar=(()=>{
           h('span',null,tick,'Check-in'),h('span',null,h('i',{className:'fc-dot'}),t('Dia de campo','Field Day')),
           h('span',null,h('i',{className:'fc-stripe'}),t('Ciclo','Cycle'))))
      }
-     const labels={free:t('Pacote grátis','Free pack'),packs:t('Outros pacotes abertos','Other packs opened'),
+     const labels={free:t('Pacotes grátis abertos','Free packs opened'),packs:t('Outros pacotes abertos','Other packs opened'),
        quiz:t('Quizzes concluídos','Completed quizzes'),match:t('Desafios de campo','Field challenges'),
        ranked:t('Partidas ranqueadas','Ranked matches'),guide:t('Duelos de guia','Guide duels'),
        notebook:t('Caderno de Campo · duelos','Field Notebook · duels'),
@@ -245,12 +246,12 @@ window.EmaeCalendar=(()=>{
        const complete=daily&&['quiz','match','pack'].filter(id=>daily[id]>0).length;
        return h('div',{className:'fc-summary'},
          h('b',null,isToday?t('Atividades de hoje','Today’s activity'):t('Registros do dia','Activity log')),
-         isToday&&row('free',labels.free,log.free?t('Aberto','Opened'):t('Ainda não aberto','Not opened yet')),
+         isToday&&row('free',labels.free,log.free||'0'),
          isToday&&daily&&h('details',null,h('summary',null,t('Missões do dia','Daily missions')+' · '+complete+'/3'),
            Object.keys(missionNames).map(id=>row(id,missionNames[id],daily[id]===2?t('Resgatada','Claimed'):daily[id]===1?t('Concluída','Completed'):t('Pendente','Pending')))),
          isToday&&data.returns&&row('active',t('Expedição em andamento','Active expedition'),
            Date.parse(data.returns)<=Date.parse(data.clock)?t('Ver expedição','Check expedition'):short(ptDay.format(new Date(data.returns)))+' · '+time.format(new Date(data.returns))),
-         extra.map(id=>row(id,labels[id],id==='free'?t('Aberto','Opened'):log[id])),
+         extra.map(id=>row(id,labels[id],log[id])),
          past&&!extra.length&&h('small',null,t('Nenhuma outra atividade registrada.','No other activity recorded.')),
          (extra.length>0||past)&&h('small',{className:'fc-help'},t('Resumo dos registros disponíveis. Cartas substituídas e salas expiradas podem deixar de aparecer.','Based on available records. Replaced cards and expired rooms may disappear.')))
      }
