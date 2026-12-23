@@ -80,3 +80,33 @@
   & li>div {flex:1 1 176px}
   & li[data-live=true] {border-inline-start:4px solid #c99943;padding-inline-start:9px}
 }
+
+/* Score, personal eligibility and forecast use the same server snapshot. */
+#root .wl-book main button.cy-banner .cy-brief {font-weight:700;color:#ffdb83;margin-top:6px}
+#root .wl-book main .ea-personal .cy-book {
+ & .cy-score {gap:0;overflow:hidden;border:1px solid var(--ea-line);border-radius:16px;background:var(--ea-panel);font-variant-numeric:tabular-nums}
+ & .cy-score>div {padding:clamp(12px,3cqi,20px);display:grid;gap:8px}
+ & .cy-score small {font-size:.87rem;line-height:1.4}
+ & .cy-total {background:linear-gradient(120deg,#103e34,#21594c);color:#fff9e8}
+ & .cy-total .cy-row strong {border-radius:30px;padding:3px 10px;background:#ffdb8d;color:#153d32}
+ & .cy-total .cy-count {font:700 clamp(1.7rem,6cqi,2.4rem)/1.12 var(--ea-serif)}
+ & .cy-count span {font:600 1rem/1.35 var(--ea-sans);color:#ecebd3}
+ & .cy-total progress {height:10px;background:#fff4d333}
+ & .cy-total progress::-webkit-progress-bar {background:transparent}
+ & .cy-total progress::-webkit-progress-value {background:#ffd579}
+ & .cy-total progress::-moz-progress-bar {background:#ffd579}
+ & .cy-track {position:relative;border-radius:6px;background:var(--ea-line);height:7px;margin:3px 0}
+ & .cy-track i {display:block;background:#489b79;height:100%;border-radius:inherit}
+ & .cy-track span {position:absolute;border-radius:3px;background:var(--ea-ink);top:-3px;width:3px;height:13px}
+ & :is(.cy-pace,.cy-report) {background:var(--ea-tint);border-top:1px solid var(--ea-line)}
+ & .cy-forecast {border-top:1px solid var(--ea-line);padding-top:10px;display:grid;gap:4px}
+ & .cy-report {border-inline-start:4px solid #cc9241}
+ & .cy-steps button {display:grid;gap:3px;align-content:center;justify-items:center;border-radius:10px;padding:8px 0;min-height:48px;font-variant-numeric:tabular-nums}
+ & .cy-steps button[data-reached=true] {box-shadow:inset 0 -4px #63a886}
+ & .cy-steps button small {font-size:.76rem;line-height:1.25}
+ & .cy-steps button[aria-pressed=true] small {color:#ffdb83}
+}
+@container cycles (max-width:345px){
+ #root .wl-book main .ea-personal .cy-book .cy-steps {gap:3px}
+ #root .wl-book main .ea-personal .cy-book .cy-steps button {font-size:.78rem}
+}

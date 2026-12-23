@@ -5,7 +5,7 @@ function service(){
  const api=window.supabase.createClient(),rpc=api.rpc;
  const base=Date.UTC(2026,11,22,18),at=i=>new Date(base+i*14*86400000).toISOString();
  const cal=['aguas','chuvas','igapo','neblina','veredas','voos'].map((code,i)=>({code,start:at(i),end:at(i+1),closed:false}));
- const qa=window.cycleTest={edition:0,won:false,changes:[],fail:false,featured:null};
+ const qa=window.cycleTest={edition:0,won:false,score:9,mine:9,count:1,changes:[],fail:false,featured:null};
  if(localStorage.getItem('cycleLang'))window.fixture.lang='en';
  api.rpc=async(n,a={})=>{
   if(n==='app_public_profile')return {data:{ok:true,is_me:true,username:a.p_username,account_level:10,cards_public:false,showcase:[]}};
@@ -18,9 +18,11 @@ function service(){
   }
   const i=a.p_code?cal.findIndex(c=>c.code===a.p_code):qa.edition;
   const upcoming=i>qa.edition,win=i===0&&qa.won;
-  return {data:{edition:cal[i].code,clock:at(qa.edition),calendar:cal.map((c,j)=>({...c,closed:j<qa.edition})),active:cal[qa.edition].code,
-    goal:upcoming?null:120,ended:i<qa.edition,upcoming,phase:win?5:upcoming?0:2,started:at(i),ends:at(i+1),points:win?121:upcoming?0:43,
-    mine:upcoming?0:8,today:{quiz:1,trail:2,match:1},featured:qa.featured}}
+  const points=upcoming?0:win?500:qa.score;
+  const mine=upcoming?0:qa.mine;
+  return {data:{edition:cal[i].code,clock:new Date(Date.parse(at(qa.edition))+2*86400000).toISOString(),calendar:cal.map((c,j)=>({...c,closed:j<qa.edition,goal:500,points:j>qa.edition?0:points})),active:cal[qa.edition].code,
+    goal:upcoming?null:500,ended:i<qa.edition,upcoming,phase:[50,125,250,375,500].filter(n=>points>=n).length,started:at(i),ends:at(i+1),points,participants:qa.count,personal:mine,cap:80,minimum:20,eligible:win&&mine>=20,
+    mine:Math.min(80,mine),today:{quiz:1,trail:2,match:1},featured:qa.featured}}
  }
 }
 (async()=>{
@@ -43,6 +45,27 @@ function service(){
   for(let w of [1366,1024,850,720,560,390,350,320]){
     await fit(w);if(w===1366||w===390)await snap('cycles'+w)
   }
+  const update=async values=>{
+    await page.evaluate(x=>Object.assign(cycleTest,x),values);
+    await tap('[data-event=aguas]');
+    await q('.cy-book button:disabled[data-event=aguas]').waitFor({state:'detached'});
+  };
+  assert.match(await q('.cy-score').innerText(),/1 participante/);
+  assert.match(await q('.cy-forecast').innerText(),/63 pontos/);
+  assert.deepEqual(await q('.cy-steps small').allTextContents(),['50','125','250','375','500']);
+  await update({score:480,mine:102,count:6});
+  assert.match(await q('.cy-personal').innerText(),/80 \/ 80/);
+  assert.match(await q('.cy-forecast').innerText(),/1 participante/);
+  assert.equal(await q('.cy-action').count(),0);
+  await update({score:487,mine:80,count:7,edition:1});
+  assert.match(await q('.cy-report').innerText(),/Faltaram 13 pontos/);
+  assert.ok(await q('.cy-steps button').last().isDisabled());
+  await page.evaluate(()=>document.documentElement.dataset.theme='dark');await fit(320);await snap('missed');
+  await update({won:true,mine:19});
+  assert.equal(await q('.cy-action').count(),0);
+  await update({mine:20});await q('.cy-action').waitFor();
+  await update({won:false,edition:0,score:9,mine:9,count:1});
+  await page.evaluate(()=>document.documentElement.dataset.theme='light');
   const drawings=new Set();
   for(let id of ['aguas','chuvas','igapo','neblina','veredas','voos']){
    await tap('[data-event='+id+']');await q('[data-event='+id+'][aria-pressed=true]').waitFor();await fit(320);
@@ -53,7 +76,7 @@ function service(){
   }
   assert.equal(drawings.size,30);
   assert.deepEqual(await page.evaluate(()=>cycleTest.changes),[]);
-  await page.evaluate(()=>{cycleTest.edition=1;cycleTest.won=true});
+  await page.evaluate(()=>{cycleTest.edition=1;cycleTest.won=true;cycleTest.mine=20;cycleTest.count=7});
   await tap('[data-event=aguas]');await q('.cy-action').waitFor();await fit(1000);
   await q('.cy-action').evaluate(e=>{e.click();e.click()});await q('.cy-book [role=status]').filter({hasText:/Paisagem/}).waitFor();
   assert.deepEqual(await page.evaluate(()=>cycleTest.changes),[{p_code:'aguas',p_show:true}]);

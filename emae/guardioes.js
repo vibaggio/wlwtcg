@@ -152,7 +152,7 @@ window.EmaeGuardians=(()=>{
       e.date?h(F,null,h('p',null,e.solved+t(' de 3 pistas resolvidas',' of 3 clues solved')),
        h('div',{className:'gg-cards'},['','-ouro'].filter(x=>x?e.gold:e.solved===3).map(x=>h(EmaeDateArt.Plate,{key:x,cls:'gg-back',a:EmaeDateArt.design('data-'+e.code+'-2027'+x,t)}))),
        e.stamp&&h('small',null,t('Selo guardado','Stamp earned')+(e.gold?t(' · Edição ouro',' · Gold edition'):''))):
-       h('p',null,t('Sua contribuição · ','Your contribution · ')+e.mine+t(' pontos',' points')),
+       h('p',null,t('Pontos nos Guardiões · ','Guardians points · ')+e.mine+t(' · Para o grupo · ',' · Community · ')+Math.min(e.mine,80)+' / 80'),
       clock(e))))))
   }
   function cups(){
@@ -167,11 +167,11 @@ window.EmaeGuardians=(()=>{
   function gallery(){
    const e=restored.find(x=>x.code===featured)||restored[0];
    return h(F,null,h('h3',null,restored.length+t(' / 12 paisagens restauradas',' / 12 landscapes restored')),
-    h('p',null,t('Quando o grupo alcança 100%, a paisagem fica disponível para todos. Para mostrá-la no perfil, escolha a edição em Ciclos da Natureza.','At 100% the landscape belongs to everyone. To display it on your profile, choose the edition in Nature Cycles.')),
-    e?h(F,null,h('figure',{className:'gg-land'},h(EmaeCycles.Art,{id:e.code,phase:5}),h('figcaption',null,h('b',null,title(e)),h('small',null,region(e)+' · '+e.points+' / '+e.goal))),
+    h('p',null,t('A galeria guarda a etapa alcançada em cada ciclo. Para exibir uma paisagem no perfil, alcance 20 pontos e ajude a comunidade a chegar a 100%. Escolha a edição em Ciclos da Natureza.','The gallery keeps the stage reached in each cycle. Score 20 points and help the community reach 100% to display a landscape. Select it in Nature Cycles.')),
+    e?h(F,null,h('figure',{className:'gg-land'},h(EmaeCycles.Art,{id:e.code,phase:5}),h('figcaption',null,h('b',null,title(e)),h('small',null,region(e)+' · '+e.points+' / '+e.goal),h('small',null,e.mine>=20?t('Disponível para o perfil','Available for your profile'):now<Date.parse(e.end)?t('Atinja 20 pontos para exibir no perfil.','Reach 20 points to display this on your profile.'):t('Você não atingiu os 20 pontos desta edição.','You did not reach 20 points this edition.')))),
      h('div',{className:'gg-biomes'},restored.map(x=>btn(h(F,null,h(EmaeCycles.Art,{id:x.code,phase:5}),title(x)),()=>highlight(x.code),{key:x.code,'aria-pressed':e===x})))):null,
     d.cycles.filter(x=>x.phase<5&&Date.parse(x.start)<=now).map(x=>h('div',{className:'gg-pending',key:x.code},
-     h(EmaeCycles.Art,{id:x.code,phase:x.phase}),h('div',null,h('b',null,title(x)),h('small',null,x.points+' / '+x.goal+' · '+(now<Date.parse(x.end)?t('Em recuperação','In progress'):t('Meta não alcançada','Goal missed'))),line(x.points,x.goal)))))
+     h(EmaeCycles.Art,{id:x.code,phase:x.phase}),h('div',null,h('b',null,title(x)),h('small',null,x.points+' / '+x.goal+' · '+(now<Date.parse(x.end)?t('Em recuperação','In progress'):t('Meta não alcançada','Goal missed')+' · '+(x.goal-x.points)+t(' abaixo da meta',' short'))),line(x.points,x.goal)))))
   }
   function recap(){
    const r=d.recap;
