@@ -71,6 +71,7 @@ window.FieldRewards=(()=>{
  function Provider({children,account,view,profile,avatar,lang,navigate,refresh,navigation}){
   const en=lang==='en',[data,set]=useState(null),[selected,focus]=useState(''),[fault,fail]=useState(false);
   const [trailHint,hint]=useState(null);
+  const [giftRead,markGiftRead]=useState(false);
   const [news,announce]=useState(''),[busy,lock]=useState(false),version=useRef(0),active=useRef(true),writing=useRef(false),history=useRef(null);
   const [still,pause]=useState(()=>{try{return localStorage.getItem('emae-motion')==='off'}catch{return false}});
   const t=(a,b)=>en?b:a;
@@ -116,7 +117,7 @@ window.FieldRewards=(()=>{
   function motion(){pause(!still);try{localStorage.setItem('emae-motion',still?'on':'off')}catch{}}
   const wear=data?{...data.wear,stage:data.owned[data.wear.frame],avatar}: {};
   const content=globalThis.EmaeCalendar?h(EmaeCalendar.Provider,{account,lang,view,refresh,key:account},children):children;
-  return h(ctx.Provider,{value:{en,t,data,wear,open,call,reconcile,account,profile,navigate:travel,trailHint,still,motion,busy,fault}},
+  return h(ctx.Provider,{value:{en,t,data,wear,open,call,reconcile,account,profile,giftRead,markGiftRead,navigate:travel,trailHint,still,motion,busy,fault}},
     h(globalThis.EmaeMobile?.Shell||'div',{className:'wrap revista-shell wl-book','data-mat':wear.mat,'data-rest':still||undefined,
      ...(navigation?{navigation,'data-handheld':navigation.mobile}:{})},
      globalThis.EmaeDates?h(EmaeDates.Provider,{account,view,lang,key:account},content):content,
