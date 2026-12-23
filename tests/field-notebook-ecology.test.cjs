@@ -72,11 +72,10 @@ test('profile component is optional, collapsed by default and provides cited acc
  assert.ok(english.some(n=>n.type==='summary'&&n.children.includes('In nature')));
  assert.ok(english.some(n=>n.type==='strong'&&n.children.includes(p.role.en)));
 });
-test('natural-history note is integrated in match and collection details without changing RPC contracts',()=>{
- assert.match(notebook,/h\(FieldEcologyNote, \{card:detail\.card, lang\}\)/);
- assert.match(notebook,/data-ecology-profile': fieldNotebookEcologyProfileForCard\(detail\.card\)/);
- assert.match(notebook,/React\.createElement\(FieldEcologyNote,\{card:rule,lang:view\.lang\}\)/);
- assert.match(notebook,/send\('create', \{p_cards: ids\}\)/);assert.match(notebook,/send\('join', \{p_cards: ids, p_code: invite\}\)/);
+test('natural history stays in the species guide without the discontinued game',()=>{
+ assert.match(read('app.min.js'),/FieldEcologyNote,\{card:row,lang\}/);
+ assert.doesNotMatch(notebook,/app_field_notebook|app_field_duel/);
+ assert.ok(html.includes('field-notebook-ecology.js'));
  assert.doesNotMatch(source,/\.rpc\(|\.insert\(|\.update\(|\.delete\(|localStorage/);
  assert.ok(html.indexOf('field-notebook-ecology.js')<html.indexOf('field-notebook.js'));
  assert.ok(html.includes('field-notebook-ecology-profiles.json')===false);

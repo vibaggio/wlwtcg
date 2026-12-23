@@ -65,19 +65,12 @@
     t('Escolha cinco cartas para cinco rodadas de Super Trunfo. Leia o desafio antes de jogar. Se a rodada pede o animal mais leve, por exemplo, procure a menor massa.',
       'Pick five cards for five rounds of Super Trump. Read the challenge first. If the round asks for the lightest animal, look for the lowest mass.'),
     t('Abrir Desafios','Open Challenges'),'partida arena'],
-   globalThis.EmaeEquilibrio?.active?
    ['field','caderno',1,t('Como jogo Equilíbrio?','How do I play Equilíbrio?'),
     t('Monte um baralho de 16 a 20 cartas. Use + e − nos apoios para incluir cópias. Em Minha coleção, vale a quantidade que você tem. Em seis rodadas, enfrente o robô ou coopere com ele. Use até 3 de energia por rodada para jogar uma principal e até dois reforços.',
       'Build a deck of 16 to 20 cards. Use + and − to choose support copies. My collection limits copies to those you own. Play six rounds with or against a bot. Spend up to 3 energy per round on one main card and up to two supporting cards. The board is in Portuguese.'),
     t('Jogar Equilíbrio','Play Equilíbrio'),'baralho deck caderno de campo pantanal cerrado hospital',
     t('Em Aprender a jogar, acompanhe o resgate do Quati. Em Nova partida, use Minha coleção para montar seu baralho ou jogue com cartas livres. A partida é local e não consome cartas. Sair encerra a partida. Consulte as expedições em Mais → Diário de campo.',
-      'Choose Aprender a jogar for a guided rescue. Use Minha coleção in Nova partida to play with your own cards, or choose free play. Leaving ends the session. View past outings under More → Field diary.')]:
-   ['field','caderno',1,t('Como jogo o Caderno de Campo?','How do I play Field Notebook?'),
-    t('No Pantanal, monte 12 cartas com oito espécies, dois equipamentos e dois ambientes. Combine as espécies com o habitat e procure oportunidades de usar o disparo especial.',
-      'In Pantanal, build a 12-card deck with eight species, two pieces of gear and two habitats. Match species to habitats and look for chances to use the special shot.'),
-    t('Abrir Caderno de Campo','Open Field Notebook'),'baralho deck',
-    t('Treine neste aparelho ou use uma sala por código para jogar em dupla. Há cartas emprestadas. Para códigos antigos, procure Salas clássicas.',
-      'Practise on this device or play with a friend in a private room. Loan cards are available. For older codes, look under Classic rooms. Pantanal is in Portuguese.')],
+      'Choose Aprender a jogar for a guided rescue. Use Minha coleção in Nova partida to play with your own cards, or choose free play. Leaving ends the session. View past outings under More → Field diary.')],
    ['quiz','quiz',1,t('Como ganho pontos de conhecimento?','How do I earn knowledge points?'),
     t('Em Jogar → Quiz, responda às perguntas sobre a fauna e leia a explicação de cada resposta. Há um limite diário de sessões.',
       'Go to Play → Quiz, answer wildlife questions and read the explanation after each answer. There is a daily session limit.'),
@@ -175,7 +168,7 @@
  const areas=[['Coleção','Collection'],['Enciclopédia','Encyclopedia'],['Desafios de Campo','Field Challenges'],
   ['Ranqueada','Ranked'],['Mercado','Market'],['Quiz','Quiz'],['Conquistas','Achievements'],['Álbuns','Albums'],
   ['Pacotes','Packs'],['Cartas','Cards'],['Conta e login','Account and login'],['Trilhas','Trilhas'],
-  globalThis.EmaeEquilibrio?.active?['Equilíbrio','Equilíbrio']:['Caderno de Campo','Field Notebook'],['Trocas','Trades'],['Outro','Other']];
+  ['Equilíbrio','Equilíbrio'],['Trocas','Trades'],['Outro','Other']];
  function History({lang,revision}){
   const t=tr(lang),[result,set]=useState(null),[attempt,retry]=useState(0);
   useEffect(()=>{
@@ -269,10 +262,7 @@
      paragraph(t('Jogue com o robô ou contra ele, sem prêmios ou mudanças na coleção. Em Nova partida, escolha um baralho livre ou marque Minha coleção para usar suas cartas.',
        'Play with or against the bot without rewards or changes to your collection. In Nova partida, choose a free deck or select Minha coleção to use your cards.')),
      paragraph(t('Os atributos descrevem as regras do jogo. O acervo misto reúne espécies de regiões diferentes.',
-       'Attributes describe the game rules. The mixed collection combines species from different regions.')),
-     h('h3',null,'Pantanal · 0.3'),
-     paragraph(t('O treino local não usa moedas, não dá prêmios e mantém a coleção intacta. As salas online são gratuitas, sem recompensas ou pontos no ranking.',
-       'Local practice uses no coins, awards no prizes and leaves your collection unchanged. Online rooms are free and offer no rewards or ranking points.'))))));
+       'Attributes describe the game rules. The mixed collection combines species from different regions.'))))));
  }
  FeedbackTab=function Feedback({session,lang,onNavigate}){
   return h(FeedbackPage,{key:session?.user?.id,lang,onNavigate});

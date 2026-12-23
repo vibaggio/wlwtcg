@@ -74,7 +74,7 @@ async function test(){
    await contact.locator('summary').click();
    assert.equal(await contact.locator('.ea-credits a').count(),3);
    await topic('practice').click();
-   assert.deepEqual(await help.locator('[data-topic=practice] h3').allTextContents(),['Equilíbrio','Pantanal · 0.3']);
+   assert.deepEqual(await help.locator('[data-topic=practice] h3').allTextContents(),['Equilíbrio']);
    await sizes(en?'credits-en':'credits-pt');
    await btn(en?'About the project':'Sobre o projeto').click();
   }
