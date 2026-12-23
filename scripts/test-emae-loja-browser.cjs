@@ -72,6 +72,25 @@ async function test(){
    assert.deepEqual(errors,[]);
   };
   const group=q('.ea-tabs [data-group=loja]');
+  const notice=q('.ea-hub-loja .ea-market-notice');
+  const checkNotice=async en=>{
+   await group.click();await notice.waitFor();
+   assert.equal(await notice.count(),1);
+   assert.equal(await notice.getAttribute('role'),'note');
+   assert.equal(await notice.locator('span').innerText(),en?'Coming soon':'Em breve');
+   assert.match(await notice.innerText(),en?/Brazilian reais/:/Mercado em reais/);
+   assert.match(await notice.innerText(),/18.*Pix/);
+   assert.equal(await notice.locator('a,button,input,form,iframe,[tabindex],[data-to]').count(),0);
+   assert.equal(await notice.evaluate(n=>!!n.closest('a,button,[data-to],[tabindex]:not([tabindex="-1"])')),false);
+   assert.match(await q('.ea-hub-loja [data-to=mercado] small').innerText(),en?/coins/:/moedas/);
+   for(const w of widths){
+    await fit(w);
+    assert.ok(await notice.evaluate(n=>[n,...n.querySelectorAll('*')].every(x=>!x.clientWidth||
+      (x.scrollWidth<=x.clientWidth+1&&x.scrollHeight<=x.clientHeight+1))));
+    if(w===1366||w===390)await shot('notice-'+(en?'en':'pt')+'-'+w);
+   }
+   await fit(1366);await q('.ea-return').click();
+  };
   const go=async view=>{
    await group.click();
    await q('.ea-hub-loja [data-to='+view+']').click();
@@ -96,6 +115,7 @@ async function test(){
   };
   await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await page.keyboard.press('Escape');
   await page.evaluate(()=>document.fonts.ready);
+  await checkNotice(false);
   await go('loja');await q('.fs-look').first().waitFor();
   await sizes('cosmetics');
   await q('.fs-look').first().click();
@@ -176,16 +196,19 @@ async function test(){
   await q('.atlas-strip [data-group=loja]').tap();await q('.atlas-flyout').getByText('Mercado',{exact:true}).tap();
   await q('.ea-zero').waitFor();await nav(1).click();await button('Abrir um pacote').click();
   await q('main[data-view=pacotes]').waitFor();
-  await fit(1366);await switchLanguage(page,'EN');
+  await fit(1366);await switchLanguage(page,'EN');await checkNotice(true);
   await page.evaluate(()=>shop.empty=false);
   await go('trocas');await button('New trade').waitFor();await nav(1).click();await button('Accept trade').waitFor();await fit(320);await shot('en');
   await fit(1366);await go('mercado');await button('Sell').waitFor();
   await fit(320);await fit(1366);await go('loja');await button('Clothes').waitFor();await fit(320);
-  await fit(1366);await page.evaluate(()=>localStorage.lock='yes');await page.reload();await go('mercado');
+  await fit(1366);await page.evaluate(()=>localStorage.lock='yes');await page.reload();
+  await group.click();await q('.ea-hub-loja').waitFor();assert.equal(await notice.count(),0);
+  await q('.ea-hub-loja [data-to=mercado]').click();
   await q('.ea-listings').waitFor();assert.equal(await q('.ea-listings button.ea-main').count(),0);
   await go('loja');await q('.fs-look').first().click();assert.ok(await q('.fs-controls .fs-primary').first().isDisabled());
   await page.evaluate(()=>localStorage.hide='yes');await page.reload();
   await group.click();await q('.ea-hub-loja').waitFor();
+  assert.equal(await notice.count(),0);
   assert.deepEqual(await q('.ea-hub-loja [data-to]').evaluateAll(items=>items.map(el=>el.dataset.to)),['pacotes','apoiador','personal','mine']);
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   console.log('PASS Loja, mercado e trocas · PT/EN, temas, 8 larguras, teclado, toque, compras, propostas, falhas e permissões');
