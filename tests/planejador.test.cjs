@@ -48,3 +48,49 @@ test('simular mão preserva o rascunho e conta cada custo e fator individualment
  assert.equal(D.valid({decks:[],wishes:[7,7]}),false);
  assert.equal(D.valid({decks:[],wishes:[71]}),false);
 });
+
+const L=require('../emae/conexoes.js')(vm.runInContext('EmaeDadosEQ',ctx),D);
+const plan=(...cards)=>({mode:'eq',name:'A',area:'laboratorio',cards});
+test('probabilidades exatas para cinco cartas sem reposição',()=>{
+ assert.equal(L.chance(4,1),null);
+ assert.equal(L.chance(18,0),0);
+ assert.equal(L.chance(8,5),1);
+ assert.equal((100*L.chance(18,2)).toFixed(1),'49.0');
+ assert.equal((100*L.chance(18,4)).toFixed(1),'76.6');
+});
+test('preserva o histórico e as contagens, sem versões recursivas',()=>{
+ let d={...plan(1,56,56),record:[3,1,0]};
+ assert.deepEqual(L.diff(d,plan(56,1,7)),{added:[[7,1]],removed:[[56,1]]});
+ assert.deepEqual(L.revise(d,plan(56,1,56)).record,d.record);
+ d=L.revise(d,plan(56,1,7));
+ assert.equal(d.record,undefined);
+ assert.deepEqual(d.versions[0].record,[3,1,0]);
+ for(let i=1;i<=7;i++)d=L.revise(d,plan(i));
+ assert.deepEqual(d.versions.map(d=>d.cards),[[6],[5],[4],[3],[2]]);
+ assert.ok(d.versions.every(d=>!d.versions));
+ assert.equal(L.revise(null,d).versions,undefined);
+});
+test('relações respeitam o cenário e as cartas do jogo',()=>{
+ const pairs=L.matches({...plan(...cards.map(c=>c.id)),area:'flores'});
+ assert.equal(pairs.length,14);
+ assert.equal(pairs.filter(p=>p.source).length,5);
+ assert.equal(L.matches(plan(56)).find(p=>p.b===1).missing,1);
+ assert.ok(!L.matches({...plan(56),area:'pantanal'}).some(p=>p.b===1));
+});
+test('avisar pelo exemplar de Trunfo, pela última cópia e pelo lote',()=>{
+ const decks=[plan(1),{mode:'st',name:'B',cards:['a']}];
+ const check=ids=>L.affected(decks,ids,[{card_id:'a'},{card_id:'b'}],()=>({id:1}));
+ assert.deepEqual(check(['a']),['B']);
+ assert.deepEqual(check(['b']),[]);
+ assert.deepEqual(check(['a','b']),['A','B']);
+});
+test('links públicos excluem nome, serial, ID, resultados e versões',()=>{
+ const s={specimens:new Map([['secret',{id:1}],['other',{id:1}]])};
+ const link=L.encode({...plan('secret','other'),mode:'st',record:[1,2,3],versions:[plan(7)]},s);
+ assert.equal(link,'#deck=1.st.laboratorio.1.1');
+ assert.equal(L.resolve(L.parse(link),s)[0].want,2);
+ assert.equal(L.encode({...plan('absent'),mode:'st'},s),null);
+ for(const code of ['st.laboratorio.56','eq.flores.1.1','eq.pantanal.1','eq.laboratorio.70','eq.flores.01','eq.flores.1%20','eq.flores.7&next=','eq.flores'+'.56'.repeat(21)])
+  assert.equal(L.parse('#deck=1.'+code),null);
+ assert.deepEqual(L.parse('#deck=1.eq.flores.56.56').cards,[56,56]);
+});

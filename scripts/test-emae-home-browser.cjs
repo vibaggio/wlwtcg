@@ -31,7 +31,7 @@ function service(){
   },
   async rpc(name,args={}){
    calls.push([name,args]);
-   const values={app_legal_status_v2:{accepted:true},app_my_access:{show_purchases:localStorage.getItem('test-shop')==='yes',show_ranked:false},app_is_admin:false,
+   const values={app_card_planner:{revision:0,content:{decks:[],wishes:[]}},app_legal_status_v2:{accepted:true},app_my_access:{show_purchases:localStorage.getItem('test-shop')==='yes',show_ranked:false},app_is_admin:false,
     app_account_status:{level:3,xp_into:15,xp_need:60},app_achievements_to_claim:0,
     app_my_summary:[{total_cards:fixture.empty?0:12,distinct_species:fixture.empty?0:8,total_species:55}],
     app_next_free_pack:new Date(Date.now()-1000).toISOString(),app_free_pack_today:false,

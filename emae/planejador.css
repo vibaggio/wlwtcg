@@ -187,3 +187,34 @@ html:has(.ep-window[open]){overflow:hidden}
 @media(max-height:500px){
  #root .wl-book dialog.ep-window .ep-search{position:static}
 }
+/* As ferramentas ficam recolhidas até o jogador abrir cada seção. */
+#root .wl-book dialog.ep-window {
+ & .ep-analysis{margin:8px 0}
+ & .ep-fold{margin:8px 0;background:transparent;border:1px solid var(--ea-line);border-radius:14px;padding:0 13px}
+ & .ep-fold summary{display:list-item;list-style:revert;list-style-position:inside;width:100%;padding:12px 0;border:0;background:transparent}
+ & .ep-fold[open]{padding-bottom:12px}
+ & :is(.ep-fold,.ep-incoming) :is(button,p,.ep-actions){margin:6px 0;max-width:100%}
+ & .ep-fold:not(.ep-links,.ep-manage)>button{display:flex;width:100%}
+ & :is(.ep-fold,.ep-incoming) section{border-top:1px solid var(--ea-line);padding:12px 0 5px;color:var(--ea-ink);font:inherit;background:none}
+ & .ep-fold p{font-size:.91rem}
+ & .ep-fold a{text-decoration:underline;color:inherit}
+ & .ep-odds p+p{display:flex;gap:7px;flex-wrap:wrap}
+ & .ep-odds span{flex:1;text-align:center}
+ & .ep-odds b{display:block;font:700 1.18rem var(--ea-serif);color:var(--ea-ink)}
+ & .ep-tally{display:flex;align-items:center;gap:9px}
+ & .ep-tally span{flex:1}
+ & .ep-tally b{min-width:2ch;text-align:center}
+ & .ep-incoming label{display:flex;gap:8px;align-items:center;font:inherit;min-height:44px}
+ & .ep-incoming input{appearance:auto;width:21px;height:21px;flex:none;padding:0}
+ & .ep-challenge{font-weight:700;padding:10px 0}
+ & .ep-analysis button{max-width:calc(100% - 28px)}
+}
+dialog.ep-guard {
+ box-sizing:border-box;max-height:90dvh;width:min(92vw,450px);padding:24px;overflow:auto;
+ border:1px solid var(--ea-line);border-radius:20px;margin:auto;background:var(--ea-panel);color:var(--ea-ink);font:1rem/1.45 var(--ea-sans);
+ &::backdrop{background:#071d19bd}
+ & h2{font:700 1.4rem var(--ea-serif);margin:0;color:inherit}
+ & strong{display:block;overflow-wrap:anywhere}
+ & button{border-radius:14px;cursor:pointer;min-height:46px;width:100%;margin-top:12px;font:700 1rem var(--ea-sans);background:var(--ea-tint);color:inherit;border:1px solid var(--ea-line)}
+ & button:focus-visible{outline:3px solid currentColor}
+}

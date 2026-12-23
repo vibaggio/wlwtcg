@@ -124,6 +124,7 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
  async function paste(card){
   if(owner||!book||book.ownAlbumUser!==userId||guard.current)return;guard.current=true;lock(true);
   try{const previous=picker.previous;
+   if(!await globalThis.EmaeLab?.protect(db,userId,[card.card_id],en))return;
    const r=previous?await db.rpc("app_replace_album_card",{p_card:card.card_id,p_previous:previous}):await db.rpc("app_paste_card",{p_card:card.card_id});if(r.error||!r.data?.ok)throw Error();
    focusAfterPaste.current={book,id:card.card_id};
    choose(null);refresh();window.dispatchEvent(new Event("wl-album-updated"));

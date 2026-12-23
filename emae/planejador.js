@@ -1,9 +1,9 @@
 // A coleção não faz leituras adicionais enquanto o planejador estiver fechado.
 (()=>{
  'use strict';
- if(!globalThis.EmaeDecks||!globalThis.EmaeAcervo)return;
+ if(!globalThis.EmaeLab||!globalThis.EmaeDecks||!globalThis.EmaeAcervo)return;
  const {createElement:h,useState:state,useRef:ref,useLayoutEffect:layout,useEffect:effect}=React;
- const D=EmaeDecks,book=D.catalog;
+ const D=EmaeDecks,L=EmaeLab,book=D.catalog;
  const paths={
   cards:'M3 16 1.8 5.8 10 4.5M6 7h11v15H6zM18 4l4 1-2 13M9 11h5m-5 3h3',
   close:'M6 6l12 12M6 18 18 6',back:'M20 12H4m7-7-7 7 7 7',add:'M5 12h14M12 5v14',remove:'M5 12h14',
@@ -42,7 +42,9 @@
   const t=(a,b)=>en?b:a;
   const [data,setData]=state(null),[failed,setFailed]=state(false),[reload,retry]=state(0);
   const [busy,saving]=state(false),[conflict,setConflict]=state(false),[notice,tell]=state('');
-  const [page,go]=state('home'),[selected,choose]=state(-1),[draft,edit]=state(null);
+  const [shared]=state(()=>L.parse(location.hash)),[chosen,pick]=state([]),[goal,setGoal]=state(null);
+  const themes=[[t('Sementes na floresta','Forest seeds'),'laboratorio',[1,56]],[t('Na beira do rio','Riverbank'),'pantanal',[7,39]],[t('Visita às flores','Flower visits'),'flores',[82,84]]];
+  const [page,go]=state(shared?'import':'home'),[selected,choose]=state(-1),[draft,edit]=state(null);
   const [search,query]=state(''),[filter,select]=state('all'),[ask,confirm]=state(null),[hand,deal]=state([]);
   const [expanded,expand]=state(null),[nameOpen,nameEdit]=state(false);
   const dialog=ref(),body=ref(),locked=ref(false),heading=ref(),previous=ref(),message=ref();
@@ -57,6 +59,7 @@
   layout(()=>{
    const el=dialog.current;
    el.showModal();
+   if(shared)history.replaceState(history.state,'',location.pathname+location.search);
    return ()=>el.close();
   },[]);
   layout(()=>{
@@ -125,7 +128,7 @@
    const taken=new Set(decks.map(d=>D.norm(d.name)));
    let n=1;
    while(taken.has(D.norm(titleOf(m)+' '+n)))n++;
-   choose(index);edit(index>=0?decks[index]:{mode:m,name:titleOf(m)+' '+n,area:'laboratorio',cards:[]});
+   setGoal(null);choose(index);edit(index>=0?decks[index]:{mode:m,name:titleOf(m)+' '+n,area:'laboratorio',cards:[]});
    move('edit');
   }
   function commit(){
@@ -134,7 +137,7 @@
     nameEdit(true);return tell(t('Use um nome diferente para identificar o deck.','Give this deck a unique name.'));
    }
    const list=decks.slice(),index=selected===-1?list.length:selected;
-   list[index]={...draft,name};
+   list[index]=L.revise(decks[selected],{...draft,name});
    save({...content,decks:list},()=>{
     choose(index);edit(list[index]);nameEdit(false);tell(t('Deck salvo na sua conta.','Deck saved to your account.'));
    });
@@ -167,6 +170,113 @@
     (v.outside.length?t('Revisar cenário','Check setting'):left?t('Faltam '+left+' para jogar',left+' more to play'):
      v.missing?t(v.missing+' fora da coleção',v.missing+' missing'):t('Pronto para jogar','Ready to play'));
   }
+  function startingPoints(){
+   return h('details',{className:'ep-fold'},
+    h('summary',null,t('Desafios de montagem','Deck challenges')),
+    h('p',null,t('Monte um deck válido de 16 a 20 cartas com a dupla indicada. Você pode usar o modo livre.','Build a legal deck of 16–20 cards around the pair. Free mode is available.')),
+    themes.map(([name,area,cards],i)=>btn(name+' · '+labels[area],()=>{
+     if(decks.length>=24)return start('eq');
+     start('eq');edit(d=>({...d,area,cards}));setGoal(i);
+    },{key:area,disabled:readOnly})));
+  }
+  function combinations(){
+   const pairs=L.matches(draft);
+   return h('details',{className:'ep-fold ep-links'},
+    h('summary',null,t('Conexões ecológicas','Ecological connections')+(pairs.length?' · '+pairs.filter(p=>!p.missing).length+'/'+pairs.length:'')),
+    !pairs.length&&h('p',null,t('Nenhuma dupla direta neste cenário por enquanto. Experimente incluir a Figueira.','No direct pairs in this setting yet. Try adding the fig tree.')),
+    pairs.map(({a,b,source,missing})=>{
+     const left=book.get(a),right=book.get(b);
+     return h('section',{key:a+'/'+b},
+      h('b',null,left.name+' + '+right.name),
+      h('small',null,missing?(stock.copies.has(missing)?t('Na coleção','Owned'):t('Fora da coleção','Missing')):t('Dupla no deck','Pair in deck')),
+      h('p',null,h('b',null,t('No jogo. ','In play. ')),left.effect),
+      source&&h('p',null,h('b',null,t('Na natureza. ','In nature. ')),en?source.en:source.pt,' ',
+       h('a',{href:source.url,target:'_blank',rel:'noopener noreferrer'},t('Fonte','Source'))),
+      missing&&btn(t('Incluir ','Add ')+book.get(missing).name,()=>change(missing,1),{disabled:readOnly||info.n===info.max}));
+    }));
+  }
+  function odds(){
+   const f=n=>L.chance(info.n,n).toLocaleString(en?'en-US':'pt-BR',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1});
+   return info.n>=5&&h('div',{className:'ep-odds'},
+    h('p',null,t('Nas 5 cartas iniciais, qual a chance de sair ao menos uma deste custo? Cada custo é calculado separadamente, antes de trocas.','Chance of at least one card at each cost, calculated separately for the first 5 before exchanges.')),
+    h('p',null,info.curve.map((n,i)=>h('span',{key:i},t('Energia ','Energy ')+(i+1),h('b',null,f(n))))),
+    !info.legal&&h('p',null,t('Estimativa para as cartas já escolhidas.','Estimate for the current selection.')));
+  }
+  function results(d){
+   const [w,tie,l]=d.record||[0,0,0];
+   return en?w+' wins · '+tie+' draws · '+l+' losses':w+' vitórias · '+tie+' empates · '+l+' derrotas';
+  }
+  function logGame(i,by){
+   const next=decks.slice(),record=(draft.record||[0,0,0]).slice();
+   record[i]+=by;
+   if(record[i]<0||record[i]>99999999)return;
+   next[selected]={...draft,record};
+   save({...content,decks:next},()=>edit(next[selected]));
+  }
+  function versions(){
+   const saved=decks[selected];
+   const describe=items=>items.map(([id,n])=>{
+    const s=stock.specimens.get(id);
+    return (n>1?n+' × ':'')+(eq?book.get(id).name:s?s.common_name+' #'+s.serial_number:t('Exemplar indisponível','Unavailable copy'));
+   }).join(', ');
+   return h('details',{className:'ep-fold ep-manage',key:selected},
+    h('summary',null,t('Versões, resultados e link','Versions, results and link')),
+    h('p',null,t('Só o cenário, a modalidade e as cartas entram no link. Qualquer pessoa com o link pode ver e repassar a lista. No Super Trunfo, só as espécies são compartilhadas.','Anyone with the link can see and forward the game, setting and cards. Super Trump shares species only.')),
+    h('div',{className:'ep-actions'},
+     btn(t('Duplicar','Duplicate'),()=>{
+      start(draft.mode);edit(d=>({...d,cards:draft.cards.slice(),area:draft.area}));
+      tell(t('Cópia em edição. Salve para guardar.','Editing a copy. Save to keep it.'));
+     },{disabled:readOnly||changed||decks.length>=24}),
+     btn(t('Copiar link','Copy link'),async()=>{
+      const code=L.encode(draft,stock);
+      if(!code)return tell(t('Falta identificar uma espécie. Revise as cartas.','A species could not be identified. Check your cards.'));
+      const url=new URL('baralho.html'+code,location.href).href;
+      try{await navigator.clipboard.writeText(url);tell(t('Link copiado.','Copied.'))}
+      catch{window.prompt(t('Copie este link','Copy this link'),url)}
+     },{disabled:readOnly||!info.n})),
+    changed&&h('small',null,t('Salve para duplicar, anotar resultados ou consultar versões anteriores.','Save before duplicating, recording scores or reviewing past versions.')),
+    !changed&&h('section',null,
+     h('b',null,t('Resultados desta versão','Results for this version')),
+     h('p',null,t('Anotações privadas e manuais, sem efeito no ranking.','Private manual notes. No effect on rankings.')),
+     (en?['Wins','Draws','Losses']:['Vitórias','Empates','Derrotas']).map((label,i)=>{
+      const n=draft.record?.[i]||0;
+      return h('div',{key:i,className:'ep-tally'},h('span',null,label),
+       tool('remove',t('Diminuir ','Decrease ')+label,()=>logGame(i,-1),{disabled:readOnly||!n}),
+       h('b',{'aria-live':'polite'},n),tool('add',t('Aumentar ','Increase ')+label,()=>logGame(i,1),{disabled:readOnly||!info.legal||n>=99999999}));
+     })),
+    h('p',null,t('Ao mudar a lista ou o cenário, ficam guardadas as 5 versões anteriores. A nova versão começa com os resultados zerados.','Changing the list or setting keeps the last 5 versions. The new version starts with an empty record.')),
+    !changed&&saved?.versions?.map((v,i)=>{
+     const {added,removed}=L.diff(saved,v);
+     return h('section',{key:i},
+      h('b',null,t('Há ','Back ')+(i+1)+t(i?' versões':' versão',i?' versions':' version')+' · '+labels[v.area]),
+      h('small',null,results(v)),
+      !!added.length&&h('p',null,t('Entra • ','Add • ')+describe(added)),
+      !!removed.length&&h('p',null,t('Sai • ','Remove • ')+describe(removed)),
+      btn(t('Restaurar em rascunho','Restore as draft'),()=>{
+       replace(v.cards.slice());edit(d=>({...d,area:v.area}));query('');select('picked');
+       tell(t('Confira as cartas antes de salvar.','Review the cards before saving.'));
+      },{disabled:readOnly||L.same(saved,v)}));
+    }));
+  }
+  function incoming(){
+   const groups=L.resolve(shared,stock),eq=shared.mode==='eq';
+   const missing=groups.reduce((n,g)=>n+Math.max(0,g.want-g.have),0);
+   return h('div',{className:'ep-incoming'},
+    h('h3',null,titleOf(shared.mode)+(eq?' · '+labels[shared.area]:'')),
+    h('p',null,missing?missing+t(' fora da coleção',' missing'):t('Você tem todas as cartas.','You own all these cards.')),
+    !eq&&h('p',null,t('Só as espécies vieram no link. Escolha os exemplares que quer usar.','The link contains species only. Select the copies you want to use.')),
+    groups.map(({id,have,want,candidates})=>h('section',{key:id},
+     h('b',null,book.get(id).name+(want>1?' × '+want:'')),
+     h('small',null,t('Na coleção • ','Owned • ')+have),
+     candidates.map(s=>h('label',{key:s.card_id},h('input',{type:'checkbox',checked:chosen.includes(s.card_id),
+      disabled:!chosen.includes(s.card_id)&&candidates.filter(c=>chosen.includes(c.card_id)).length>=want,
+      onChange:e=>pick(e.target.checked?[...chosen,s.card_id]:chosen.filter(x=>x!==s.card_id))}),
+      '#'+s.serial_number+' · '+attributes(s))))),
+    btn(t('Editar uma cópia','Edit a copy'),()=>{
+     if(decks.length>=24)return start(shared.mode);
+     start(shared.mode);edit(d=>({...d,cards:eq?shared.cards.slice():chosen.slice(),area:shared.area}));select('picked');
+    },{disabled:!eq&&!chosen.length,className:'ep-main'}));
+  }
   function home(){
    return h(React.Fragment,null,
     h('div',{className:'ep-hero'},h('div',null,
@@ -175,6 +285,7 @@
      fan([2,7,20]),
      h('div',{className:'ep-actions'},(mode==='campo'?['eq','st']:['st','eq']).map(m=>
       btn(h(React.Fragment,null,icon('add'),titleOf(m)),()=>start(m),{key:m,className:'ep-create',disabled:readOnly})))),
+    startingPoints(),
     decks.length>0&&h('h3',{className:'ep-sub'},t('Salvos','Saved')),
     decks.map((d,i)=>{
      const v=D.inspect(d,stock);
@@ -193,6 +304,7 @@
     eq?h(React.Fragment,null,
      h('p',null,t('Pontos de base','Base points')),bars(en?['Water','Shelter','Connection','Web']:['Água','Refúgio','Conexão','Teia'],info.factors),
      h('p',null,t('Cartas por custo de Energia','Cards by Energy cost')),bars(['1','2','3'],info.curve),
+     odds(),
      info.legal&&btn(t('Simular mão inicial','Draw a sample hand'),()=>deal(D.draw(draft.cards))),
      !!hand.length&&h('p',{'aria-live':'polite'},hand.map(id=>book.get(id).name).join(' · '))):
      h('div',null,draft.cards.map(id=>{
@@ -286,7 +398,11 @@
     !info.n&&eq&&h('div',{className:'ep-starters'},
      suggestion.length>0&&btn(t('Usar minhas cartas','Use my cards')+' ('+suggestion.length+')',()=>replace(suggestion),{disabled:busy}),
      btn(t('Experimentar um modelo','Try a preset'),()=>replace(EmaeDadosEQ.rehabLists[draft.area==='cerrado'?'cerrado':'pantanal'].Equilibrado.slice()),{disabled:busy})),
+    goal!==null&&h('p',{className:'ep-challenge',role:'status'},themes[goal][0]+' · '+themes[goal][2].map(id=>book.get(id).name).join(' + '),
+     info.legal&&draft.area===themes[goal][1]&&themes[goal][2].every(id=>info.counts.has(id))?t(' · Desafio concluído!',' · Challenge complete!'):t(' · Complete o deck em ',' · Finish the deck in ')+labels[themes[goal][1]]),
     !!info.n&&metrics(),
+    !!info.n&&eq&&combinations(),
+    (selected>=0||!!info.n)&&versions(),
     listing());
   }
   function footer(){
@@ -314,31 +430,31 @@
   function prompt(){
    return h('div',{className:'ep-prompt'},h('h3',{tabIndex:-1,ref:message},ask==='delete'?t('Excluir este deck?','Delete this deck?'):
     ask==='reload'?t('Carregar a versão salva?','Load saved version?'):t('Descartar as alterações?','Discard your changes?')),
-    h('p',null,ask==='delete'?t('Só o planejamento será excluído. As cartas e os desejos ficam na conta.','Only this plan will be deleted. Your cards and wishlist will stay.'):
+    h('p',null,ask==='delete'?t('O deck, as versões e os resultados serão excluídos. As cartas e os desejos ficam na conta.','This deletes the deck, versions and results. Your cards and wishlist will stay.'):
       t('Alterações ainda não salvas serão perdidas.','Unsaved changes will be lost.')),
     h('div',{className:'ep-actions'},btn(t('Cancelar','Cancel'),()=>confirm(null)),btn(ask==='delete'?t('Excluir deck','Delete deck'):
      ask==='reload'?t('Recarregar','Reload'):t('Descartar','Discard'),decision,{className:'ep-main'})));
   }
   const loading=!data&&!failed;
   return h('dialog',{ref:dialog,className:'ep-window','aria-labelledby':'ep-label',onCancel:e=>{e.preventDefault();leave(true)}},
-   h('div',{className:'ep-head'},(isEditor||catalogue)&&!ask&&tool('back',t('Voltar','Back'),()=>leave(),{disabled:busy}),
-    h('h2',{id:'ep-label',ref:heading,tabIndex:-1},isEditor?titleOf(draft.mode):catalogue?t('Explorar cartas','Browse cards'):t('Decks e desejos','Decks & wishlist')),
+   h('div',{className:'ep-head'},(isEditor||catalogue||page==='import')&&!ask&&tool('back',t('Voltar','Back'),()=>leave(),{disabled:busy}),
+    h('h2',{id:'ep-label',ref:heading,tabIndex:-1},page==='import'?t('Deck compartilhado','Shared deck'):isEditor?titleOf(draft.mode):catalogue?t('Explorar cartas','Browse cards'):t('Decks e desejos','Decks & wishlist')),
     !ask&&tool('close',t('Fechar','Close'),()=>leave(true),{disabled:busy})),
-   data&&!ask&&!isEditor&&!catalogue&&h('div',{className:'ep-tabs'},
+   data&&!ask&&!isEditor&&!catalogue&&page!=='import'&&h('div',{className:'ep-tabs'},
     btn(t('Meus decks','My decks'),()=>move('home'),{'aria-pressed':!wishPage}),
     btn(t('Desejos','Wishlist')+(wishes.length?' · '+wishes.length:''),()=>move('wish'),{'aria-pressed':wishPage})),
    h('div',{className:'ep-body',ref:body},
     ask?prompt():loading?h('p',{role:'status'},t('Consultando sua coleção…','Loading your collection…')):
     failed?h('div',{role:'alert'},h('p',null,t('Não foi possível abrir os seus decks.','Could not open your decks.')),
      btn(t('Tentar de novo','Try again'),()=>{setFailed(false);retry(n=>n+1)})):
-    isEditor?editor():wishPage?desires():catalogue?listing():home()),
+    page==='import'?incoming():isEditor?editor():wishPage?desires():catalogue?listing():home()),
    !ask&&conflict&&h('div',{className:'ep-message',role:'alert'},t('Há uma versão mais recente. Suas alterações não foram salvas.','There is a newer version. Changes were not saved.'),
     btn(t('Recarregar','Reload'),()=>request('reload'))),
    !ask&&!conflict&&h('div',{className:'ep-message',role:'status'},busy?t('Salvando…','Saving…'):notice),
    isEditor&&!ask&&footer());
  }
  globalThis.EmaePlanner=function Planner(props){
-  const [open,set]=state(false),back=ref();
+  const [open,set]=state(()=>!!L.parse(location.hash)),back=ref();
   return h(React.Fragment,null,btn(h(React.Fragment,null,icon('cards'),props.en?'Decks & wishlist':'Decks e desejos'),()=>set(true),
    {ref:back,className:'ep-launch','aria-haspopup':'dialog'}),
    open&&h(Window,{...props,key:props.userId,exit:()=>{set(false);back.current?.focus({preventScroll:true})}}));

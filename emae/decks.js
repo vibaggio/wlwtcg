@@ -68,10 +68,13 @@
  function valid(content){
   if(!Array.isArray(content?.decks)||!Array.isArray(content.wishes)||content.decks.length>24||
      new Set(content.wishes).size!==content.wishes.length||!content.wishes.every(id=>catalog.has(id)))return false;
-  return content.decks.every(d=>['eq','st'].includes(d?.mode)&&typeof d.name==='string'&&d.name.trim()&&
-   d.name.length<=88&&areas.includes(d.area)&&Array.isArray(d.cards)&&
+  const okRecord=r=>r===undefined||Array.isArray(r)&&r.length===3&&r.every(n=>Number.isInteger(n)&&n>=0&&n<=99999999);
+  const okDeck=d=>['eq','st'].includes(d?.mode)&&typeof d.name==='string'&&d.name.trim()&&
+   okRecord(d.record)&&d.name.length<=88&&areas.includes(d.area)&&Array.isArray(d.cards)&&
    (d.mode==='eq'?d.cards.length<=20&&d.cards.every(id=>catalog.has(id)):
-    d.cards.length<=5&&new Set(d.cards).size===d.cards.length&&d.cards.every(id=>typeof id==='string'&&id.length===36)));
+    d.cards.length<=5&&new Set(d.cards).size===d.cards.length&&d.cards.every(id=>typeof id==='string'&&id.length===36));
+  return content.decks.every(d=>okDeck(d)&&(d.versions===undefined||
+   Array.isArray(d.versions)&&d.versions.length<=5&&d.versions.every(v=>okDeck(v)&&v.mode===d.mode&&v.versions===undefined)));
  }
  return Object.freeze({catalog,areas,norm,inventory,inspect,suggestion,draw,valid});
 });
