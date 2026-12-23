@@ -206,29 +206,35 @@
       ].map((s, i) => h('p', { key: i }, s)),
     );
   }
-  function Empty({ en }) {
+  function Empty({ en, activate }) {
     const t = (a, b) => (en ? b : a);
     return h(
       'div',
-      { className: 'unreleased' },
-      h(
-        'div',
-        { className: 'notice' },
-        h(Leaf),
-        h(
-          'div',
-          null,
-          h('h3', null, t('Antes do primeiro balanço', 'Before the first report')),
-          h(
-            'p',
-            null,
-            t(
-              'Ainda não há um mês publicado. Assim que a equipe conferir as primeiras contas, você poderá consultar os valores e baixar o relatório.',
-              'No monthly report has been published yet. Once the first figures have been checked, you can explore them and download the report.',
+      { className: activate ? 'invitation' : 'unreleased' },
+      activate
+        ? h(
+            'button',
+            { className: 'export', onClick: activate },
+            t('Ver prestação de contas', 'View financial reports'),
+          )
+        : h(
+            'div',
+            { className: 'notice' },
+            h(Leaf),
+            h(
+              'div',
+              null,
+              h('h3', null, t('Antes do primeiro balanço', 'Before the first report')),
+              h(
+                'p',
+                null,
+                t(
+                  'Ainda não há um mês publicado. Assim que a equipe conferir as primeiras contas, você poderá consultar os valores e baixar o relatório.',
+                  'No monthly report has been published yet. Once the first figures have been checked, you can explore them and download the report.',
+                ),
+              ),
             ),
           ),
-        ),
-      ),
       h(
         'div',
         { className: 'guide' },
@@ -370,11 +376,12 @@
       ),
     );
   }
-  function Report({ en, modal, close }) {
+  function Report({ en, modal, close, requested, activate }) {
     const [months, set] = useState(null),
       [round, retry] = useState(0);
     const t = (a, b) => (en ? b : a);
     useEffect(() => {
+      if (!requested) return;
       let active = true;
       const ctrl = new AbortController();
       const timeout = setTimeout(() => {
@@ -401,7 +408,7 @@
         clearTimeout(timeout);
         ctrl.abort();
       };
-    }, [round]);
+    }, [round, requested]);
     return h(
       'article',
       null,
@@ -416,28 +423,30 @@
           'What does it cost to keep the game running? How much goes to photographers and wildlife conservation? Follow the figures month by month.',
         ),
       ),
-      months === null
-        ? h('p', { role: 'status' }, t('Consultando os relatórios…', 'Loading reports…'))
-        : months === false
-          ? h(
-              'div',
-              { role: 'alert' },
-              t('Não foi possível consultar as contas. ', 'Reports are unavailable. '),
-              h(
-                'button',
-                {
-                  className: 'export',
-                  onClick: () => {
-                    set(null);
-                    retry(round + 1);
+      !requested
+        ? h(Empty, { en, activate })
+        : months === null
+          ? h('p', { role: 'status' }, t('Consultando os relatórios…', 'Loading reports…'))
+          : months === false
+            ? h(
+                'div',
+                { role: 'alert' },
+                t('Não foi possível consultar as contas. ', 'Reports are unavailable. '),
+                h(
+                  'button',
+                  {
+                    className: 'export',
+                    onClick: () => {
+                      set(null);
+                      retry(round + 1);
+                    },
                   },
-                },
-                t('Tentar novamente', 'Try again'),
-              ),
-            )
-          : months.length
-            ? h(Statement, { list: months, en })
-            : h(Empty, { en }),
+                  t('Tentar novamente', 'Try again'),
+                ),
+              )
+            : months.length
+              ? h(Statement, { list: months, en })
+              : h(Empty, { en }),
       h(Method, { en }),
       modal && h('button', { className: 'back', onClick: close }, t('Voltar ao jogo', 'Back to game')),
     );
@@ -452,12 +461,14 @@
       css.rel = 'stylesheet';
       css.href = 'emae/contas.css?v=1';
       shadow.replaceChildren(css, box);
-      const mount = () => {
-        this.observer?.disconnect();
-        if (!this.isConnected || this.root) return;
-        this.root = ReactDOM.createRoot(box);
-        this.root.render(h(Report, { en, modal, close: () => box.close() }));
+      const mount = (requested) => {
+        if (!this.isConnected) return;
+        this.root ||= ReactDOM.createRoot(box);
+        this.root.render(
+          h(Report, { en, modal, requested, activate: () => this.reveal(), close: () => box.close() }),
+        );
       };
+      this.reveal = () => mount(true);
       if (modal) {
         box.setAttribute('aria-label', en ? 'Transparency' : 'Transparência');
         box.addEventListener('close', () => this.remove(), { once: true });
@@ -466,19 +477,11 @@
         });
         box.addEventListener('keydown', (e) => e.stopPropagation());
         box.showModal();
-        mount();
-      } else if (window.IntersectionObserver) {
-        this.observer = new IntersectionObserver(
-          (items) => {
-            if (items.some((i) => i.isIntersecting)) mount();
-          },
-          { rootMargin: '300px' },
-        );
-        this.observer.observe(this);
-      } else mount();
+      }
+      mount(modal);
     }
     disconnectedCallback() {
-      this.observer?.disconnect();
+      this.reveal = null;
       const root = this.root;
       this.root = null;
       if (root) queueMicrotask(() => root.unmount());

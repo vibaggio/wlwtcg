@@ -76,7 +76,13 @@ function stub() {
     await p.goto(origin + '/?guest');
     await q('#emae-entrada #nav').waitFor();
     await p.evaluate(() => document.fonts.ready);
+    await q('emae-contas .invitation').scrollIntoViewIfNeeded();
     assert.equal(await p.evaluate(() => reports), 0);
+    await q('emae-contas .invitation button').click();
+    await q('.unreleased').waitFor();
+    assert.equal(await p.evaluate(() => reports), 1);
+    await p.reload();
+    await q('#emae-entrada #nav').waitFor();
     await q('a[href="#transparencia"]').click();
     await q('.unreleased').waitFor();
 

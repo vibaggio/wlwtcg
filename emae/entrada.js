@@ -561,6 +561,7 @@ area.addEventListener('keydown',e=>{
  }
 });
 function navigate(target){
+ if(target.id==='transparencia')target.querySelector('emae-contas')?.reveal?.();
  opener=null;
  if(dialog.open){
   dialog.close();
