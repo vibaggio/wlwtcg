@@ -149,7 +149,7 @@ window.EmaeVersos=(()=>{
   const path='emae/versos/';
   const translate=lang=>(pt,en)=>lang==='en'?en:pt;
   const series=(a,t)=>a.serie==='tracos'?t('Traços de origem','Lines of origin'):t('Fauna em nove versos','Wildlife in nine backs');
-  const money=(n,t)=>n+' '+t(n===1?'moeda':'moedas',n===1?'coin':'coins');
+  const money=(n,t)=>n+' '+t(n===1?'Pétala':'Pétalas',n===1?'Petal':'Petals');
   const known=key=>art.find(a=>a.id===key);
   function personal(key,t){
     if(key==='alfa')return {id:key,nome:'Sementes da Conexão'};
@@ -168,8 +168,9 @@ window.EmaeVersos=(()=>{
   }
   async function request(userId,operation,args={}){
     const client=await shopCheckoutClient(userId);
-    const {data,error}=await client.rpc('app_card_backs',{p_player:userId,p_operation:operation,...args});
+    const {data,error}=await client.rpc('app_card_backs',{p_player:userId,p_operation:operation==='buy'?'buy_petals':operation,...args});
     if(error||!data)throw error||Error('Missing response');
+    if(['store','buy'].includes(operation)&&!globalThis.FieldRewards?.validWallet?.(data))throw Error('quote_changed');
     return data;
   }
   function useRemote(userId,operation){
@@ -383,6 +384,7 @@ window.EmaeVersos=(()=>{
       check(false);
       if(['purchased','owned'].includes(status)){
         report(t('Comprado. Escolha onde usar na coleção.','Purchased. Choose where to use it in your collection.'));
+        window.FieldRewards?.notify();
         onChanged?.();
       }else report(({
         price_changed:t('O preço mudou. Confira o novo valor antes de confirmar.','The price changed. Review it before confirming.'),
@@ -479,8 +481,8 @@ window.EmaeVersos=(()=>{
         button(t('Ver catálogo completo','Clear filters'),()=>{groupBy('all');filterBy('all')})),
       session&&h(Trial,{...session,userId,lang,store:data,update:set,onNavigate,onChanged,close:id=>{feature(id);open(null)}}),
       help&&h(Modal,{title:t('Como funciona','How it works'),close:()=>explain(false),t},
-        note(t('Selecione uma arte para experimentar com uma carta sua. Deslize para comparar outros versos. Só a confirmação final usa moedas.',
-          'Select a design to try it with your card. Swipe to compare backs. Only final confirmation spends coins.')),
+        note(t('Selecione uma arte para experimentar com uma carta sua. Deslize para comparar outros versos. Só a confirmação final usa Pétalas.',
+          'Select a design to try it with your card. Swipe to compare backs. Only final confirmation spends Petals.')),
         note(t('Versos são vendidos separadamente ou recebidos como recompensas especiais. Eles não vêm em pacotes.',
           'Backs are sold separately or earned as special rewards. Packs contain no backs.')),
         note(t('Em Meus versos, escolha o padrão da coleção. Abra uma carta para personalizar só aquele exemplar.',

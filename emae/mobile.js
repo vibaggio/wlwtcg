@@ -266,7 +266,8 @@
           item('instrucoes'),...extras.map(x=>item(x.key))),
         account(()=>{},true));
     }else if(hub==='loja'){
-      body=h(React.Fragment,null,h('div',{className:'ea-store-tiles'},
+      body=h(React.Fragment,null,window.FieldRewards?.Wallet&&h(FieldRewards.Wallet),
+        h('div',{className:'ea-store-tiles'},
         ['pacotes','loja','versos','mercado'].map(item)),
         ...group.items.filter(x=>!['pacotes','loja','versos','mercado'].includes(x.key)).map(x=>item(x.key)),
         h('h2',null,t('Usar o que já tenho','Use what I own')),customize,owned);

@@ -31,7 +31,7 @@ function journey(){
  const challenge={attr:'mass',dir:'high',biome:'Pantanal'};
  client.rpc=async(name,args={})=>{
   if(name==='app_my_access')return {data:{show_purchases:flow.shop,allow_purchases:flow.buy,show_ranked:false,allow_ranked:false}};
-  if(name==='app_my_character')return {data:{items:[{key:'colete',name:'Colete',slot:'outfit',price:200,owned:true}],
+  if(name==='app_my_character')return {data:{currency:'petals',balance:200,items:[{key:'colete',name:'Colete',slot:'outfit',price:200,owned:true}],
    character:{body:'fem',outfit:'colete',cabeca:'none',olhos:'none',mao:'none'}}};
   if(name==='app_my_summary')return {data:[{total_cards:cards().length,distinct_species:pack().filter(c=>cards().some(r=>r.species_id===c.species_id)).length,total_species:55}]};
   if(name==='app_shop_offer')return {data:{eligible:true,product:id,version:'test',price:args.p_free?0:50}};

@@ -35,6 +35,7 @@ window.EmaeCalendar=(()=>{
    return data
  }
  function Provider({account,lang,view,refresh,children}){
+   const rewards=window.FieldRewards?.current();
    const [status,setStatus]=useState(null),[opened,show]=useState(false),[busy,lock]=useState(false);
    const [rev,bump]=useState(0),[message,say]=useState('');
    const seq=useRef(0),mounted=useRef(true),writing=useRef(false);
@@ -67,7 +68,12 @@ window.EmaeCalendar=(()=>{
        const [entry]=await rpc('app_checkin',{},abort.signal);
        if(!mounted.current||!entry||!Number.isFinite(entry.reward))throw Error();
        setStatus({...status,can_checkin:false,streak:entry.streak,longest:entry.longest});
-       result=t('Check-in feito. +'+entry.reward+' moedas.','Checked in. +'+entry.reward+' coins.');
+       result=t('Check-in feito. +'+entry.reward+' moedas','Checked in. +'+entry.reward+' coins');
+       if(window.FieldRewards?.validWallet?.(rewards?.data)){
+         result+=t(' e +10 Pétalas',' and +10 Petals');
+         window.FieldRewards.notify();
+       }
+       result+='.';
      }catch{
        result=t('Confira o estado do check-in antes de tentar novamente.','Check your status before trying again.');
      }finally{

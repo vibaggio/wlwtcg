@@ -29,12 +29,12 @@ function storeService(){
     const result=await rpc(name,args);return {data:{...result.data,price:5,owned:['tripod']}};
    }
    if(name==='app_my_access')return {data:shop.rights};
-   if(name==='app_my_character')return {data:{items:shop.items,character:shop.character}};
+   if(name==='app_my_character')return {data:{currency:'petals',balance:145,items:shop.items,character:shop.character}};
    if(name==='app_player_binder'){
     await new Promise(r=>setTimeout(r,60));
     return {data:[7,1,2].map((i,k)=>card(i,k+23))};
    }
-   if(['app_list_card','app_cancel_listing','app_buy_listing','app_respond_trade','app_create_trade_by_name','app_set_for_trade','app_cancel_trade','app_buy_cosmetic','app_set_character'].includes(name)){
+   if(['app_list_card','app_cancel_listing','app_buy_listing','app_respond_trade','app_create_trade_by_name','app_set_for_trade','app_cancel_trade','app_buy_visual','app_set_character'].includes(name)){
     shop.events.push([name,args]);
     await new Promise(r=>setTimeout(r,80));
     if(shop.reject)return {error:{message:'Ação indisponível'}};
@@ -99,7 +99,7 @@ async function test(){
   await go('loja');await q('.fs-look').first().waitFor();
   await sizes('cosmetics');
   await q('.fs-look').first().click();
-  await button('Comprar por 120 moedas').click();
+  await button('Comprar por 120 Pétalas').click();
   await fit(320);await shot('cosmetic-confirm');await page.keyboard.press('Escape');
   assert.deepEqual(await events(),[]);
   await fit(1366);await button('Expedição').click();await q('.fs-gear').last().click();

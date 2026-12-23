@@ -2,19 +2,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
 const {origin,routeApp}=require('./test-emae-home-browser.cjs');
 function mock(){
  const api=supabase.createClient(),call=api.rpc,query=api.from;
- const d=window.garden={balance:940,camera:true,canBuy:true,showShop:true,progress:{capivara:[0,1],borboletas:[3,3],onca:[1,6],insetos:[3,3],olhar:[3,3],aguape:[2,3]},insects:[true,true,true],prints:1,prices:{},wear:{frame:'mata',title:'olhar',effect:'vaga-lumes',stamp:'insetos'},owned:{'vaga-lumes':1,mata:3,olhar:1,insetos:1,borboletas:1},biomes:{mata:{pasted:17,total:32},cerrado:{pasted:2,total:39},pantanal:{pasted:2,total:34}}};
+ api.auth.getSession=async()=>({data:{session:{user:{id:'fixture'},access_token:'local'}}});
+ const d=window.garden={currency:'petals',balance:940,camera:true,canBuy:true,showShop:true,progress:{capivara:[0,1],borboletas:[3,3],onca:[1,6],insetos:[3,3],olhar:[3,3],aguape:[2,3]},insects:[true,true,true],prints:1,prices:{},wear:{frame:'mata',title:'olhar',effect:'vaga-lumes',stamp:'insetos'},owned:{'vaga-lumes':1,mata:3,olhar:1,insetos:1,borboletas:1},biomes:{mata:{pasted:17,total:32},cerrado:{pasted:2,total:39},pantanal:{pasted:2,total:34}}};
  const events=window.payments=[];
  const character={body:'fem',mao:'camera',cabeca:'chapeu',outfit:'colete',skin:5,hair:'castanho',hairstyle:'trancas',scene:2};
  api.from=table=>{
   const q=query(table),then=q.then;
-  q.then=(yes,no)=>then(r=>{if(table==='profiles')r.data={...r.data,character,soft_currency:d.balance};return yes(r)},no);return q;
+  q.then=(yes,no)=>then(r=>{if(table==='profiles')r.data={...r.data,character,soft_currency:145};return yes(r)},no);return q;
  };
  api.rpc=async(name,args={})=>{
   if(name==='app_field_rewards'){
    const {p_item:k,p_price:price,p_action:verb}=args;
    const fees={camera:150,frame:180,effect:200,cover:250,display:220,opening:300,mat:350,reaction:120};
    for(const entry of Object.values(FieldRewards.entries))if(!entry.go&&d.showShop)d.prices[entry.id]=fees[entry.slot];
-   if(verb==='buy'){
+   if(verb==='buy_petals'){
     events.push(k);await new Promise(r=>setTimeout(r,100));
     if(d.owned[k]||!d.canBuy||d.prices[k]!==price||window.refuse)return {error:{message:'quote_changed'}};
     d.owned[k]=1;d.balance-=price;
