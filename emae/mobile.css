@@ -126,9 +126,17 @@
   & .ea-player .ea-player-progress::before,& .ea-player::before {display:none}
   & .ea-player .ea-player-progress progress {margin:2px 0 0 auto; max-width:90px; height:4px}
   & .ea-player .ea-player-progress bdi {max-width:100%; font-size:.83rem; text-shadow:none}
-  & .ea-player .ea-balances {grid-area:1/2; display:grid; gap:2px; border-radius:12px; padding:5px 9px; background:var(--ea-tint)}
-  & .ea-player .ea-funds {font:700 .78rem/1.2 var(--ea-sans); gap:4px; flex-wrap:nowrap}
+  & .ea-player .ea-balances {
+    grid-area:1/2; display:grid; grid-template-rows:repeat(3,minmax(15px,auto)); align-items:center; gap:1px;
+    border-radius:12px; padding:3px 9px; background:var(--ea-tint);
+  }
+  & .ea-player .ea-funds {
+    font:700 clamp(12px,.78rem,14px)/1 var(--ea-sans); font-variant-numeric:tabular-nums;
+    gap:4px; flex-wrap:nowrap; white-space:nowrap;
+  }
   & .ea-funds svg {color:var(--ea-ink); width:15px; height:15px}
+  & .ea-funds[data-unit=petals] svg {color:#9b3858; stroke-width:2}
+  [data-theme=dark] & .ea-funds[data-unit=petals] svg {color:#ffb9c7}
   & .ea-player .ea-funds span {display:none}
   & .ea-funds b {font-size:inherit}
   & .ea-funds b[data-short] {font-size:0}
@@ -151,7 +159,7 @@
     display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 clamp(10px,3.5vw,20px);
     width:100%; max-width:900px; margin:0 auto; height:62px; border:0;
   }
-  & .ea-nav-head button.wl-signature {font-size:clamp(1.6rem,7.6vw,2.1rem); flex:none; min-width:0; width:auto}
+  & .ea-nav-head button.wl-signature {font-size:clamp(20px,calc(15vw - 28px),min(7.6vw,34px)); flex:none; min-width:0; width:auto}
   & .atlas-nav .ea-tabs.atlas-strip {
     position:fixed; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); inset:auto 0 0; z-index:20;
     gap:0; height:var(--ea-foot); background:var(--ea-panel); box-shadow:0 -2px 18px #16352d09;
@@ -208,6 +216,9 @@ html:has(.wl-book[data-handheld=true]) {
   #root .wl-book[data-handheld=true] {
     --ea-head:calc(49px + env(safe-area-inset-top)); --ea-foot:calc(54px + env(safe-area-inset-bottom));
     & .ea-nav-head {height:48px}
+    & .ea-player .ea-balances {grid-template-rows:repeat(3,13px); padding-block:2px}
+    & .ea-player .ea-funds {font-size:12px}
+    & .ea-funds svg {width:13px; height:13px}
     & .ea-tabs.atlas-strip button {gap:1px; padding:0; min-height:44px; font-size:11px}
     & .ea-tabs.atlas-strip button>.ea-tab-icon {height:26px}
     & main[data-view=jogar] .ea-team-bar, & main[data-view=loja] .fs-preview {position:static}
@@ -222,13 +233,14 @@ html:has(.wl-book[data-handheld=true]) {
   & button.wl-collection-top {position:fixed!important; inset:auto!important; box-shadow:none!important; border:1px solid var(--ea-line);
     background:var(--ea-tint); color:var(--ea-ink)}
 }
-@media(max-width:380px){
+@media(max-width:400px){
   #root .wl-book[data-handheld=true]:has(.ea-up-slot) .ea-nav-head {
     gap:4px;
-    & .ea-player {gap:4px}
-    & .ea-player .ea-balances {padding-inline:5px}
-    & .ea-player .ea-player-progress {overflow:hidden; font-size:.65rem; white-space:nowrap}
-    & .ea-player .ea-player-progress bdi {font-size:.72rem}
+    & .ea-player {gap:3px}
+    & .ea-player .ea-balances {padding-inline:4px}
+    & .ea-player .ea-funds {font-size:12px; gap:3px}
+    & .ea-player .ea-player-progress {overflow:hidden; font-size:clamp(10px,.65rem,11px); white-space:nowrap}
+    & .ea-player .ea-player-progress bdi {font-size:clamp(11px,.72rem,14px)}
   }
 }
 /* Mantenha a altura e os controles constantes enquanto a capa gira.

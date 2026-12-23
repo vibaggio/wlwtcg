@@ -101,7 +101,17 @@ async function test(){
   page.setDefaultTimeout(6000);
   const errors=[],writes=[];
   page.on('pageerror',err=>{errors.push(err.message);console.error(err.message)});
-  await routeApp(page,writes);
+  await routeApp(page,writes,function balances(){
+   const client=window.supabase.createClient(),rpc=client.rpc;
+   let petals=500;
+   client.rpc=async(name,args={})=>{
+    if(name==='app_field_rewards'&&['today','view'].includes(args.p_action))
+      return {data:{currency:'petals',balance:petals,wear:{},owned:{},progress:{},prices:{}}};
+    const result=await rpc(name,args);
+    if(name==='app_checkin'&&result.data?.[0]?.reward)petals+=10;
+    return result;
+   };
+  });
   const q=s=>page.locator(s);
   const button=name=>page.getByRole('button',{name,exact:true});
   const shot=async name=>{if(out)await page.screenshot({path:path.join(out,name+'.png'),fullPage:true,animations:'disabled'})};
@@ -140,7 +150,13 @@ async function test(){
    assert.deepEqual(boxes,[true,true,true,true,true],'largura '+width);
    assert.equal(await q('.atlas-strip button:visible').count(),5);
    assert.equal(await q('.ea-nav-head .wl-signature + .ea-player:visible').count(),1);
-   assert.deepEqual(await q('.ea-player .ea-funds b').allTextContents(),['145','18']);
+   assert.deepEqual(await q('.ea-player .ea-funds b').allTextContents(),['145','18','500']);
+   assert.match(await q('.ea-player').getAttribute('aria-label'),/Pétalas 500/);
+   assert.ok(await q('.ea-player').evaluate(el=>{
+     const bounds=el.closest('nav').getBoundingClientRect();
+     const rows=[...el.querySelectorAll('.ea-funds')].map(r=>r.getBoundingClientRect());
+     return rows.length===3&&rows.every((r,i)=>r.top>=bounds.top&&r.bottom<=bounds.bottom&&(!i||rows[i-1].bottom<=r.top));
+   }));
    assert.deepEqual(await q('.ea-player progress').evaluate(el=>[el.value,el.max]),[15,60]);
    assert.ok(await q('.ea-player').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   };
@@ -186,6 +202,7 @@ async function test(){
   await q('.today-activity').getByRole('button',{name:'Resgatar'}).click();
   await page.waitForFunction(()=>calls.some(([key])=>key==='app_claim_mission'));
   assert.equal(await count('app_checkin'),1);
+  await page.waitForFunction(()=>document.querySelector('.ea-player [data-unit=petals] b')?.textContent==='510');
   assert.equal(await count('app_claim_mission'),1);
   await page.evaluate(()=>{
    fixture.empty=true;
