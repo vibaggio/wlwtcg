@@ -75,8 +75,10 @@
   & button.fs-compare[aria-pressed=true] {color:var(--fs-on);background:var(--fs-fill)}
   & .fs-scroll .fs-item {padding:6px;gap:5px}
   & .fs-scroll :is(.fs-item,.fs-face,.rz-cabins button,.rz-picks button,.rz-levels button)[aria-pressed=true]::after {
-    content:'✓' / '';position:absolute;inset:4px 4px auto auto;display:grid;place-items:center;width:21px;height:21px;
-    background:#153f34;color:#fffef9;border:1px solid #fffef9;border-radius:50%;font:700 14px/1 Arial
+    /* The pressed state is announced by the button, never by generated text. */
+    content:"";position:absolute;inset:4px 4px auto auto;width:21px;height:21px;
+    background:#153f34 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='%23fffef9' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.4'/%3E%3C/svg%3E") center/15px no-repeat;
+    border:1px solid #fffef9;border-radius:50%;forced-color-adjust:none
   }
   & .fs-scroll .fs-face[data-equipped=true][aria-pressed=true]::after {display:none}
   & .fs-scroll .fs-face:has(.fs-state:not([hidden]))[aria-pressed=true]::after {left:4px;right:auto}
