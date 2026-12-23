@@ -401,9 +401,10 @@ const FieldStudio = (() => {
       });
     if (!list) return h('p', { role: 'status' }, t('Carregando avatares…', 'Loading avatars…'));
     const count = list.filter((a) => a.owned).length;
+    const levelOf = a => /^lvl([1-9][0-9]*)$/.exec(a.key)?.[1] || a.sort_order;
     const label = (a) =>
       a.category === 'level'
-        ? t('Nível ', 'Level ') + a.sort_order
+        ? levelOf(a) ? t('Nível ', 'Level ') + levelOf(a) : a.name || t('Avatar de nível', 'Level avatar')
         : en
           ? namesEn[a.key] || a.name
           : a.key === 'av4'
@@ -441,7 +442,8 @@ const FieldStudio = (() => {
         ? t('Seu avatar atual', 'Your current avatar')
         : t('Disponível', 'Unlocked')
       : current.category === 'level'
-        ? t('Alcance o nível ', 'Reach level ') + current.sort_order + '.'
+        ? levelOf(current) ? t('Alcance o nível ', 'Reach level ') + levelOf(current) + '.'
+          : t('Avance de nível para desbloquear.', 'Level up to unlock.')
         : rewards[current.key]
           ? t('Conquista necessária · ', 'Required achievement · ') + awardTitle(rewards[current.key],en)
           : t('Desbloqueie em Conquistas.', 'Unlock in Achievements.');

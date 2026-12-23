@@ -132,6 +132,8 @@ async function test(){
   await fit(851);await fit(1366);
   await button('Personalizar').click();await q('.fs-item').first().waitFor();await sizes('character');
   await button('Avatares').click();await q('.fs-face').first().waitFor();await fit(320);await shot('avatars');
+  await q('.fs-face').filter({hasText:'Nível 10'}).tap();
+  assert.match(await q('.fs-portrait-detail').innerText(),/Alcance o nível 10\./);
   await escape('.fs-modal');await fit(1366);
   assert.ok(await button('Personalizar').evaluate(el=>el===document.activeElement));
   await button('Ver insígnias').focus();await page.keyboard.press('Enter');await q('.ea-ladder').first().waitFor();
