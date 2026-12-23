@@ -159,7 +159,7 @@
     display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 clamp(10px,3.5vw,20px);
     width:100%; max-width:900px; margin:0 auto; height:62px; border:0;
   }
-  & .ea-nav-head button.wl-signature {font-size:clamp(1.6rem,7.6vw,2.1rem); flex:none; min-width:0; width:auto}
+  & .ea-nav-head button.wl-signature {font-size:clamp(20px,calc(15vw - 28px),min(7.6vw,34px)); flex:none; min-width:0; width:auto}
   & .atlas-nav .ea-tabs.atlas-strip {
     position:fixed; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); inset:auto 0 0; z-index:20;
     gap:0; height:var(--ea-foot); background:var(--ea-panel); box-shadow:0 -2px 18px #16352d09;
@@ -233,13 +233,14 @@ html:has(.wl-book[data-handheld=true]) {
   & button.wl-collection-top {position:fixed!important; inset:auto!important; box-shadow:none!important; border:1px solid var(--ea-line);
     background:var(--ea-tint); color:var(--ea-ink)}
 }
-@media(max-width:380px){
+@media(max-width:400px){
   #root .wl-book[data-handheld=true]:has(.ea-up-slot) .ea-nav-head {
     gap:4px;
-    & .ea-player {gap:4px}
-    & .ea-player .ea-balances {padding-inline:5px}
-    & .ea-player .ea-player-progress {overflow:hidden; font-size:.65rem; white-space:nowrap}
-    & .ea-player .ea-player-progress bdi {font-size:.72rem}
+    & .ea-player {gap:3px}
+    & .ea-player .ea-balances {padding-inline:4px}
+    & .ea-player .ea-funds {font-size:12px; gap:3px}
+    & .ea-player .ea-player-progress {overflow:hidden; font-size:clamp(10px,.65rem,11px); white-space:nowrap}
+    & .ea-player .ea-player-progress bdi {font-size:clamp(11px,.72rem,14px)}
   }
 }
 /* Mantenha a altura e os controles constantes enquanto a capa gira.

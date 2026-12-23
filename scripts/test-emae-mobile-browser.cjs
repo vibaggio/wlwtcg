@@ -7,6 +7,7 @@ function service(){
   const client=window.supabase.createClient(),rpc=client.rpc;
   const flags=JSON.parse(localStorage.getItem('nav-flags')||'{}');
   fixture.lang=flags.lang||'pt';
+  const balance=999999;
   const character={body:'masc',outfit:'comum',cabeca:'none',olhos:'none',mao:'none'};
   const items=['comum','colete','poncho'].map((key,i)=>({
     key,name:['Roupa comum','Colete','Poncho'][i],slot:'outfit',owned:i<2,price:50
@@ -17,16 +18,16 @@ function service(){
     // Only the two automatic reads at startup are expected. Keep checking
     // buy, equip, remove and any future action as unexpected effects.
     if(name==='app_field_rewards'&&['today','view'].includes(args.p_action)){
-      return {data:{currency:'petals',balance:500,wear:{},owned:{},prices:{},progress:{},showShop:flags.shop!==false,canBuy:!!flags.buy}};
+      return {data:{currency:'petals',balance,wear:{},owned:{},prices:{},progress:{},showShop:flags.shop!==false,canBuy:!!flags.buy}};
     }
     if(name==='app_missions_status')return {data:[{mission_key:'pack',progress:1,target:1,reward:5,claimed:false}]};
     if(name==='app_is_admin')return {data:!!flags.admin};
     if(name==='app_my_access')return {data:{show_purchases:flags.shop!==false,allow_purchases:!!flags.buy}};
-    if(name==='app_my_character')return {data:{currency:'petals',balance:500,character,items}};
+    if(name==='app_my_character')return {data:{currency:'petals',balance,character,items}};
     if(name==='app_card_backs'){
       const op=args.p_operation;
       if(op==='mine')return {data:{owned:['original','alfa'],cards:{},revision:1,base:'original',status:'ok'}};
-      if(op==='store')return {data:{currency:'petals',balance:500,allowed:!!flags.buy,offers:{guara:{price:100,owned:false}},status:'ok'}};
+      if(op==='store')return {data:{currency:'petals',balance,allowed:!!flags.buy,offers:{guara:{price:100,owned:false}},status:'ok'}};
       if(op==='level_notice')return {data:{status:'seen'}};
       effects.push(op);
     }
@@ -63,12 +64,14 @@ async function check(browser,flags={}){
   await packMission.getByRole('button',{name:en?'Claim':'Resgatar',exact:true}).waitFor();
   assert.equal(await page.getByText(en?'Free pack':'Pacote grátis',{exact:true}).count(),1);
   await page.evaluate(()=>document.fonts.ready);
-  await page.waitForFunction(()=>document.querySelector('.ea-player [data-unit=petals] b')?.textContent==='500');
-  assert.ok((await q('.ea-player').getAttribute('aria-label')).includes(en?'Petals 500':'Pétalas 500'));
+  await page.waitForFunction(()=>document.querySelector('.ea-player [data-unit=petals] b')?.textContent==='999999');
+  assert.ok((await q('.ea-player').getAttribute('aria-label')).includes(en?'Petals 999999':'Pétalas 999999'));
   const geometry=()=>page.evaluate(()=>{
     const rect=el=>el.getBoundingClientRect();
     const controls=[...document.querySelectorAll('.ea-nav-head .wl-signature,.ea-nav-head .ea-player,.ea-tabs button')];
     const top=rect(controls[1]),rows=[...controls[1].querySelectorAll('.ea-funds')];
+    const level=controls[1].querySelector('.ea-player-progress span');
+    if(!level.clientWidth||level.scrollWidth>level.clientWidth+1)throw Error('Nível cortado em '+innerWidth);
     if(rows.length!==3||rows.some((row,i)=>{
       const r=rect(row);
       return r.top<top.top||r.bottom>top.bottom||r.right>top.right||r.left<top.left||
@@ -155,6 +158,11 @@ async function check(browser,flags={}){
     for(const [width,height] of [[320,568],[844,390]]){
       await page.setViewportSize({width,height});await frames();
       await tab('colecao');await view('colecao');
+      // A seta de rolagem também ocupa espaço junto ao perfil.
+      await page.evaluate(()=>document.documentElement.style.fontSize='150%');
+      await frames();await geometry();
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+      await frames();
       const modes=q('.notebook-view-switch button');
       assert.deepEqual(await modes.allTextContents(),['Super Trunfo','Equilíbrio']);
       assert.ok(await modes.evaluateAll(items=>items.every(el=>{
