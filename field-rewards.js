@@ -80,9 +80,15 @@ window.FieldRewards=(()=>{
    if(write){writing.current=true;lock(true)}
    const id=++version.current;
    try{
-    const {data:r,error}=await db.rpc('app_field_rewards',{p_action:action,p_item:item,p_price:price});
+    const client=action==='buy'?await shopCheckoutClient(account):db;
+    const {data:r,error}=await client.rpc('app_field_rewards',{p_action:action==='buy'?'buy_petals':action,p_item:item,p_price:price});
     if(!active.current||version.current!==id)return false;
     if(error||!r?.wear||!r?.owned||!r?.progress||!r?.prices)throw Error(error?.message||'unavailable');
+    // An old server cannot authorize a cosmetic purchase in the new unit.
+    if(!validWallet(r)){
+     if(action==='buy')throw Error('quote_changed');
+     r.canBuy=false;r.prices={};
+    }
     const prev=history.current;
     if(!write&&prev){const found=keys.find(k=>r.owned[k]>(prev[k]||0));if(found)announce(found)}
     history.current=r.owned;set(r);fail(false);
@@ -99,13 +105,18 @@ window.FieldRewards=(()=>{
    window.addEventListener('wl-album-updated',update);window.addEventListener('wl-rewards-refresh',update);
    return ()=>{active.current=false;version.current++;window.removeEventListener('wl-album-updated',update);window.removeEventListener('wl-rewards-refresh',update)};
   },[]);
-  useEffect(()=>{if(view!=='trilhas')hint(null);if(view==='hoje'||!history.current||['conquistas','conta','loja'].includes(view))call(view==='hoje'?'today':'view')},[view]);
+  useEffect(()=>{if(view!=='trilhas')hint(null);if(view==='hoje'||!history.current||['conquistas','conta','loja','menu-loja','pacotes'].includes(view))call(view==='hoje'?'today':'view')},[view]);
+  function reconcile(receipt){
+   if(!validWallet(receipt))return;
+   set(previous=>validWallet(previous)?{...previous,balance:receipt.balance}:previous);
+   return call();
+  }
   function travel(to,id){if(to==='trilhas')hint(id);navigate(to)}
   function open(k){if(writing.current)return;fail(false);announce('');focus(k||'capivara')}
   function motion(){pause(!still);try{localStorage.setItem('emae-motion',still?'on':'off')}catch{}}
   const wear=data?{...data.wear,stage:data.owned[data.wear.frame],avatar}: {};
   const content=globalThis.EmaeCalendar?h(EmaeCalendar.Provider,{account,lang,view,refresh,key:account},children):children;
-  return h(ctx.Provider,{value:{en,t,data,wear,open,call,profile,navigate:travel,trailHint,still,motion,busy,fault}},
+  return h(ctx.Provider,{value:{en,t,data,wear,open,call,reconcile,account,profile,navigate:travel,trailHint,still,motion,busy,fault}},
     h(globalThis.EmaeMobile?.Shell||'div',{className:'wrap revista-shell wl-book','data-mat':wear.mat,'data-rest':still||undefined,
      ...(navigation?{navigation,'data-handheld':navigation.mobile}:{})},
      globalThis.EmaeDates?h(EmaeDates.Provider,{account,view,lang,key:account},content):content,
@@ -113,6 +124,23 @@ window.FieldRewards=(()=>{
        h('button',{type:'button',onClick:()=>open(news)},small(news,data.owned[news]),h('span',null,t('Nova conquista','New reward'),h('b',null,entries[news].name[+en]+' ›'))),
        h('button',{type:'button',onClick:()=>announce(''),'aria-label':t('Fechar','Close')},'×')),
      selected&&h(Gallery,{initial:selected,close:()=>{if(!writing.current)focus('')}})));
+ }
+ const validWallet=d=>d?.currency==='petals'&&Number.isSafeInteger(d.balance)&&d.balance>=0;
+ function Wallet(){
+  const c=current();
+  if(!c||!c.data?.showShop||!validWallet(c.data))return null;
+  const {data,profile,t,en}=c;
+  const number=n=>Number.isSafeInteger(n)?n.toLocaleString(en?'en-US':'pt-BR'):'—';
+  const today=(data.today?.checkin||0)+(data.today?.play||0);
+  return h('section',{className:'ea-wallet','aria-label':t('Meus saldos','My balances')},
+   h('div',null,h('strong',null,number(profile?.soft_currency)+' '+t('moedas','coins')),
+    h('small',null,t('Pacotes, Mercado e equipamento','Packs, Market and gear'))),
+   h('div',null,h('strong',null,number(data.balance)+' '+t('Pétalas','Petals')),
+    h('small',null,t('Visuais e versos','Cosmetics and card backs'))),
+   h('details',null,h('summary',null,t('Como ganhar Pétalas?','How do I earn Petals?'),
+    h('span',null,t('Hoje · ','Today · ')+today+'/20')),
+    h('p',null,t('Ganhe 10 no check-in e mais 10 quando receber as primeiras moedas do dia no Quiz, nos Desafios ou na Revista. O limite diário recomeça à meia-noite de Brasília.',
+      'Earn 10 at check-in and another 10 with your first coin reward of the day in Quiz, Challenges or Revista. The daily limit resets at midnight in Brasília.'))));
  }
  function Entry({place}){
   const c=current();if(!c)return null;
@@ -127,7 +155,7 @@ window.FieldRewards=(()=>{
    small(id,d.owned[id]||1),h('div',null,
     h('strong',null,task==='capivara'?t('De quem são essas pegadas?','Whose tracks are these?'):
      task?entry.name[+en]:shop?t('Molduras, capas e efeitos','Frames, covers and effects'):t('Coleções de campo','Field collections')),
-    h('p',null,task?entry.note[+en]:shop?t('Veja os detalhes no seu visual antes de comprar.','Preview details before buying.'):
+    h('p',null,task?entry.note[+en]:shop?t('Use Pétalas para dar seu toque à coleção.','Use Petals to make the collection your own.'):
      total+' / '+keys.filter(k=>entries[k].go).length+t(' recompensas gratuitas · quatro molduras evolutivas',' free rewards · four growing frames'))),
    h('div',{className:'fr-actions'},task&&h('button',{type:'button',onClick:()=>navigate('trilhas',id)},t('Abrir Trilhas','Open trails')),
     h('button',{type:'button',onClick:()=>open(id)},shop?t('Experimentar','Try on'):t('Ver recompensas','View rewards'))));
@@ -178,7 +206,7 @@ window.FieldRewards=(()=>{
   const cfg={...profile.character,scene:scene??(pic.effect==='vaga-lumes'&&![2,8].includes(base)?2:base)};
   if(slot==='camera')cfg.mao='camera';
   const trim=['mat','cover','display','opening','reaction'].includes(slot);
-  const blocked=!d.canBuy||price>d.balance||(slot==='camera'&&!d.camera);
+  const blocked=!validWallet(d)||!d.canBuy||price>d.balance||(slot==='camera'&&!d.camera);
   useEffect(()=>{const el=dialog.current;el.showModal();return ()=>el.close()},[]);
   useEffect(()=>{if(ask)confirmButton.current?.focus()},[ask]);
   React.useLayoutEffect(()=>{const tab=dialog.current.querySelector('nav [aria-pressed=true]');tab?.scrollIntoView({block:'nearest',inline:'nearest'})},[slot]);
@@ -206,27 +234,27 @@ window.FieldRewards=(()=>{
    const [a,b]=d.progress[k]||[],n=d.owned[k];
    return button(h(React.Fragment,null,small(k,n||1),h('span',null,entries[k].name[+en],
     h('small',null,wear[entries[k].slot]===k?t('Em uso','Equipped'):n?(biome[k]?phase[n-1][+en]:t('Disponível','Owned')):
-    d.prices[k]?d.prices[k]+t(' moedas',' coins'):b?a+' / '+b:k.startsWith('g27')?t('Guardiões de 2027','Guardians of 2027'):t('Broto · 10%','Sprout · 10%')))),
+    d.prices[k]?d.prices[k]+t(' Pétalas',' Petals'):b?a+' / '+b:k.startsWith('g27')?t('Guardiões de 2027','Guardians of 2027'):t('Broto · 10%','Sprout · 10%')))),
     ()=>pick(k),{key:k,'data-item':k,'aria-pressed':id===k,disabled:ask||busy});
   }
   const prompt=ask?h('div',{className:'fr-check',role:'alertdialog','aria-label':t('Confirmar compra','Confirm purchase')},
-    h('strong',null,name[+en]+' · '+price+t(' moedas',' coins')),
-    h('p',null,t('Saldo após a compra','Balance after purchase')+' · '+(d.balance-price)),
+    h('strong',null,name[+en]+' · '+price+t(' Pétalas',' Petals')),
+    h('p',null,t('Saldo após a compra','Balance after purchase')+' · '+(d.balance-price)+t(' Pétalas',' Petals')),
     h('div',{className:'fr-actions'},button(t('Cancelar','Cancel'),()=>confirm(false),{ref:confirmButton}),
      button(t('Confirmar compra','Confirm purchase'),()=>act('buy'),{className:'fr-primary',disabled:busy||blocked})))
    :h('div',{className:'fr-actions'},
     own?button(using?t('Remover','Remove'):plant?t('Equipar · ','Equip · ')+phase[own-1][+en]:t('Equipar','Equip'),()=>act(using?'remove':'equip'),{className:'fr-primary'}):
-    price?button(t('Comprar por ','Buy for ')+price+t(' moedas',' coins'),()=>{say('');confirm(true)},{className:'fr-primary',disabled:busy||blocked}):
+    price?button(t('Comprar por ','Buy for ')+price+t(' Pétalas',' Petals'),()=>{say('');confirm(true)},{className:'fr-primary',disabled:busy||blocked}):
     goal(go)?button(goal(go),()=>route(go),{className:'fr-primary'}):null,
     price&&!own&&blocked&&h('small',null,!d.canBuy?t('Compras indisponíveis nesta conta.','Purchases are unavailable on this account.'):
-     slot==='camera'&&!d.camera?t('Adquira a Câmera antes de comprar um acabamento.','Get the Camera before buying a finish.'):t('Saldo insuficiente.','Insufficient coins.')));
+     slot==='camera'&&!d.camera?t('Adquira a Câmera antes de comprar um acabamento.','Get the Camera before buying a finish.'):t('Faltam '+(price-d.balance)+' Pétalas.','You need '+(price-d.balance)+' more Petals.')));
   const challenge=id==='insetos'?h('div',{className:'fr-bugs'},[
    ['albuns','Besouro · Cole uma espécie','Beetle · Paste a species'],['quiz','Abelha · Complete um quiz fora do treino','Bee · Complete a non-practice quiz'],
    ['trilhas','Borboleta · Fotografe uma espécie','Butterfly · Photograph a species']].map(([to,pt,eg],i)=>button(h(React.Fragment,null,h(Bug,{i}),t(pt,eg),d.insects[i]?' ✓':' ›'),()=>route(to),{key:to,disabled:ask||busy,'data-done':d.insects[i]}))):null;
   return h('dialog',{ref:dialog,className:'fr-dialog','aria-label':t('Coleções de campo','Field collections'),
     onCancel:e=>{e.preventDefault();if(!busy)ask?confirm(false):close()}},
     h('header',null,h('h2',null,t('Coleções de campo','Field collections')),
-     d.showShop&&h('b',null,d.balance+t(' moedas',' coins')),button('×',close,{'aria-label':t('Fechar','Close')})),
+     d.showShop&&validWallet(d)&&h('b',null,d.balance+t(' Pétalas',' Petals')),button('×',close,{'aria-label':t('Fechar','Close')})),
     h('nav',{'aria-label':t('Categorias','Categories')},tabs.map(group=>button(fields[group][+en],
      ()=>pick(keys.find(k=>entries[k].slot===group&&available(k))),{key:group,'aria-pressed':slot===group,disabled:ask||busy}))),
     h('div',{className:'fr-scroll',ref:scroller},
@@ -283,5 +311,5 @@ window.FieldRewards=(()=>{
     error?c.t('Tente novamente','Try again'):waiting?c.t('Enviado','Sent'):entries[mine].name[+c.en]),
    rival&&h('span',{role:'status'},small(rival),c.t('Rival','Opponent')+' · '+entries[rival]?.name[+c.en]));
  }
- return {Provider,Entry,Hint,Details,Scene,Identity,Signal,useWear,useDisplays,current,notify,entries};
+ return {Provider,Entry,Wallet,validWallet,Hint,Details,Scene,Identity,Signal,useWear,useDisplays,current,notify,entries};
 })();

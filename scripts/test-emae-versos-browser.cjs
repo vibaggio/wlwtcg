@@ -4,7 +4,7 @@ const {origin,routeApp}=require('./test-emae-home-browser.cjs');
 function service(){
  const client=window.supabase.createClient(),rpc=client.rpc,from=client.from;
  const s=window.backs={balance:750,offers:{},ops:[],mine:{owned:['original','alfa'],cards:{},revision:0,base:'alfa'}};
- for(const id of 'guara legado ceu mare-de-azulejos mare reserva micelio fotograma nascente atlas voo-solar luar-do-cerrado entre-manchas caderneta agua-quieta jubileu norte varzea olho-da-lente pena-de-tinta'.split(' '))s.offers[id]={price:250,owned:false};
+ for(const id of 'guara legado ceu mare-de-azulejos mare reserva micelio fotograma nascente atlas voo-solar luar-do-cerrado entre-manchas caderneta agua-quieta jubileu norte varzea olho-da-lente pena-de-tinta'.split(' '))s.offers[id]={price:100,owned:false};
  client.auth.getSession=async()=>({data:{session:{user:{id:'fixture'},access_token:'local'}}});
  client.rpc=async(name,p)=>{
    if(localStorage.levelFixture){
@@ -22,11 +22,11 @@ function service(){
      if(p.p_operation==='card'){s.mine.cards[p.p_card]=p.p_code;status='saved'}
      return {data:structuredClone({...s.mine,status})};
    }
-   if(p.p_operation==='buy'){
+   if(p.p_operation==='buy_petals'){
      if(s.offers[p.p_code].price!==p.p_price)status='price_changed';
      else {s.balance-=p.p_price;s.offers[p.p_code].owned=true;s.mine.owned.push(p.p_code);status='purchased'}
    }
-   return {data:structuredClone({status,offers:s.offers,balance:s.balance,allowed:true})};
+   return {data:structuredClone({currency:'petals',status,offers:s.offers,balance:s.balance,allowed:true})};
  };
  client.from=table=>{
    const q=from(table);
@@ -78,17 +78,17 @@ function service(){
   assert.equal(await trial.locator('img.vb-image').count(),1,'swipe must not flip the card');
   await page.keyboard.press('ArrowLeft');
   await buy.click();await btn(q('.vb-checkout'),'Cancelar').click();
-  assert.match(await trial.innerText(),/#2/);assert.equal(await page.evaluate(()=>backs.ops.filter(p=>p.p_operation==='buy').length),0);
+  assert.match(await trial.innerText(),/#2/);assert.equal(await page.evaluate(()=>backs.ops.filter(p=>p.p_operation==='buy_petals').length),0);
   for(const w of [320,390,768,1366]){await fit(w);await btn(trial,'Lado a lado').click();await fit(w)}
   await esc();
   assert.ok(await items.last().evaluate(e=>document.activeElement===e));
   assert.ok(Math.abs(await items.last().evaluate(e=>e.getBoundingClientRect().top)-top)<4,'scroll position');
   await items.first().click();await trial.locator('.tcard').waitFor();
   await btn(trial,'Próximo verso').click();await buy.click();
-  await page.evaluate(()=>{backs.offers.legado.price=265});
+  await page.evaluate(()=>{backs.offers.legado.price=115});
   await q('.vb-checkout .vb-primary').click();await trial.getByText(/preço mudou/).waitFor();
   await buy.click();await q('.vb-checkout .vb-primary').click();await btn(trial,'Ir à coleção').waitFor();
-  assert.deepEqual(await page.evaluate(()=>[backs.balance,backs.mine.base,backs.ops.at(-1).p_code]),[485,'alfa','legado']);
+  assert.deepEqual(await page.evaluate(()=>[backs.balance,backs.mine.base,backs.ops.at(-1).p_code]),[635,'alfa','legado']);
   await esc();await btn(q('.vb-store'),'Comprados').click();assert.equal(await items.count(),1);
   await items.first().click();assert.equal(await trial.locator('.vb-arrow').count(),0);
   await btn(trial,'Ir à coleção').click();

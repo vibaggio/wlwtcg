@@ -153,7 +153,9 @@ html:has(.vb-modal[open]) { overflow:hidden; scrollbar-gutter:stable }
     & .vb-index { padding:0 }
     & .vb-modes .vb-btn { font-size:.85rem; padding:7px 9px }
     & .vb-title { font-size:1.38rem }
-    & .vb-split { grid-template-columns:1fr; gap:14px }
+    & .vb-split { grid-template-columns:minmax(0,1fr); gap:14px }
+    & .vb-options { grid-template-columns:minmax(0,1fr) }
+    & .vb-option { white-space:normal; overflow-wrap:anywhere }
     & .vb-choice .vb-cover { width:min(33%,122px) }
     & .vb-options { max-height:31dvh }
     & .vb-foot>span { width:100%; text-align:center }
