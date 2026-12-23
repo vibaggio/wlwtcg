@@ -57,32 +57,33 @@ const h=React.createElement;
 const api={items:fixture.cosmetics.map(i=>({...i,owned:['comum','colete','jaleco','bone','camera','bandana','gorro','oculos'].includes(i.key)})),
  character:{body:'fem',outfit:'colete',cabeca:'bone',olhos:'none',mao:'camera'},
  avatars:fixture.avatars.map(i=>({...i,owned:i.category==='base'||i.key==='lvl10',selected:i.key==='av1'})),
- rights:{show_purchases:true,allow_purchases:true},equipment:{price:5,owned:['tripod']},writes:[],coins:1200};
+ rights:{show_purchases:true,allow_purchases:true},equipment:{price:5,owned:['tripod']},writes:[],coins:145,petals:1200};
 const supabase={createClient:()=>({
  from(){return {select:()=>({not:()=>({data:[{title:'Maestria em fauna',reward_avatar_key:'ins_saber'}]})})}},
  async rpc(name,args){
- if(name==='app_my_character')return {data:{character:api.character,items:api.items,...api.catalogue}};
+ if(name==='app_my_character')return {data:{currency:'petals',balance:api.petals,character:api.character,items:api.items,...api.catalogue}};
  if(name==='app_my_avatars')return {data:api.avatars};
  if(name==='app_my_access')return {data:api.rights};
  if(name==='app_timed_expedition'&&!args?.p_action)return {data:api.equipment};
  api.writes.push([name,args]);if(api.reject)return {error:{message:'reject'}};
- if(name==='app_buy_look'){
+ if(name==='app_buy_visual'&&args.p_kind==='look'){
    const {p_key:key,p_expected_items:items,p_expected_price:price}=args;
    if(api.stale)return {error:{message:'quote_changed'}};
-   if(api.wrong)return {data:{ok:true,key,items:[],price}};
+   if(api.wrong)return {data:{ok:true,currency:'petals',balance:api.petals,key,items:[],price}};
    api.items=api.items.map(i=>items.includes(i.key)?{...i,owned:true}:i);
-   api.coins-=price;
-   return {data:{ok:true,key,items,price}};
+   api.petals-=price;
+   return {data:{ok:true,currency:'petals',balance:api.petals,key,items,price}};
  }
  if(name==='app_set_character'){api.character=args.p_character;return {data:{character:api.character}}}
  if(name==='app_set_avatar'){api.avatars=api.avatars.map(a=>({...a,selected:a.key===args.p_key}));return {data:args.p_key}}
  if(name==='app_timed_expedition'&&args.p_action==='buy'){api.equipment.owned.push(args.p_tactic);api.coins-=api.equipment.price;return {data:{...api.equipment}}}
- if(name==='app_buy_cosmetic'){api.items=api.items.map(i=>{if(i.key!==args.p_key)return i;api.coins-=i.price;return {...i,owned:true}});return {data:{key:args.p_key,ok:true}}}
+ if(name==='app_buy_visual'&&args.p_kind==='item'){api.items=api.items.map(i=>{if(i.key!==args.p_key)return i;api.petals-=i.price;return {...i,owned:true}});return {data:{key:args.p_key,ok:true,items:[args.p_key],price:args.p_expected_price,balance:api.petals,currency:'petals'}}}
  throw Error(name)
  }
 })};
 `;
 const ui = `
+FieldRewards.current=()=>({wear:{},account:'fixture',call:async()=>{},reconcile:async()=>{}});
 const appRoot=ReactDOM.createRoot(document.getElementById('root'));
 function Demo({view,lang}){
  const [opened,toggle]=React.useState(true),[money,set]=React.useState(api.coins);
@@ -238,12 +239,12 @@ async function load(p) {
     assert.equal(await loc('.fs-scene-name').innerText(), 'Pantanal');
     await click('.fs-look');
     assert.equal(await button('Salvar visual').count(), 0);
-    await button('Comprar por 200 moedas').click();
+    await button('Comprar por 200 Pétalas').click();
     await p.keyboard.press('Escape');
     await loc('dialog').waitFor({ state: 'detached' });
     assert.equal(await count(), 2);
-    assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Comprar por 200 moedas');
-    await button('Comprar por 200 moedas').click();
+    assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Comprar por 200 Pétalas');
+    await button('Comprar por 200 Pétalas').click();
     await button('Confirmar compra').evaluate((b) => {
       b.click();
       b.click();
@@ -285,28 +286,28 @@ async function load(p) {
     await mount('shop');
     await button('Roupas').click();
     await click('[data-piece=poncho]');
-    assert.ok(await button('Comprar por 320 moedas').isDisabled());
+    assert.ok(await button('Comprar por 320 Pétalas').isDisabled());
     await p.evaluate(() => {
       api.rights.allow_purchases = true;
-      api.coins = 10;
+      api.petals = 10;
     });
     await mount('shop');
     await button('Roupas').click();
     await click('[data-piece=poncho]');
-    assert.ok(await button('Comprar por 320 moedas').isDisabled());
-    await p.getByText('Faltam 310 moedas.').waitFor();
+    assert.ok(await button('Comprar por 320 Pétalas').isDisabled());
+    await p.getByText('Faltam 310 Pétalas.').waitFor();
     await p.evaluate(() => {
-      api.coins = 350;
+      api.petals = 350;
       api.reject = true;
     });
     await mount('shop');
     await button('Roupas').click();
     await click('[data-piece=poncho]');
-    await button('Comprar por 320 moedas').click();
+    await button('Comprar por 320 Pétalas').click();
     await button('Confirmar compra').click();
     await p.getByText(/Compra não confirmada/).waitFor();
     assert.equal(await count(), 7);
-    assert.ok(await button('Comprar por 320 moedas').isDisabled());
+    assert.ok(await button('Comprar por 320 Pétalas').isDisabled());
     await mount('profile');
     assert.equal(await loc('.fs-scene-name').innerText(), 'Mata');
     await click('[data-shape=d]');
@@ -324,7 +325,7 @@ async function load(p) {
       window.EmaeMobile = { useNavigation: () => ({
         shop: true, wardrobe, visitShop: () => mount('shop'), personal: () => mount('profile'),
       }) };
-      api.coins = 2000;
+      api.petals = 2000;
       api.reject = false;
       api.writes = [];
       api.catalogue = { look_discount_pct: 20, look_min_items: 2, looks: [
@@ -365,25 +366,25 @@ async function load(p) {
     assert.equal(await loc('[data-hair]').count(), 0);
     assert.match(await loc('.fs-rack .fs-caption').innerText(), /1 conjunto/);
     const review=loc('[data-review-look=sertao]');
-    assert.match(await review.textContent(), /816 moedas/);
+    assert.match(await review.textContent(), /816 Pétalas/);
     await review.click();
     await fit('set receipt');
     const bill=loc('.fs-breakdown');
     assert.equal(await bill.locator('li').count(),5);
-    assert.match(await bill.innerText(), /Caatinga em flor.*220 moedas/s);
-    assert.match(await loc('.fs-saving b').innerText(), /−204 moedas/);
+    assert.match(await bill.innerText(), /Caatinga em flor.*220 Pétalas/s);
+    assert.match(await loc('.fs-saving b').innerText(), /−204 Pétalas/);
     await button('Cancelar').click();
     assert.equal(await count(), 0);
     await button('Cenários').click();
     await click('[data-piece=scene_4]');
-    assert.equal(await button('Comprar por 220 moedas').count(), 1);
+    assert.equal(await button('Comprar por 220 Pétalas').count(), 1);
     assert.equal(await review.count(), 0);
     await button('Restaurar visual salvo').click();
     await button('Cenários').click();
     assert.equal(await loc('.fs-item').count(), 5);
     await click('[data-piece=scene_4]');
     assert.equal(await button('Salvar visual').count(), 0);
-    await button('Comprar por 220 moedas').click();
+    await button('Comprar por 220 Pétalas').click();
     await button('Confirmar compra').click();
     await p.getByText('Compra concluída.').waitFor();
     assert.equal(await p.evaluate(() => api.character.scene), 1);
@@ -398,16 +399,17 @@ async function load(p) {
     await button('Cenários').click();
     await button('Conjuntos').click();
     await click('[data-look=sertao]');
-    assert.match(await review.innerText(), /640 moedas/);
+    assert.match(await review.innerText(), /640 Pétalas/);
     await review.click();
     assert.match(await bill.innerText(), /Você já tem/);
     await button('Confirmar compra').evaluate(b=>{b.click();b.click()});
     await p.getByText('Compra concluída.').waitFor();
     assert.equal(await count(),2);
-    assert.deepEqual(await p.evaluate(()=>api.writes.at(-1)), ['app_buy_look', {
+    assert.deepEqual(await p.evaluate(()=>api.writes.at(-1)), ['app_buy_visual', {
+      p_player:'fixture',p_kind:'look',
       p_key:'sertao',p_expected_price:640,p_expected_items:['ambar','cangaceiro','cantil','safari'],
     }]);
-    assert.equal(await p.evaluate(()=>api.coins),1140);
+    assert.equal(await p.evaluate(()=>api.petals),1140);
     assert.equal(await p.evaluate(()=>api.character.scene),1);
     await button('Salvar visual').click();
     await p.getByText('Visual salvo.').waitFor();
@@ -442,7 +444,7 @@ async function load(p) {
     await button('Confirmar compra').click();
     await p.getByText(/Compra não confirmada/).waitFor();
     assert.equal(await button('Salvar visual').count(),0);
-    assert.equal(await p.evaluate(()=>api.coins),1140);
+    assert.equal(await p.evaluate(()=>api.petals),1140);
     await p.evaluate(()=>{api.stale=false;api.wrong=true});
     await mount('shop');
     await click('[data-look=sertao]');

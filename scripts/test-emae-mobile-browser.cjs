@@ -17,16 +17,16 @@ function service(){
     // Only the two automatic reads at startup are expected. Keep checking
     // buy, equip, remove and any future action as unexpected effects.
     if(name==='app_field_rewards'&&['today','view'].includes(args.p_action)){
-      return {data:{wear:{},owned:{},prices:{},progress:{},showShop:flags.shop!==false,canBuy:!!flags.buy}};
+      return {data:{currency:'petals',balance:500,wear:{},owned:{},prices:{},progress:{},showShop:flags.shop!==false,canBuy:!!flags.buy}};
     }
     if(name==='app_missions_status')return {data:[{mission_key:'pack',progress:1,target:1,reward:5,claimed:false}]};
     if(name==='app_is_admin')return {data:!!flags.admin};
     if(name==='app_my_access')return {data:{show_purchases:flags.shop!==false,allow_purchases:!!flags.buy}};
-    if(name==='app_my_character')return {data:{character,items}};
+    if(name==='app_my_character')return {data:{currency:'petals',balance:500,character,items}};
     if(name==='app_card_backs'){
       const op=args.p_operation;
       if(op==='mine')return {data:{owned:['original','alfa'],cards:{},revision:1,base:'original',status:'ok'}};
-      if(op==='store')return {data:{balance:500,allowed:!!flags.buy,offers:{guara:{price:250,owned:false}},status:'ok'}};
+      if(op==='store')return {data:{currency:'petals',balance:500,allowed:!!flags.buy,offers:{guara:{price:100,owned:false}},status:'ok'}};
       if(op==='level_notice')return {data:{status:'seen'}};
       effects.push(op);
     }

@@ -215,6 +215,9 @@ function Page({d,tab,go}){
     grid(chart('earned'),panel('Loja de pacotes','Pedidos registrados no período',stats(['Compradores únicos',number(d.buyers)],['Pedidos',number(total('orders'))],['Pacotes comprados',number(d.orders.units)],['Moedas pagas',number(d.orders.cost)],['Média por pedido',total('orders')?number(d.orders.cost/total('orders')):'—'],['Mediana das carteiras hoje',number(s.medianWallet)]))),
     grid(panel('Origem dos pacotes','Aberturas no período',donut(rowsOf(d.sources),'aberturas')),
      panel('Mercado','Vendas com registro de taxas',stats(['Anúncios ativos agora',number(s.listings)],['Vendas',number(m.sales)],['Valor bruto',number(m.volume)],['Taxas',number(m.fees)],['Fotógrafos',number(m.photo)],['Conservação',number(m.nature)],['Plataforma',number(m.company)]))),
+    d.petals&&panel('Pétalas','Saldo atual e movimentos do período. A concessão inicial aparece na data de implantação.',
+      stats(['Saldo em Pétalas',number(d.petals.balance)],['Recebidas',number(d.petals.earned)],['Usadas',number(d.petals.spent)],
+        ['Jogadores que receberam',number(d.petals.earners)],['Jogadores que usaram',number(d.petals.buyers)])),
     panel('Movimentação de moedas','Débitos em valor absoluto. Transferências entre jogadores podem aparecer nos dois lados.',
      table(['Origem','Registros','Entradas','Saídas','Líquido'],d.ledger.map(x=>[name(x.source),x.n,x.credit,x.debit,x.credit-x.debit]),'Filtrar origem',12)),
     note('Todos os valores são moedas virtuais. As compras consideram os recibos disponíveis. Aberturas, compras e recompensas têm registros distintos.'))
@@ -286,6 +289,7 @@ function reportText(d){
  section('Modelos nos inventários',['Modelo','Cópias'],rowsOf(c.frames));
  section('Espécies agora',['Espécie','Cópias com dono','Donos','Colagens','Fotos'],c.species.map(r=>[r.name,r.copies,r.owners,r.pasted,r.photos]));
  section('Economia em moedas do jogo',['Origem','Registros','Créditos','Débitos'],d.ledger.map(x=>[name(x.source),x.n,x.credit,x.debit]));
+ if(d.petals)section('Pétalas',['Saldo atual','Recebidas','Usadas','Receberam','Usaram'],[[d.petals.balance,d.petals.earned,d.petals.spent,d.petals.earners,d.petals.buyers]]);
  section('Pacotes por origem',['Origem','Aberturas'],rowsOf(d.sources));
  section('Missões e bônus',['Tipo','Resgates'],rowsOf(d.missions));
  section('Respostas por dificuldade atual',['Nível','Respostas','Certas','Expiradas','Segundos em média'],d.difficulty.map(x=>[name(x.name),x.n,x.correct,x.expired,x.seconds]));

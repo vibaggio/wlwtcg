@@ -182,3 +182,19 @@ body:has(#root main[data-view=loja])>.fs-modal.fs-small {
     & > :not(.fs-icon) {grid-column:1/-1; min-height:38px; padding:6px}
   }
 }
+
+#root .wl-book .ea-wallet {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-column:1/-1;
+  border:1px solid var(--ea-line); border-radius:18px; background:var(--ea-panel);
+  color:var(--ea-ink); padding:14px 16px 4px; gap:10px; overflow-wrap:anywhere;
+}
+#root .wl-book .ea-wallet strong {display:block; font:700 1.1rem/1.25 var(--ea-sans)}
+#root .wl-book .ea-wallet>div+div {border-left:1px solid var(--ea-line); padding-left:12px}
+#root .wl-book .ea-wallet>div+div strong {color:var(--ea-ink)}
+#root .wl-book .ea-wallet details {grid-column:1/-1; border-top:1px solid var(--ea-line)}
+#root .wl-book .ea-wallet summary {
+  min-height:44px; padding:10px 0; cursor:pointer; font:700 .89rem/1.4 var(--ea-sans);
+}
+#root .wl-book .ea-wallet summary span {float:right; margin-left:5px; color:var(--ea-soft)}
+#root .wl-book .ea-wallet p {margin:0 0 12px; font:400 .93rem/1.4 var(--ea-sans)}
+#root .wl-book .fs-balance[data-currency=petals] {background:#f9e2de; color:#722d40}

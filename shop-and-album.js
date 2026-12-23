@@ -227,7 +227,7 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
    const isFree=singlePaid!==true&&!!free,quantity=singlePaid===true||isFree?1:count;
    const selected=isFree?offer.basic:offer.paid;
    if(!selected?.eligible||(!isFree&&(!allowBuy||max<quantity||quantity<1)))return;
-   if(!isFree&&!window.confirm(t('Confirmar compra por ','Confirm purchase for ')+(quantity*selected.price)+t(' moedas?',' coins?')))return;
+   if(!isFree&&!window.confirm(t('Confirmar compra por ','Confirm purchase for ')+(quantity*selected.price)+t(' moedas de jogo?',' game coins?')))return;
    request=await shopPendingOrder(userId,'save',request?.p_request??null,{p_request:crypto.randomUUID(),p_product:selected.product,p_version:selected.version,p_price:selected.price,p_quantity:quantity,p_free:isFree});
    shopNotifyOrder(userId);setPending(request);
  }
@@ -305,7 +305,9 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
  const buyLabel=busy?t('Abrindo…','Opening…'):
    pending?t('Retomar abertura','Resume opening'):
    !offer?(error?t('Oferta indisponível','Offer unavailable'):t('Carregando…','Loading…')):
-   free?t('Abrir grátis','Open free'):t('Comprar','Buy')+' · '+count*offer.price+' '+t('moedas','coins');
+   free?t('Abrir grátis','Open free'):
+   max<1&&allowBuy?t('Faltam '+(offer.price-coins)+' moedas','You need '+(offer.price-coins)+' more coins'):
+   t('Comprar','Buy')+' · '+count*offer.price+' '+t('moedas','coins');
  return h('section',{className:'panel wl-shop-page wl-pack-shop','data-free-only':allowBuy?undefined:'true'},
  h('div',{className:'wl-pack-catalog',inert:reveal?'':undefined},
  h('header',{className:'wl-shop-header'},h('div',null,h('h2',null,t('Loja de pacotes','Pack shop'))),showExchange&&onNavigate&&window.EmaeVersos&&h('button',{className:'ghost wl-shop-route',type:'button',onClick:()=>onNavigate('versos')},t('Versos de carta','Card backs')),showExchange&&onNavigate&&h('button',{className:'ghost wl-shop-route',type:'button',onClick:()=>onNavigate('loja')},t('Cosméticos','Cosmetics'))),
@@ -316,8 +318,9 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
    now<EmaeAcervo.drawStart?(free||waiting?t('5 cartas de fauna + 1 apoio do Equilíbrio','5 wildlife cards + 1 Equilíbrio support'):
     t('Por pacote, 5 cartas de fauna + 2 apoios do Equilíbrio','Per pack, 5 wildlife cards + 2 Equilíbrio supports')):
    t('Por pacote, 5 cartas de fauna e 1 apoio (70%) ou 2 apoios (30%).','Each pack contains 5 wildlife cards and 1 support (70%) or 2 supports (30%).')),
- h('div',{className:'wl-shop-balance'},h('span',null,t('Seu saldo','Balance')),h('strong',null,coins+' '+t('moedas','coins'))),
- !pending&&!free&&offer&&allowBuy&&h('label',null,t('Quantidade','Quantity'),' ',h('input',{type:'number',min:1,max,step:1,disabled:busy||max<1,value:count,onChange:e=>setQty(Math.trunc(Number(e.target.value)))})),
+ h('div',{className:'wl-shop-balance'},h('span',null,t('Moedas de jogo','Game coins')),h('strong',null,coins)),
+ !pending&&!free&&offer&&allowBuy&&max<1&&h('span',{className:'eq-offer'},t('Pacote extra · ','Extra pack · ')+offer.price+t(' moedas',' coins')),
+ !pending&&!free&&offer&&allowBuy&&max>0&&h('label',null,t('Quantidade','Quantity'),' ',h('input',{type:'number',min:1,max,step:1,disabled:busy||max<1,value:count,onChange:e=>setQty(Math.trunc(Number(e.target.value)))})),
  waiting?h(React.Fragment,null,
    h('div',{className:'ea-pack-wait',role:'status'},
     nextTime?t('Próximo pacote grátis','Next free pack'):t('Pacote de hoje já aberto','Today’s pack already opened'),

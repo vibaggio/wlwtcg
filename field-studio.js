@@ -194,9 +194,10 @@ const FieldStudio = (() => {
   const sameKeys = (a, b) => Array.isArray(a) && a.length === b.length && [...a].sort().every((k, n) => k === b[n]);
   const costOk = (i) => Number.isSafeInteger(i?.price) && i.price > 0;
   const keyOf = (i) => i.slot + '-' + i.key;
-  const fmt = (n, en) =>
+  const fmt = (n, en, gear = false) =>
     n.toLocaleString(en ? 'en-US' : 'pt-BR') +
-    (en ? (n === 1 ? ' coin' : ' coins') : n === 1 ? ' moeda' : ' moedas');
+    (gear ? (en ? (n === 1 ? ' coin' : ' coins') : n === 1 ? ' moeda' : ' moedas')
+      : (en ? (n === 1 ? ' Petal' : ' Petals') : n === 1 ? ' Pétala' : ' Pétalas'));
   const textOf = (i, en) =>
     i.slot === 'scene' ? scenes[i.id][+en] : i.key === 'none' ? (en ? 'None' : 'Sem acessório') : en ? itemsEn[i.key] || i.name : i.name;
   const tr = (en) => (pt, english) => (en ? english : pt);
@@ -520,7 +521,7 @@ const FieldStudio = (() => {
                 ? t('Inicial', 'Starter')
                 : i.owned
                   ? t('Adquirido', 'Owned')
-                  : fmt(i.price, en),
+                  : fmt(i.price, en, true),
             ),
           ),
           () => onPick(i),
@@ -588,13 +589,13 @@ const FieldStudio = (() => {
                 'This item only changes how your character looks.',
               ),
         ),
-        h('b', { className: 'fs-total' }, (bundle ? 'Total · ' : '') + fmt(item.price, en)),
+        h('b', { className: 'fs-total' }, (bundle ? 'Total · ' : '') + fmt(item.price, en, gear)),
         Number.isFinite(coins) && coins < item.price &&
           h('small', null, t('Saldo insuficiente. Faltam ', 'Insufficient balance. You need ') +
-            fmt(item.price - coins, en) + (en ? ' more.' : '.')),
+            fmt(item.price - coins, en, gear) + (en ? ' more.' : '.')),
         Number.isFinite(coins) &&
           coins >= item.price &&
-          h('small', null, t('Saldo após a compra · ', 'Remaining balance · ') + fmt(coins - item.price, en)),
+          h('small', null, t('Saldo após a compra · ', 'Remaining balance · ') + fmt(coins - item.price, en, gear)),
         error && h('p', { role: 'alert' }, error),
         h(
           'div',
@@ -621,12 +622,13 @@ const FieldStudio = (() => {
     }
     return { busy, run };
   }
-  function Studio({ lang, coins, onChanged, onClose, shop = false, initial = 'character' }) {
+  function Studio({ lang, coins: gameCoins, onChanged, onClose, shop = false, initial = 'character' }) {
     const en = lang === 'en',
       t = tr(en),
       { busy, run } = useLock();
     const previewRef = useRef(null);
-    const equippedCamera = typeof FieldRewards === 'undefined' ? undefined : FieldRewards.current()?.wear?.camera;
+    const rewards = globalThis.FieldRewards?.current();
+    const equippedCamera = rewards?.wear?.camera;
     const nav = globalThis.EmaeMobile?.useNavigation();
     // Only the appearance and category travel between these two screens.
     // Ownership, prices, balance and permissions always come from a fresh read.
@@ -650,7 +652,7 @@ const FieldStudio = (() => {
       let live = true;
       rpc('app_my_character')
         .then((d) => {
-          if (!Array.isArray(d.items)) throw Error();
+          if (!Array.isArray(d.items) || (shop && !globalThis.FieldRewards?.validWallet?.(d))) throw Error();
           if (live) {
             set(d);
             const saved = normalize(d.character);
@@ -704,9 +706,14 @@ const FieldStudio = (() => {
           .sort((a, b) => Number(b.scene >= 3) - Number(a.scene >= 3))
       : [];
     const selected = looksInStock.find((l) => draft.scene === l.scene && same(draft, l.parts));
+    // Expedition gear changes play and must always use the game balance.
+    const wallet = rewards?.data;
+    const petals = globalThis.FieldRewards?.validWallet?.(wallet) ? wallet.balance : data?.balance;
+    const coins = isGear ? gameCoins : petals;
     const canBuy = canSee && access?.allow_purchases === true && Number.isFinite(coins) && !unverified;
-    const available = (i) => !!i && !i.owned && costOk(i) && canBuy && coins >= i.price;
+    const available = (i) => !!i && (i.slot === 'gear') === isGear && !i.owned && costOk(i) && canBuy && coins >= i.price;
     function retry() {
+      if (shop) rewards?.call();
       set(null);
       setKit(null);
       allow(null);
@@ -798,20 +805,17 @@ const FieldStudio = (() => {
             const result = await rpc('app_timed_expedition', { p_action: 'buy', p_tactic: i.key });
             if (!result.owned?.includes(i.key)) throw Error();
             setKit(result);
-          } else if (bundle) {
-            const result = await rpc('app_buy_look', {
-              p_key: i.key, p_expected_price: i.price, p_expected_items: i.keys,
+          } else {
+            const keys = bundle ? i.keys : [i.key];
+            const result = await rpc('app_buy_visual', {
+              p_player: rewards.account, p_kind: bundle ? 'look' : 'item', p_key: i.key,
+              p_expected_price: i.price, p_expected_items: bundle ? keys : null,
             });
             if (result.ok !== true || result.key !== i.key || result.price !== i.price ||
-                !sameKeys(result.items, i.keys)) throw Error();
-            set({ ...data, items: list.map((row) => i.keys.includes(row.key) ? { ...row, owned: true } : row) });
-          } else {
-            const result = await rpc('app_buy_cosmetic', { p_key: i.key });
-            if (!result.ok || result.key !== i.key) throw Error();
-            set({
-              ...data,
-              items: list.map((row) => (keyOf(row) === keyOf(i) ? { ...row, owned: true } : row)),
-            });
+                !FieldRewards.validWallet(result) || !sameKeys(result.items, keys)) throw Error();
+            set({ ...data, balance: result.balance, items: list.map((row) =>
+              keys.includes(row.key) ? { ...row, owned: true } : row) });
+            await rewards.reconcile(result);
           }
         } catch {
           ask(null);
@@ -1008,7 +1012,7 @@ const FieldStudio = (() => {
             ? t('Compra indisponível.', 'Purchases unavailable.')
             : coins < buyItem.price
               ? t(buyItem.price - coins === 1 ? 'Falta ' : 'Faltam ', 'You need ') +
-                fmt(buyItem.price - coins, en) +
+                fmt(buyItem.price - coins, en, isGear) +
                 (en ? ' more.' : '.')
               : '');
       return h(
@@ -1085,7 +1089,7 @@ const FieldStudio = (() => {
               h('p', null, h('b', null, textOf(buyItem, en)), t(' · Apenas visual', ' · Cosmetic only')),
             costOk(buyItem) &&
               btn(
-                t('Comprar por ', 'Buy for ') + fmt(buyItem.price, en),
+                t('Comprar por ', 'Buy for ') + fmt(buyItem.price, en, isGear),
                 () => {
                   fail('');
                   ask(buyItem);
@@ -1248,12 +1252,13 @@ const FieldStudio = (() => {
               'p',
               null,
               t(
-                'Experimente à vontade. Você confirma a compra antes de gastar moedas.',
-                'Try everything on. Review your purchase before spending coins.',
+                isGear ? 'Equipamentos usam moedas de jogo.' : 'Experimente à vontade. Seu saldo de moedas fica guardado para jogar.',
+                isGear ? 'Gear uses game coins.' : 'Try everything on. Your game coins stay in your pocket.',
               ),
             ),
           ),
-          h('div', { className: 'fs-balance' }, h(Icon, { id: 'coin' }), fmt(coins, en)),
+          Number.isSafeInteger(coins) && h('div', { className: 'fs-balance', 'data-currency': isGear ? 'game' : 'petals' },
+            isGear && h(Icon, { id: 'coin' }), fmt(coins, en, isGear)),
         )
       : h(Tabs, {
           value: view,

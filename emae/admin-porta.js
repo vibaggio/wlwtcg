@@ -27,7 +27,7 @@
          const {data,error}=await db.rpc('app_is_admin');
          if(error||data!==true)throw Error();
          if(!active||ticket!==serial)return;
-         const [mod]=await Promise.all([import('./admin-painel.js?v=1'),styles()]);
+         const [mod]=await Promise.all([import('./admin-painel.js?v=1-petalas1'),styles()]);
          if(active&&ticket===serial)set({view:mod.default,owner})
        }catch{if(active&&ticket===serial)blocked()}
      }
