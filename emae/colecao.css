@@ -132,8 +132,7 @@
 }
 #root .wl-book .atlas-list section>div button[aria-current] { background:var(--ea-ink); color:var(--ea-paper) }
 #root .wl-book main .wl-collection-view .cs-profile > summary { min-height:48px }
-#root .wl-book .wl-collection-panel > .wl-rarity-legend > summary,
-#root .wl-book .wl-collection-bulk input[type=number] { min-height:44px }
+#root .wl-book .wl-collection-panel > .wl-rarity-legend > summary { min-height:44px }
 #root .wl-book .wl-collection-panel .wl-collection-filters,
 #root .wl-book .wl-collection-view .wl-collection-goal,
 #root .wl-book .wl-species-page .wl-species-filters {

@@ -17,7 +17,6 @@
   .wl-collection-explore, .wl-species-actions > button:not([aria-pressed]),
   .wl-instructions .ghost, .wl-pack-details > button, .fs-primary,
   [data-view=conquistas] .panel button:not([class]),
-  [data-view=mercado] .panel button:not([class]),
   [data-view=conta] .panel button:not([class]),
   [data-view=feedback] .panel button:not([class])
 ),

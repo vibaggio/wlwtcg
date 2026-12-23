@@ -117,8 +117,7 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
  async function options(sp,biome,previous=null){
   const request={sp,cards:null,previous,biome};notify("");choose(request);
   try{const r=await db.from("v_card_full").select("*").eq("species_id",sp.species_id).eq("primary_biome",biome);
-   if(r.error)throw r.error;let cards=r.data;
-   if(cards.length){const listed=await db.from("market_listings").select("card_instance_id").eq("status","ativo").in("card_instance_id",cards.map(c=>c.card_id));if(listed.error)throw listed.error;const ids=new Set(listed.data.map(x=>x.card_instance_id));cards=cards.filter(c=>!ids.has(c.card_id))}
+   if(r.error)throw r.error;const cards=r.data;
    choose(current=>current===request?{...request,cards}:current);
   }catch{choose(current=>current===request?{...request,failed:true}:current)}
  }

@@ -273,8 +273,8 @@ async function check(browser,flags={}){
   await tab('jogar');await view('menu-jogar');
   assert.deepEqual(await q('.ea-hub button').evaluateAll(list=>list.map(b=>b.dataset.to)),['trilhas','quiz','jogar','caderno']);
   await tab('loja');await view('menu-loja');
-  assert.equal(await q('.ea-store-tiles button').count(),flags.shop===false?1:4);
-  assert.equal(await q('.ea-hub :is([data-to=trocas],[data-to=personal],[data-to=mine])').count(),0);
+  assert.equal(await q('.ea-store-tiles button').count(),flags.shop===false?1:3);
+  assert.equal(await q('.ea-hub :is([data-to=trocas],[data-to=mercado],[data-to=personal],[data-to=mine])').count(),0);
   await tab('mais');await view('menu-mais');
   assert.equal(await q('.ea-hub [data-to=mine]').count(),1);
   await action('personal');await q('dialog .fs-item').first().waitFor();await overlay();

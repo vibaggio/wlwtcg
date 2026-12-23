@@ -237,7 +237,7 @@
       jogar:t('Super Trunfo · 5 cartas','Super Trump · 5 cards'),trilhas:t('Fotografia de natureza','Wildlife photography'),
       quiz:t('Individual ou em duelo','Solo or head-to-head'),caderno:t('Conservação','Conservation · PT'),
       pacotes:t('Abrir e descobrir cartas','Open and discover cards'),loja:t('Experimentar conjuntos','Try on sets'),
-      versos:t('Testar nas suas cartas','Try on your cards'),mercado:t('Comprar e anunciar com moedas','Buy and list with coins'),
+      versos:t('Testar nas suas cartas','Try on your cards'),
       apoiador:t('Apoiar o projeto','Support the project'),
       conta:t('Perfil, acesso e família','Profile, sign-in and family')
     };
@@ -273,13 +273,13 @@
     }else if(hub==='loja'){
       body=h(React.Fragment,null,window.FieldRewards?.Wallet&&h(FieldRewards.Wallet),
         h('div',{className:'ea-store-tiles'},
-        ['pacotes','loja','versos','mercado'].map(item)),
-        showMarketNotice&&options.has('mercado')&&h('div',{className:'ea-market-notice',role:'note'},
+        ['pacotes','loja','versos'].map(item)),
+        showMarketNotice&&h('div',{className:'ea-market-notice',role:'note'},
           h('div',null,h('strong',null,t('Mercado em reais','Market in Brazilian reais')),
             h('span',null,t('Em breve','Coming soon'))),
-          h('p',null,t('Quem tiver 18 anos ou mais poderá comprar e vender cartas selecionadas via Pix.',
-            'Players aged 18 and over will be able to buy and sell selected cards via Pix.'))),
-        ...group.items.filter(x=>!['pacotes','loja','versos','mercado'].includes(x.key)).map(x=>item(x.key)));
+          h('p',null,t('Compra e venda de cartas via Pix para pessoas de 18 anos ou mais. As vendas por moedas foram encerradas.',
+            'Card sales via Pix for players aged 18 and over. Sales for game coins have ended.'))),
+        ...group.items.filter(x=>!['pacotes','loja','versos'].includes(x.key)).map(x=>item(x.key)));
     }else body=group.items.map(x=>item(x.key));
     return h(React.Fragment,null,heading,h('nav',{className:'atlas-flyout ea-destinations ea-hub ea-hub-'+hub,'aria-label':title},body));
   }

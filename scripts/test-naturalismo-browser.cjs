@@ -67,7 +67,7 @@ const out=process.env.WL_ARTIFACTS;
     await page.evaluate(()=>{
       const h=React.createElement, mount=ReactDOM.createRoot(document.getElementById('root'));
       const pages={hoje:HojeTab,jogar:JogarTab,quiz:QuizTab,caderno:EmaeEquilibrio.Game,albuns:FieldAlbums,colecao:HomeTab,
-        especies:SpeciesTab,mercado:MarketTab,conquistas:AchievementsTab,ranking:RankingTab,
+        especies:SpeciesTab,conquistas:AchievementsTab,ranking:RankingTab,
         conta:SettingsTab,instrucoes:InstructionsTab};
       const noop=()=>{},userId='test';
       let round=0;
@@ -81,7 +81,7 @@ const out=process.env.WL_ARTIFACTS;
         if(view==='colecao')content=h(NotebookCollection,props,content);
         const groups=[{key:'hoje'},{key:'colecao',items:[{key:'colecao'},{key:'albuns'},{key:'especies'}]},
           {key:'jogar',items:[{key:'quiz'},{key:'jogar'},{key:'caderno'}]},
-          {key:'loja',items:[{key:'mercado'}]},
+          {key:'loja',items:[{key:'pacotes'}]},
           {key:'mais',items:[{key:'instrucoes'}]}];
         mount.render(h(WildLensCards.Provider,{userId,key:++round},h('div',{className:'revista-shell wrap wl-book'},
           h('div',{className:'revista-layout'},h(AtlasNav,{player:{profile:props.profile,open:noop},items:groups,current:view,label:key=>tr(lang,key),badges:{},pick:noop,en:lang==='en'}),
@@ -187,7 +187,7 @@ const out=process.env.WL_ARTIFACTS;
       await checkActions('.wl-collection-toolbar button',1);
       await page.locator('.wl-collection-toolbar button').click();
       await page.locator('.wl-collection-bulk button').first().click();
-      await checkActions('.wl-collection-bulk button',5);
+      await checkActions('.wl-collection-bulk button',4);
       await snap('bulk',width,lang);
       await page.locator('.wl-collection-bulk button').filter({hasText:/Devolver|Return/}).click();
       await popup.waitFor();
@@ -232,7 +232,7 @@ const out=process.env.WL_ARTIFACTS;
     for(const [width,theme,lang] of [[360,'light','pt'],[360,'dark','pt'],[1280,'light','pt'],[320,'light','en'],[851,'light','pt'],[851,'dark','en'],[700,'light','pt']]){
       await page.setViewportSize({width,height:830});
       await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
-      for(const view of ['hoje','jogar','quiz','caderno','albuns','colecao','especies','mercado','conquistas','ranking','conta','instrucoes']){
+      for(const view of ['hoje','jogar','quiz','caderno','albuns','colecao','especies','conquistas','ranking','conta','instrucoes']){
         await show(view,lang);
         const issues=await page.evaluate(()=>{
           if(document.documentElement.scrollWidth<=innerWidth+1)return [];
@@ -268,6 +268,6 @@ const out=process.env.WL_ARTIFACTS;
       }
     }
     assert.deepEqual(errors,[]);
-    console.log('Naturalismo: keyboard, match setup, restricted modes, action buttons, thirteen views and five widths passed.');
+    console.log('Naturalismo: keyboard, match setup, restricted modes, action buttons, twelve views and five widths passed.');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
