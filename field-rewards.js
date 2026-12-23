@@ -136,7 +136,7 @@ window.FieldRewards=(()=>{
   const today=(data.today?.checkin||0)+(data.today?.play||0);
   return h('section',{className:'ea-wallet','aria-label':t('Meus saldos','My balances')},
    h('div',null,h('strong',null,number(profile?.soft_currency)+' '+t('moedas','coins')),
-    h('small',null,t('Pacotes, Mercado e equipamento','Packs, Market and gear'))),
+    h('small',null,t('Pacotes e equipamento','Packs and gear'))),
    h('div',null,h('strong',null,number(data.balance)+' '+t('Pétalas','Petals')),
     h('small',null,t('Visuais e versos','Cosmetics and card backs'))),
    h('details',null,h('summary',null,t('Como ganhar Pétalas?','How do I earn Petals?'),

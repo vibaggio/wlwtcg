@@ -354,12 +354,9 @@ async function test(){
   await page.evaluate(()=>localStorage.setItem('test-shop','yes'));
   await page.reload();
   await q('.atlas-strip [data-group=loja]').click();
-  await q('.ea-hub-loja [data-to=mercado]').waitFor();
-  assert.equal(await q('[data-to=trocas]').count(),0);
-  await q('.ea-hub-loja [data-to=mercado]').click();
-  await q('main[data-view=mercado] .ea-store-nav').waitFor();
-  assert.equal(await q('.ea-store-nav button').count(),3);
-  for(const width of [320,390,851,1366])await checkWidth(width,'.ea-store');
+  await q('.ea-hub-loja [data-to=loja]').waitFor();
+  assert.equal(await q('[data-to=trocas],[data-to=mercado],.ep-open').count(),0);
+  for(const width of [320,390,851,1366])await checkWidth(width,'.ea-hub-loja');
   assert.equal(await count('app_set_for_trade'),0);
   assert.deepEqual(errors,[]);
   assert.deepEqual(writes,[]);

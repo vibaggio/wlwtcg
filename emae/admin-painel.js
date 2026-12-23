@@ -224,7 +224,7 @@ function Page({d,tab,go}){
    return h(F,null,tiles(change('earned','coins'),change('spent','coins'),['Fluxo líquido',(net>0?'+':'')+number(net),'Créditos menos débitos','pulse'],snapshot('Saldo total',s.wealth,'moedas do jogo','coins')),
     grid(chart('earned'),panel('Loja de pacotes','Pedidos registrados no período',stats(['Compradores únicos',number(d.buyers)],['Pedidos',number(total('orders'))],['Pacotes comprados',number(d.orders.units)],['Moedas pagas',number(d.orders.cost)],['Média por pedido',total('orders')?number(d.orders.cost/total('orders')):'—'],['Mediana das carteiras hoje',number(s.medianWallet)]))),
     grid(panel('Origem dos pacotes','Aberturas no período',donut(rowsOf(d.sources),'aberturas')),
-     panel('Mercado','Vendas com registro de taxas',stats(['Anúncios ativos agora',number(s.listings)],['Vendas',number(m.sales)],['Valor bruto',number(m.volume)],['Taxas',number(m.fees)],['Fotógrafos',number(m.photo)],['Conservação',number(m.nature)],['Plataforma',number(m.company)]))),
+     panel('Mercado em moedas · encerrado','Histórico de vendas com registro de taxas',stats(['Vendas',number(m.sales)],['Valor bruto',number(m.volume)],['Taxas',number(m.fees)],['Fotógrafos',number(m.photo)],['Conservação',number(m.nature)],['Plataforma',number(m.company)]))),
     d.petals&&panel('Pétalas','Saldo atual e movimentos do período. A concessão inicial aparece na data de implantação.',
       stats(['Saldo em Pétalas',number(d.petals.balance)],['Recebidas',number(d.petals.earned)],['Usadas',number(d.petals.spent)],
         ['Jogadores que receberam',number(d.petals.earners)],['Jogadores que usaram',number(d.petals.buyers)])),
@@ -290,7 +290,7 @@ function reportText(d){
    ['Cartas emitidas até hoje',c.minted],['Em inventários',c.owned],['Sem dono',c.instances-c.owned],['Removidas',c.removed.reduce((a,v)=>a+v[3],0)],
    ['Colagens mantidas',c.album],['Saldo atual de moedas',s.wealth],['Mediana de saldo',s.medianWallet],
    ['Pacotes comprados por recibo',d.orders.units],['Compradores distintos',d.buyers],['Custo dos pedidos',d.orders.cost],
-   ['Vendas no mercado',d.market.sales],['Volume em moedas',d.market.volume],['Vitórias em desafios',d.games.wins],['Derrotas',d.games.losses],
+   ['Vendas históricas em moedas',d.market.sales],['Volume em moedas',d.market.volume],['Vitórias em desafios',d.games.wins],['Derrotas',d.games.losses],
    ['Fotógrafos',s.photographers],['Fotos aprovadas',s.photos],['Notícias publicadas',s.news]]);
  section('Retorno exato de novos cadastros em dias já encerrados',['Dia','Elegíveis','Com ação','Taxa'],d.retention.map(r=>['D+'+r.k,r.eligible,r.returned,pct(r.returned,r.eligible)]));
  section('Contas por nível agora',['Nível','Contas'],Object.entries(d.levels));

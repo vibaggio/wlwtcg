@@ -404,7 +404,7 @@ function FamilyPanel({lang}){
   family.data?.map(child=>h('section',{className:'ea-child',key:child.id},
    h('header',null,h('h3',null,child.username||t('Sem nome','No name')),
     h('button',{disabled:busy,onClick:()=>{tell(null);ask(child)}},t('Desvincular','Unlink'))),
-   h('fieldset',null,h('legend',null,t('Compras em mercado, pacotes e cosméticos','Market, packs and cosmetics')),
+   h('fieldset',null,h('legend',null,t('Pacotes e cosméticos','Packs and cosmetics')),
     control(child,'show_purchases',t('Visível','Visible')),control(child,'allow_purchases',t('Permitir compras','Allow purchases'))),
    h('fieldset',null,h('legend',null,t('Ranqueada','Ranked')),
     control(child,'show_ranked',t('Visível','Visible')),control(child,'allow_ranked',t('Permitir jogar','Allow playing'))),

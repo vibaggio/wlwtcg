@@ -116,12 +116,12 @@ function specimens(){
       });
    }),'seleção sobreposta ou acabamento ausente');
   }
-  const legend=q('.wl-rarity-legend > summary'),price=q('.wl-collection-bulk input[type=number]');
+  const legend=q('.wl-rarity-legend > summary'),feature=q('.wl-collection-bulk').getByRole('button',{name:'Destacar no perfil'});
   for(const [width,height] of [[320,568],[601,800],[768,1024],[844,390],[1366,768]]){
    await page.setViewportSize({width,height});
-   await checkTarget(legend);await checkTarget(price);
+   await checkTarget(legend);await checkTarget(feature);
   }
-  await price.fill('237');await price.press('Tab');assert.equal(await price.inputValue(),'237');
+  assert.equal(await q('.wl-collection-bulk input[type=number]').count(),0);
   assert.equal(await q('.wl-collection-cards .selcard.on').count(),2);
   await legend.tap();await q('.wl-rarity-legend[open] .wl-rarity-items').waitFor();
   await checkTarget(legend);await legend.press('Enter');

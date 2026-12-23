@@ -117,7 +117,7 @@
         if(failed||!data)throw Error();
         if(data.frame===model){saved(model);return}
         const messages={
-          busy:t('Retire o anúncio antes de aplicar a moldura.','Remove the listing before applying the frame.'),
+          busy:t('Esta carta está ocupada. Tente novamente.','This card is busy. Try again.'),
           permanent:t('Este exemplar já tem uma moldura definitiva.','This copy already has a permanent frame.'),
           unavailable:t('Este exemplar saiu da sua coleção.','This copy is no longer in your collection.'),
           empty:t('Saldo insuficiente para esta moldura.','Insufficient balance for this frame.')
@@ -135,7 +135,7 @@
         h('section',{className:'ef-controls'},
           h('strong',null,card.common_name,card.serial_number?' · #'+card.serial_number:''),
           review?h('p',null,t('Você vai usar 1 aplicação de ','You will use 1 application of '),h('b',null,name(model)),
-            t('. A moldura ficará nesta carta para sempre, mesmo após a venda.','. This frame stays on this copy forever, even after a sale.')):
+            t('. A moldura ficará nesta carta para sempre.','. This frame stays on this copy forever.')):
           h(React.Fragment,null,
             h('label',null,t('Prévia','Preview'),
               h('select',{value:model,onChange:e=>choose(e.target.value)},
@@ -143,14 +143,14 @@
             wallet?h('p',{role:'status'},pool==='regular'?t('Saldo comum','Standard balance'):name(pool),' · ',left,
              left===0&&t(' — você pode experimentar sem gastar.',' — preview for free.')):
              !issue&&h('p',{role:'status'},t('Consultando saldo…','Loading balance…')),
-            h('small',null,t('A escolha só se torna permanente após sua confirmação. A moldura acompanha a carta na venda.','Your choice becomes permanent only after you confirm. Frames stay with the card when sold.'))),
+            h('small',null,t('A escolha só se torna permanente após sua confirmação.','Your choice becomes permanent only after you confirm.'))),
           issue&&h('p',{role:'alert'},issue),
           h('footer',null,btn(review?t('Voltar','Back'):t('Fechar','Close'),close,{ref:back}),
             review?btn(busy?t('Aguarde…','Please wait…'):t('Confirmar aplicação','Confirm frame'),apply,{className:'ea-spec-primary'}):
             issue&&!wallet?btn(t('Tentar novamente','Retry'),()=>{error('');again(n=>n+1)}):
             !issue&&left>0&&model!=='legacy'&&btn(t('Aplicar moldura','Apply frame'),()=>ask(true),{className:'ea-spec-primary'})))));
   }
-  function Specimen({c:original,lang,onClose,onNavigate,manage,showMarket,showcase,onToggleShowcase,onPaste,onRelease}){
+  function Specimen({c:original,lang,onClose,onNavigate,manage,showcase,onToggleShowcase,onPaste,onRelease}){
     const notebook=React.useContext(NotebookView),dialog=useDialog(),scene=useRef(null),scroll=useRef(null);
     const id=React.useId(),lock=useRef(false),zoomButton=useRef(null),closeButton=useRef(null);
     const [editing,edit]=useState(false),[applied,setApplied]=useState('');
@@ -208,7 +208,6 @@
           const result=await onPaste(key);
           if(result?.ok){onClose();return}
           report(result?.error==='ja_no_album'?t('Essa espécie neste bioma já está no seu álbum.','This species in this biome is already in your album.'):
-            result?.error==='no_mercado'?t('Cartas anunciadas no mercado não podem ser coladas.','Cards listed on the market cannot be pasted.'):
             t('Não foi possível colar a carta.','Could not paste the card.'));
         }else if(kind==='return'){
           if(await onRelease(key))onClose();
@@ -254,7 +253,6 @@
             onNavigate&&action('book',t('Ver na Enciclopédia','View in the Encyclopedia'),()=>{
               window.__focusSpecies=card.common_name;onNavigate('especies');onClose();
             },{className:'ea-spec-primary'}),
-            showMarket&&window.EmaePrices&&h(EmaePrices.Button,{card,lang}),
             manage&&card.owner_id&&card.frame_key==='legacy'&&window.WildLensCards?.modelName&&
               action('card',t('Personalizar moldura','Customize frame'),()=>edit(true),{'aria-haspopup':'dialog'}),
             manage&&card.owner_id&&window.EmaeVersos&&action('card',t('Verso desta carta','Back for this card'),()=>pick(true),{'aria-haspopup':'dialog'}),

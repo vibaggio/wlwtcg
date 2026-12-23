@@ -21,11 +21,11 @@ function albums(){
  let inventory,entries;
  function prepare(){
   if(inventory)return;
-  inventory=[card(0,'new'),card(1,'listed'),card(1,'free'),card(1,'spare',null),card(5,'skunk')];
+  inventory=[card(0,'new'),card(1,'free'),card(1,'spare',null),card(5,'skunk')];
   entries=[{species_id:'s0',biome:'Mata Atlântica',deposited_card:card(0,'old')},{species_id:'s6',biome:'Pampa'}];
  }
  client.from=table=>{
-  if(!['v_species_catalog','v_card_full','album_entries','market_listings'].includes(table))return from(table);
+  if(!['v_species_catalog','v_card_full','album_entries'].includes(table))return from(table);
   const filters={};
   const q={
    select(){return q},order(){return q},range(){return q},in(){return q},eq(k,v){filters[k]=v;return q},
@@ -34,8 +34,8 @@ function albums(){
     const catalog=species.map(([common_name,family,primary_biome],i)=>({species_id:'s'+i,common_name,family,primary_biome,biomes:[primary_biome]}));
     if(table==='album_entries')state.filters.push(filters.user_id);
     const data={v_species_catalog:state.empty?[]:catalog,v_card_full:inventory.filter(c=>Object.keys(filters).every(k=>c[k]===filters[k])),
-     market_listings:[{card_instance_id:'listed'}],album_entries:entries}[table];
-    const failure=(table==='album_entries'&&state.failBook)||(table==='market_listings'&&state.failCopies);
+     album_entries:entries}[table];
+    const failure=(table==='album_entries'&&state.failBook)||(table==='v_card_full'&&filters.species_id&&state.failCopies);
     return Promise.resolve(failure?{error:true}:{data}).then(ok,err);
    }
   };return q;
@@ -198,7 +198,7 @@ async function test(){
   await q('.ea-album-empty').waitFor();
   assert.equal(await progress.textContent(),'0 / 0');
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-  console.log('PASS album PT/EN, themes, eight widths, search, goals, empty and private albums, listed cards, simulated paste, replacement and duplicate clicks');
+  console.log('PASS album PT/EN, themes, eight widths, search, goals, empty and private albums, copies after market closure, simulated paste, replacement and duplicate clicks');
  }finally{await browser.close()}
 }
 test().catch(err=>{console.error(err);process.exitCode=1});

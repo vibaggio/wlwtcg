@@ -191,7 +191,7 @@ jobs:
             if(!await q(sel).first().isVisible())throw Error();
             visits++;
             const results=[],sizes=[];
-            const selector=({'super':'.wl-rarity-legend > summary','multi':'.wl-collection-bulk input[type=number]',
+            const selector=({'super':'.wl-rarity-legend > summary','multi':'.wl-collection-bulk button',
              'card-details':'.ea-author a','photo-zoom':'.ea-spec-photo figcaption a'})[key];
             for(const [width,height] of dims){
              await p.setViewportSize({width,height});await frame();
@@ -346,7 +346,7 @@ jobs:
             await collection();const toolbar=q('.wl-collection-toolbar');
             await named(toolbar,'Selecionar várias').tap();const picks=q('.wl-collection-cards .selcard');
             await picks.first().tap();await picks.nth(1).tap();ensure(await q('.wl-collection-cards .selcard.on').count()===2,'selection');
-            await scan('multi');await q('.wl-collection-bulk input').first().tap({trial:true});
+            await scan('multi');ensure(await q('.wl-collection-bulk input').count()===0,'no-bulk-sale');
             const bulk=q('.wl-collection-bulk');
             await named(bulk,'Marcar todas').tap();await frame();ensure(await q('.wl-collection-cards .selcard.on').count()===total,'mark-all');
             await named(bulk,'Limpar').tap();await frame();ensure(await q('.wl-collection-cards .selcard.on').count()===0,'mark-clear');
@@ -406,11 +406,11 @@ jobs:
            });
 
            for(const [n,key] of [[2,'albuns'],[3,'especies']])await test(key,async()=>{await tab('colecao');await tap('.ea-segments button:nth-child('+n+')');await view(key);await scan(key)});
-           for(const [group,keys] of Object.entries({jogar:['trilhas','quiz','jogar','caderno'],loja:['pacotes','loja','versos','mercado','apoiador'],mais:['conquistas','ranking','instrucoes','sobre','feedback']})){
+           for(const [group,keys] of Object.entries({jogar:['trilhas','quiz','jogar','caderno'],loja:['pacotes','loja','versos','apoiador'],mais:['conquistas','ranking','instrucoes','sobre','feedback']})){
             await test('menu-'+group,async()=>{await tab(group);await view('menu-'+group);await scan('menu-'+group)});
             for(const key of keys)await test(key,async()=>{
              await tab(group);await view('menu-'+group);
-             if(['mercado','loja','versos'].includes(key)&&!(await q('.ea-hub [data-to="'+key+'"]').count())){console.log('QA restricted',key);return}
+             if(['loja','versos'].includes(key)&&!(await q('.ea-hub [data-to="'+key+'"]').count())){console.log('QA restricted',key);return}
              await row(key);await view(key);
              if(key==='pacotes'){
               await q('.wl-shop-balance strong').waitFor();

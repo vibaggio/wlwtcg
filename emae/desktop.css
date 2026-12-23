@@ -108,7 +108,9 @@ html:has(.wl-book[data-handheld=false]) {
   & .ea-hub-jogar .ea-destination {font-size:1.3rem; gap:20px}
   & .ea-hub-jogar .ea-art svg {width:32px; height:32px}
   & .ea-hub-loja h2, & .ea-hub-loja [data-to=apoiador], & .ea-store-tiles {grid-column:1/-1}
-  & .ea-store-tiles {grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px}
+  & .ea-store-tiles {grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px}
+  & .ea-store-tiles .ea-destination:last-child:nth-child(odd):not(:only-child) {grid-column:auto; flex-direction:column; align-items:start}
+  & .ea-store-tiles .ea-destination:last-child:nth-child(odd):not(:only-child) .ea-arrow {display:none}
   & .ea-store-tiles .ea-destination:not(:only-child) {padding:20px; gap:18px}
   & .ea-store-tiles:has(:only-child.ea-destination) {grid-column:1}
   & .ea-store-tiles .ea-destination:only-child .ea-art {width:52px; height:52px}
