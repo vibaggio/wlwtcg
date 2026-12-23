@@ -250,16 +250,16 @@
         h('span',{'aria-hidden':true,className:'ea-arrow'},count||'›'));
     }
     const item=key=>options.has(key)&&row(key,name(key),()=>pick(key),subtitles[key]);
-    const customize=row('personal',t('Personalizar','Customize'),personal,t('Personagem e avatar','Character and avatar'));
-    const owned=window.EmaeVersos&&row('mine',t('Meus versos','My card backs'),()=>backs(),t('Padrão e escolhas por carta','Default and individual choices'));
     let body;
     if(hub==='mais'){
       const section=(title,...rows)=>h('section',{className:'ea-link-group'},h('h2',null,title),...rows);
       const extras=group.items.filter(x=>!['conquistas','ranking','conta','instrucoes'].includes(x.key));
       body=h(React.Fragment,null,
         section(t('Perfil e visual','Profile and appearance'),
-          row('profile',t('Meu perfil','My profile'),()=>pick('conta'),profile.username),customize,
-          row('avatar',t('Avatares','Avatars'),avatar),owned),
+          row('profile',t('Meu perfil','My profile'),()=>pick('conta'),profile.username),
+          row('personal',t('Personalizar','Customize'),personal,t('Personagem e avatar','Character and avatar')),
+          row('avatar',t('Avatares','Avatars'),avatar),
+          window.EmaeVersos&&row('mine',t('Meus versos','My card backs'),()=>backs(),t('Padrão e escolhas por carta','Default and individual choices'))),
         section(t('Progresso','Progress'),item('conquistas'),item('ranking'),
           row('jornada',name('jornada'),()=>pick('jornada'),t('Última carta, estúdio e objetivo','Latest card, studio and goal')),
           calendar&&row('calendar',t('Calendário de campo','Field calendar'),calendar.open,t('Check-ins, eventos e atividades','Check-ins, events and activity')),
@@ -279,8 +279,7 @@
             h('span',null,t('Em breve','Coming soon'))),
           h('p',null,t('Quem tiver 18 anos ou mais poderá comprar e vender cartas selecionadas via Pix.',
             'Players aged 18 and over will be able to buy and sell selected cards via Pix.'))),
-        ...group.items.filter(x=>!['pacotes','loja','versos','mercado'].includes(x.key)).map(x=>item(x.key)),
-        h('h2',null,t('Usar o que já tenho','Use what I own')),customize,owned);
+        ...group.items.filter(x=>!['pacotes','loja','versos','mercado'].includes(x.key)).map(x=>item(x.key)));
     }else body=group.items.map(x=>item(x.key));
     return h(React.Fragment,null,heading,h('nav',{className:'atlas-flyout ea-destinations ea-hub ea-hub-'+hub,'aria-label':title},body));
   }

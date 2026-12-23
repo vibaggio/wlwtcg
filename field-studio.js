@@ -201,6 +201,7 @@ const FieldStudio = (() => {
   const textOf = (i, en) =>
     i.slot === 'scene' ? scenes[i.id][+en] : i.key === 'none' ? (en ? 'None' : 'Sem acessório') : en ? itemsEn[i.key] || i.name : i.name;
   const tr = (en) => (pt, english) => (en ? english : pt);
+  const ownedLabel = (t) => t('Já obtido', 'Owned');
   const btn = (name, fn, opts = {}, cls = 'plain') =>
     h('button', { type: 'button', className: 'fs-' + cls, onClick: fn, ...opts }, name);
   function Icon({ id }) {
@@ -520,7 +521,7 @@ const FieldStudio = (() => {
               i.key === 'basic'
                 ? t('Inicial', 'Starter')
                 : i.owned
-                  ? t('Adquirido', 'Owned')
+                  ? ownedLabel(t)
                   : fmt(i.price, en, true),
             ),
           ),
@@ -556,7 +557,7 @@ const FieldStudio = (() => {
         h('li', { key: keyOf(i) },
           i.slot === 'scene' ? h(Scenery, { item: i }) : h(Item, { item: i, camera }),
           h('span', null, textOf(i, en)),
-          h('b', null, i.free ? t('Grátis', 'Free') : i.owned ? t('Você já tem', 'Owned') : fmt(i.price, en))))),
+          h('b', null, i.free ? t('Grátis', 'Free') : i.owned ? ownedLabel(t) : fmt(i.price, en))))),
       h('div', { className: 'fs-between' },
         h('span', null, t('Itens avulsos', 'Individual items')), h('b', null, fmt(look.subtotal, en))),
       h('div', { className: 'fs-between fs-saving' },
@@ -925,7 +926,7 @@ const FieldStudio = (() => {
                   ? t('Cenário e peças', 'Scene and items') : scenes[l.scene][+en]),
                 h('span', { className: 'fs-look-price' },
                   l.bundle && h('s', null, l.subtotal.toLocaleString(en ? 'en-US' : 'pt-BR')),
-                  l.keys.length ? fmt(l.price, en) : t('Pronto para usar', 'Ready to wear')),
+                  l.keys.length ? fmt(l.price, en) : ownedLabel(t)),
               ),
               () => {
                 wear({ ...draft, ...l.parts, scene: l.scene });
@@ -951,19 +952,17 @@ const FieldStudio = (() => {
           'div',
           { className: 'fs-catalog' },
           stock.map((i) => {
-            const scenic = i.slot === 'scene', active = draft[i.slot] === (scenic ? i.id : i.key);
-            const status =
-              i.free ? t('Grátis', 'Free') : active && i.owned
-                ? base[i.slot] === (scenic ? i.id : i.key)
-                  ? t('Em uso', 'In use')
-                  : t('Na prévia', 'Preview')
-                : i.key === 'none'
-                  ? t('Remover', 'Remove')
-                  : i.owned
-                    ? t('Adquirido', 'Owned')
-                    : costOk(i)
-                      ? fmt(i.price, en)
-                      : t('Indisponível', 'Unavailable');
+            const scenic = i.slot === 'scene', value = scenic ? i.id : i.key;
+            const active = draft[i.slot] === value, equipped = base[i.slot] === value;
+            const acquired = shop && i.owned && !i.free && i.key !== empty[i.slot];
+            let status;
+            if (i.free) status = t('Grátis', 'Free');
+            else if (acquired) status = ownedLabel(t);
+            else if (shop && i.key === empty.outfit) status = t('Inicial', 'Starter');
+            else if (active && i.owned) status = equipped ? t('Em uso', 'In use') : t('Na prévia', 'Preview');
+            else if (i.key === 'none') status = t('Remover', 'Remove');
+            else if (i.owned) status = t('Adquirido', 'Owned');
+            else status = costOk(i) ? fmt(i.price, en) : t('Indisponível', 'Unavailable');
             return btn(
               h(
                 React.Fragment,
@@ -979,6 +978,8 @@ const FieldStudio = (() => {
                   i.key === 'binoculo' ? t('Binóculos visuais', 'Cosmetic binoculars') : textOf(i, en),
                 ),
                 h('small', null, status),
+                acquired && equipped && h('span', { className: 'fs-state', role: 'img',
+                  'aria-label': t('Em uso', 'In use'), title: t('Em uso', 'In use') }, h(Icon, { id: 'check' })),
               ),
               () => preview(i),
               { key: keyOf(i), 'aria-pressed': active, 'data-piece': i.key },
