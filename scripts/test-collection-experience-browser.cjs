@@ -17,6 +17,7 @@ const journey=from(read('field-journal.js'),'function calculateNaturalistJourney
   for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
   const harness=`
    const {useState,useEffect}=React,h=React.createElement;
+   window.EmaeAcervo={Shelf:()=>h('strong',null,'Apoios')};
    const NotebookView=React.createContext(null);
    ${collection}
    ${species}
@@ -44,20 +45,20 @@ const journey=from(read('field-journal.js'),'function calculateNaturalistJourney
    const AttrIcon=({title})=>h('span',null,title||'Atributo');
    const EncyclopediaPhotos=({species})=>h('div',{className:'test-photo-gallery'},(species.photos||[]).map(photo=>h('span',{key:photo.id},photo.credit||'Sem crédito')));
    const FieldEcologyNote=({card,lang})=>h('details',{className:'field-ecology-note'},h('summary',null,lang==='en'?'In nature':'Na natureza'),h('p',null,card.common_name+' · perfil ecológico de teste'));
-   function ModeProbe(){const view=React.useContext(NotebookView);return h('p',{id:'mode-probe','data-mode':view?'campo':'super'},view?(view.rules?view.rules.size:'loading')+' · '+view.lang:'Super Trunfo')}
+   function ModeProbe(){const view=React.useContext(NotebookView);return h('p',{id:'mode-probe','data-mode':view?'campo':'super'},view?(view.equilibrio?'Equilíbrio':'invalid')+' · '+view.lang:'Super Trunfo')}
    function CollectionDemo(){return h(NotebookCollection,{client,userId:'qa-user',lang:'pt'},h(ModeProbe))}
    function SpeciesDemo(){const [target,setTarget]=useState(''),[route,setRoute]=useState('');return h('div',null,h(SpeciesTab,{lang:'pt',target,setTarget,onNavigate:setRoute}),h('span',{id:'species-route'},route))}
   `;
   await page.addScriptTag({content:harness});
   await page.evaluate(()=>{window.root=ReactDOM.createRoot(document.getElementById('root'));window.root.render(React.createElement(CollectionDemo))});
-  await page.getByRole('button',{name:'Caderno de Campo'}).click();
-  await page.getByText('1 · pt',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Equilíbrio'}).click();
+  await page.getByText('Equilíbrio · pt',{exact:true}).waitFor();
   assert.equal(await page.locator('#mode-probe').getAttribute('data-mode'),'campo');
   assert.equal(await page.evaluate(()=>localStorage.getItem('wl_collection_view_qa-user')),'campo');
-  assert.equal(await page.locator('.wl-collection-view .notebook-view-switch button[aria-pressed=true]').textContent(),'Caderno de Campo');
+  assert.equal(await page.locator('.wl-collection-view .notebook-view-switch button[aria-pressed=true]').textContent(),'Equilíbrio');
   await page.evaluate(()=>window.root.unmount());
   await page.evaluate(()=>{window.root=ReactDOM.createRoot(document.getElementById('root'));window.root.render(React.createElement(CollectionDemo))});
-  await page.getByText('1 · pt',{exact:true}).waitFor();
+  await page.getByText('Equilíbrio · pt',{exact:true}).waitFor();
   assert.equal(await page.locator('#mode-probe').getAttribute('data-mode'),'campo','saved card view should survive leaving and reopening Collection');
   await page.getByRole('button',{name:'Super Trunfo'}).click();
   assert.equal(await page.locator('#mode-probe').getAttribute('data-mode'),'super');
@@ -134,7 +135,7 @@ const journey=from(read('field-journal.js'),'function calculateNaturalistJourney
   await page.evaluate(()=>document.getElementById('qa-hero-contrast')?.remove());
   assert.deepEqual(errors,[]);
   const rpcCalls=await page.evaluate(()=>window.rpcCalls);
-  assert.ok(rpcCalls.filter(name=>name==='app_field_notebook_cards').length>=2);
+  assert.equal(rpcCalls.includes('app_field_notebook_cards'),false);
   console.log('Chromium: same-card view switch, user preference persistence, species photos/credits, ecology, conservation, rarity separation, search, filters and 320-1440px layouts passed.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

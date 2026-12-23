@@ -63,12 +63,12 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
           }),
         ),
       );
+      window.EmaeAcervo = { animal:()=>null, stats:()=>h("div",null,h("div",{className:"stat"},"Água"),h("div",{className:"stat"},"Teia")) };
       window.calls = [];
       window.reads = 0;
       const client = {
         rpc: async (method, payload) => {
           window.calls.push({ method, payload });
-          if (method === "app_field_notebook_cards") return { data: cards };
           if (method === "app_send_feedback") return window.offline ? { error: true } : { data: "received" };
           throw Error(method);
         },
@@ -93,7 +93,7 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
               if (window.failRead) return { error: true };
               return { data: empty ? [] : cards };
             } }),
-            h("div", { id: "book" }, h(FieldCard, { card: cards[0], lang })),
+            h("div", { id: "book" }, h(NotebookView.Provider,{value:{equilibrio:true,lang}},h(CardFace,{c:cards[0],lang}))),
             h("div", { id: "album", className: "albent" }, h(DepositedCard, { card: cards[1], lang })),
             h(Pack, { lang }),
           ),
@@ -136,7 +136,7 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
     await el(".cs-tile").last().getByText("Comparar", { exact: true }).click();
     assert.equal(await el(".cs-pair .tcard").count(), 2);
     assert.ok(await el(".cs-dialog").evaluate((n) => n.scrollWidth <= n.clientWidth + 1));
-    assert.deepEqual(await p.evaluate(() => calls.map((c) => c.method)), ["app_field_notebook_cards"]);
+    assert.deepEqual(await p.evaluate(() => calls.map((c) => c.method)), []);
     await el(".cs-tile").last().getByText("Avaliar", { exact: true }).click();
     await el(".cs-review select").nth(1).selectOption("4");
     await el(".cs-review select").nth(2).selectOption("fácil");

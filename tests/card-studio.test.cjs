@@ -65,9 +65,8 @@ test("missing field data is distinct from a species without a rule", () => {
   assert.match(missing({ failure: true }, "pt"), /indisponíveis/);
   assert.match(missing({ rules: new Map() }, "pt"), /Sem ficha/);
 });
-test("the studio can only read notebook rules and submit voluntary feedback", () => {
+test("the studio only submits voluntary feedback and never loads old rules", () => {
   assert.deepEqual(Array.from(src.matchAll(/client\s*\.rpc\("([^"]+)"/g), (m) => m[1]).sort(), [
-    "app_field_notebook_cards",
     "app_send_feedback",
   ]);
   assert.doesNotMatch(src, /client\s*\.from\(|\bfetch\(|\.insert\(|\.update\(/);
