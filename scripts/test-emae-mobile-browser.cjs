@@ -224,8 +224,9 @@ async function check(browser,flags={}){
     assert.ok(await page.evaluate(()=>window.scrollY>0));
     await logo();await view('hoje');
     await tab('mais');await action('personal');await overlay();
+    assert.deepEqual(await q('dialog.fs-edit .fs-inner > .fs-tabs button').allTextContents(),['Personagem','Avatares','Estação']);
     await tap('dialog [data-shape=d]');
-    await q('dialog').getByRole('button',{name:'Cabelo',exact:true}).tap();
+    await q('dialog .fs-pane:not([hidden]) .fs-category select').selectOption({label:'Cabelo'});
     await tap('dialog [data-hair=violeta]');
     await tap('dialog .ea-bridge');await view('loja');
     const shopTabs=q('main .wl-cosmetics-shop .fs-rack > .fs-tabs');
@@ -235,7 +236,7 @@ async function check(browser,flags={}){
     assert.equal(await q('main [data-hair]').count(),0);
     await tap('main .ea-bridge');await overlay();
     await q('dialog [data-hair=violeta][aria-pressed=true]').waitFor();
-    await q('dialog').getByRole('button',{name:'Roupas',exact:true}).tap();
+    await q('dialog .fs-pane:not([hidden]) .fs-category select').selectOption({label:'Roupas'});
     await q('dialog .fs-item').filter({hasText:'Colete'}).tap();
     await tap('dialog .ea-bridge');await view('loja');
     await q('main .fs-item[aria-pressed=true]').filter({hasText:'Colete'}).waitFor();
@@ -243,9 +244,11 @@ async function check(browser,flags={}){
     await tap('main .ea-bridge');await overlay();
     await q('dialog .fs-item[aria-pressed=true]').filter({hasText:'Colete'}).waitFor();
     assert.equal(await q('dialog .fs-item').filter({hasText:'Poncho'}).count(),0);
-    await q('dialog').getByRole('button',{name:'Corpo',exact:true}).tap();
+    await q('dialog .fs-pane:not([hidden]) .fs-category select').selectOption({label:'Corpo'});
     await q('dialog [data-shape=d][aria-pressed=true]').waitFor();
-    await page.goBack();await closed();await view('loja');
+    await page.goBack();
+    await q('.fs-small').getByRole('button',{name:'Descartar e sair'}).tap();
+    await closed();await view('loja');
     await logo();await view('hoje');
     await tab('mais');await action('mine');await overlay();
     await tap('.vb-picker .ea-bridge');await view('versos');

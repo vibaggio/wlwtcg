@@ -76,7 +76,8 @@ function fixture(){
   assert.equal(await q('.hz-public .hz-post').count(),3);
   assert.doesNotMatch(await q('.hz-public').innerText(),/2026|Primeira vitória/);await fit(320);await esc();
   await tap('.hz-choices button');await tap('[data-region=pantanal]');await tap('.hz-book .hz-primary');
-  await q('.hz-msg').getByText(/restaurada/).waitFor();await esc();await q('.rz-sites').waitFor();
+  await q('.hz-msg').getByText(/restaurada/).waitFor();await esc();
+  await tap('.rz-head button');await q('.rz-editor .rz-sites').waitFor();await esc();
   await page.evaluate(()=>hzTest.fail=true);await tap('.hz-choices button');await q('.hz-book [role=alert]').waitFor();
   await page.evaluate(()=>hzTest.fail=false);await tap('.hz-book .hz-msg button');await q('.hz-grid').waitFor();
   await page.evaluate(()=>{localStorage.clear();sessionStorage.clear();localStorage.setItem('langQA','en')});

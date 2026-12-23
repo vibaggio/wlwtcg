@@ -223,7 +223,10 @@ async function test(){
   await button('Cenário anterior').click();assert.equal(await sceneName(),'Anoitecer');
   const night=await sceneImage('.fs-preview');
   assert.ok(night!==forest&&night!==pantanal);
-  await escape('.fs-modal');
+  await page.keyboard.press('Escape');await button('Continuar editando').click();
+  assert.equal(await sceneName(),'Anoitecer');
+  await page.keyboard.press('Escape');await button('Descartar e sair').click();
+  await q('dialog.fs-modal').waitFor({state:'detached'});
   assert.equal((await events()).length,before);
   assert.ok(pantanal===await sceneImage('.ea-portrait'));
   await button('Personalizar').click();await fit(390);
