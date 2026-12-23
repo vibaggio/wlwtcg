@@ -55,7 +55,8 @@ async function run(driver=mock()){
  const b=await chromium.launch();
  try{
    const page=await b.newPage({viewport:{width:1366,height:890},timezoneId:'Pacific/Honolulu',hasTouch:true,reducedMotion:'reduce'});
-   const errors=[],writes=[];page.setDefaultTimeout(6500);
+   const errors=[],writes=[],artRequests=[];page.setDefaultTimeout(6500);
+   page.on('request',r=>{if(r.url().includes('/dias-de-campo/ouro-'))artRequests.push(r.url())});
    page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
    page.on('console',e=>{if(e.text().includes('attribute d:'))errors.push(e.text())});
    await page.exposeFunction('bridge',async(name,p)=>{
@@ -101,6 +102,8 @@ async function run(driver=mock()){
    const bulletin=await q('.dt-info').allInnerTexts();
    assert.match(bulletin[0],/03.09.2027.*00:00/);assert.match(bulletin[1],/01.09.2027.*09:00/);
    await q('.dt-info[data-phase=preview] .dt-story time').waitFor();
+   assert.equal(await q('.dt-info[data-phase=preview] [data-surprise=stamp]').count(),1);
+   assert.equal(await q('.dt-info[data-phase=live] [data-emblem=biologia]').count(),1);
    for(const width of [320,360,390,768,1366]){
      await fit(width);
      assert(await q('.dt-info').evaluateAll(nodes=>nodes.every(el=>{
@@ -112,10 +115,23 @@ async function run(driver=mock()){
    await tap('.dt-info[data-phase=preview]');await q('.dt-book').waitFor();
    assert.match(await q('.dt-hours').innerText(),/08.09.2027.*00:00.*10.09.2027.*23:59/);
    assert.equal(await q('.dt-play').count(),0);
+   assert.deepEqual(await q('.dt-stamp b,.dt-prize b').allTextContents(),['Selo de participação','Verso comemorativo','Verso de ouro']);
+   assert.match(await q('.dt-reveal').innerText(),/abertura/);
+   assert.equal(await q('.dt-book [data-surprise]').count(),4);
+   assert.equal(await q('.dt-book :is(image,[aria-description],[data-emblem])').count(),0);
+   assert.deepEqual(artRequests,[]);await fit(320);
+   await q('.dt-reveal').evaluate(n=>n.scrollIntoView({block:'start'}));await snap('surpresa');
    await esc();assert.equal(await q('.dt-badge').first().innerText(),'1');
    await tap('.today-news summary');
    await tap(banner);await q('.dt-play').waitFor();
    assert.equal(await q('[data-day]').count(),18);
+   await tap('[data-day="2027-09-09"]');
+   arm=true;await advance('2027-09-08T02:59:59.400Z');clock='2027-09-08T03:00:00Z';
+   assert.equal(await q('.dt-print[data-surprise=gold]').count(),1);
+   await q('.dt-play').waitFor();await q('.dt-print [data-landscape=vet] image').waitFor();
+   assert.equal(await q('.dt-book [data-surprise],.dt-book .dt-reveal').count(),0);
+   assert.equal(await q('.dt-use').count(),0);
+   await advance('2027-12-20T12:00:00Z');
    const designs=new Set(),landscapes=new Set(),sheets=new Set();
    const goldByDay={'02-02':'brejo','03-22':'agua','04-28':'caatinga','06-05':'ambiente',
      '07-26':'mangue','09-09':'vet','11-12':'pantanal','12-11':'montanha'};
@@ -192,6 +208,8 @@ async function run(driver=mock()){
    await tap(banner);await q('.dt-play').waitFor();await fit(320);
    assert.match(await q('.dt-hero').innerText(),/Mangrove Ecosystem/);
    await snap('mangue-en');
+   await tap('[data-day="2027-12-11"]');
+   assert.match(await q('[data-surprise=gold]').getAttribute('aria-label'),/Gold card back.*revealed/);
    await esc();
    await page.evaluate(()=>localStorage.removeItem('fieldLang'));
    clock='2026-12-30T11:59:59.000Z';
@@ -200,7 +218,10 @@ async function run(driver=mock()){
    await advance('2026-12-30T12:00:00.000Z');
    assert.equal(await q(banner).getAttribute('data-phase'),'preview');
    assert.match(await q('.dt-info').textContent(),/30.12.2026.*09:00/);
+   await advance('2027-01-01T03:00:00.000Z');
+   assert.equal(await q(banner+' [data-surprise=stamp]').count(),1);
    await advance('2027-01-06T03:00:00.000Z');await tap(banner);
+   assert.equal(await q('.dt-book [data-surprise]').count(),0);
    assert.match(await q('.dt-hours').innerText(),/06.01.2027.*00:00.*08.01.2027.*23:59/);
    await esc();
    clock='2027-02-02T18:29:00.600Z';
@@ -217,6 +238,8 @@ async function run(driver=mock()){
    await q('.dt-stamp[data-earned=true]').waitFor();await esc();
    await advance('2027-09-05T03:00:00.000Z');
    assert.equal(await q('.dt-info[data-phase=result]').count(),1);
+   assert.equal(await q('.dt-info[data-phase=result] [data-emblem=biologia]').count(),1);
+   assert.equal(await q('.dt-info[data-phase=preview] [data-surprise=stamp]').count(),1);
    assert.equal(await q(banner).getAttribute('data-edition'),'2027-09-09');
    assert.equal(await q(banner).getAttribute('data-phase'),'preview');
    assert.deepEqual(cycleWrites,[]);assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);

@@ -26,7 +26,7 @@ function session(){
   Object.assign(wallet.owned,awards);
   const start=late?'2027-01-12T03:00:00Z':'2026-12-22T18:29:00Z',end=late?'2027-01-26T03:00:00Z':'2027-01-05T18:29:00Z';
   const cycles=Object.keys(EmaeCycles.events).map((code,i)=>({code,start,end,phase:late?5:1,season:i<6?1:2,mine:late||i===0?3:0,goal:80,points:late?110:10}));
-  const dates=Object.keys(EmaeDateThemes).map((code,i)=>({code,date:'2027-01-01',start,end,stamp:late,gold:late&&i%2===1,solved:late?3:0}));
+  const dates=Object.keys(EmaeDateThemes).map((code,i)=>({code,date:'2027-01-01',start:'2027-01-06T03:00:00Z',end:'2027-01-09T03:00:00Z',stamp:late,gold:late&&i%2===1,solved:late?3:0}));
   return {data:{clock,tier,total:late?41:1,s1:late?6:1,s2:late?6:0,stamps:late?29:0,played:late?12:1,points:36,awards,cycles,dates,
     recap:late?{species:37,achievements:6,clues:87,backs:29,gold:14,final:false}:null}}
  }
@@ -82,6 +82,10 @@ function session(){
   assert.equal(await page.evaluate(()=>qa.writes.length),3);
   await esc();await page.evaluate(()=>{qa.late=false;qa.tier=0;document.documentElement.dataset.theme='dark'});
   await tap('.gg-entry');await q('.gg-lead').getByText(/Primeiros passos/).waitFor();assert.equal(await q('[data-equip]').count(),0);
+  await tab(1);assert.equal(await q('.gg-seal[data-surprise=stamp]').count(),29);
+  await tap('[data-edition-key=aurora]');
+  assert.equal(await q('.gg-list :is(.gg-back,[data-emblem],[aria-description])').count(),0);
+  await tab(0);
   await fit(320);await shot('dark');await tab(4);assert.match(await q('.gg-cover').innerText(),/dezembro/);
   await page.evaluate(()=>qa.fail=true);await tap('.gg-book .gg-actions:last-child button');await q('.gg-book [role=alert]').waitFor();
   await page.evaluate(()=>qa.fail=false);await tap('.gg-book [role=alert] button');await esc();

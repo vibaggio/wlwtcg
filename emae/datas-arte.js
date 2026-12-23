@@ -114,6 +114,27 @@ window.EmaeDateArt=(()=>{
      t('Dupla hélice de DNA entre folhas e espiral','DNA double helix between leaves and a spiral'):undefined;
    return {id,detail,code:m[1],year:m[2],gold:!!m[3],nome:t(b.pt.title,b.en.title)+' · '+m[2]+(m[3]?t(' · Ouro',' · Gold'):'')};
  }
+ // A neutral silhouette only. Never mount the edition's SVG, description
+ // or illustrated sheet beneath a cover while the event is still upcoming.
+ function Surprise({t,stamp=false,gold=false,cls}){
+   const label=stamp?t('Selo de participação','Participation stamp'):
+     gold?t('Verso de ouro','Gold card back'):t('Verso comemorativo','Commemorative card back');
+   const ink=gold?'#593b1d':'#163e36',rim=gold?'#f3c365':'#8fc5af',mark=gold?'#ffe3a0':'#fff3d8';
+   return h('svg',{className:cls,role:'img',focusable:false,xmlns:'http://www.w3.org/2000/svg',
+     'aria-label':label+t(' · arte surpresa até a abertura',' · artwork revealed when the event opens'),
+     'data-surprise':stamp?'stamp':gold?'gold':'back',viewBox:stamp?'-92 -92 184 184':'-126 -176 252 352'},
+    stamp?h(React.Fragment,null,
+     h('circle',{r:83,fill:ink,stroke:rim,strokeWidth:12,strokeDasharray:'5 5'}),
+     h('circle',{r:72,fill:'none',stroke:rim,strokeWidth:3})):
+    h(React.Fragment,null,
+     h('rect',{x:-126,y:-176,width:252,height:352,rx:16,fill:ink}),
+     h('rect',{x:-115,y:-165,width:230,height:330,rx:12,fill:'none',stroke:rim,strokeWidth:gold?5:3}),
+     h('circle',{r:77,fill:'none',stroke:rim,strokeWidth:2}),
+     ...[0,180].map(angle=>h('path',{key:angle,transform:'rotate('+angle+')',fill:rim,
+       d:gold?'M0-141 10-123 27-132 20-108H-20L-27-132-10-123Z':'M0-139 10-124 0-109-10-124Z'}))),
+    h('path',{d:'M-28-22C-26-55 28-55 28-24C28-2 0-4 0 16',stroke:mark,strokeWidth:15,strokeLinecap:'round',fill:'none'}),
+    h('circle',{cy:43,r:9,fill:mark}))
+ }
  function Plate({a,stamp=false,cls='vb-image'}){
    const uid=React.useId().replace(/[^a-z0-9]/gi,''),id='dt'+uid;
    const [ink,mid,tint]=book[a.code].colors,metal=a.gold?'#ffe295':tint,cream='#fff1ca';
@@ -154,5 +175,5 @@ window.EmaeDateArt=(()=>{
      h('text',{x:1,y:141,fontFamily:'serif',fontSize:15,fontWeight:700,letterSpacing:3,fill:cream,textAnchor:'middle'},a.year),
      a.gold&&line('M-17-129L-23-146L-10-139L0-152L10-139L23-146L17-129Z',{fill:metal,stroke:ink})));
  }
- return {Plate,design};
+ return {Plate,design,Surprise};
 })();
