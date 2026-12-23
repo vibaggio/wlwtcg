@@ -1,0 +1,134 @@
+#root .wl-book .ao-shell .accounts-desk {
+  color: var(--ink-a);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  & fieldset {
+    border: 0;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+  }
+  & .ac-box {
+    margin-top: 16px;
+    padding: clamp(14px, 2vw, 24px);
+    border-radius: 16px;
+    border: 1px solid var(--line-a);
+    background: var(--panel-a);
+  }
+  & h3,
+  & summary {
+    font: 700 17px/1.35 var(--ea-sans);
+    color: var(--ink-a);
+    margin: 0;
+  }
+  & summary {
+    cursor: pointer;
+    padding: 6px 0;
+  }
+  & details details {
+    margin: 12px 0;
+  }
+  & p {
+    font: 400 14px/1.5 var(--ea-sans);
+    color: var(--dim-a);
+    margin: 10px 0;
+  }
+  & p[role] {
+    color: var(--aqua);
+  }
+  & .ac-row,
+  & .ac-todo,
+  & .ac-check {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  & .ac-row + .ac-row {
+    border-top: 1px solid var(--line-a);
+    padding-top: 12px;
+  }
+  & .ac-todo,
+  & .ac-check {
+    justify-content: start;
+    margin: 16px 0;
+  }
+  & .ac-check {
+    flex-wrap: nowrap;
+    cursor: pointer;
+  }
+  & .ac-fields,
+  & .ac-breakdown {
+    display: grid;
+    gap: 12px 18px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+    margin: 18px 0;
+  }
+  & .ac-breakdown > div {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line-a);
+    padding-block: 7px;
+    font-size: 14px;
+  }
+  & button,
+  & input,
+  & textarea,
+  & select {
+    font: inherit;
+    padding: 10px 12px;
+    display: block;
+    background: var(--bg-a);
+    color: var(--ink-a);
+    border-radius: 10px;
+    border: 1px solid #425b68;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 42px;
+    box-shadow: none;
+    margin: 4px 0;
+  }
+  & input[type='checkbox'] {
+    height: 20px;
+    width: 20px;
+    min-height: 0;
+    flex: none;
+    appearance: auto;
+    accent-color: var(--aqua);
+  }
+  & label {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    min-width: 0;
+    color: inherit;
+  }
+  & button {
+    display: inline-flex;
+    background: #21443f;
+    width: auto;
+    font-weight: 700;
+    color: #b4f8db;
+    cursor: pointer;
+    border-color: #396557;
+    white-space: normal;
+  }
+  & button:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+  & button:hover:not(:disabled) {
+    background: #2b554c;
+  }
+  & code {
+    color: var(--aqua);
+    background: transparent;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+}

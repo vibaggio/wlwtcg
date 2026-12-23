@@ -2,6 +2,7 @@
 // counts only; report exports are built in memory on explicit administrator action.
 const {createElement:h,Fragment:F,useState,useEffect,useRef,useId}=React;
 const icons={
+ finance:'M4 3h16v18l-4-2-4 2-4-2-4 2ZM8 8h8m-8 4h8m-8 4h3',
  overview:'M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z',
  users:'M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 7M18 14q4 1 4 6',
  cards:'M8 6h13v15H8zM4 18L2 4l13-2M14 10l3 3-3 3-3-3z',
@@ -30,7 +31,7 @@ const zone='America/Sao_Paulo';
 const date=(d,year=false)=>d?d.slice(8,10)+'/'+d.slice(5,7)+(year?'/'+d.slice(0,4):''):'—';
 const stamp=iso=>new Date(iso).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:zone});
 const offset=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
-const tabs={overview:'Visão geral',users:'Jogadores',cards:'Cartas e álbum',coins:'Economia',play:'Partidas e quiz',nature:'Campo e eventos',content:'Comunidade',pages:'Uso da plataforma',ops:'Ferramentas'};
+const tabs={overview:'Visão geral',users:'Jogadores',cards:'Cartas e álbum',coins:'Economia',play:'Partidas e quiz',nature:'Campo e eventos',content:'Comunidade',pages:'Uso da plataforma',finance:'Transparência',ops:'Ferramentas'};
 const labels={active:'Jogadores ativos',registrations:'Novas contas',checkins:'Check-ins',packs:'Pacotes abertos',issued:'Cartas emitidas',quizzes:'Quizzes concluídos',matches:'Desafios concluídos',duels:'Duelos e ranqueadas',album:'Colagens mantidas',missions:'Missões e bônus resgatados',expeditions:'Expedições concluídas',achievements:'Conquistas',finds:'Descobertas em Trilhas',fielddays:'Entradas em Dias de Campo',feedback:'Feedbacks recebidos',orders:'Pedidos de pacotes',earned:'Moedas creditadas',spent:'Moedas debitadas',offers:'Exibições da oferta',views:'Aberturas de tela'};
 const dictionary={comum:'Comum',incomum:'Incomum',rara:'Rara',epica:'Épica',lendaria:'Lendária',facil:'Fácil',media:'Média',dificil:'Difícil',extremo:'Extremo',daily_checkin:'Check-in',match_reward:'Desafios',mission:'Missões',conquista:'Conquistas',quiz_reward:'Prêmios do quiz',level_up:'Subida de nível',cosmetic:'Cosméticos',alpha:'Alfa',expedition:'Expedições',admin:'Administração',market_sale:'Vendas no mercado',market_buy:'Compras no mercado',trilhas:'Trilhas',card_back:'Versos',buy_pack:'Compra de pacotes',free:'Gratuito',purchased:'Comprado',achievement:'Conquista',other:'Outros',legacy:'Legado',sun:'Sol',jade:'Jade',atlas:'Atlas',water:'Água',kraft:'Kraft',film:'Filme',quiz:'Quiz',match:'Desafio de campo',pack:'Pacote',all:'Bônus das três',checkin:'Check-in',field:'Dia de Campo',album:'Álbum',find:'Trilhas',orders:'Pedidos na loja',backs:'Versos',cosmetics:'Cosméticos',guide:'Guia',ranked:'Ranqueadas',notebook:'Caderno de Campo',discovery:'Descobertas',river:'Rio',grassland:'Campo',forest:'Floresta',savanna:'Cerrado',canopy:'Copas',atlantic:'Mata Atlântica',scrub:'Caatinga',novo:'Novo',visto:'Visto',resolvido:'Resolvido'};
 const name=k=>Object.hasOwn(dictionary,k)?dictionary[k]:String(k||'Outros').replaceAll('_',' ');
@@ -349,6 +350,15 @@ function Glossary({close}){
     ['Cartas', 'As emissões vêm das transações de criação. Inventário, cartas sem dono e arquivo de removidas mostram a situação atual. A distribuição preserva o arquivo de removidas.'],
     ['Histórico',tipHistory],['Privacidade','Os indicadores são agregados. A busca individual continua na área de atendimento. Relatórios só são gerados quando você escolhe exportar.']].map(([k,v])=>h('div',{key:k,className:'ao-explain'},h('strong',null,k),note(v))))
 }
+function AccountsDesk(props){
+ const [view,set]=useState(null);
+ useEffect(()=>{
+   let alive=true;
+   import('./contas-admin.js?v=1').then(m=>{if(alive)set(()=>m.default)}).catch(()=>{if(alive)set(false)});
+   return ()=>{alive=false};
+ },[]);
+ return view?h(view,props):h('p',{role:'status'},view===false?'Não foi possível abrir as contas. Recarregue a página.':'Abrindo as contas…');
+}
 export default function Dashboard({client,Tools,deny}){
  const [tab,choose]=useState('overview'),[modal,open]=useState(null),[tool,select]=useState(null);
  const [request,load]=useState({preset:14}),[d,set]=useState(null),[busy,wait]=useState(true),[error,fail]=useState(false);
@@ -382,18 +392,18 @@ export default function Dashboard({client,Tools,deny}){
    ...Object.entries(tabs).filter(([k])=>k!=='pages'||d?.pages).map(([k,title])=>btn(h(F,null,icon(k),h('span',null,title)),()=>go(k),{key:k,'data-section':k,'aria-current':k===tab?'page':undefined})));
  const title=h('div',{className:'ao-title'},h('div',{className:'ao-brand'},h('div',{className:'ao-emblem'},icon('pulse',26)),
     h('div',null,h('div',{className:'ao-kicker'},icon('lock',12),'Administração'),h('h2',null,'Painel de gestão'))),
-   h('div',{className:'ao-controls'},btn(icon('help'),()=>open('help'),{className:'ao-control',title:'Entender indicadores','aria-label':'Entender indicadores'}),
+   tab!=='finance'&&h('div',{className:'ao-controls'},btn(icon('help'),()=>open('help'),{className:'ao-control',title:'Entender indicadores','aria-label':'Entender indicadores'}),
       btn(icon('reload'),refresh,{className:'ao-control',disabled:busy,title:'Atualizar dados','aria-label':'Atualizar dados'}),
       btn(h(F,null,icon('down',17),h('span',null,'Exportar')),()=>open('export'),{className:'ao-control ao-primary','aria-label':'Exportar relatório',disabled:!d||busy})));
- const toolbar=tab!=='ops'&&d&&h('div',{className:'ao-filter'},h('div',{className:'ao-presets'},...[1,7,14,30,90].map(n=>btn(n===1?'Hoje':n+'d',()=>apply(offset(d.today,1-n),d.today,n),{key:n,disabled:busy,'aria-pressed':request.preset===n}))),
+ const toolbar=tab!=='finance'&&tab!=='ops'&&d&&h('div',{className:'ao-filter'},h('div',{className:'ao-presets'},...[1,7,14,30,90].map(n=>btn(n===1?'Hoje':n+'d',()=>apply(offset(d.today,1-n),d.today,n),{key:n,disabled:busy,'aria-pressed':request.preset===n}))),
     btn(h(F,null,icon('date',16),date(d.from)+' – '+date(d.to,true)),()=>open('filter'),{className:'ao-control ao-range','aria-label':'Intervalo personalizado','aria-pressed':!request.preset,disabled:busy}));
  const chooseSection=btn(h(F,null,icon(tab),tabs[tab],icon('right',17)),()=>drop(!menu),{className:'ao-select','aria-expanded':menu});
  const message=error?h('div',{className:'ao-state',role:'alert'},'A consulta não foi concluída.',btn('Tentar novamente',refresh,{className:'ao-control'})):
    busy&&h('div',{className:'ao-state',role:'status'},h('span',{className:'ao-loader'}),'Consultando indicadores…');
  return h('section',{className:'ao-shell',ref:anchor,tabIndex:-1,'aria-label':'Painel de gestão'},title,
    h('div',{className:'ao-frame'},h('aside',null,chooseSection,nav),h('div',{className:'ao-work'},
-    h('div',{className:'ao-toolbar'},h('div',null,h('h2',null,tabs[tab]),d&&h('small',null,'Atualizado em '+stamp(d.clock)+' · Brasília')),toolbar),
-    tab==='ops'?h(Ops,{Tools,section:tool,select}):h(F,null,message,!busy&&d&&h(F,null,
+    h('div',{className:'ao-toolbar'},h('div',null,h('h2',null,tabs[tab]),tab!=='finance'&&d&&h('small',null,'Atualizado em '+stamp(d.clock)+' · Brasília')),toolbar),
+    tab==='finance'?h(AccountsDesk,{client,deny}):tab==='ops'?h(Ops,{Tools,section:tool,select}):h(F,null,message,!busy&&d&&h(F,null,
      h('div',{className:'ao-compare'},h('span',null,'Comparado a '+daysText(d.daily[0].day,d.daily[d.daily.length/2-1].day)),d.to===d.today&&h('span',null,'Hoje em andamento')),
      h(Page,{d,tab,go,key:tab+d.from+d.to}))))),
     modal==='help'&&h(Glossary,{close}),modal==='export'&&d&&h(Export,{d,close}),modal==='filter'&&d&&h(Filters,{d,apply,close}))
