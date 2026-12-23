@@ -20,10 +20,12 @@ function specimens(){
  client.from=table=>{
    const query=from(table);
    if(table==='pack_openings')query.range=async()=>({data:Array.from({length:15},(_,i)=>({id:'paid'+i,user_id:'fixture',source:'purchased',opened_at:'receipt'+i}))});
+   if(table==='v_card_full')query.range=async()=>({data:rows().map(r=>({...r,owner_id:'fixture'}))});
    if(table==='v_card_full')query.then=(res,rej)=>Promise.resolve({data:rows()}).then(res,rej);
    return query;
  };
  client.rpc=async(name,args)=>{
+   if(name==='app_card_planner'&&state.protect)return {data:{revision:1,content:{wishes:[],decks:[{name:'Jardim',mode:'eq',area:'flores',cards:[44]}]}}};
    if(name==='app_field_notebook_cards')return {data:[{card_id:'copy0',habitats:['Rio','Lagoa'],ability:'search'}]};
    if(!['app_burn_card','app_paste_card','app_set_showcase'].includes(name))return rpc(name,args);
    state.ops.push([name,args]);
@@ -336,6 +338,15 @@ function specimens(){
   await fit(320);await fit(1366);
   assert.equal(await info.locator('.eq-cost,.eq-effect,.eq-skill').count(),0);assert.equal(await dialog.locator('.ea-spec-stats').count(),0);
   await shot('field');await esc();await q('.notebook-view-switch button').first().click();
+  await page.evaluate(()=>specimens.protect=true);await open(2);
+  for(const name of ['Devolver carta','Colar no álbum']){
+   await btn(name).click();await btn('Confirmar').click();
+   await q('.ep-guard strong').waitFor();
+   assert.equal(await q('.ep-guard strong').innerText(),'Jardim');
+   await q('.ep-guard button').first().click();
+   assert.equal((await ops()).length,0);
+  }
+  await page.evaluate(()=>specimens.protect=false);await esc();
   await open(0);await fit(1024);await fit(1366);
   await btn('Devolver carta').click();await focus(btn('Cancelar'));
   assert.match(await confirm.innerText(),/12 moedas/);await esc();await focus(btn('Devolver carta'));

@@ -205,12 +205,13 @@
         const key=card.card_id;
         if(kind==='showcase'){await onToggleShowcase(key,!showcase);return}
         if(kind==='paste'){
-          const result=await onPaste(key);
+          const result=await onPaste(key);if(result?.cancelled)return;
           if(result?.ok){onClose();return}
           report(result?.error==='ja_no_album'?t('Essa espécie neste bioma já está no seu álbum.','This species in this biome is already in your album.'):
             t('Não foi possível colar a carta.','Could not paste the card.'));
         }else if(kind==='return'){
-          if(await onRelease(key))onClose();
+          const result=await onRelease(key);if(result?.cancelled)return;
+          if(result)onClose();
           else report(t('Não foi possível devolver a carta.','Could not return the card.'));
         }
       }catch(err){report(err?.message||t('Não foi possível concluir a ação.','Could not complete the action.'))}
