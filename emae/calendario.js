@@ -89,13 +89,15 @@ window.EmaeCalendar=(()=>{
    const row=cycle?window.EmaeCycles?.events[x.code]:window.EmaeDateThemes?.[x.code]?.[en?'en':'pt'];
    const kind=cycle?t('Ciclo da Natureza','Nature cycle')+(x.level?t(' · Temporada ',' · Season ')+x.level:''):
      t('Dia de campo','Field Day')+(x.level?t(' · Coletivo',' · Community'):t(' · Individual',' · Solo'));
-   return {code:x.code,cycle,start,end,kind,key:x.code+'-'+start,opened:Date.parse(clock)>=a.getTime(),
+   const score=cycle&&x.goal?x.points+' / '+x.goal+' · '+(x.points>=x.goal?t('Meta alcançada','Goal reached'):
+      x.ended?t('Meta não alcançada','Goal missed'):t('Meta coletiva','Community goal')):null;
+   return {code:x.code,cycle,start,end,kind,score,phase:x.phase??0,key:x.code+'-'+start,opened:Date.parse(clock)>=a.getTime(),
      title:(cycle?row?.[+en]:row?.title)||kind,subtitle:cycle?row?.[2+Number(en)]:row?.occasion,
      span:short(start)+(time.format(a)==='00:00'?'':' '+time.format(a))+' – '+short(end)+' '+time.format(b)}
  }
  function Emblem({item,t}){
    const art=window.EmaeDateArt;
-   if(item.cycle&&window.EmaeCycles?.Art)return h(EmaeCycles.Art,{id:item.code,phase:5});
+   if(item.cycle&&window.EmaeCycles?.Art)return h(EmaeCycles.Art,{id:item.code,phase:item.phase});
    if(!item.cycle&&!item.opened&&art)return h(art.Surprise,{t,stamp:true});
    const design=art?.design('data-'+item.code+'-'+item.start.slice(0,4),t);
    return design?h(art.Plate,{a:design,stamp:true}):h(Icon,{})
@@ -224,7 +226,7 @@ window.EmaeCalendar=(()=>{
      function tile(e,asButton){
        const inner=h(Fragment,null,h('span',{className:'fc-art'},h(Emblem,{item:e,t})),
          h('span',null,h('small',{className:'fc-kind'},e.kind),h('strong',null,e.title),
-           e.subtitle&&h('small',null,e.subtitle),h('small',null,e.span)),asButton&&'›');
+           e.subtitle&&h('small',null,e.subtitle),h('small',null,e.span),e.score&&h('small',null,e.score)),asButton&&'›');
        return asButton?button(inner,()=>select(month===first(today)&&e.start<=today&&today<=e.end?today:(e.start<month?month:e.start)),
          {key:e.key,className:'fc-item fc-event','aria-pressed':e.start<=k&&k<=e.end,'data-code':e.code}):
          h('div',{key:e.key,className:'fc-event','data-code':e.code},inner)

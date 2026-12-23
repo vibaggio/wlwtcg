@@ -67,7 +67,13 @@ window.EmaeCycles=(()=>{
    guard.current=true;wait(true);fail(false);say('');
    try{
     const args=guest?{p_username:username}:{...(code?{p_code:code}:{}),...(share!=null?{p_show:share}:{})};
-    const {data:r,error:err}=await db.rpc('app_nature_cycle',args);
+    const request=db.rpc('app_nature_cycle',args),controller=new AbortController();
+    let timer,response;
+    try{
+     response=await Promise.race([request.abortSignal?request.abortSignal(controller.signal):request,
+      new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error())},15000)})])
+    }finally{clearTimeout(timer)}
+    const {data:r,error:err}=response;
     if(seq!==serial.current)return;
     if(err||!r||!guest&&(!events[r.edition]||!Array.isArray(r.calendar)))throw Error();
     set({...r,received:performance.now()});see(null);
@@ -96,14 +102,52 @@ window.EmaeCycles=(()=>{
   }
   const current=data?.edition,r=events[current],featured=data?.featured===current;
   const overview=data&&nextEvent(data);
-  const status=item=>item.closed?t('Encerrado','Ended'):item.code===data.active?t('Em andamento','Active'):t('Agendado','Scheduled');
+  const status=item=>item.closed&&item.goal?(item.points>=item.goal?t('Meta alcançada','Goal reached'):t('Meta não alcançada','Goal missed')):item.closed?t('Encerrado','Ended'):item.code===data.active?t('Em andamento','Active'):t('Agendado','Scheduled');
   const season=id=>(second.has(id)?t('Temporada 2','Season 2'):t('Temporada 1','Season 1'));
   const range=item=>when(item.start,false)+' → '+when(inclusiveEnd(item.end),false);
   const banner=events[overview?.code];
   const live=data&&data.active===current;
-  const ratio=data?.goal?Math.min(100,Math.floor(data.points*100/data.goal)):0;
+  const ratio=data?.goal?Math.min(100,Math.floor(data.points*1000/data.goal)/10).toLocaleString(en?'en-US':'pt-BR'):0;
   function button(label,fn,cls='',props={}){
    return h('button',{type:'button',className:cls,onClick:fn,disabled:busy,...props},label)
+  }
+  function score(){
+   const {goal,points,mine,participants=0,minimum=20,cap=80,projection,ended,phase}=data;
+   const contribution=data.contribution??Math.min(mine,cap);
+   const gap=Math.max(0,goal-points),need=Math.max(0,minimum-mine),missing=Math.max(0,Math.ceil(goal/cap)-participants);
+   const pts=n=>n+(n===1?t(' ponto',' point'):t(' pontos',' points'));
+   const people=n=>n+(n===1?t(' participante',' participant'):t(' participantes',' participants'));
+   const next=phase<5?Math.ceil(cuts[phase]*goal/100):0;
+   const victory=points>=goal;
+   const projectedEnd=projection>=goal&&projection>0?new Date(Date.parse(data.started)+(Date.parse(data.ends)-Date.parse(data.started))*goal/projection):null;
+   const progress=t('Meta coletiva','Community goal');
+   const message=ended?(victory?t('Meta alcançada','Goal reached'):t('Meta não alcançada','Goal missed')):
+     victory?t('Paisagem restaurada','Landscape restored'):progress;
+   return h('section',{className:'cy-score','aria-label':progress,'data-outcome':victory?'won':ended?'missed':'live'},
+     h('div',{className:'cy-row'},h('strong',null,message),h('span',{className:'cy-count'},people(participants))),
+     h('div',{className:'cy-row cy-total'},h('div',null,h('b',null,points),h('span',null,' / '+goal+' '+t('pontos','points'))),h('strong',null,ratio+'%')),
+     h('progress',{max:goal,value:Math.min(goal,points),'aria-label':progress}),
+     !victory&&h('div',{className:'cy-row cy-gap'},
+       h('b',null,ended?(en?pts(gap)+' short':(gap===1?'Faltou ':'Faltaram ')+pts(gap)):
+         (en?pts(gap)+' left':(gap===1?'Falta ':'Faltam ')+pts(gap))),
+       !ended&&h('span',null,r[5+l][phase]+' · '+pts(next))),
+     live&&!victory&&h('div',{className:'cy-estimate'},
+      h('strong',null,t('Projeção','Projection')),
+      h('span',null,projection==null?t('Disponível após as primeiras 6 horas.','Available after the first 6 hours.'):
+       projectedEnd?t('Meta por volta de ','Goal around ')+when(projectedEnd,false)+t(', se o ritmo continuar.',' at the current pace.'):
+        t('No ritmo atual, ','At this pace, ')+pts(projection)+t(' até o fim.',' by closing time.')),
+      missing>0&&h('small',null,en?'At least '+missing+' more '+(missing===1?'person is':'people are')+' needed to reach the goal.':
+       (missing===1?'Precisamos de pelo menos mais uma pessoa.':'Precisamos de pelo menos mais '+missing+' pessoas.'))),
+     h('div',{className:'cy-split'},
+      h('div',null,h('small',null,t('Sua contribuição','Your contribution')),h('b',null,contribution+' / '+cap)),
+      h('div',null,h('small',null,t('Seus pontos nos Guardiões','Your Guardian points')),h('b',null,mine))),
+     h('div',{className:'cy-award'},h('b',null,t('Paisagem do perfil','Profile landscape')),
+      h('span',null,ended&&!victory?t('A paisagem ficou no último estágio alcançado. Seus pontos pessoais e itens foram mantidos.','The final stage reached is on record. Your personal points and items are safe.'):
+       data.eligible?t('Desbloqueada. Você já pode exibi-la no perfil.','Unlocked. You can now feature it on your profile.'):
+       need>0?(ended?t('Sua pontuação ficou abaixo do mínimo de ','You scored below the minimum of ')+pts(minimum)+'.':
+        (en?'Earn '+pts(need)+' more':'Some mais '+pts(need))+(victory?t(' para desbloquear.',' to unlock it.'):t(' e ajude o grupo a atingir a meta.',' and help the group reach the goal.'))):
+        t('Você atingiu o mínimo pessoal. Falta o grupo completar a meta.','You reached the personal minimum. The group still needs to meet the goal.'))),
+     h('small',{className:'cy-rule'},t('A paisagem exige 20 pontos pessoais e a meta coletiva completa. Até 80 dos seus pontos contam para o grupo. Todos ficam nos Guardiões.','The landscape requires 20 personal points and a completed goal. Up to 80 of your points count for the group. Guardians keeps all of them.')))
   }
   function body(){
    const phase=preview??data.phase;
@@ -115,28 +159,24 @@ window.EmaeCycles=(()=>{
     ['match',3,'Super Trunfo',t('1 por partida concluída com ao menos uma rodada vencida no bioma, contra a Natureza ou no ranking.','1 per finished game with a round won in this biome, against Nature or in ranked play.')]
    ];
    return h(React.Fragment,null,
-    h('div',{className:'cy-hero'},h(Art,{id:current,phase}),
+    h('div',{className:'cy-hero','data-preview':preview!==null},h(Art,{id:current,phase}),
      h('div',null,h('small',null,season(current)+' · '+r[2+l]+' · '+(data.upcoming?t('Agendado','Scheduled'):data.ended?t('Encerrado','Ended'):t('Em andamento','Active'))),
       h('h3',null,r[l]),h('b',null,(preview!==null||data.upcoming?t('Prévia · ','Preview · '):'')+stage))),
+    h('div',{className:'cy-steps'},cuts.map((n,i)=>button(h(React.Fragment,null,
+     h('b',null,n+'%'),data.goal&&h('small',null,Math.ceil(n*data.goal/100))),()=>see(preview===i+1?null:i+1),'',
+     {key:n,'data-reached':i<data.phase,'aria-pressed':preview===i+1,'aria-label':n+'% · '+r[5+l][i]+(data.goal?' · '+Math.ceil(n*data.goal/100)+t(' pontos',' points'):'')+(i<data.phase?t(' · alcançado',' · reached'):'')}))),
+    h('p',{className:'cy-caption','aria-live':'polite'},preview!==null?t('Prévia privada de ','Private preview of ')+stage+t('. Toque de novo para voltar.','. Select again to return.'):
+     t('Toque em um marco para ver a paisagem dessa etapa.','Select a milestone to preview its landscape.')),
     h('p',{className:'cy-date'},when(data.started,true)+' → '+when(inclusiveEnd(data.ends),true)+t(' · Brasília',' · Brasília time')),
     window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:data.clock,received:data.received,start:data.started,end:data.ends,en}),
+    !data.upcoming?score():
+     h('p',{className:'cy-formula'},t('Na abertura, cada jogador ativo nos 14 dias anteriores acrescenta 70 pontos à meta, com um mínimo de 500. A meta fica fixa até o fim.','At launch each active player in the previous 14 days adds 70 points to the target, with a minimum of 500. The goal stays fixed throughout.')),
+    data.eligible&&data.phase===5&&preview===null&&!error&&button(featured?t('Retirar paisagem do perfil','Remove landscape from profile'):t('Exibir esta paisagem no perfil público','Show on public profile'),
+     ()=>read(current,!featured),'cy-action',{'aria-pressed':featured}),
+    notice&&h('p',{role:'status'},notice),
     window.EmaeDates?.Agenda&&h(EmaeDates.Agenda,{cycles:data.calendar.filter(c=>events[c.code]).map(c=>({...c,
      title:events[c.code][l],kind:season(c.code)+' · '+events[c.code][2+l],state:status(c),live:c.code===data.active,
      phase:c.closed?'past':c.code===data.active?'live':'scheduled'}))}),
-    !data.upcoming?h('div',{className:'cy-score'},
-     h('div',{className:'cy-row'},h('b',null,t('Meta coletiva','Community goal')),h('strong',null,data.points+' / '+data.goal+' · '+ratio+'%')),
-     h('progress',{max:data.goal,value:Math.min(data.goal,data.points),'aria-label':t('Meta coletiva','Community goal')}),
-     h('small',null,t('Sua contribuição · ','Your contribution · ')+data.mine+t(' pontos',' points'))):
-     h('p',null,t('A meta será definida na abertura, conforme a atividade dos 14 dias anteriores.','The target is set at launch based on activity over the previous 14 days.')),
-    h('div',{className:'cy-steps'},cuts.map((n,i)=>button((i<data.phase?'✓ ':'')+n+'%',()=>see(preview===i+1?null:i+1),'',
-     {key:n,'aria-pressed':phase===i+1,'aria-label':n+'% · '+r[5+l][i]}))),
-    h('p',null,preview!==null?t('Prévia privada. Toque no mesmo marco para voltar.','Private preview. Choose the same milestone to go back.'):
-     data.phase===5?t('Meta alcançada! Todos podem guardar esta paisagem no perfil.','Goal reached! Everyone can display this landscape.'):
-     data.ended?t('Este ciclo foi encerrado. O progresso ficou registrado.','This cycle has ended. Its progress is preserved.'):
-     t('Toque nas porcentagens para ver a paisagem mudar. Em 100%, toda a comunidade recebe a paisagem comemorativa.','Select percentages to preview the landscape. At 100%, the entire community earns it.')),
-    data.phase===5&&preview===null&&button(featured?t('Retirar paisagem do perfil','Remove landscape from profile'):t('Exibir esta paisagem no perfil público','Show on public profile'),
-     ()=>read(current,!featured),'cy-action',{'aria-pressed':featured}),
-    notice&&h('p',{role:'status'},notice),
     h('div',{className:'cy-row'},h('h3',null,t('Calendário','Calendar')),button(data.active?t('Voltar ao ciclo atual','Show current cycle'):overview.closed?t('Último ciclo','Last cycle'):t('Próxima expedição','Next expedition'),()=>read(),'',{disabled:busy||current===overview.code})),
     ...[false,true].map(isSecond=>{
      const subset=data.calendar.filter(x=>second.has(x.code)===isSecond&&events[x.code]);
@@ -147,7 +187,7 @@ window.EmaeCycles=(()=>{
       const text=events[item.code];
       return !text?null:button(h(React.Fragment,null,h('small',null,String(i+1).padStart(2,'0')+' · '+text[2+l]),h('b',null,text[l]),
         h('span',null,range(item)),
-        h('small',null,status(item))),
+        h('small',null,status(item)),item.goal&&h('small',null,item.points+' / '+item.goal)),
        ()=>read(item.code),'',{'aria-pressed':item.code===current,key:item.code,'data-event':item.code})
     })))
     }),
@@ -158,9 +198,10 @@ window.EmaeCycles=(()=>{
      h('strong',null,live?(data.today[id]||0)+' / '+max+t(' hoje',' today'):max+t(' por dia',' per day'))),h('p',null,txt)))),
     button(t('Atualizar progresso','Refresh progress'),()=>read(current)))
   }
-  const trigger=!data&&mode!=='hub'?null:button(banner?h(React.Fragment,null,h(Art,{id:overview.code,phase:!data.active&&!overview.closed?0:activePhase}),
+  const trigger=!data&&!error&&mode!=='hub'?null:button(banner?h(React.Fragment,null,h(Art,{id:overview.code,phase:overview.phase??(!data.active&&!overview.closed?0:activePhase)}),
     h('span',null,h('small',null,title+' · '+season(overview.code)+' · '+(data.active?t('Expedição coletiva','Community expedition'):overview.closed?t('Arquivo','Archive'):t('Próxima expedição','Next expedition'))),h('b',null,banner[l]),
      h('small',null,banner[2+l]+' · '+range(overview)),
+     overview.goal&&h('small',{className:'cy-mini'},overview.points+' / '+overview.goal+t(' pontos',' points')),
      window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:data.clock,received:data.received,start:overview.start,end:overview.end,en})),h('span',null,t('Ver calendário','Calendar')+' →')):title,
     ()=>{show(true);read()},'cy-banner',{'aria-haspopup':'dialog'});
   return h(React.Fragment,null,trigger,open&&h(FieldProfileDialog,{title,close:()=>show(false),locked:busy,en},

@@ -45,6 +45,18 @@ window.EmaeCycleArt=(canvas,id,phase)=>{
    let x=rand(320),y=67+rand(53);
    rect(x,y,2+rand(8),1,j%3?'#e7be5964':'#6736304a')
  }
+ // O leito seco ganha água aos poucos, sem trocar a posição das margens.
+ if(water){
+  for(let k=0;k<53;k++){
+   const y=67+k,x=178+Math.sin(k/11)*24,w=3+k*.44;
+   const tone=phase===0?'#764732':phase===1?'#8c7048':'#306863';
+   rect(x-w,y,2*w,1,tone);
+   if(phase>=1&&(phase>1||k%17>6)){
+    rect(x-w+2,y,2*w-4,1,k<21?'#8ccbc1':'#4f9997');
+    rect(x+Math.sin(k*7)*(w-4),y,4,1,'#ffe5ab')
+   }else if(k%6===0)line(x-6,y,x+6,y-2,'#b78651');
+  }
+ }
  if(phase>=1){
    for(let j=0;j<10;j++)oval(35+rand(240),74+rand(39),8+rand(21),2+rand(3),phase<3?'#90b5a6':'#72ab9c')
  }
@@ -112,12 +124,44 @@ window.EmaeCycleArt=(canvas,id,phase)=>{
      if(i%2===0){oval(x,y-3,4,2,'#fbe5ca');rect(x-1,y-5,3,2,'#fff9d6')}
    }
  }
+ if(water&&phase>=2){
+   for(let k=0;k<18;k++){
+     const x=111+Math.round(Math.sin(k*5)*14),y=86+k;
+     line(x,y,x+Math.sin(k)*4,y-4-(k%7),'#31582e');
+     if(k%3===0)rect(x-1,y-11,2,5,'#d89035')
+   }
+ }
  if(phase===5){
-   if(water||mist||south){
+   if(water){
+    // Tuiuiús com bico escuro, colar vermelho e reflexos na cheia.
+    for(const [x,y,s] of [[224,83,-1],[188,91,1]]){
+     oval(x,y+17,12,2,'#195660');
+     for(let d of [-3,3]){
+       line(x+d,y+3,x+d-1,y+16,'#212a33',1);
+       line(x+d-1,y+15,x+d+s*3,y+16,'#212a33');
+       rect(x+d-1,y+19,2,3,'#173a42')
+     }
+     oval(x,y,12,6,'#c9dcd0');oval(x,y-2,11,5,'#fffde3');
+     for(let d=0;d<4;d++)line(x-s*(d*2),y-1,x-s*(13-d),y+3-d,'#e7e5cc');
+     const n=x+s*8;
+     line(n-1,y-3,n-2,y-16,'#21252b',4);
+     rect(n-1,y-10,4,5,'#ef5241');rect(n,y-10,1,4,'#ff9c61');
+     oval(n,y-17,3,3,'#182731');rect(n+s,y-18,1,1,'#ffe7ae');
+     line(n+s*2,y-17,n+s*15,y-14,'#142229');
+     line(n+s*2,y-16,n+s*12,y-14,'#142229');
+     rect(x-9,y+20,13,1,'#abd7bd');rect(x+2,y+22,8,1,'#82cbba')
+    }
+   }else if(mist||south){
     for(let x of [213,231]){
      for(let k of [0,4])line(x+k,92,x+k,106,'#2b3335');
-     oval(x,90,10,5,'#faf4dd');line(x-7,90,x-7,76,water?'#292735':'#fff9df',3);
-     line(x-7,76,x-17,75,water?'#292735':'#ffad39',2);if(water)rect(x-7,83,3,4,'#ef543b')
+     oval(x,90,10,5,'#faf4dd');line(x-7,90,x-7,76,'#fff9df',3);
+     line(x-7,76,x-17,75,'#ffad39',2)
+    }
+   }else if(dry){
+    for(let i=0;i<9;i++){
+     const x=92+i*14,y=22+Math.abs(4-i)*5;
+     for(let s of [-1,1])line(x,y,x+s*6,y-3-(i%3),'#264841',2);
+     line(x,y,x-3,y+6,'#456c3d');rect(x,y,2,3,'#f5cb57')
     }
    }else for(let j=0;j<5;j++){
     let x=85+j*24,y=25+rand(25);line(x,y,x+7,y-7,'#296689',3);line(x,y,x-7,y-6,'#d73d32',2);line(x,y,x+4,y+8,'#d16c21',2);rect(x-3,y,5,2,'#f3be38')

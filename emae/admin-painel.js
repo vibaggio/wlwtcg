@@ -147,6 +147,15 @@ function CardTable({cards}){
    h(Matrix,{key,cols:[modes[key],'Total','Com dono','Sem dono','Removidas'],rows:groups(cards,key),search:'Filtrar distribuição',order:1}),
    h('select',{value:key,'aria-label':'Agrupar cartas',onChange:e=>set(+e.target.value)},modes.map((v,i)=>opt(i,v))))
 }
+const cycleCols=['Ciclo','Situação','Coletivo','Meta','Faltam','Participantes','Com 20 ou mais','Pontos pessoais','Projeção final','Início','Fim'];
+function cycleRows(d){
+ return d.cycles.map(x=>{
+   const scheduled=Date.parse(x.starts)>Date.parse(d.clock),ended=Date.parse(x.ends)<=Date.parse(d.clock);
+   const state=scheduled?'Agendado':x.goal&&x.collective>=x.goal?'Meta alcançada':ended?'Meta não alcançada':'Em andamento';
+   return [areaCode(x.code),state,scheduled?null:x.collective,x.goal,
+     x.goal&&x.collective!=null?Math.max(0,x.goal-x.collective):null,x.players,x.qualified,x.points,x.projection,stamp(x.starts),stamp(x.ends)]
+ })
+}
 function areaCode(c){return window.EmaeCycles?.events?.[c]?.[0]||name(c)}
 function eventName(c){return window.EmaeDateThemes?.[c]?.pt?.title||name(c)}
 const daysText=(a,b)=>date(a,true)+' a '+date(b,true);
@@ -235,8 +244,8 @@ function Page({d,tab,go}){
  if(tab==='nature')return h(F,null,tiles(change('expeditions','nature'),['Com carta',pct(sum(d.outings,'won'),total('expeditions')),number(sum(d.outings,'won'))+' expedições','cards'],change('finds','nature'),change('fielddays','date')),
    grid(chart('expeditions'),panel('Trilhas','Novas descobertas por rota',bars(rowsOf(d.trailFinds)))),
    panel('Expedições por rota','A data segue o diário de expedições.',table(['Rota','Jogadores','Concluídas','Com carta','Taxa'],d.outings.map(r=>[name(r.trail),r.players,r.n,r.won,pct(r.won,r.n)]))),
-   panel('Ciclos da Natureza','Temporadas completas · pontuações registradas pelos Guardiões.',
-     table(['Ciclo','Início','Fim','Jogadores','Pontos individuais','Meta coletiva'],d.cycles.map(x=>[areaCode(x.code),stamp(x.starts),stamp(x.ends),x.players,x.points,x.goal]),'Buscar ciclo',6)),
+   panel('Ciclos da Natureza','Até 80 pontos por participante no coletivo. Os Guardiões preservam o total pessoal. A projeção usa o ritmo médio após 6 horas.',
+     table(cycleCols,cycleRows(d),'Buscar ciclo',6)),
    panel('Dias de Campo','Participação acumulada por edição. O mural coletivo só se aplica a edições com meta.',
      table(['Edição','Abertura','Entradas','Três pistas','Mural','Meta'],d.events.map(x=>[eventName(x.code),stamp(x.opening),x.entered,x.completed,x.goal?x.points:null,x.goal||null]),'Buscar evento',8)))
  if(tab==='content')return h(F,null,tiles(change('feedback','content'),snapshot('Fotógrafos',s.photographers,s.photos+' fotos aprovadas','content'),snapshot('Notícias publicadas',s.news,'conteúdo','content'),change('achievements','check')),
@@ -294,7 +303,7 @@ function reportText(d){
  section('Missões e bônus',['Tipo','Resgates'],rowsOf(d.missions));
  section('Respostas por dificuldade atual',['Nível','Respostas','Certas','Expiradas','Segundos em média'],d.difficulty.map(x=>[name(x.name),x.n,x.correct,x.expired,x.seconds]));
  section('Expedições',['Rota','Expedições','Com carta'],d.outings.map(x=>[name(x.trail),x.n,x.won]));
- section('Ciclos completos até a consulta',['Ciclo','Participantes','Soma de pontos'],d.cycles.map(x=>[areaCode(x.code),x.players,x.points]));
+ section('Ciclos completos até a consulta',cycleCols,cycleRows(d));
  section('Dias de Campo até a consulta',['Edição','Data','Entradas','Concluíram'],d.events.map(x=>[eventName(x.code),x.edition,x.entered,x.completed]));
  section('Fila atual',['Assunto','Quantidade'],[['Feedback novo',d.queue.feedback],['Feedback visto',d.queue.seen],['Fotos enviadas',d.queue.incoming],['Credenciamentos',d.queue.partners],['Fotos pendentes',d.queue.review],['Pedidos de dados',d.queue.requests]]);
  if(d.pages)section('Uso da plataforma',['Indicador','Contagem'],[['Exibições da oferta',d.pages.shop.views],['Viram a oferta',d.pages.shop.people],['Compraram a oferta vista',d.pages.shop.converted],['Preferem lista',d.pages.layout.list],['Preferem deck',d.pages.layout.deck],['Trilhas iniciadas · contas do piloto',d.pages.pilot.started],['Foto · contas do piloto',d.pages.pilot.photo]]);

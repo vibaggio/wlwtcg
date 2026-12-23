@@ -103,7 +103,7 @@ window.EmaeGuardians=(()=>{
   const warn=error?h('div',{role:'alert'},t('Falha ao atualizar o álbum.','Could not refresh your album.'),btn(t('Tentar de novo','Retry'),load)):null;
   if(!d)return warn||h('p',{role:'status'},t('Conferindo participações…','Checking attendance…'));
   const now=Date.parse(d.clock),all=d.cycles.concat(d.dates).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
-  const next=tiers[d.tier],restored=d.cycles.filter(e=>e.phase===5);
+  const next=tiers[d.tier],restored=d.cycles.filter(e=>e.phase===5&&e.mine>=20);
   const status=e=>yes(e)?t('Participei','Joined'):now<Date.parse(e.start)?t('Em breve','Upcoming'):now>=Date.parse(e.end)?t('Encerrado','Closed'):t('Em andamento','Open');
   const line=(x,n)=>h('progress',{value:Math.min(x,n),max:n,'aria-label':x+' / '+n});
   const clock=e=>h(Clock,{clock:d.clock,received:d.received,start:e.start,end:e.end,en});
@@ -156,7 +156,7 @@ window.EmaeGuardians=(()=>{
       e.date?h(F,null,h('p',null,e.solved+t(' de 3 pistas resolvidas',' of 3 clues solved')),
        opened(e)&&h('div',{className:'gg-cards'},['','-ouro'].filter(x=>x?e.gold:e.solved===3).map(x=>h(EmaeDateArt.Plate,{key:x,cls:'gg-back',a:EmaeDateArt.design('data-'+e.code+'-2027'+x,t)}))),
        e.stamp&&h('small',null,t('Selo guardado','Stamp earned')+(e.gold?t(' · Edição ouro',' · Gold edition'):''))):
-       h('p',null,t('Sua contribuição · ','Your contribution · ')+e.mine+t(' pontos',' points')),
+       h('p',null,t('Guardiões · ','Guardians · ')+e.mine+t(' pontos. Para o grupo · ',' points. Community · ')+Math.min(e.mine,80)+' / 80'),
       clock(e))))))
   }
   function cups(){
@@ -170,12 +170,12 @@ window.EmaeGuardians=(()=>{
   }
   function gallery(){
    const e=restored.find(x=>x.code===featured)||restored[0];
-   return h(F,null,h('h3',null,restored.length+t(' / 12 paisagens restauradas',' / 12 landscapes restored')),
-    h('p',null,t('Quando o grupo alcança 100%, a paisagem fica disponível para todos. Para mostrá-la no perfil, escolha a edição em Ciclos da Natureza.','At 100% the landscape belongs to everyone. To display it on your profile, choose the edition in Nature Cycles.')),
+   return h(F,null,h('h3',null,restored.length+t(' / 12 paisagens desbloqueadas',' / 12 landscapes unlocked')),
+    h('p',null,t('Alcance 20 pontos pessoais na edição e ajude o grupo a cumprir a meta. Escolha a paisagem em Ciclos da Natureza para exibi-la no perfil.','Score 20 points in the edition and help the group meet its goal. Choose the landscape in Nature Cycles to display it on your profile.')),
     e?h(F,null,h('figure',{className:'gg-land'},h(EmaeCycles.Art,{id:e.code,phase:5}),h('figcaption',null,h('b',null,title(e)),h('small',null,region(e)+' · '+e.points+' / '+e.goal))),
      h('div',{className:'gg-biomes'},restored.map(x=>btn(h(F,null,h(EmaeCycles.Art,{id:x.code,phase:5}),title(x)),()=>highlight(x.code),{key:x.code,'aria-pressed':e===x})))):null,
-    d.cycles.filter(x=>x.phase<5&&Date.parse(x.start)<=now).map(x=>h('div',{className:'gg-pending',key:x.code},
-     h(EmaeCycles.Art,{id:x.code,phase:x.phase}),h('div',null,h('b',null,title(x)),h('small',null,x.points+' / '+x.goal+' · '+(now<Date.parse(x.end)?t('Em recuperação','In progress'):t('Meta não alcançada','Goal missed'))),line(x.points,x.goal)))))
+    d.cycles.filter(x=>(x.phase<5||x.mine<20)&&Date.parse(x.start)<=now).map(x=>h('div',{className:'gg-pending',key:x.code},
+     h(EmaeCycles.Art,{id:x.code,phase:x.phase}),h('div',null,h('b',null,title(x)),h('small',null,x.points+' / '+x.goal+' · '+(x.phase===5?t('Meta alcançada · seus pontos ','Goal reached · your points ')+x.mine+' / 20':now<Date.parse(x.end)?t('Em recuperação','In progress'):t('Meta não alcançada · déficit de ','Goal missed · short by ')+(x.goal-x.points))),line(x.points,x.goal)))))
   }
   function recap(){
    const r=d.recap;
