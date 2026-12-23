@@ -274,10 +274,12 @@ async function check(browser,flags={}){
   assert.deepEqual(await q('.ea-hub button').evaluateAll(list=>list.map(b=>b.dataset.to)),['trilhas','quiz','jogar','caderno']);
   await tab('loja');await view('menu-loja');
   assert.equal(await q('.ea-store-tiles button').count(),flags.shop===false?1:3);
-  assert.equal(await q('.ea-hub [data-to=trocas],.ea-hub [data-to=mercado]').count(),0);
+  assert.equal(await q('.ea-hub :is([data-to=trocas],[data-to=mercado],[data-to=personal],[data-to=mine])').count(),0);
+  await tab('mais');await view('menu-mais');
+  assert.equal(await q('.ea-hub [data-to=mine]').count(),1);
   await action('personal');await q('dialog .fs-item').first().waitFor();await overlay();
   assert.equal(await q('dialog .ea-bridge').count(),flags.shop===false?0:1);
-  await page.goBack();await closed();await view('menu-loja');
+  await page.goBack();await closed();await view('menu-mais');
   if(flags.shop===false){
     await tap('.ea-hub [data-to=mine]');
     await q('.vb-picker').waitFor();assert.equal(await q('.vb-picker .ea-bridge').count(),0);

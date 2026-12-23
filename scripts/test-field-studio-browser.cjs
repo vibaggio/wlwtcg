@@ -181,10 +181,18 @@ async function load(p) {
             await click('.fs-look');
             await fit('preview ' + width);
             await button(lang === 'en' ? 'All' : 'Tudo').click();
+            const owned = lang === 'en' ? 'Owned' : 'Já obtido';
+            assert.equal(await loc('[data-piece=comum] small').innerText(), lang === 'en' ? 'Starter' : 'Inicial');
+            assert.equal(await loc('[data-piece=colete] small').innerText(), owned);
+            assert.equal(await loc('[data-piece=jaleco] small').innerText(), owned);
+            assert.equal(await loc('[data-piece=colete] .fs-state').getAttribute('aria-label'), lang === 'en' ? 'In use' : 'Em uso');
+            assert.equal(await loc('[data-piece=scene_0] small').innerText(), lang === 'en' ? 'Free' : 'Grátis');
             await click('[data-piece=capacete]');
+            assert.equal(await loc('[data-piece=capacete] small').innerText(), lang === 'en' ? '320 Petals' : '320 Pétalas');
             await fit('catalogue ' + width);
             await button(lang === 'en' ? 'Expedition' : 'Expedição').click();
             await click('.fs-gear');
+            assert.equal(await loc('.fs-gear strong').getByText(owned, {exact:true}).count(), 1);
             await fit('kit ' + width);
           } else if (view === 'profile') {
             assert.deepEqual(await categories(), lang === 'en'
@@ -401,10 +409,11 @@ async function load(p) {
     await click('[data-look=sertao]');
     assert.match(await review.innerText(), /640 Pétalas/);
     await review.click();
-    assert.match(await bill.innerText(), /Você já tem/);
+    assert.match(await bill.innerText(), /Já obtido/);
     await button('Confirmar compra').evaluate(b=>{b.click();b.click()});
     await p.getByText('Compra concluída.').waitFor();
     assert.equal(await count(),2);
+    assert.equal(await loc('[data-look=sertao] .fs-look-price').innerText(),'Já obtido');
     assert.deepEqual(await p.evaluate(()=>api.writes.at(-1)), ['app_buy_visual', {
       p_player:'fixture',p_kind:'look',
       p_key:'sertao',p_expected_price:640,p_expected_items:['ambar','cangaceiro','cantil','safari'],

@@ -94,8 +94,16 @@ function service(){
   await q('.vb-checkout .vb-primary').click();await trial.getByText(/preço mudou/).waitFor();
   await buy.click();await q('.vb-checkout .vb-primary').click();await btn(trial,'Ir à coleção').waitFor();
   assert.deepEqual(await page.evaluate(()=>[backs.balance,backs.mine.base,backs.ops.at(-1).p_code]),[635,'alfa','legado']);
-  await esc();await btn(q('.vb-store'),'Comprados').click();assert.equal(await items.count(),1);
+  assert.equal(await trial.locator('.vb-foot span').innerText(),'Já obtido');
+  await esc();
+  assert.equal(await items.first().locator('.vb-price').innerText(),'100 Pétalas');
+  assert.equal(await items.nth(1).locator('.vb-price').innerText(),'Já obtido');
+  assert.match(await items.nth(1).getAttribute('aria-label'),/Já obtido/);
+  assert.equal(await q('.vb-editorial strong').innerText(),'Já obtido');
+  await btn(q('.vb-store'),'À venda').click();assert.equal(await items.count(),19);
+  await btn(q('.vb-store'),'Obtidos').click();assert.equal(await items.count(),1);
   await items.first().click();assert.equal(await trial.locator('.vb-arrow').count(),0);
+  assert.equal(await trial.getByRole('button',{name:/Comprar/}).count(),0);
   await btn(trial,'Ir à coleção').click();
   await q('.wl-collection-cards [role=button]').first().click();
   await q('.ea-specimen img[src$="alfa.webp"]').waitFor({state:'attached'});

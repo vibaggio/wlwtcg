@@ -419,7 +419,7 @@ window.EmaeVersos=(()=>{
       notice&&note(notice),
       !offer?.owned&&offer&&(!store.allowed?note(t('Compras indisponíveis para esta conta.','Purchases unavailable for this account.')):
         deficit>0&&note(t('Faltam ','You need ')+money(deficit,t)+t(' para comprar este verso.',' more to buy this back.'))),
-      h('div',{className:'vb-foot'},h('span',null,t('Saldo: ','Balance: ')+money(store.balance,t)),
+      h('div',{className:'vb-foot'},h('span',null,offer?.owned?t('Já obtido','Owned'):t('Saldo: ','Balance: ')+money(store.balance,t)),
         offer?.owned?primary(t('Ir à coleção','Go to collection'),()=>onNavigate('colecao')):
         offer?primary(t('Comprar · ','Buy · ')+money(offer.price,t),()=>check(true),{disabled:deficit>0||!store.allowed}):
           note(t('Fora de venda','Unavailable'))),
@@ -449,7 +449,7 @@ window.EmaeVersos=(()=>{
       return o&&(group==='all'||a.serie===group)&&(filter==='all'||o.owned===(filter==='mine'));
     });
     const active=items.find(a=>a.id===featured)||items[0];
-    const price=a=>data.offers[a.id].owned?t('Comprado','Purchased'):money(data.offers[a.id].price,t);
+    const price=a=>data.offers[a.id].owned?t('Já obtido','Owned'):money(data.offers[a.id].price,t);
     function trial(a,e){
       const node=e.currentTarget;
       origin.current={node,index:items.indexOf(a),top:node.getBoundingClientRect().top};
@@ -472,7 +472,7 @@ window.EmaeVersos=(()=>{
         h('h2',{className:'vb-title'},t('Catálogo','Catalog'),' ',h('small',{'aria-live':'polite'},items.length)),
         row(h('select',{className:'vb-field',value:group,'aria-label':t('Filtrar por série','Filter by series'),onChange:e=>groupBy(e.target.value)},
           h('option',{value:'all'},t('Todas as séries','All series')),['tracos','fauna'].map(serie=>h('option',{key:serie,value:serie},series({serie},t)))),
-          h('div',{className:'vb-modes'},[['all',t('Todos','All')],['sale',t('À venda','For sale')],['mine',t('Comprados','Purchased')]]
+          h('div',{className:'vb-modes'},[['all',t('Todos','All')],['sale',t('À venda','For sale')],['mine',t('Obtidos','Owned')]]
             .map(([k,label])=>button(label,()=>filterBy(k),{key:k,'aria-pressed':filter===k,ref:k==='all'?reset:undefined}))))),
       h('div',{ref:grid,className:'vb-grid'},items.map(a=>button(h(React.Fragment,null,
         h('span',{className:'vb-mat','data-tone':tones[art.indexOf(a)]},picture(a,true)),h('strong',null,a.nome),

@@ -60,8 +60,8 @@ async function test(){
    await group.click();await notice.waitFor();
    assert.equal(await notice.count(),1);
    assert.deepEqual(await q('.ea-hub-loja [data-to]').evaluateAll(items=>items.map(el=>el.dataset.to)),
-    ['pacotes','loja','versos','apoiador','personal','mine']);
-   assert.equal(await q('.ea-hub-loja').getByText(/Trocas|Trades/).count(),0);
+    ['pacotes','loja','versos','apoiador']);
+   assert.equal(await q('.ea-hub-loja').getByText(/Trocas|Trades|Usar o que já tenho|Use what I own/).count(),0);
    assert.equal(await notice.getAttribute('role'),'note');
    assert.equal(await notice.locator('span').innerText(),en?'Coming soon':'Em breve');
    assert.match(await notice.innerText(),en?/Brazilian reais/:/Mercado em reais/);
@@ -115,7 +115,7 @@ async function test(){
   await page.evaluate(()=>localStorage.hide='yes');await page.reload();
   await group.click();await q('.ea-hub-loja').waitFor();
   assert.equal(await notice.count(),0);
-  assert.deepEqual(await q('.ea-hub-loja [data-to]').evaluateAll(items=>items.map(el=>el.dataset.to)),['pacotes','apoiador','personal','mine']);
+  assert.deepEqual(await q('.ea-hub-loja [data-to]').evaluateAll(items=>items.map(el=>el.dataset.to)),['pacotes','apoiador']);
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   console.log('PASS Loja sem mercado em moedas · PT/EN, temas, 8 larguras, pacotes, cosméticos e permissões');
  }finally{await browser.close()}

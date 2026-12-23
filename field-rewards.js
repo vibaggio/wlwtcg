@@ -235,7 +235,7 @@ window.FieldRewards=(()=>{
   function bead(k){
    const [a,b]=d.progress[k]||[],n=d.owned[k];
    return button(h(React.Fragment,null,small(k,n||1),h('span',null,entries[k].name[+en],
-    h('small',null,wear[entries[k].slot]===k?t('Em uso','Equipped'):n?(biome[k]?phase[n-1][+en]:t('Disponível','Owned')):
+    h('small',null,wear[entries[k].slot]===k?t('Em uso','Equipped'):n?(biome[k]?phase[n-1][+en]:d.prices[k]?t('Já obtido','Owned'):t('Disponível','Owned')):
     d.prices[k]?d.prices[k]+t(' Pétalas',' Petals'):b?a+' / '+b:k.startsWith('g27')?t('Guardiões de 2027','Guardians of 2027'):t('Broto · 10%','Sprout · 10%')))),
     ()=>pick(k),{key:k,'data-item':k,'aria-pressed':id===k,disabled:ask||busy});
   }
@@ -267,7 +267,7 @@ window.FieldRewards=(()=>{
        !trim&&h('div',{className:'fr-scene-tools'},
         button(cfg.scene===2?t('Ver de dia','Daytime'):t('Ver à noite','Nighttime'),()=>change(cfg.scene===2?0:2),{disabled:ask||busy}),
         button(still?t('Ativar movimento','Play'):t('Pausar movimento','Pause'),motion,{disabled:ask||busy}))),
-      h('div',{className:'fr-story'},h('small',null,fields[slot][+en]+' · '+(price?t('Loja','Shop'):t('Conquista gratuita','Free reward'))),
+      h('div',{className:'fr-story'},h('small',null,fields[slot][+en]+' · '+(price?(own?t('Já obtido','Owned'):t('Loja','Shop')):t('Conquista gratuita','Free reward'))),
        h('h3',null,name[+en]),h('p',null,note[+en]),levels,
        progress&&h('div',{className:'fr-tally'},h('progress',{value:Math.min(...progress),max:progress[1],'aria-label':name[+en]}),h('b',null,Math.min(...progress)+' / '+progress[1])),
        id==='onca'&&h('p',null,(d.jaguar?'✓ ':'○ ')+t('Onça fotografada','Jaguar photo')+' · '+d.prints+t(' na Revista',' published')),

@@ -69,6 +69,9 @@ function mock(){
  await page.keyboard.press('Escape');assert.deepEqual(await page.evaluate(()=>payments),[]);
  await click('.fr-primary');await q('.fr-check .fr-primary').evaluate(el=>{el.click();el.click()});
  await q('.fr-story [role=status]').getByText(/Compra concluída/).waitFor();
+ assert.equal(await q('.fr-grid [data-item=chuva] small').innerText(),'Já obtido');
+ assert.equal(await q('.fr-grid [data-item=neblina] small').innerText(),'200 Pétalas');
+ assert.equal(await q('.fr-story .fr-primary').innerText(),'Equipar');
  assert.deepEqual(await page.evaluate(()=>payments),['chuva']);await click('.fr-primary');
  await page.waitForFunction(()=>garden.wear.effect==='chuva');await page.keyboard.press('Escape');
  await page.evaluate(()=>{garden.owned.capivara=1;FieldRewards.notify()});
