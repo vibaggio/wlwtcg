@@ -12,8 +12,47 @@
       readers.set(posts,onRead);
       return ()=>readers.delete(posts);
     },[posts,onRead]);
-    return h(Cover,props);
+    return h(React.Fragment,null,h(PetalLetter),h(Cover,props));
   };
+
+  // O crédito ocorre no servidor. A única ação do bilhete é confirmar a leitura.
+  function PetalLetter(){
+    const c=window.FieldRewards?.current?.();
+    const [busy,setBusy]=useState(false),[failed,setFailed]=useState(false),sending=useRef(false);
+    if(!c?.account||c.giftRead||c.data?.petalGift!==500||!FieldRewards.validWallet?.(c.data)||
+       typeof c.markGiftRead!=='function')return null;
+    const {account,t}=c;
+    async function dismiss(){
+      if(sending.current)return;
+      sending.current=true;setBusy(true);setFailed(false);
+      try{
+        const client=await shopCheckoutClient(account);
+        const {data,error}=await client.rpc('app_field_rewards',{p_action:'petals_read',p_item:account,p_price:null});
+        if(error||data?.read!==true)throw Error();
+        c.markGiftRead(true);
+      }catch{setFailed(true)}
+      finally{sending.current=false;setBusy(false)}
+    }
+    const flower=h('svg',{'aria-hidden':true,viewBox:'0 0 84 82',width:70,height:68},
+      h('path',{d:'M18 74Q38 64 47 35M29 66Q38 50 20 36Q11 55 29 66M34 62Q45 43 69 53Q58 70 34 62',fill:'#609378',stroke:'#38664c',strokeWidth:2}),
+      h('g',{transform:'translate(50 29) rotate(12)'},
+        [0,72,144,216,288].map(n=>h('path',{key:n,transform:'rotate('+n+')',d:'M0 1C-22-10-11-31 0-23C12-30 20-9 0 1',fill:n%144?'#ef98a2':'#f6b5b9',stroke:'#ac505c',strokeWidth:1.2})),
+        h('circle',{r:6,fill:'#ffd47b',stroke:'#ab6127',strokeWidth:1.4})));
+    return h('section',{className:'ea-petal-letter','aria-labelledby':'ea-petal-title'},
+      flower,
+      h('h2',{id:'ea-petal-title'},t('500 Pétalas para você','500 Petals for you')),
+      h('p',null,t('Que bom ter você com a gente desde o começo! Já deixamos esse presente na sua conta.',
+        'Thanks for being here from the start! Your gift is already in your account.')),
+      h('p',null,t('Agora você pode usar Pétalas para escolher um visual ou um verso para a sua carta favorita. Suas moedas ficam para pacotes, Mercado e equipamentos.',
+        'Use Petals for a new look or a back for your favourite card. Keep your coins for packs, the Market and gear.')),
+      h('p',null,t('O pacote extra passou de 150 para 120 moedas. O diário continua grátis.',
+        'Extra packs now cost 120 coins, down from 150. Your daily pack is still free.')),
+      h('p',{className:'ea-petal-daily'},t('Ganhe 10 Pétalas no check-in e mais 10 ao receber as primeiras moedas do dia no Quiz, nos Desafios ou na Revista.',
+        'Earn 10 Petals at check-in and 10 more with your first coin reward of the day in Quiz, Challenges or Revista.')),
+      failed&&h('p',{role:'status'},t('Não conseguimos marcar o recado como lido. Suas Pétalas já estão na conta.',
+        'We couldn’t mark this message as read. Your Petals are already in your account.')),
+      h('button',{type:'button',onClick:dismiss,disabled:busy},busy?t('Salvando…','Saving…'):failed?t('Tentar de novo','Try again'):t('Entendi','Got it')));
+  }
 
   function secureUrl(value){
     if(!/^https:\/\//i.test(value))return null;
