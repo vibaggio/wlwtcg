@@ -24,7 +24,7 @@ function install(){
    cards:{owned:11,instances:11,unique:2,holders:3,minted:14,album:3,showcase:0,forTrade:0,frames:{legacy:11},biomes:{Pantanal:11},
      inventory:[['Anta','rara','Comum',7,7],['Arara','comum','Filme',4,4]],removed:[['Anta','comum','Comum',3]],
      species:Array.from({length:14},(_,i)=>({name:i?'Exemplo '+i:'Sabiá',family:'Família',copies:14-i,owners:1,pasted:0,photos:1}))},
-   petals:{balance:879,earned:450,spent:180,earners:8,buyers:3},orders:{units:0,cost:0},market:{sales:0,volume:0},sources:{free:2},missions:{quiz:1},feedback:[],ledger:[],cycles:[],events:[],trailFinds:{},outings:[],
+   petals:{balance:879,earned:450,spent:180,earners:8,buyers:3},orders:{units:0,cost:0},market:{sales:0,volume:0},sources:{free:2},missions:{quiz:1},feedback:[],ledger:[],cycles:[{code:'aguas',starts:'2026-12-22T18:29:00Z',ends:'2027-01-05T18:29:00Z',goal:500,collective:480,points:523,players:6,qualified:6,projection:710}],events:[],trailFinds:{},outings:[],
    queue:{feedback:0,incoming:0,seen:0,review:0,requests:0,partners:0},
    pages:{shop:{views:0,people:0,converted:0},daily:daily.map(x=>[x.day,0]),layout:{list:1,tie:1,deck:2},pilot:{home:3,started:1,photo:0,capybara:0}}}}
  }
@@ -83,6 +83,7 @@ function install(){
  await p.setViewportSize({width:360,height:768});
  for(const k of ['users','content','pages','nature','coins','play','overview']){
    await section(k);await wait('.ao-panel');assert.doesNotMatch(await q('.ao-work').innerText(),/NaN|undefined|Infinity/);
+   if(k==='nature'){const field=await q('.ao-work').innerText();for(const n of ['480','523','710','500'])assert(field.includes(n))}
    if(k==='coins')assert.match(await q('.ao-work').innerText(),/Saldo em Pétalas/);
  }
  await q('.ao-queue button').last().click();await p.getByPlaceholder('Nome no jogo').waitFor();

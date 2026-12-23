@@ -25,9 +25,9 @@ function session(){
   if(late)Object.assign(awards,{g27cup1:1,g27cup2:1});
   Object.assign(wallet.owned,awards);
   const start=late?'2027-01-12T03:00:00Z':'2026-12-22T18:29:00Z',end=late?'2027-01-26T03:00:00Z':'2027-01-05T18:29:00Z';
-  const cycles=Object.keys(EmaeCycles.events).map((code,i)=>({code,start,end,phase:late?5:1,season:i<6?1:2,mine:late||i===0?3:0,goal:80,points:late?110:10}));
+  const cycles=Object.keys(EmaeCycles.events).map((code,i)=>({code,start,end,phase:late?5:1,season:i<6?1:2,mine:late?(i===1?19:20):i===0?3:0,goal:500,points:late?501:10}));
   const dates=Object.keys(EmaeDateThemes).map((code,i)=>({code,date:'2027-01-01',start,end,stamp:late,gold:late&&i%2===1,solved:late?3:0}));
-  return {data:{clock,tier,total:late?41:1,s1:late?6:1,s2:late?6:0,stamps:late?29:0,played:late?12:1,points:36,awards,cycles,dates,
+  return {data:{clock,tier,total:late?41:1,s1:late?6:1,s2:late?6:0,stamps:late?29:0,played:late?12:1,points:late?239:3,awards,cycles,dates,
     recap:late?{species:37,achievements:6,clues:87,backs:29,gold:14,final:false}:null}}
  }
 }
@@ -73,7 +73,7 @@ function session(){
    await fit(390);await shot('section'+i);
    if(i===1){assert.equal(await q('.gg-list button').count(),41);await tap('[data-edition-key=brejo]');await q('.gg-back').first().waitFor();await fit(320)}
    if(i===2)assert.equal(await q('.gg-cup').count(),2);
-   if(i===3){assert.equal(await q('.gg-biomes button').count(),12);await q('.gg-biomes button').last().click();assert.match(await q('.gg-land').innerText(),/coxilhas/)}
+   if(i===3){assert.equal(await q('.gg-biomes button').count(),11);assert.match(await q('.gg-pending').innerText(),/19 \/ 20/);await q('.gg-biomes button').last().click();assert.match(await q('.gg-land').innerText(),/coxilhas/)}
    if(i===4)assert.equal(await q('.gg-stats div').count(),9)
   }
   await tab(0);await tap('[data-equip=g27frame]');await q('[data-equip=g27frame][aria-pressed=true]').waitFor();
