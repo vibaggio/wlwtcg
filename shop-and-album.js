@@ -169,12 +169,23 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
  const h=shopH,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [offer,setOffer]=React.useState(null),[qty,setQty]=React.useState(1),[error,fail]=React.useState(''),[busy,lock]=React.useState(false),[reveal,setReveal]=React.useState(null),[now,tick]=React.useState(Date.now);
  const [pending,setPending]=React.useState(null),[storageReady,setStorageReady]=React.useState(false),guard=React.useRef(false);
+ const offerRevision=React.useRef(0);
  const buyButton=React.useRef(null), revealPanel=React.useRef(null), shelfArt=React.useRef(null);
  async function load(){
-   const [next,paid,basic,today]=await Promise.all([db.rpc('app_next_free_pack'),db.rpc('app_shop_offer',{p_free:false}),db.rpc('app_shop_offer',{p_free:true}),db.rpc('app_free_pack_today')]);
-   for(const response of [next,paid,basic,today]) if(response.error) throw response.error;
-   if(!paid.data||!basic.data) throw new Error(t('Oferta indisponível','Offer unavailable'));
-   setOffer({next:today.data?Date.parse(next.data):0,price:paid.data.price,paid:paid.data,basic:basic.data});
+   const revision=++offerRevision.current;
+   const [paid,basic]=await Promise.all([db.rpc('app_shop_offer',{p_free:false}),db.rpc('app_shop_offer',{p_free:true})]);
+   if(revision!==offerRevision.current)return;
+   if(!paid.data||!basic.data||paid.error||basic.error)throw new Error(t('Oferta indisponível','Offer unavailable'));
+   const stock=basic.data.stock;
+   let next;
+   if(stock){
+     next=stock.daily+stock.bonus>0?0:Date.parse(stock.reset);
+   }else{
+     const [when,today]=await Promise.all([db.rpc('app_next_free_pack'),db.rpc('app_free_pack_today')]);
+     if(when.error||today.error)throw when.error||today.error;
+     next=today.data?Date.parse(when.data):0;
+   }
+   if(revision===offerRevision.current)setOffer({stock,next,price:paid.data.price,paid:paid.data,basic:basic.data});
  }
  const orderError=e=>e?.message==='shop_session_changed'?t('Sua conta mudou. Entre novamente para retomar o pedido.','Your account changed. Sign in again to resume the order.'):
    e?.message==='shop_order_changed'?t('O pedido mudou em outra aba. Confira antes de continuar.','The order changed in another tab. Check before continuing.'):
@@ -191,14 +202,27 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
        if(active&&revision===rev&&!guard.current){setPending(order);setStorageReady(true)}
      }catch(e){if(active&&revision===rev&&!guard.current){setStorageReady(false);fail(orderError(e))}}
    };
-   sync();load().catch(e=>{if(active)fail(orderError(e))});const id=setInterval(()=>tick(Date.now()),1000);
-   const changed=e=>{if(e.key===null||e.key==='wl_shop_order_notice:'+userId)sync()};
-   window.addEventListener('storage',changed);window.addEventListener('focus',sync);
-   return()=>{active=false;clearInterval(id);window.removeEventListener('storage',changed);window.removeEventListener('focus',sync)};
+   const refresh=()=>{
+     if(guard.current)return;
+     sync();load().catch(e=>{if(active)fail(orderError(e))});
+   };
+   refresh();const id=setInterval(()=>tick(Date.now()),1000);
+   const changed=e=>{if(e.key===null||e.key==='wl_shop_order_notice:'+userId)refresh()};
+   window.addEventListener('storage',changed);window.addEventListener('focus',refresh);
+   window.addEventListener('wl-packs-updated',refresh);
+   return()=>{active=false;offerRevision.current++;clearInterval(id);window.removeEventListener('storage',changed);window.removeEventListener('focus',refresh);window.removeEventListener('wl-packs-updated',refresh)};
  },[userId]);
- const free=offer&&now>=offer.next,max=offer?.price>0?Math.floor(coins/offer.price):0,count=Math.min(max,Math.max(1,qty||1));
+ const stock=offer?.stock;
  React.useEffect(()=>{
-   if(!allowBuy||!offer?.paid.eligible)return;
+   if(!stock)return;
+   const delay=Date.parse(stock.reset)-Date.parse(stock.clock);
+   if(!(delay>0))return;
+   const timer=setTimeout(()=>load().catch(e=>fail(orderError(e))),delay+250);
+   return()=>clearTimeout(timer);
+ },[stock]);
+ const free=offer&&(stock?stock.daily+stock.bonus>0:now>=offer.next),max=offer?.price>0?Math.floor(coins/offer.price):0,count=Math.min(max,Math.max(1,qty||1));
+ React.useEffect(()=>{
+   if(free||!allowBuy||!offer?.paid.eligible)return;
    const record=()=>db.rpc('app_shop_view',{p_product:offer.paid.product,p_version:offer.paid.version}).then(()=>{});
    const container=revealPanel.current;
    const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){record();observer.disconnect();}});
@@ -211,7 +235,7 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
    if(changes)changes.observe(container,{subtree:true,childList:true,characterData:true});
    return()=>{observer.disconnect();changes?.disconnect();};
  },[offer,free,reveal,allowBuy]);
- async function open(singlePaid=false){
+ async function open(another=false){
  if(guard.current||!storageReady)return;
  guard.current=true;lock(true);fail('');
  const work=async()=>{
@@ -219,12 +243,12 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
  let request=await shopPendingOrder(userId);
  setPending(request);
  // A stale resume button is never interpreted as consent for a new purchase.
- if(pending&&!request&&!singlePaid){await load();return}
+ if(pending&&!request&&!another){await load();return}
  // A revealed receipt remains recoverable until the player leaves it or confirms a new order.
- const nextOrder=singlePaid===true&&reveal&&(!request||request.p_request===reveal.requestId);
+ const nextOrder=another===true&&reveal&&(!request||request.p_request===reveal.requestId);
  if(!request||nextOrder){
    if(!offer)return;
-   const isFree=singlePaid!==true&&!!free,quantity=singlePaid===true||isFree?1:count;
+   const isFree=!!free,quantity=another||isFree?1:count;
    const selected=isFree?offer.basic:offer.paid;
    if(!selected?.eligible||(!isFree&&(!allowBuy||max<quantity||quantity<1)))return;
    if(!isFree&&!window.confirm(t('Confirmar compra por ','Confirm purchase for ')+(quantity*selected.price)+t(' moedas de jogo?',' game coins?')))return;
@@ -236,8 +260,10 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
  if(result.error){
    // These explicit business rejections occur before a new receipt is created.
    // An ambiguous network or receipt conflict must retain the original request.
-   if(result.error.code==='P0001'&&['Oferta atualizada. Confira o novo preço.','Compra indisponível','Saldo insuficiente'].includes(result.error.message)){
+   const depleted=request.p_free&&result.error.code==='P0001'&&(/^Próximo pacote em /.test(result.error.message)||result.error.message==='Dia atualizado. Confira os pacotes.');
+   if(depleted||result.error.code==='P0001'&&['Oferta atualizada. Confira o novo preço.','Compra indisponível','Saldo insuficiente'].includes(result.error.message)){
      setPending(await shopPendingOrder(userId,'clear',request.p_request));shopNotifyOrder(userId);await load();
+     if(depleted)throw Error(t('Saldo atualizado. Confira os pacotes disponíveis.','Balance updated. Check available packs.'));
    }
    throw result.error;
  }
@@ -318,6 +344,11 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
    now<EmaeAcervo.drawStart?(free||waiting?t('5 cartas de fauna + 1 apoio do Equilíbrio','5 wildlife cards + 1 Equilíbrio support'):
     t('Por pacote, 5 cartas de fauna + 2 apoios do Equilíbrio','Per pack, 5 wildlife cards + 2 Equilíbrio supports')):
    t('Por pacote, 5 cartas de fauna e 1 apoio (70%) ou 2 apoios (30%).','Each pack contains 5 wildlife cards and 1 support (70%) or 2 supports (30%).')),
+ stock&&h('div',{className:'ea-pack-stock',role:'status'},
+   h('strong',null,t('Grátis disponíveis','Free packs available')+' · '+(stock.daily+stock.bonus)),
+   h('div',null,t('Reserva ','Reserve ')+stock.daily+'/4'+(stock.bonus?t(' + '+stock.bonus+' de bônus',' + '+stock.bonus+' bonus'):'')+t(' · +2 à meia-noite (Brasília)',' · +2 at midnight (Brasília)')),
+   h('div',null,stock.days>=5?t('Meta da semana concluída · +2 pacotes','Weekly goal reached · +2 packs'):
+     t('Semana · '+stock.days+'/5 dias ativos para ganhar 2 pacotes','Week · '+stock.days+'/5 active days for 2 packs'))),
  h('div',{className:'wl-shop-balance'},h('span',null,t('Moedas de jogo','Game coins')),h('strong',null,coins)),
  !pending&&!free&&offer&&allowBuy&&max<1&&h('span',{className:'eq-offer'},t('Pacote extra · ','Extra pack · ')+offer.price+t(' moedas',' coins')),
  !pending&&!free&&offer&&allowBuy&&max>0&&h('label',null,t('Quantidade','Quantity'),' ',h('input',{type:'number',min:1,max,step:1,disabled:busy||max<1,value:count,onChange:e=>setQty(Math.trunc(Number(e.target.value)))})),
@@ -328,7 +359,7 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
    onNavigate&&h('button',{ref:buyButton,type:'button',disabled:busy,onClick:()=>onNavigate('colecao')},t('Ver coleção','View collection'))):
  h('button',{ref:buyButton,disabled:busy||!storageReady||(!pending&&(!offer||(free?!offer.basic.eligible:(!offer.paid.eligible||!allowBuy||max<1)))),onClick:()=>open()},buyLabel),error&&h('p',{role:'alert',className:'wl-shop-error'},error)))),
  h(PackLockedPreviews,{lang}))),
- reveal&&h(PackOpeningDialog,{lang,busy,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{lang,coins,onNavigate,userId,target,showExchange,goTrail,onOpenDiary,onViewPack,extraPrice:offer?.price??0,onOpenAnother:allowBuy&&offer?.paid.eligible?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
+ reveal&&h(PackOpeningDialog,{lang,busy,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{lang,coins,onNavigate,userId,target,showExchange,goTrail,onOpenDiary,onViewPack,extraPrice:free?0:offer?.price??0,freeNext:!!free,onOpenAnother:(free?offer.basic.eligible:allowBuy&&offer?.paid.eligible)?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
 }
 
 function DepositedCard({card,lang}){

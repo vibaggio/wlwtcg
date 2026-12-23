@@ -9,12 +9,18 @@ function packs(){
  const id='00000000-0000-4000-8000-000000000001';
  const login=new URLSearchParams(location.search).has('login');
  const rpc=client.rpc;
+ const used=new Set();
+ fixture.days=4;fixture.bonus=0;
  if(new URLSearchParams(location.search).has('paid'))fixture.paid=true;
  client.auth.getSession=async()=>({data:{session:login?{user:{id},access_token:'fixture'}:null}});
  client.auth.getUser=async()=>({data:{user:{id}}});
  client.rpc=async(name,args)=>{
   if(name==='app_my_access')return {data:{show_purchases:true,allow_purchases:true,show_ranked:false}};
-  if(name==='app_shop_offer')return {data:{eligible:true,product:id,version:'test',price:args.p_free?0:50}};
+  if(name==='app_shop_offer'){
+   const stock={daily:fixture.paid?0:Math.max(0,2-used.size),days:fixture.days,bonus:fixture.bonus,
+    clock:new Date().toISOString(),reset:new Date(Date.now()+3600000).toISOString()};
+   return {data:{eligible:true,product:id,version:'test',price:args.p_free?0:50,stock:args.p_free?stock:undefined}};
+  }
   if(name==='app_free_pack_today')return {data:!!fixture.paid};
   if(name==='app_next_free_pack')return {data:new Date(Date.now()+3600000).toISOString()};
   return rpc(name,args);
@@ -31,7 +37,7 @@ function packs(){
  window.orders=[];
  window.supabase.createClient=(_url,_key,opts)=>!opts?.accessToken?client:{
   async rpc(name,args){
-   if(name==='app_shop_checkout'){orders.push(args);return {data:samples().map(c=>c.card_id)}}
+   if(name==='app_shop_checkout'){orders.push(args);if(args.p_free)used.add(args.p_request);return {data:samples().map(c=>c.card_id)}}
    if(name==='app_pack_discoveries')return {data:[samples()[0].card_id]};
    throw Error(name);
   },
@@ -167,6 +173,7 @@ async function test(){
     assert.equal(orders.length,2);
     assert.deepEqual(orders[0],orders[1]);
     assert.ok(orders[0].p_free);
+    await q('.pack-opening').getByRole('button',{name:'Abrir outro grátis'}).waitFor();
     await q('.ea-view-pack').tap();
     await q('main[data-view=colecao] button[data-filter=pack][aria-pressed=true]').waitFor();
     assert.equal(await q('.wl-collection-cards .tcard').count(),5);
@@ -194,6 +201,31 @@ async function test(){
    await page.close();
   }
   assert.deepEqual(scenes[0],scenes[1]);
+  // A segunda abertura deve manter o preço zero, mesmo com saldo para comprar.
+  const free=await browser.newPage({viewport:{width:320,height:740},reducedMotion:'reduce'});
+  try{
+   free.setDefaultTimeout(7000);
+   free.on('pageerror',e=>errors.push(e.message));
+   await routeApp(free,writes,packs);
+   await free.goto(origin+'?login');
+   const q=s=>free.locator(s);
+   await q('.wl-welcome-dialog').waitFor();await free.keyboard.press('Escape');
+   await q('.ea-tabs [data-group=loja]').click();
+   await q('.ea-hub-loja').getByRole('button',{name:'Pacotes',exact:true}).click();
+   await q('.ea-pack-stock').filter({hasText:'Reserva 2/4'}).waitFor();
+   assert.match(await q('.ea-pack-stock').innerText(),/4\/5 dias ativos/);
+   await q('.wl-pack-details>button').click();
+   await q('.wl-envelope-trigger').click();
+   await q('.pack-opening').getByRole('button',{name:'Revelar todas'}).click();
+   await q('.pack-opening').getByRole('button',{name:'Abrir outro grátis'}).click();
+   await free.waitForFunction(()=>window.orders.length===2);
+   assert.deepEqual(await free.evaluate(()=>orders.map(o=>[o.p_free,o.p_quantity,o.p_price])),[[true,1,0],[true,1,0]]);
+   assert.equal(await free.evaluate(()=>new Set(orders.map(o=>o.p_request)).size),2);
+   await q('.ea-pack-stock').filter({hasText:'Reserva 0/4'}).waitFor({state:'attached'});
+   await free.waitForFunction(()=>document.querySelector('.wl-pack-pause:enabled'));
+   await free.evaluate(()=>{fixture.days=5;fixture.bonus=2;window.dispatchEvent(new Event('focus'))});
+   await q('.ea-pack-stock').filter({hasText:'2 de bônus'}).waitFor({state:'attached'});
+  }finally{await free.close()}
   // Uma compra simulada com moedas. Esta página usa a mesma interceptação local.
   const paid=await browser.newPage({hasTouch:true,viewport:{width:1366,height:850},reducedMotion:'reduce'});
   try{

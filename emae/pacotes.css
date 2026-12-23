@@ -1,4 +1,10 @@
 /* Vitrine */
+#root .wl-book .wl-pack-details .ea-pack-stock {
+  color:#eef6ef; font:400 .9rem/1.42 var(--ea-sans); overflow-wrap:anywhere;
+}
+#root .wl-book .wl-pack-details .ea-pack-stock strong {
+  color:#ffda89; font:700 1rem/1.4 var(--ea-sans);
+}
 #root .wl-book:has(main[data-view=pacotes]),#root .wl-book main[data-view=pacotes] {
   background:var(--ea-paper); color:var(--ea-ink);
 }

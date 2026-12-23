@@ -146,7 +146,7 @@ const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44
         <div class="over"><svg aria-hidden="true"><use href="#deck"/></svg>${t("Cartas colecionáveis","Collectible cards")}</div>
         <h2 id="albumTitle">${t("“Essa eu ainda","“I haven’t got")}<br>${t("não tenho!”","this one yet!”")}</h2>
         <p>${t("Você reconhece as pintas antes de ler o nome. É ele, o gato-maracajá que faltava na sua página da Mata Atlântica. E agora, pra quem você vai mostrar primeiro?","You recognize the spots before you read the name. It’s the margay, the one missing from your Atlantic Forest page. Who will you show first?")}</p>
-        <p>${t("Todo dia tem um pacote grátis no Ema'ẽ. Aos poucos, as fotos vão ocupando os álbuns dos biomas brasileiros. E se vier uma repetida? Pode ser justamente a que falta pra um amigo.","There’s a free pack every day in Ema'ẽ. Photo by photo, you fill albums from across Brazil’s biomes. Another copy? It could be just the card a friend has been looking for.")}</p>
+        <p>${t("Todo dia tem dois pacotes grátis no Ema'ẽ. Dá pra guardar até quatro. Aos poucos, as fotos vão ocupando os álbuns dos biomas brasileiros. E se vier uma repetida? Pode ser justamente a que falta pra um amigo.","Get two free packs every day in Ema'ẽ. You can save up to four. Photo by photo, you fill albums from across Brazil’s biomes. Another copy? It could be just the card a friend has been looking for.")}</p>
         <button class="btn pine" data-act="pack" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#pack"/></svg>${t("Espiar um pacote","Peek inside a pack")}</button><button id="moreart" class="under" aria-haspopup="dialog">${t("Ver outras capas","See other covers")}</button>
       </div>
     </div>
