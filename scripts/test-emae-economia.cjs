@@ -49,7 +49,11 @@ function fixtures(){
     await p.setViewportSize({width:n,height:844});await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow at '+n);
    };
-   await p.goto(origin);await shop();
+   const header=async amount=>{
+     await p.waitForFunction(v=>document.querySelector('.ea-player [data-unit=petals] b')?.textContent===v,String(amount));
+     assert.deepEqual(await q('.ea-player .ea-funds b').allTextContents(),['145','18',String(amount)]);
+   };
+   await p.goto(origin);await shop();await header(200);
    assert.match(await read('.ea-wallet'),/145 moedas/);assert.match(await read('.ea-wallet'),/200 Pétalas/);
    await click('.ea-wallet summary');assert.match(await read('.ea-wallet'),/10\/20/);
    for(const n of [320,390,768,1366,390])await width(n);
@@ -57,23 +61,23 @@ function fixtures(){
    await q('[data-look=safari_foto]').waitFor();assert.match(await read('.fs-balance'),/200 Pétalas/);
    await click('[data-look=safari_foto]');await click('[data-review-look=safari_foto]');
    assert.match(await read('.fs-purchase'),/136 Pétalas/);assert.match(await read('.fs-purchase'),/64 Pétalas/);
-   await click('.fs-purchase .fs-primary');await p.waitForFunction(()=>document.querySelector('.fs-balance')?.textContent.includes('64 Pétalas'));
+   await click('.fs-purchase .fs-primary');await p.waitForFunction(()=>document.querySelector('.fs-balance')?.textContent.includes('64 Pétalas'));await header(64);
    await q('.fs-tab').filter({hasText:'Cabeça'}).first().click();
    await click('[data-piece=bandana]');await click('.fs-controls .fs-primary');
    assert.match(await read('.fs-purchase'),/44 Pétalas/);await click('.fs-purchase .fs-primary');
-   await p.waitForFunction(()=>document.querySelector('.fs-balance')?.textContent.includes('44 Pétalas'));
+   await p.waitForFunction(()=>document.querySelector('.fs-balance')?.textContent.includes('44 Pétalas'));await header(44);
    await q('.fs-tab').filter({hasText:'Expedição'}).first().click();
    assert.match(await read('.fs-balance'),/145 moedas/);assert.match(await read('.fs-gear-list'),/5 moedas/);
    await click('.fr-entry[data-place=shop] button');await click('.fr-story .fr-primary');
    assert.match(await read('.fr-check'),/4 Pétalas/);await click('.fr-check .fr-primary');
-   await p.waitForFunction(()=>document.querySelector('.fr-dialog header')?.textContent.includes('4 Pétalas'));
+   await p.waitForFunction(()=>document.querySelector('.fr-dialog header')?.textContent.includes('4 Pétalas'));await header(4);
    await p.keyboard.press('Escape');await page('versos');
    await click('.vb-tile');assert.match(await read('.vb-trial'),/96 Pétalas/);
    assert(await q('.vb-trial .vb-foot .vb-primary').isDisabled());
    await p.keyboard.press('Escape');await p.evaluate(()=>economy.balance=100);
    await page('loja');await page('versos');await click('.vb-tile');
    await click('.vb-trial .vb-foot .vb-primary');await click('.vb-checkout .vb-primary');
-   await p.waitForFunction(()=>document.querySelector('.vb-coins')?.textContent.includes('0 Pétalas'));
+   await p.waitForFunction(()=>document.querySelector('.vb-coins')?.textContent.includes('0 Pétalas'));await header(0);
    await p.keyboard.press('Escape');await page('pacotes');
    await p.waitForFunction(()=>document.querySelector('.wl-pack-details')?.textContent.includes('120 moedas'));
    assert.match(await read('.wl-shop-balance'),/145/);
@@ -82,6 +86,7 @@ function fixtures(){
    assert.deepEqual(await p.evaluate(()=>economy.events[0][1].p_expected_items),['camera','chapeu','colete']);
    await shop();await p.evaluate(()=>economy.offline=true);await click('.ea-hub [data-to=loja]');
    await p.waitForFunction(()=>document.querySelector('.fs-root')?.innerText.includes('Tentar novamente'));
+   await header('—');
    assert.equal(await q('[data-piece]').count(),0);assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
    console.log('PASS • Wallet, 4 purchases, gear, packs, insufficient Petals, old server and responsive layout');
  }catch(e){console.log((await p.locator('body').innerText()).slice(-1100));throw e}

@@ -37,7 +37,7 @@ html:has(.wl-book[data-handheld=false]) {
   }
   & .ea-nav-head .ea-player:hover {background:var(--ea-tint); box-shadow:none}
   & .ea-nav-head .ea-player .ea-player-progress bdi {font-size:.94rem}
-  & .ea-nav-head .ea-funds {font-size:.86rem}
+  & .ea-nav-head .ea-funds {font-size:clamp(12px,.86rem,18px)}
   & .atlas-mobile-icons {display:block; container-type:inline-size; grid-column:2; grid-row:1; min-width:0}
   & .atlas-nav .ea-tabs {
     display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:center; gap:4px;

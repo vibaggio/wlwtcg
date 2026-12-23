@@ -63,9 +63,17 @@ async function check(browser,flags={}){
   await packMission.getByRole('button',{name:en?'Claim':'Resgatar',exact:true}).waitFor();
   assert.equal(await page.getByText(en?'Free pack':'Pacote grátis',{exact:true}).count(),1);
   await page.evaluate(()=>document.fonts.ready);
+  await page.waitForFunction(()=>document.querySelector('.ea-player [data-unit=petals] b')?.textContent==='500');
+  assert.ok((await q('.ea-player').getAttribute('aria-label')).includes(en?'Petals 500':'Pétalas 500'));
   const geometry=()=>page.evaluate(()=>{
     const rect=el=>el.getBoundingClientRect();
     const controls=[...document.querySelectorAll('.ea-nav-head .wl-signature,.ea-nav-head .ea-player,.ea-tabs button')];
+    const top=rect(controls[1]),rows=[...controls[1].querySelectorAll('.ea-funds')];
+    if(rows.length!==3||rows.some((row,i)=>{
+      const r=rect(row);
+      return r.top<top.top||r.bottom>top.bottom||r.right>top.right||r.left<top.left||
+        (i>0&&rect(rows[i-1]).bottom>r.top)||row.scrollWidth>row.clientWidth+1;
+    }))throw Error('Indicadores do perfil em '+innerWidth+' × '+innerHeight);
     const boxes=controls.map(el=>{
       const {x,y,width,height}=rect(el);
       if(width<44||height<44||x<0||y<0||x+width>innerWidth+1||y+height>innerHeight+1||
