@@ -406,11 +406,11 @@ jobs:
            });
 
            for(const [n,key] of [[2,'albuns'],[3,'especies']])await test(key,async()=>{await tab('colecao');await tap('.ea-segments button:nth-child('+n+')');await view(key);await scan(key)});
-           for(const [group,keys] of Object.entries({jogar:['trilhas','quiz','jogar','caderno'],loja:['pacotes','loja','versos','mercado','trocas','apoiador'],mais:['conquistas','ranking','instrucoes','sobre','feedback']})){
+           for(const [group,keys] of Object.entries({jogar:['trilhas','quiz','jogar','caderno'],loja:['pacotes','loja','versos','mercado','apoiador'],mais:['conquistas','ranking','instrucoes','sobre','feedback']})){
             await test('menu-'+group,async()=>{await tab(group);await view('menu-'+group);await scan('menu-'+group)});
             for(const key of keys)await test(key,async()=>{
              await tab(group);await view('menu-'+group);
-             if(['mercado','loja','trocas','versos'].includes(key)&&!(await q('.ea-hub [data-to="'+key+'"]').count())){console.log('QA restricted',key);return}
+             if(['mercado','loja','versos'].includes(key)&&!(await q('.ea-hub [data-to="'+key+'"]').count())){console.log('QA restricted',key);return}
              await row(key);await view(key);
              if(key==='pacotes'){
               await q('.wl-shop-balance strong').waitFor();

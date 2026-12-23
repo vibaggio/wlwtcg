@@ -220,7 +220,7 @@
     const collection=['colecao','especies','albuns'].includes(current);
     const group=items.find(item=>item.key===(hub||'colecao'));
     const t=(pt,eng)=>en?eng:pt;
-    const name=key=>key==='diario'?t('Diário de campo','Field diary'):key==='jornada'?t('Minha jornada','My journey'):key==='trocas'?t('Trocas','Trades'):label('tab_'+key);
+    const name=key=>key==='diario'?t('Diário de campo','Field diary'):key==='jornada'?t('Minha jornada','My journey'):label('tab_'+key);
     const title=hub?label('nav_'+hub):['diario','jornada'].includes(current)?name(current):null;
     const from=!previous||previous==='hoje'?t('Início','Home'):previous.startsWith('menu-')?label('nav_'+previous.slice(5)):previous==='jogador'?t('Perfil','Profile'):
       previous==='expedition'?t('Expedição','Expedition'):name(previous||'hoje');
@@ -238,7 +238,7 @@
       quiz:t('Individual ou em duelo','Solo or head-to-head'),caderno:t('Conservação','Conservation · PT'),
       pacotes:t('Abrir e descobrir cartas','Open and discover cards'),loja:t('Experimentar conjuntos','Try on sets'),
       versos:t('Testar nas suas cartas','Try on your cards'),mercado:t('Comprar e anunciar com moedas','Buy and list with coins'),
-      trocas:t('Negociar com outras pessoas','Trade with players'),apoiador:t('Apoiar o projeto','Support the project'),
+      apoiador:t('Apoiar o projeto','Support the project'),
       conta:t('Perfil, acesso e família','Profile, sign-in and family')
     };
     function row(key,title,action,sub){

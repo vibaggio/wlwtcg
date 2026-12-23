@@ -213,7 +213,7 @@ function Page({d,tab,go}){
    return h(F,null,tiles(change('issued','cards'),snapshot('Com dono',c.owned,c.holders+' colecionadores','users'),snapshot('Removidas',removed,'arquivo histórico','cards'),snapshot('No álbum',c.album,'colagens mantidas','content')),
     grid(chart('issued'),panel('Raridades','Cartas com dono · agora',donut(rarities,'cartas'))),
     h('div',{className:'ao-three'},panel('Modelos','Cartas com dono',bars(rowsOf(c.frames),true)),panel('Biomas das cartas','Cartas com dono',bars(rowsOf(c.biomes),true)),panel('Coleção','Posição atual',
-      stats(['Emissões registradas',number(c.minted)],['Sem dono',number(c.instances-c.owned)],['Em destaque',number(c.showcase)],['Para troca',number(c.forTrade)],['Float médio',number(c.float,4)],['Espécies com dono',number(c.unique)+' / '+c.species.length]))),
+      stats(['Emissões registradas',number(c.minted)],['Sem dono',number(c.instances-c.owned)],['Em destaque',number(c.showcase)],['Float médio',number(c.float,4)],['Espécies com dono',number(c.unique)+' / '+c.species.length]))),
     h(CardTable,{cards:c}),
     panel('Catálogo de espécies','Inventário atual, cobertura por jogador e presença no álbum.',
       table(['Espécie','Nome científico','Família','Conservação','Cópias','Donos','Colagens','Fotos'],c.species.map(x=>[x.name,x.scientific,x.family,x.conservation,x.copies,x.owners,x.pasted,x.photos]),'Buscar por espécie, família ou estado de conservação',10,4)),

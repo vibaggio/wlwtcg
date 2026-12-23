@@ -21,7 +21,7 @@ function install(){
   return {data:{version:1,today,to,from,clock:'2026-12-22T21:00:00Z',daily,active:7,previousActive:5,checkers:2,buyers:0,week:5,month:9,repeaters:3,
    snapshot:{users:11,admins:1,wealth:2500,medianLevel:3,photos:3,news:0},levels:{1:1,2:3},streaks:{'1 dia':3},modes:{quiz:3,pack:5},
    quiz:{started:4,completed:2,practice:1},difficulty:[],retention:[{k:1,eligible:0,returned:0}],games:{wins:3,draws:2,losses:0},
-   cards:{owned:11,instances:11,unique:2,holders:3,minted:14,album:3,showcase:0,forTrade:0,frames:{legacy:11},biomes:{Pantanal:11},
+   cards:{owned:11,instances:11,unique:2,holders:3,minted:14,album:3,showcase:0,frames:{legacy:11},biomes:{Pantanal:11},
      inventory:[['Anta','rara','Comum',7,7],['Arara','comum','Filme',4,4]],removed:[['Anta','comum','Comum',3]],
      species:Array.from({length:14},(_,i)=>({name:i?'Exemplo '+i:'Sabiá',family:'Família',copies:14-i,owners:1,pasted:0,photos:1}))},
    petals:{balance:879,earned:450,spent:180,earners:8,buyers:3},orders:{units:0,cost:0},market:{sales:0,volume:0},sources:{free:2},missions:{quiz:1},feedback:[],ledger:[],cycles:[{code:'aguas',starts:'2026-12-22T18:29:00Z',ends:'2027-01-05T18:29:00Z',goal:500,collective:480,points:523,players:6,qualified:6,projection:710}],events:[],trailFinds:{},outings:[],

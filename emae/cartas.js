@@ -117,7 +117,7 @@
         if(failed||!data)throw Error();
         if(data.frame===model){saved(model);return}
         const messages={
-          busy:t('Encerre o anúncio ou a proposta de troca antes de aplicar.','Close the listing or trade offer first.'),
+          busy:t('Retire o anúncio antes de aplicar a moldura.','Remove the listing before applying the frame.'),
           permanent:t('Este exemplar já tem uma moldura definitiva.','This copy already has a permanent frame.'),
           unavailable:t('Este exemplar saiu da sua coleção.','This copy is no longer in your collection.'),
           empty:t('Saldo insuficiente para esta moldura.','Insufficient balance for this frame.')
@@ -135,7 +135,7 @@
         h('section',{className:'ef-controls'},
           h('strong',null,card.common_name,card.serial_number?' · #'+card.serial_number:''),
           review?h('p',null,t('Você vai usar 1 aplicação de ','You will use 1 application of '),h('b',null,name(model)),
-            t('. A moldura ficará nesta carta para sempre, inclusive em trocas e vendas.','. This frame stays on this copy forever, even after a trade or sale.')):
+            t('. A moldura ficará nesta carta para sempre, mesmo após a venda.','. This frame stays on this copy forever, even after a sale.')):
           h(React.Fragment,null,
             h('label',null,t('Prévia','Preview'),
               h('select',{value:model,onChange:e=>choose(e.target.value)},
@@ -143,7 +143,7 @@
             wallet?h('p',{role:'status'},pool==='regular'?t('Saldo comum','Standard balance'):name(pool),' · ',left,
              left===0&&t(' — você pode experimentar sem gastar.',' — preview for free.')):
              !issue&&h('p',{role:'status'},t('Consultando saldo…','Loading balance…')),
-            h('small',null,t('A escolha só se torna permanente após sua confirmação. A moldura acompanha a carta em trocas e vendas.','Your choice becomes permanent only after you confirm. Frames stay with the card in trades and sales.'))),
+            h('small',null,t('A escolha só se torna permanente após sua confirmação. A moldura acompanha a carta na venda.','Your choice becomes permanent only after you confirm. Frames stay with the card when sold.'))),
           issue&&h('p',{role:'alert'},issue),
           h('footer',null,btn(review?t('Voltar','Back'):t('Fechar','Close'),close,{ref:back}),
             review?btn(busy?t('Aguarde…','Please wait…'):t('Confirmar aplicação','Confirm frame'),apply,{className:'ea-spec-primary'}):

@@ -34,9 +34,9 @@
    ['frames','colecao',0,t('Como funcionam as molduras de carta?','How do card frames work?'),
     t('Cada carta aleatória de pacote tem as mesmas chances para todos. Legado 97%, Atlas 1,5%, Caderneta 1% e Reserva 0,5%. Nos Dias de Campo de Áreas Úmidas, aniversário da primeira série e Fotografia de 2027, Legado passa a 96,5% e a moldura do evento tem 0,5% (Várzea, Jubileu ou Fotograma).',
       'Pack odds are the same for everyone. Legacy 97%, Atlas 1.5%, Caderneta 1% and Reserva 0.5%. During the 2027 Wetlands, First Series Anniversary and Photography Field Days, Legacy drops to 96.5% and the event frame gets 0.5% (Várzea, Jubileu or Fotograma).'),
-    t('Abrir coleção','Open collection'),'personalizar saldo apoio definir sorteio permanente chance troca venda frame trade',
-    t('Abra uma carta Legado e toque em Personalizar moldura para experimentar de graça. Com saldo, confirme para gastar uma aplicação. A moldura é definitiva, acompanha a carta nas trocas e vendas e mantém os atributos. Encerre anúncios e propostas de troca antes de aplicar. Os versos continuam independentes.',
-      'Open a Legacy copy and select Customize frame to preview it for free. With a balance, confirm to spend one application. The frame is permanent, stays on the card in trades and sales and leaves stats unchanged. Close listings and pending trades first. Card backs remain separate.')],
+    t('Abrir coleção','Open collection'),'personalizar saldo apoio definir sorteio permanente chance venda frame sale',
+    t('Abra uma carta Legado e toque em Personalizar moldura para experimentar de graça. Com saldo, confirme para gastar uma aplicação. A moldura é definitiva, acompanha a carta na venda e mantém os atributos. Retire o anúncio antes de aplicar. Os versos continuam independentes.',
+      'Open a Legacy copy and select Customize frame to preview it for free. With a balance, confirm to spend one application. The frame is permanent, stays on the card when sold and leaves stats unchanged. Remove the listing first. Card backs remain separate.')],
    ['petals','loja',0,t('Para que servem as Pétalas?','What are Petals for?'),
     t('Use Pétalas para escolher roupas, cenários, versos e outros visuais. Ganhe 10 pelo check-in e mais 10 pela primeira recompensa em moedas do dia no Quiz, nos Desafios ou na Revista. O máximo é 20 por dia, no horário de Brasília.',
       'Spend Petals on outfits, scenes, card backs and other cosmetics. Earn 10 for checking in and another 10 for your first coin reward of the day in Quiz, Challenges or Revista. The daily limit is 20, using Brasília time.'),
@@ -57,10 +57,10 @@
     t('Em Loja → Cosméticos → Conjuntos, escolha um conjunto para conferir o preço das peças e do cenário. Se faltarem dois ou mais itens pagos, o desconto é de 20% sobre o que falta. Se faltar apenas um, vale o preço avulso. Você nunca paga pelo que já tem. Depois da compra, toque em Salvar visual para usar a combinação.',
       'In Shop → Cosmetics → Sets, pick a set to review its items and scene. Save 20% when you need at least two paid items. A single missing item costs its regular price. You only pay for what you need. After purchase, select Save outfit to wear the set.'),
     t('Abrir cosméticos','Open cosmetics'),'cenário roupas visuais scene clothes outfit'],
-   ['trade','loja',0,t('Onde posso trocar ou vender cartas?','Where can I trade or sell cards?'),
-    t('Quando sua conta tem acesso, Loja → Trocas permite negociar com outra pessoa. Em Mercado, você pode comprar ou anunciar cartas por moedas. Confira os exemplares e os valores antes de confirmar.',
-      'If your account has access, go to Shop → Trades to swap with another player. In Market you can buy or list cards for coins. Check the cards and amounts before confirming.'),
-    null,'vitrine duplicates repetidas'],
+   ['market','loja',0,t('Onde posso comprar ou vender cartas?','Where can I buy or sell cards?'),
+    t('Se sua conta tiver acesso, abra Loja → Mercado. Para vender, escolha a carta e defina o preço em moedas. Confira a carta, o preço e a taxa antes de publicar. Você pode retirar o anúncio em Meus anúncios enquanto a carta não for vendida.',
+      'If your account has access, open Shop → Market. To sell, choose a card and set its price in coins. Review the card, price and fee before listing. You can remove an unsold card under My listings.'),
+    null,'moedas venda anúncios repetidas coins duplicates listings'],
    ['trilhas','trilhas',1,t('Como fotografo em Trilhas?','How do I take photos in Trilhas?'),
     t('Em Jogar → Trilhas, siga a marca dourada na saída guiada para treinar. Cada saída dura até três minutos. Escolha e revele até três fotos.',
       'Open Play → Trilhas. Follow the gold marker in Saída guiada to practise. Each outing lasts up to three minutes. Pick and reveal up to three photos. Trilhas is in Portuguese.'),
@@ -174,7 +174,7 @@
  const areas=[['Coleção','Collection'],['Enciclopédia','Encyclopedia'],['Desafios de Campo','Field Challenges'],
   ['Ranqueada','Ranked'],['Mercado','Market'],['Quiz','Quiz'],['Conquistas','Achievements'],['Álbuns','Albums'],
   ['Pacotes','Packs'],['Cartas','Cards'],['Conta e login','Account and login'],['Trilhas','Trilhas'],
-  ['Equilíbrio','Equilíbrio'],['Trocas','Trades'],['Outro','Other']];
+  ['Equilíbrio','Equilíbrio'],['Outro','Other']];
  function History({lang,revision}){
   const t=tr(lang),[result,set]=useState(null),[attempt,retry]=useState(0);
   useEffect(()=>{
