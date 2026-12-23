@@ -162,3 +162,5 @@ html:has(.ea-tier-dialog[open]) {overflow:hidden}
 @media(forced-colors:active){
   #root .wl-book main .ea-patron .ea-tiers-pick label:has(:checked) {outline:2px solid Highlight}
 }
+#root .wl-book main .ea-patron .ea-tier-list details p {margin:.6em 0; max-width:80ch}
+#root .wl-book main .ea-patron .ea-tier-list li {overflow-wrap:normal; hyphens:auto}

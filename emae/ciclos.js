@@ -128,6 +128,7 @@ window.EmaeCycles=(()=>{
      h('div',{className:'cy-row'},h('strong',null,message),h('span',{className:'cy-count'},people(participants))),
      h('div',{className:'cy-row cy-total'},h('div',null,h('b',null,points),h('span',null,' / '+goal+' '+t('pontos','points'))),h('strong',null,ratio+'%')),
      h('progress',{max:goal,value:Math.min(goal,points),'aria-label':progress}),
+     data.support_bonus>0&&h('small',{className:'cy-rule'},t('O total já inclui o bônus coletivo de apoio · ','Total includes the community support bonus · '),pts(data.support_bonus)),
      !victory&&h('div',{className:'cy-row cy-gap'},
        h('b',null,ended?(en?pts(gap)+' short':(gap===1?'Faltou ':'Faltaram ')+pts(gap)):
          (en?pts(gap)+' left':(gap===1?'Falta ':'Faltam ')+pts(gap))),

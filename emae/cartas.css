@@ -143,3 +143,20 @@ html:has(.ea-specimen[open]) { overflow:hidden }
 @media(max-width:400px) {
   #root .wl-book dialog.ea-specimen .ea-spec-actions { grid-template-columns:1fr }
 }
+#root .wl-book dialog.ea-specimen .ef-editor {
+  width:min(710px,95vw); max-height:94dvh; overflow:auto; overscroll-behavior:contain;
+  & .ef-grid {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:18px; align-items:center; margin-top:16px}
+  & .cs-print {width:min(100%,max(205px,38dvh)); margin:auto; aspect-ratio:63/88}
+  & .ef-controls {display:grid; gap:14px; grid-template-columns:minmax(0,1fr)}
+  & label,& p {margin:0; color:inherit; font:inherit}
+  & small {color:var(--ea-soft); font:400 .92rem/1.4 var(--ea-sans)}
+  & select {display:block; width:100%; margin:5px 0 0; padding:9px; background:var(--ea-paper); color:inherit; font:inherit; min-height:44px; border-radius:10px; border:1px solid var(--ea-line)}
+  & footer {display:flex; flex-wrap:wrap; gap:8px; align-items:stretch}
+  & footer button {flex:1 1 auto}
+  & p[role=alert] {color:var(--danger)}
+  @media(max-width:620px) {
+    & .ef-grid {grid-template-columns:minmax(0,1fr); gap:12px; margin-top:10px}
+    & .ef-controls {gap:9px}
+    & .cs-print {width:min(100%,max(180px,29dvh))}
+  }
+}
