@@ -116,8 +116,8 @@
 }
 #root .wl-book .ea-link-group {display:grid; align-content:start; gap:10px; min-width:0}
 #root .wl-book[data-handheld=true] .ea-link-group:first-child h2 {display:none}
-#root .wl-book .ea-store-tiles .ea-destination:only-child {grid-column:1/-1; flex-direction:row; align-items:center}
-#root .wl-book .ea-store-tiles .ea-destination:only-child .ea-arrow {display:block}
+#root .wl-book .ea-store-tiles .ea-destination:last-child:nth-child(odd) {grid-column:1/-1; flex-direction:row; align-items:center}
+#root .wl-book .ea-store-tiles .ea-destination:last-child:nth-child(odd) .ea-arrow {display:block}
 #root .wl-book .ea-shortcuts {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
 #root .wl-book .ea-shortcuts button {
   display:flex; flex-direction:column; justify-content:start; align-items:center; gap:10px; padding:12px 2px; min-width:0;

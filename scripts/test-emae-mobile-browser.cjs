@@ -273,8 +273,8 @@ async function check(browser,flags={}){
   await tab('jogar');await view('menu-jogar');
   assert.deepEqual(await q('.ea-hub button').evaluateAll(list=>list.map(b=>b.dataset.to)),['trilhas','quiz','jogar','caderno']);
   await tab('loja');await view('menu-loja');
-  assert.equal(await q('.ea-store-tiles button').count(),flags.shop===false?1:4);
-  assert.equal(await q('.ea-hub [data-to=trocas]').count(),0);
+  assert.equal(await q('.ea-store-tiles button').count(),flags.shop===false?1:3);
+  assert.equal(await q('.ea-hub [data-to=trocas],.ea-hub [data-to=mercado]').count(),0);
   await action('personal');await q('dialog .fs-item').first().waitFor();await overlay();
   assert.equal(await q('dialog .ea-bridge').count(),flags.shop===false?0:1);
   await page.goBack();await closed();await view('menu-loja');

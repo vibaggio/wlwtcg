@@ -94,7 +94,7 @@ jobs:
             const routes=[
               ['colecao','Coleção','colecao'],['albuns','Álbuns','colecao'],['especies','Enciclopédia','colecao'],
               ['quiz','Quiz','jogar'],['trilhas','Trilhas','jogar'],['jogar','Desafios','jogar'],
-              ['caderno','Equilíbrio','jogar'],['pacotes','Pacotes','loja'],['mercado','Mercado','loja'],
+              ['caderno','Equilíbrio','jogar'],['pacotes','Pacotes','loja'],
               ['loja','Cosméticos','loja'],['apoiador','Apoiador','loja'],
               ['conquistas','Conquistas','mais'],['ranking','Ranking','mais'],['conta','Conta','mais'],['instrucoes','Instruções','mais'],['hoje','Hoje','hoje']]
             let failures=0
@@ -109,7 +109,7 @@ jobs:
                 try{
                   const nav=page.locator('.atlas-list')
                   const find=root=>root.getByRole('button',{name:new RegExp('^'+label+'(?: |$)')})
-                  if(!await nav.locator('button').filter({hasText:label}).count() && ['mercado','loja'].includes(key)){
+                  if(!await nav.locator('button').filter({hasText:label}).count() && ['loja'].includes(key)){
                     console.log('Unavailable '+stage);continue
                   }
                   if(mobile){

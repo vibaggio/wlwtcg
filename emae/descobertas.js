@@ -4,8 +4,8 @@ window.EmaeDiscoveries=(()=>{
  const h=React.createElement,{useState,useEffect,useLayoutEffect,useRef}=React;
  const tracks={
   natural:['Naturalista','Naturalist','Jardim de nativas','Native garden','Espécies descobertas','Species discovered','Famílias diferentes','Different families',
-   'Encontre novas espécies na Coleção. Cartas repetidas não somam. A descoberta continua valendo se você vender a carta.',
-   'Discover new species in Collection. Copies count once. Selling a card does not erase the discovery.'],
+   'Encontre novas espécies na Coleção. Cartas repetidas não somam. A descoberta continua valendo se você devolver a carta.',
+   'Discover new species in Collection. Copies count once. Returning a card does not erase the discovery.'],
   photo:['Fotógrafo','Photographer','Galeria fotográfica','Photo gallery','Espécies fotografadas','Species photographed','Biomas com foto','Biomes photographed',
    'Fotografe em saídas livres de Trilhas. Uma publicação antiga também comprova a espécie, mas só a foto com trilha registrada conta para o bioma.',
    'Take photos on free outings in Trilhas. Past publications also prove a species, but the biome needs a recorded trail.'],
