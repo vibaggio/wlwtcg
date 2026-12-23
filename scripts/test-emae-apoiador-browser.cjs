@@ -33,8 +33,9 @@ async function test(){
   };
   const matrix=async (indexes,only=false)=>{
    const rows=await modal.locator('tbody tr').evaluateAll(rows=>rows.map(row=>
-    [...row.querySelectorAll('td')].map(c=>!!c.querySelector('svg'))));
-   const expected=[0,0,0,1,1,2,2,2,3,3].map(level=>indexes.map(index=>index>=level));
+    [...row.querySelectorAll('td')].map(c=>c.textContent)));
+   const en=(await modal.locator('h2').textContent()).includes('Compare');
+   const expected=[indexes.map(i=>'R$ '+(9+i*10)+(en?'.90':',90')),indexes.map(i=>String([1,2,3,5][i])),indexes.map(i=>'+'+5*(i+1)+'%'),indexes.map(()=>'1')];
    assert.deepEqual(rows,only?expected.filter(row=>row[0]!==row[1]):expected);
   };
   const close=async escape=>{
@@ -48,7 +49,7 @@ async function test(){
   await area.getByText('© Felipe Peters').waitFor();
   assert.equal(await area.locator('a,form,input:not([type=radio])').count(),0);
   assert.match(await area.innerText(),/Em breve/i);
-  assert.doesNotMatch(await area.innerText(),/R\$|\bAssinar\b/i);
+  assert.doesNotMatch(await area.innerText(),/\bAssinar\b/i);
   const baseline=await page.evaluate(()=>calls.length);
   for(const w of widths)await fit(w,'intro');
   await fit(1366);
@@ -57,18 +58,16 @@ async function test(){
    if(!i)await levels.first().focus();else await page.keyboard.press('ArrowRight');
    assert.ok(await area.getByRole('radio',{name,exact:true}).isChecked());
    assert.equal(await panel.locator('h3').textContent(),name);
-   assert.equal(await panel.locator('li:visible').count(),[3,2,3,2][i]);
-   if(i)await panel.locator('summary').click();
-   assert.equal(await panel.locator('li:visible').count(),[3,5,8,10][i]);
-   if(i){await panel.locator('summary').click();await levels.nth(i).focus()}
+   assert.equal(await panel.locator('li:visible').count(),3);
+   assert.match(await panel.innerText(),/R\$ /);
+   await panel.locator('summary').click();
+   assert.match(await panel.innerText(),/Atlas, Caderneta ou Reserva/);
+   await panel.locator('summary').click();await levels.nth(i).focus();
   }
-  await panel.locator('summary').click();
-  const all=await panel.locator('li').allTextContents();
-  assert.equal(new Set(all).size,10);
-  assert.ok(all.includes('Um pacote extra por mês')&&all.includes('Um pacote grátis a mais por semana'));
+  assert.doesNotMatch(await area.innerText(),/pacote extra|acesso antecipado|verso exclusivo/i);
   await snapshot('patron');
   await compare.focus();await page.keyboard.press('Enter');await modal.waitFor();
-  assert.deepEqual((await modal.locator('tbody th').allTextContents()).sort(),all.sort());
+  assert.equal(await modal.locator('tbody th').count(),4);
   for(const w of widths){
    await fit(w,'comparison');
    await matrix(w>660?[0,1,2,3]:[2,3],w<=660);
@@ -102,7 +101,7 @@ async function test(){
    await area.locator('label').nth(i).click();
    assert.ok(await area.getByRole('radio',{name,exact:true}).isChecked());
    if(i)await panel.locator('summary').click();
-   assert.equal(await panel.locator('li:visible').count(),[3,5,8,10][i]);
+   assert.equal(await panel.locator('li:visible').count(),3);
   }
   for(const w of widths)await fit(w,'dark');
   await compare.tap();await modal.waitFor();await matrix([2,3],true);await fit(320,'en-pair');

@@ -72,6 +72,7 @@
       h('details',{className:'ea-spec-edition'},
         h('summary',null,t('Detalhes da carta','Card details')),
         h('dl',{className:'ea-spec-data'},
+          row(t('Moldura','Frame'),globalThis.WildLensCards?.modelName?.(card.frame_key||'legacy',en)),
           row(t('Acabamento','Finish'),finish),
           row(t('Número de série','Serial number'),card.serial_number?'#'+card.serial_number+(card.max_supply?' / '+card.max_supply:''):null),
           !notebook&&ATTR_ORDER.map(key=>{
@@ -84,9 +85,81 @@
           'The bar shows the average position of mass, length and lifespan within the species’ ranges. Below 0.06 the card is reverse legendary. At 0.94 or above it is legendary. Holographic foil is a separate finish.'))));
   }
 
-  function Specimen({c:card,lang,onClose,onNavigate,manage,showcase,onToggleShowcase,onPaste,onRelease}){
+  // A prévia usa a mesma frente da coleção. Só o servidor pode alterar o exemplar.
+  function FramePicker({card,lang,t,cancel,saved}){
+    const dlg=useDialog(),title=React.useId(),sending=useRef(false),back=useRef(null);
+    const [wallet,setWallet]=useState(null),[model,choose]=useState('legacy');
+    const [review,ask]=useState(false),[busy,wait]=useState(false),[issue,error]=useState('');
+    const [retry,again]=useState(0);
+    const name=key=>WildLensCards.modelName(key,lang==='en');
+    const special=['water','film','sun'];
+    const pool=special.includes(model)?model:'regular';
+    const left=wallet?.[pool]||0;
+    const models=['legacy','atlas','kraft','jade',...special.filter(key=>wallet?.[key]>0)];
+    React.useEffect(()=>{
+      let active=true;
+      (async()=>{
+        try{
+          const result=await db.rpc('app_frame_wallet');
+          if(result.error||!Number.isInteger(result.data?.regular))throw Error();
+          if(active)setWallet(result.data);
+        }catch{if(active)error(t('Saldo indisponível.','Balance unavailable.'))}
+      })();
+      return ()=>{active=false};
+    },[retry]);
+    useLayoutEffect(()=>{if(review)back.current?.focus()},[review]);
+    function close(){if(!sending.current){if(review)ask(false);else cancel()}}
+    async function apply(){
+      if(!review||sending.current||model==='legacy'||left<1)return;
+      sending.current=true;wait(true);error('');
+      try{
+        const {data,error:failed}=await db.rpc('app_apply_frame',{p_card:card.card_id,p_model:model});
+        if(failed||!data)throw Error();
+        if(data.frame===model){saved(model);return}
+        const messages={
+          busy:t('Encerre o anúncio ou a proposta de troca antes de aplicar.','Close the listing or trade offer first.'),
+          permanent:t('Este exemplar já tem uma moldura definitiva.','This copy already has a permanent frame.'),
+          unavailable:t('Este exemplar saiu da sua coleção.','This copy is no longer in your collection.'),
+          empty:t('Saldo insuficiente para esta moldura.','Insufficient balance for this frame.')
+        };
+        error(messages[data.error]||t('Confira sua coleção.','Check your collection.'));
+      }catch{error(t('Não foi possível confirmar. Confira a coleção antes de repetir.','Could not confirm. Check your collection before trying again.'))}
+      finally{sending.current=false;wait(false);ask(false)}
+    }
+    const btn=(label,click,opts={})=>h('button',{type:'button',disabled:busy,onClick:click,...opts},label);
+    return h('dialog',{className:'ea-spec-confirm ef-editor',ref:dlg,'aria-labelledby':title,
+      onCancel:e=>dismiss(e,close),onClick:e=>dismiss(e,close)},
+      h('h3',{id:title},review?t('Tornar esta moldura definitiva?','Make this frame permanent?'):t('Personalizar moldura','Customize frame')),
+      h('section',{className:'ef-grid'},
+        h('section',{className:'cs-print'},h(WildLensCards.Face,{c:card,lang,model,notebookView:React.useContext(NotebookView)})),
+        h('section',{className:'ef-controls'},
+          h('strong',null,card.common_name,card.serial_number?' · #'+card.serial_number:''),
+          review?h('p',null,t('Você vai usar 1 aplicação de ','You will use 1 application of '),h('b',null,name(model)),
+            t('. A moldura ficará nesta carta para sempre, inclusive em trocas e vendas.','. This frame stays on this copy forever, even after a trade or sale.')):
+          h(React.Fragment,null,
+            h('label',null,t('Prévia','Preview'),
+              h('select',{value:model,onChange:e=>choose(e.target.value)},
+               models.map(k=>h('option',{key:k,value:k},name(k))))),
+            wallet?h('p',{role:'status'},pool==='regular'?t('Saldo comum','Standard balance'):name(pool),' · ',left,
+             left===0&&t(' — você pode experimentar sem gastar.',' — preview for free.')):
+             !issue&&h('p',{role:'status'},t('Consultando saldo…','Loading balance…')),
+            h('small',null,t('A escolha só se torna permanente após sua confirmação. A moldura acompanha a carta em trocas e vendas.','Your choice becomes permanent only after you confirm. Frames stay with the card in trades and sales.'))),
+          issue&&h('p',{role:'alert'},issue),
+          h('footer',null,btn(review?t('Voltar','Back'):t('Fechar','Close'),close,{ref:back}),
+            review?btn(busy?t('Aguarde…','Please wait…'):t('Confirmar aplicação','Confirm frame'),apply,{className:'ea-spec-primary'}):
+            issue&&!wallet?btn(t('Tentar novamente','Retry'),()=>{error('');again(n=>n+1)}):
+            !issue&&left>0&&model!=='legacy'&&btn(t('Aplicar moldura','Apply frame'),()=>ask(true),{className:'ea-spec-primary'})))));
+  }
+  function Specimen({c:original,lang,onClose,onNavigate,manage,showcase,onToggleShowcase,onPaste,onRelease}){
     const notebook=React.useContext(NotebookView),dialog=useDialog(),scene=useRef(null),scroll=useRef(null);
     const id=React.useId(),lock=useRef(false),zoomButton=useRef(null),closeButton=useRef(null);
+    const [editing,edit]=useState(false),[applied,setApplied]=useState('');
+    const card=applied?{...original,frame_key:applied}:original;
+    function saved(model){
+      setApplied(model);edit(false);showPhoto(false);flip(false);
+      window.dispatchEvent(new CustomEvent('emae:frame',{detail:{id:card.card_id,model}}));
+      closeButton.current?.focus();
+    }
     const [picking,pick]=useState(false);
     const [back,flip]=useState(false),[photo,showPhoto]=useState(false),[broken,fail]=useState(false);
     const [zoom,enlarge]=useState(false),[confirm,ask]=useState(null),[busy,wait]=useState(false),[error,report]=useState('');
@@ -176,15 +249,19 @@
           h('h2',{id},card.common_name),card.scientific_name&&h('em',null,card.scientific_name),
           card.alt_art&&h('span',{className:'ea-spec-alt'},t('Arte alternativa','Alternate art')),
           h(Facts,{card,notebook,lang,t}),
+          applied&&h('p',{role:'status'},t('Moldura definitiva aplicada · ','Permanent frame applied · '),WildLensCards.modelName(applied,lang==='en')),
           h('div',{className:'ea-spec-actions'},
             onNavigate&&action('book',t('Ver na Enciclopédia','View in the Encyclopedia'),()=>{
               window.__focusSpecies=card.common_name;onNavigate('especies');onClose();
             },{className:'ea-spec-primary'}),
+            manage&&card.owner_id&&card.frame_key==='legacy'&&window.WildLensCards?.modelName&&
+              action('card',t('Personalizar moldura','Customize frame'),()=>edit(true),{'aria-haspopup':'dialog'}),
             manage&&card.owner_id&&window.EmaeVersos&&action('card',t('Verso desta carta','Back for this card'),()=>pick(true),{'aria-haspopup':'dialog'}),
             manage&&onToggleShowcase&&action('star',showcase?t('Tirar dos destaques','Remove from showcase'):t('Destacar carta','Showcase card'),()=>run('showcase'),{'data-operation':'showcase','aria-pressed':!!showcase}),
             manage&&onPaste&&action('album',t('Colar no álbum','Paste into album'),()=>{report('');ask('paste')},{'data-operation':'paste','aria-haspopup':'dialog'}),
             manage&&onRelease&&action('back',t('Devolver carta','Return card'),()=>{report('');ask('return')},{'data-operation':'return',className:'ea-spec-return','aria-haspopup':'dialog'})),
           error&&h('p',{role:'alert'},error))),
+      editing&&h(FramePicker,{card,lang,t,cancel:()=>edit(false),saved}),
       picking&&h(EmaeVersos.Picker,{userId:card.owner_id,card,lang,close:()=>pick(false),onSave:()=>{showPhoto(false);flip(true)}}),
       confirm&&h(Confirm,{card,t,kind:confirm,busy,run,cancel:stop}));
   }

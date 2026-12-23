@@ -3,20 +3,17 @@
  if(typeof React==='undefined'||typeof ApoiadorTab!=='function')return;
  const {createElement:h,useState,useRef,useEffect}=React;
  const tiers=[
-  {name:['Semente','Seed'],benefits:[
-   ['seal','Selo de apoio no perfil','Supporter badge on your profile'],
-   ['pack','Um pacote grátis a mais por semana','One extra free pack per week'],
-   ['credits','Seu nome nos créditos','Your name in the credits']]},
-  {name:['Broto','Sprout'],benefits:[
-   ['back','Um verso de carta exclusivo','An exclusive card back'],
-   ['bird','Acesso antecipado a novas espécies','Early access to new species']]},
-  {name:['Árvore','Tree'],benefits:[
-   ['frame','Uma moldura de carta exclusiva','An exclusive card frame'],
-   ['compass','Acesso antecipado a recursos','Early access to features'],
-   ['calendar','Um pacote extra por mês','One extra pack per month']]},
-  {name:['Floresta','Forest'],benefits:[
-   ['style','O conjunto completo de cosméticos','The full set of cosmetics'],
-   ['star','Um selo especial no perfil','A special profile seal']]}
+  {name:['Semente','Seed'],price:9,uses:1,bonus:5},
+  {name:['Broto','Sprout'],price:19,uses:2,bonus:10},
+  {name:['Árvore','Tree'],price:29,uses:3,bonus:15},
+  {name:['Floresta','Forest'],price:39,uses:5,bonus:20}
+ ];
+ const price=(level,en)=>'R$ '+level.price+(en?'.90':',90');
+ const rows=[
+  ['Mensalidade','Monthly price',price],
+  ['Aplicações por mês','Applications per month',level=>level.uses],
+  ['Bônus coletivo','Community bonus',level=>'+'+level.bonus+'%'],
+  ['Aplicação extra por edição especial','Extra application per special event',()=>1]
  ];
  const lines={
   heart:'M20 5C17 2 13 4 12 7 10 3 6 3 4 5 0 9 4 15 12 21 20 15 24 9 20 5Z',
@@ -65,21 +62,21 @@
     h('figcaption',null,'© Felipe Peters')),
    h('div',null,h('strong',null,icon('heart'),en?'Coming soon':'Em breve'),
     h('h1',null,en?"Supporting Ema'ẽ":"Apoio ao Ema'ẽ"),
-    h('p',null,en?'Monthly support helps keep the game running. Look for subscription dates and prices under News on Home.':
-     'O apoio mensal ajuda a manter o jogo. Vamos anunciar a abertura das assinaturas e os valores em Início, na seção Novidades.')));
- }
- function Benefits({items,en}){
-  return h('ul',null,items.map(([symbol,pt,eng])=>h('li',{key:symbol},h('span',null,icon(symbol)),en?eng:pt)));
+    h('p',null,en?'Preview the plans. Subscriptions are closed. You can already try frames in your collection for free.':
+     'Conheça os planos antes da abertura das assinaturas. Já dá para experimentar as molduras na sua coleção de graça.')));
  }
  function Overview({active,en}){
-  const previous=tiers.slice(0,active).flatMap(t=>t.benefits);
-  const tier=tiers[active],count=tier.benefits.length+previous.length;
+  const level=tiers[active],n=level.uses,b='+'+level.bonus+'%';
   return h('section',{key:active,className:'ea-tier-list','aria-labelledby':'ea-tier-title'},
-   h('div',null,h('h3',{id:'ea-tier-title'},tier.name[+en]),h('span',null,count+(en?' benefits':' benefícios'))),
-   h(Benefits,{items:tier.benefits,en}),
-   active>0&&h('details',null,
-    h('summary',null,(en?'Also includes all benefits of ':'Também inclui todos os benefícios de ')+tiers[active-1].name[+en]),
-    h(Benefits,{items:previous,en})));
+   h('div',null,h('h3',{id:'ea-tier-title'},level.name[+en]),h('span',null,price(level,en)+(en?' / month':' / mês'))),
+   h('ul',null,
+    h('li',null,h('span',null,icon('frame')),en?n+(n===1?' frame application':' frame applications')+' per month':n+(n===1?' aplicação de moldura':' aplicações de moldura')+' por mês'),
+    h('li',null,h('span',null,icon('calendar')),en?'1 extra use of each event frame':'1 aplicação extra da moldura de cada edição especial'),
+    h('li',null,h('span',null,icon('compass')),b+(en?' toward the shared Nature Cycles goal':' para a meta coletiva dos Ciclos da Natureza'))),
+   h('details',null,h('summary',null,en?'How does it work?':'Como funciona?'),
+    h('p',null,en?'Pick a Legacy copy in Collection and preview Atlas, Caderneta or Reserva. Once confirmed, the frame stays with the card in trades and sales.':'Na Coleção, escolha uma carta Legado e experimente Atlas, Caderneta ou Reserva. Após a confirmação, a moldura fica na carta para sempre, inclusive em trocas e vendas.'),
+    h('p',null,en?'Active supporters get one extra application of the featured frame per event. Both balances carry over after cancellation.':'Quem tem apoio ativo durante o evento ganha uma aplicação da moldura em destaque. Os dois saldos acumulam e ficam disponíveis após o cancelamento.'),
+    h('p',null,en?'The community bonus uses up to 80 points per person. All bonuses combined are capped at 10% of the goal. Personal rewards and rankings stay the same.':'O bônus usa até 80 pontos por pessoa. A soma dos bônus tem limite de 10% da meta. Pontuação pessoal, classificação e requisitos individuais continuam iguais.')));
  }
  function Compare({active,en,dismiss}){
   const ref=useRef(null);
@@ -101,16 +98,10 @@
     onChange:e=>setPair(pair.map((n,j)=>pos===j?Number(e.target.value):n))},
     tiers.map((tier,i)=>h('option',{key:i,value:i,disabled:i===pair[1-pos]},tier.name[+en])));
   }
-  function benefitRow([id,pt,eng],level){
-   return h('tr',{key:id},h('th',{scope:'row'},en?eng:pt),columns.map((i,pos)=>{
-    const included=i>=level;
-    return h('td',{key:pos},h('span',{'aria-hidden':true},included?icon('check'):'—'),
-     h('span',{className:'ea-tier-sr'},included?(en?'Included':'Incluído'):(en?'Not included':'Não incluído')));
-   }));
-  }
-  const rows=tiers.flatMap(({benefits},level)=>{
-   if(compact&&differences&&(pair[0]>=level)===(pair[1]>=level))return [];
-   return benefits.map(item=>benefitRow(item,level));
+  const body=rows.map(([pt,eng,value])=>{
+   const cells=columns.map(i=>value(tiers[i],en));
+   if(compact&&differences&&cells[0]===cells[1])return null;
+   return h('tr',{key:pt},h('th',{scope:'row'},en?eng:pt),cells.map((cell,i)=>h('td',{key:i},cell)));
   });
   const title=en?'Compare levels':'Comparar níveis';
   return h('dialog',{ref,className:'ea-tier-dialog','aria-labelledby':'ea-tier-heading',onClose:dismiss},
@@ -123,7 +114,7 @@
     h('table',{'aria-label':title},
      h('thead',null,h('tr',null,h('th',{scope:'col'},en?'Benefit':'Benefício'),
       columns.map((i,pos)=>h('th',{scope:'col',key:pos},heading(i,pos))))),
-     h('tbody',null,rows))));
+     h('tbody',null,body))));
  }
  ApoiadorTab=function Supporter({lang}){
   const en=lang==='en',[active,pick]=useState(0),[comparing,compare]=useState(false);
@@ -139,8 +130,8 @@
    h('div',{'aria-live':'polite'},h(Overview,{active,en})),
    h('div',{className:'ea-tier-fair'},icon('fair'),
     h('p',null,h('strong',null,en?'Fair play. ':'Jogo justo. '),en?
-     'Benefits are fixed and known in advance. Support gives no advantage in ranked matches.':
-     'Os benefícios são fixos e conhecidos de antemão. O apoio não dá vantagem nas partidas ranqueadas.')),
+     'Everyone gets the same pack odds. Support lets you choose a specific frame. We keep paid rewards predictable so players and families know what they get.':
+     'Os pacotes têm as mesmas chances para todos. No apoio, você escolhe a moldura sem sorteio. Assim, jogadores e famílias sabem de antemão o que vão receber.')),
    comparing&&h(Compare,{active,en,dismiss:()=>compare(false)}));
  };
 })();
