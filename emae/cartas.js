@@ -150,7 +150,7 @@
             issue&&!wallet?btn(t('Tentar novamente','Retry'),()=>{error('');again(n=>n+1)}):
             !issue&&left>0&&model!=='legacy'&&btn(t('Aplicar moldura','Apply frame'),()=>ask(true),{className:'ea-spec-primary'})))));
   }
-  function Specimen({c:original,lang,onClose,onNavigate,manage,showcase,onToggleShowcase,onPaste,onRelease}){
+  function Specimen({c:original,lang,onClose,onNavigate,manage,showMarket,showcase,onToggleShowcase,onPaste,onRelease}){
     const notebook=React.useContext(NotebookView),dialog=useDialog(),scene=useRef(null),scroll=useRef(null);
     const id=React.useId(),lock=useRef(false),zoomButton=useRef(null),closeButton=useRef(null);
     const [editing,edit]=useState(false),[applied,setApplied]=useState('');
@@ -254,6 +254,7 @@
             onNavigate&&action('book',t('Ver na Enciclopédia','View in the Encyclopedia'),()=>{
               window.__focusSpecies=card.common_name;onNavigate('especies');onClose();
             },{className:'ea-spec-primary'}),
+            showMarket&&window.EmaePrices&&h(EmaePrices.Button,{card,lang}),
             manage&&card.owner_id&&card.frame_key==='legacy'&&window.WildLensCards?.modelName&&
               action('card',t('Personalizar moldura','Customize frame'),()=>edit(true),{'aria-haspopup':'dialog'}),
             manage&&card.owner_id&&window.EmaeVersos&&action('card',t('Verso desta carta','Back for this card'),()=>pick(true),{'aria-haspopup':'dialog'}),

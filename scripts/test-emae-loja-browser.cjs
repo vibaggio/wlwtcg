@@ -146,7 +146,7 @@ async function test(){
   await q('.ea-picker .ea-copy').first().click();
   const price=q('.ea-sale input');
   for(const invalid of ['-10','0','2.5','3e2','9007199254740992']){
-   await price.fill(invalid);assert.ok(await q('.ea-sale button').isDisabled());
+   await price.fill(invalid);assert.ok(await q('.ea-sale button.ea-main').isDisabled());
   }
   await price.fill('80');await sizes('sale');
   await price.press('Enter');await q('.ea-review').waitFor();
