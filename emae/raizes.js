@@ -5,8 +5,8 @@ window.EmaeRoots=(()=>{
  const h=React.createElement,{useState,useEffect,useLayoutEffect,useRef}=React;
  const flora={
   ipe:['Ipê-amarelo','Yellow ipê','espécies descobertas','species discovered',
-   'Descubra espécies na Coleção. As descobertas registradas continuam valendo ao colar ou trocar cartas.',
-   'Discover species in Collection. Recorded discoveries still count after pasting or trading cards.','borboleta-azul','blue butterfly'],
+   'Descubra espécies na Coleção. As descobertas registradas continuam valendo ao colar ou vender cartas.',
+   'Discover species in Collection. Recorded discoveries still count after pasting or selling cards.','borboleta-azul','blue butterfly'],
   araucaria:['Araucária','Paraná pine','dias de atividade','active days',
    'Faça o check-in ou jogue em dias diferentes. Os dias não precisam ser seguidos.',
    'Check in or play on different days. No streak required.','gralha-azul','azure jay'],

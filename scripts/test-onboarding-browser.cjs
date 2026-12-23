@@ -44,7 +44,7 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  const shopH=h;
  `+dialogSource+`
  const root=ReactDOM.createRoot(document.getElementById('root'));
- function pack(lang,n=5,known=true,exchange=false,fromCollection=false,discoveryIds=['id0']){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,species_id:'sp'+i,common_name:'Animal '+i,serial_number:100+i,scientific_name:'Species '+i,family:'Family '+i,primary_biome:'Pantanal',conservation_status:'LC',rarity_tier:['comum','incomum','rara','lendaria','lendaria_reversa'][i],alt_art:i===0}));root.render(h(PackReveal,{key:lang+count+n+discoveryIds.join(','),cards,lang,userId:'test-user',target:'biome:Pantanal',showExchange:exchange,fromCollection,goTrail:id=>navigation='trail:'+id,onOpenDiary:()=>navigation='diary',onNavigate:v=>navigation=v,summary:{newIds:['sp0'],names:['Animal 0'],alts:[],discoveries:discoveryIds,discoveriesKnown:known},coins:0,onClose:()=>navigation='closed'}))}
+ function pack(lang,n=5,known=true,showMarket=false,fromCollection=false,discoveryIds=['id0']){const cards=Array.from({length:n},(_,i)=>({card_id:'id'+i,species_id:'sp'+i,common_name:'Animal '+i,serial_number:100+i,scientific_name:'Species '+i,family:'Family '+i,primary_biome:'Pantanal',conservation_status:'LC',rarity_tier:['comum','incomum','rara','lendaria','lendaria_reversa'][i],alt_art:i===0}));root.render(h(PackReveal,{key:lang+count+n+discoveryIds.join(','),cards,lang,userId:'test-user',target:'biome:Pantanal',showMarket,fromCollection,goTrail:id=>navigation='trail:'+id,onOpenDiary:()=>navigation='diary',onNavigate:v=>navigation=v,summary:{newIds:['sp0'],names:['Animal 0'],alts:[],discoveries:discoveryIds,discoveriesKnown:known},coins:0,onClose:()=>navigation='closed'}))}
  function overlayPack(lang){
    const cards=[0,1,2].map(i=>({card_id:'overlay'+i,species_id:'sp'+i,common_name:'Animal '+i,scientific_name:'Species '+i,serial_number:100+i,family:'Family '+i,primary_biome:'Pantanal',conservation_status:'LC',rarity_tier:'comum'}));
    function Scene(){
@@ -248,8 +248,7 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.getByRole('button',{name:'Revelar todas'}).click();
  await page.getByRole('button',{name:'Consultar mercado'}).click();
  assert.equal(await page.evaluate(()=>navigation),'mercado');
- await page.getByRole('button',{name:'Consultar trocas'}).click();
- assert.equal(await page.evaluate(()=>navigation),'trocas');
+ assert.equal(await page.getByRole('button',{name:'Consultar trocas'}).count(),0);
  await page.getByRole('button',{name:'Comparar na coleção'}).click();
  assert.equal(await page.evaluate(()=>navigation),'closed');
  await page.evaluate(()=>{progressFail=true;pack('pt',4,false)});

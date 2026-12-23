@@ -74,7 +74,7 @@
     h('li',null,h('span',null,icon('calendar')),en?'1 extra use of each event frame':'1 aplicação extra da moldura de cada edição especial'),
     h('li',null,h('span',null,icon('compass')),b+(en?' toward the shared Nature Cycles goal':' para a meta coletiva dos Ciclos da Natureza'))),
    h('details',null,h('summary',null,en?'How does it work?':'Como funciona?'),
-    h('p',null,en?'Pick a Legacy copy in Collection and preview Atlas, Caderneta or Reserva. Once confirmed, the frame stays with the card in trades and sales.':'Na Coleção, escolha uma carta Legado e experimente Atlas, Caderneta ou Reserva. Após a confirmação, a moldura fica na carta para sempre, inclusive em trocas e vendas.'),
+    h('p',null,en?'Pick a Legacy copy in Collection and preview Atlas, Caderneta or Reserva. Once confirmed, the frame stays with the card even after a sale.':'Na Coleção, escolha uma carta Legado e experimente Atlas, Caderneta ou Reserva. Após a confirmação, a moldura fica na carta para sempre, mesmo após a venda.'),
     h('p',null,en?'Active supporters get one extra application of the featured frame per event. Both balances carry over after cancellation.':'Quem tem apoio ativo durante o evento ganha uma aplicação da moldura em destaque. Os dois saldos acumulam e ficam disponíveis após o cancelamento.'),
     h('p',null,en?'The community bonus uses up to 80 points per person. All bonuses combined are capped at 10% of the goal. Personal rewards and rankings stay the same.':'O bônus usa até 80 pontos por pessoa. A soma dos bônus tem limite de 10% da meta. Pontuação pessoal, classificação e requisitos individuais continuam iguais.')));
  }

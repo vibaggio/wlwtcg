@@ -150,20 +150,15 @@
 #root .wl-book main :is(.wl-collection-filters,.wl-species-page) input::placeholder { color:var(--ea-soft) }
 #root .wl-book main .wl-collection-view .wl-collection-goal { background:var(--ea-tint); padding:8px 14px; gap:8px; flex-flow:row wrap }
 #root .wl-book main .wl-collection-view .wl-collection-goal strong { color:inherit; font-size:1rem }
-#root .wl-book main :is(.wl-collection-panel .wl-collection-toolbar,.wl-collection-goal,.wl-collection-filters,.wl-species-actions,.wl-species-filters) button,
-#root .wl-book .revista-page .ea-showcase > div > button {
+#root .wl-book main :is(.wl-collection-panel .wl-collection-toolbar,.wl-collection-goal,.wl-collection-filters,.wl-species-actions,.wl-species-filters) button {
   color:var(--ea-ink); background:var(--ea-tint); border:1px solid var(--ea-line); border-radius:12px;
   box-shadow:none; min-height:44px; width:auto; font:700 .92rem/1.25 var(--ea-sans); text-transform:none;
 }
 #root .wl-book main .wl-collection-goal button,
 #root .wl-book main .wl-collection-toolbar button:not(.ghost),
-#root .wl-book main .wl-species-actions button[aria-pressed=true],
-#root .wl-book .revista-page .ea-showcase > div > button[aria-pressed=true] {
+#root .wl-book main .wl-species-actions button[aria-pressed=true] {
   background:var(--ea-ink); color:var(--ea-paper); border-color:transparent;
 }
-#root .wl-book .revista-page .ea-showcase { align-items:stretch }
-#root .wl-book .revista-page .ea-showcase > div { display:flex; flex-direction:column; gap:6px; min-width:0 }
-#root .wl-book .revista-page .ea-showcase > div > button { margin-top:auto; width:100%; padding:8px 6px; overflow-wrap:anywhere }
 #root .wl-book main .wl-species-page {
   padding:0; background:none; border:0; box-shadow:none; container-type:inline-size;
 }
@@ -182,10 +177,10 @@
 #root .wl-book main .wl-species-card,
 #root .wl-book main .today-goal h3 { scroll-margin-block-start:24px }
 #root .wl-book main .wl-species-card .wl-species-summary:focus-visible { outline-offset:-4px }
-#root .wl-book main :is(.wl-collection-view-head,.wl-collection-toolbar,.wl-collection-filters,.wl-species-page,.ea-showcase) :is(button,input,select,summary):focus-visible {
+#root .wl-book main :is(.wl-collection-view-head,.wl-collection-toolbar,.wl-collection-filters,.wl-species-page) :is(button,input,select,summary):focus-visible {
   outline:3px solid var(--ea-focus);
 }
-#root .wl-book main :is(.wl-collection-toolbar,.wl-collection-goal,.wl-collection-filters,.wl-species-actions,.wl-species-filters,.ea-showcase>div)>button:enabled:hover {
+#root .wl-book main :is(.wl-collection-toolbar,.wl-collection-goal,.wl-collection-filters,.wl-species-actions,.wl-species-filters)>button:enabled:hover {
   box-shadow:inset 0 0 0 2px var(--ea-focus);
 }
 @container(min-width:45rem) {

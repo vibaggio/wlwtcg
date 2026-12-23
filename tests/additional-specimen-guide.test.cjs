@@ -20,12 +20,13 @@ test('selecting an exemplar opens the existing modal in read-only mode for its e
  const modal=all(ctx.PackAdditionalGuide(props),ctx.CardModal)[0];assert.equal(modal.props.c,cards[2]);assert.equal(modal.props.manage,false);assert.equal(modal.props.onRelease,undefined);assert.equal(modal.props.onPaste,undefined);
  modal.props.onClose();assert.equal(selected,null);
 });
-test('market and trades are visible only when allowed by existing navigation access',()=>{
+test('only the coin market can be opened with shop access',()=>{
  const destinations=[],props={cards,summary,lang:'en',onNavigate:v=>destinations.push(v)};
  const buttons=all(ctx.PackAdditionalGuide(props),'button');assert.ok(!buttons.some(b=>b.children[0]==='Browse market'||b.children[0]==='Browse trades'));
- const enabled=all(ctx.PackAdditionalGuide({...props,showExchange:true}),'button');
- for(const label of ['Browse market','Browse trades','Prepare a match','Compare in collection'])enabled.find(b=>b.children[0]===label).props.onClick();
- assert.deepEqual(destinations,['mercado','trocas','jogar','colecao']);
+ const enabled=all(ctx.PackAdditionalGuide({...props,showMarket:true}),'button');
+ assert.ok(!enabled.some(b=>b.children[0]==='Browse trades'));
+ for(const label of ['Browse market','Prepare a match','Compare in collection'])enabled.find(b=>b.children[0]===label).props.onClick();
+ assert.deepEqual(destinations,['mercado','jogar','colecao']);
 });
 test('collection source closes its reveal instead of navigating to the current page',()=>{
  let closed=0;const b=all(ctx.PackAdditionalGuide({cards,summary,lang:'pt',fromCollection:true,onClose:()=>closed++,onNavigate:()=>{throw Error('unexpected navigation')}}),'button').find(b=>b.children[0]==='Comparar na coleção');
@@ -35,8 +36,13 @@ test('no guide for unknown discoveries or all new species, no mutation added to 
  assert.equal(ctx.PackAdditionalGuide({cards,summary:{discoveries:[],discoveriesKnown:false},lang:'pt'}),null);
  assert.equal(ctx.PackAdditionalGuide({cards,summary:{discoveries:['a','b','c']},lang:'pt'}),null);
  assert.doesNotMatch(slice('function PackAdditionalGuide(','function PackReveal('),/db\.|\.rpc\(|localStorage|onRelease|onPaste/);
- assert.match(app,/fromCollection:true,showExchange,goTrail,onOpenDiary,onClose:/);
- assert.match(app,/allowBuy:F&&V,showExchange:F,lang:t/);
- assert.match(shop,/h\(PackReveal,\{lang,coins,onNavigate,userId,target,showExchange,/);
+ assert.match(app,/fromCollection:true,showMarket,goTrail,onOpenDiary,onClose:/);
+ assert.match(app,/allowBuy:F&&V,showMarket:F,lang:t/);
+ assert.match(shop,/h\(PackReveal,\{lang,coins,onNavigate,userId,target,showMarket,/);
  new vm.Script(app);new vm.Script(shop);
+});
+
+test('sales remain available without any player trade controls or RPCs',()=>{
+ assert.doesNotMatch(app+shop,/TradesTab|TradeSides|forTrade|onToggleTrade|for_trade|app_\w*trade|app_player_binder|v_trade_offers_detail|['"]trocas['"]/i);
+ for(const name of ['app_buy_listing','app_list_card','app_cancel_listing'])assert.ok(app.includes(name),name);
 });

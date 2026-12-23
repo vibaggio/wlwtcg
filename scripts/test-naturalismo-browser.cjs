@@ -67,7 +67,7 @@ const out=process.env.WL_ARTIFACTS;
     await page.evaluate(()=>{
       const h=React.createElement, mount=ReactDOM.createRoot(document.getElementById('root'));
       const pages={hoje:HojeTab,jogar:JogarTab,quiz:QuizTab,caderno:EmaeEquilibrio.Game,albuns:FieldAlbums,colecao:HomeTab,
-        especies:SpeciesTab,mercado:MarketTab,trocas:TradesTab,conquistas:AchievementsTab,ranking:RankingTab,
+        especies:SpeciesTab,mercado:MarketTab,conquistas:AchievementsTab,ranking:RankingTab,
         conta:SettingsTab,instrucoes:InstructionsTab};
       const noop=()=>{},userId='test';
       let round=0;
@@ -232,7 +232,7 @@ const out=process.env.WL_ARTIFACTS;
     for(const [width,theme,lang] of [[360,'light','pt'],[360,'dark','pt'],[1280,'light','pt'],[320,'light','en'],[851,'light','pt'],[851,'dark','en'],[700,'light','pt']]){
       await page.setViewportSize({width,height:830});
       await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
-      for(const view of ['hoje','jogar','quiz','caderno','albuns','colecao','especies','mercado','trocas','conquistas','ranking','conta','instrucoes']){
+      for(const view of ['hoje','jogar','quiz','caderno','albuns','colecao','especies','mercado','conquistas','ranking','conta','instrucoes']){
         await show(view,lang);
         const issues=await page.evaluate(()=>{
           if(document.documentElement.scrollWidth<=innerWidth+1)return [];

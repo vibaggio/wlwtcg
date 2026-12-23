@@ -354,18 +354,12 @@ async function test(){
   await page.evaluate(()=>localStorage.setItem('test-shop','yes'));
   await page.reload();
   await q('.atlas-strip [data-group=loja]').click();
-  await q('.atlas-flyout').getByRole('button',{name:'Trocas',exact:true}).click();
-  await q('.ea-showcase > div > button').first().waitFor();
-  assert.equal(await q('.ea-showcase > div > .muted').count(),2);
-  for(const width of [320,390,851,1366]){
-   await checkWidth(width,'.ea-showcase');
-   const boxes=await q('.ea-showcase > div > button').evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect()));
-   assert.equal(boxes.length,3);
-   assert.ok(boxes.every(b=>b.height>=44));
-   if(width>=851)assert.ok(boxes.every(b=>Math.abs(b.bottom-boxes[0].bottom)<=1),'aligned controls at '+width);
-   else assert.ok(boxes[0].bottom<boxes[1].top&&boxes[1].bottom<boxes[2].top,'stacked controls at '+width);
-   if(width===1366)await area('.ea-showcase','showcase');
-  }
+  await q('.ea-hub-loja [data-to=mercado]').waitFor();
+  assert.equal(await q('[data-to=trocas]').count(),0);
+  await q('.ea-hub-loja [data-to=mercado]').click();
+  await q('main[data-view=mercado] .ea-store-nav').waitFor();
+  assert.equal(await q('.ea-store-nav button').count(),3);
+  for(const width of [320,390,851,1366])await checkWidth(width,'.ea-store');
   assert.equal(await count('app_set_for_trade'),0);
   assert.deepEqual(errors,[]);
   assert.deepEqual(writes,[]);

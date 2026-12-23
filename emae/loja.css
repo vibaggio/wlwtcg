@@ -1,6 +1,6 @@
 /* Loja · a coleção de cartas e as janelas de ampliação mantêm as próprias molduras. */
-#root .wl-book:has(main:is([data-view=loja],[data-view=mercado],[data-view=trocas])) {background:var(--ea-paper)}
-#root .wl-book main:is([data-view=loja],[data-view=mercado],[data-view=trocas]) {
+#root .wl-book:has(main:is([data-view=loja],[data-view=mercado])) {background:var(--ea-paper)}
+#root .wl-book main:is([data-view=loja],[data-view=mercado]) {
   background:var(--ea-paper); color:var(--ea-ink); font:400 1rem/1.45 var(--ea-sans);
   &::before {content:none}
   & :is(.ea-shop-title,.fs-header) {
@@ -37,7 +37,7 @@
   }
   & input::placeholder {color:var(--ea-soft); opacity:1}
   & button:disabled {opacity:.65; cursor:default}
-  & button:is(.ea-main,[aria-pressed=true]),& .ea-find>button,& .ea-zero>button {
+  & button:is(.ea-main,[aria-pressed=true]),& .ea-zero>button {
     color:var(--ea-paper); background:var(--ea-ink); border-color:var(--ea-ink);
   }
   & button.ea-main {background:#ffce77; border-color:#e8b456; color:#10372c}
@@ -49,11 +49,9 @@
     & button {display:flex; align-items:center; justify-content:center; gap:6px; border-radius:30px; padding:9px 18px}
     & span {border-radius:12px; background:#ffce77; color:#10372c; font-size:.8rem; padding:2px 7px}
   }
-  & :is(.ea-tools,.ea-find,.ea-buttons) {display:flex; align-items:center; gap:12px; flex-wrap:wrap}
-  & .ea-tools {justify-content:space-between}
+  & .ea-buttons {display:flex; align-items:center; gap:12px; flex-wrap:wrap}
   & .ea-buttons {justify-content:flex-end}
-  & .ea-find {align-items:flex-end; max-width:680px}
-  & :is(.ea-find,.ea-sale) label {display:grid; gap:7px; flex:1 1 210px; min-width:0; font-weight:700}
+  & .ea-sale label {display:grid; gap:7px; flex:1 1 210px; min-width:0; font-weight:700}
   & :is(.ea-feedback,.ea-zero) {background:var(--ea-tint); border-radius:14px; padding:16px; color:var(--ea-ink)}
   & .ea-zero {display:grid; gap:15px; padding:30px 14px; text-align:center; justify-items:center}
   & [role=alert] {border-inline-start:4px solid var(--ea-focus); padding-inline-start:10px}
@@ -62,7 +60,7 @@
     & input {width:100%!important}
     & select {font-size:.92rem!important}
   }
-  & :is(.ea-listings,.ea-showcase) {
+  & .ea-listings {
     display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,182px),1fr));
     gap:24px 16px; align-items:stretch; justify-items:center;
     & >div {display:flex; flex-direction:column; gap:8px; width:100%; min-width:0; max-width:305px}
@@ -71,20 +69,18 @@
     & >div>button {width:100%; padding:10px 6px}
   }
   & .ea-pair {display:grid; gap:18px; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start}
-  & :is(.ea-proposal,.ea-sale,.ea-picker,.ea-review) {
+  & :is(.ea-sale,.ea-picker,.ea-review) {
     display:grid; gap:14px; color:var(--ea-ink); background:var(--ea-panel); border:1px solid var(--ea-line);
     padding:clamp(14px,2vw,22px); border-radius:20px; min-width:0; grid-template-columns:minmax(0,1fr);
     overflow-wrap:anywhere;
   }
-  & .ea-proposal>strong {font-size:1.15rem}
-  & .ea-pair>section:not(.ea-picker), & .ea-options {display:grid; gap:10px; min-width:0; grid-template-columns:minmax(0,1fr)}
+  & .ea-options {display:grid; gap:10px; min-width:0; grid-template-columns:minmax(0,1fr)}
   & .ea-options {grid-auto-rows:max-content; align-content:start; max-height:clamp(240px,44dvh,560px); overflow:auto; padding:6px; margin:-6px}
   & .ea-review {
     margin:auto; width:min(490px,calc(100% - 24px)); max-width:none; max-height:90dvh;
     overflow:auto; overscroll-behavior:contain; box-shadow:0 22px 80px #081b1680;
     &:not([open]) {display:none}
     &::backdrop {background:#061b16b8}
-    & .ea-pair {grid-template-columns:minmax(0,1fr)}
   }
   & .ea-copy, & button.ea-copy[aria-pressed] {
     display:flex; gap:12px; min-width:0; align-items:center; text-align:start; width:100%;
@@ -140,12 +136,11 @@
       & input:first-child {grid-column:auto}
       & button {grid-column:2; grid-row:1}
     }
-    & .ea-buttons button, & .ea-find button {flex:1 1 auto}
+    & .ea-buttons button {flex:1 1 auto}
     & .ea-copy, & button.ea-copy[aria-pressed] {
       gap:8px; padding:8px;
       & img {width:48px; height:58px}
     }
-    & .ea-tools {gap:10px}
   }
   #root .wl-book main[data-view=loja] .fs-root {
     gap:12px;
@@ -160,7 +155,7 @@
   #root .wl-book main .ea-store {
     & .ea-filter-toggle {display:flex; align-items:center; justify-content:space-between; gap:6px; padding:8px 12px; color:var(--ea-ink); background:var(--ea-tint)}
     & .ea-filter-toggle[aria-expanded=false]+.ea-shop-filters {display:none}
-    & :is(.ea-listings,.ea-showcase)>div {max-width: clamp(240px,36dvh,285px)}
+    & .ea-listings>div {max-width: clamp(240px,36dvh,285px)}
     & .ea-store-nav {padding-bottom:0; border:0; flex-wrap:wrap}
   }
 }
