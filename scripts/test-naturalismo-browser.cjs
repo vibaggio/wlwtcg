@@ -42,7 +42,7 @@ const out=process.env.WL_ARTIFACTS;
         app_checkin_status:[{can_checkin:true,streak:2,next_reward:15}],
         app_missions_status:[{mission_key:'quiz',progress:0,target:1,reward:15,claimed:false},
           {mission_key:'all',progress:0,target:3,reward:30,claimed:false}],
-        app_field_notebook_cards:cards,app_my_summary:[{total_cards:6,distinct_species:3,total_species:11}],app_quiz_status:[{plays:0,max_plays:3}],app_timed_expedition:{routes:[]}};
+        app_my_summary:[{total_cards:6,distinct_species:3,total_species:11}],app_quiz_status:[{plays:0,max_plays:3}],app_timed_expedition:{routes:[]}};
       const client={
         auth:{getUser:async()=>({data:{user:{id:'test'}}})},
         from(table){
@@ -62,10 +62,11 @@ const out=process.env.WL_ARTIFACTS;
       if(['admin-card-counts.js','landing-gallery.js'].includes(file))continue;
       await page.addScriptTag({content:file==='app.min.js'?app.slice(0,app.lastIndexOf('ReactDOM.createRoot')):read(file)});
     }
+    await page.addScriptTag({content:read('emae/equilibrio.js')});
     assert.deepEqual(errors,[]);
     await page.evaluate(()=>{
       const h=React.createElement, mount=ReactDOM.createRoot(document.getElementById('root'));
-      const pages={hoje:HojeTab,jogar:JogarTab,quiz:QuizTab,caderno:FieldNotebook,albuns:FieldAlbums,colecao:HomeTab,
+      const pages={hoje:HojeTab,jogar:JogarTab,quiz:QuizTab,caderno:EmaeEquilibrio.Game,albuns:FieldAlbums,colecao:HomeTab,
         especies:SpeciesTab,mercado:MarketTab,trocas:TradesTab,conquistas:AchievementsTab,ranking:RankingTab,
         conta:SettingsTab,instrucoes:InstructionsTab};
       const noop=()=>{},userId='test';

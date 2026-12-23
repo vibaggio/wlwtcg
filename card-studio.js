@@ -870,28 +870,7 @@
     };
     const view = React.useContext(NotebookView);
     const [field, setField] = React.useState(!!view && owned);
-    const [lookup, update] = React.useState(null),
-      [error, fail] = React.useState(false),
-      [attempt, retry] = React.useState(0);
-    React.useEffect(() => {
-      if (globalThis.EmaeAcervo || !field || !owned || view || lookup) return;
-      let live = true;
-      fail(false);
-      client
-        .rpc("app_field_notebook_cards")
-        .then(({ data, error }) => {
-          if (!live) return;
-          if (error) fail(true);
-          else update(new Map((data || []).map((r) => [r.card_id, r])));
-        })
-        .catch(() => {
-          if (live) fail(true);
-        });
-      return () => {
-        live = false;
-      };
-    }, [field, owned, view, client, attempt, lookup]);
-    const notebook = field && owned ? view || (globalThis.EmaeAcervo ? { equilibrio: true, lang } : { rules: lookup, failure: error, lang }) : null;
+    const notebook = field && owned && globalThis.EmaeAcervo ? view || { equilibrio: true, lang } : null;
     React.useLayoutEffect(() => {
       const d = dialog.current,
         old = document.body.style.overflow;
@@ -1048,7 +1027,7 @@
                         field ? "field" : "super",
                         [
                           ["super", t("Super Trunfo", "Super Trump")],
-                          ["field", globalThis.EmaeAcervo ? "Equilíbrio" : t("Caderno de Campo", "Field Notebook")],
+                          ["field", "Equilíbrio"],
                         ],
                         (id) => setField(id === "field"),
                       ),
@@ -1076,8 +1055,8 @@
                   ),
                   !studio.saved && h("small", { role: "status" },
                     t("Preferência de movimento válida só nesta sessão.", "Motion setting for this session only.")),
-                  error && field && button(t("Tentar carregar o Caderno novamente", "Retry Field Notebook"),
-                    () => retry((v) => v + 1)),
+                  field && owned && !globalThis.EmaeAcervo &&
+                    h("small", { role: "alert" }, t("Equilíbrio indisponível. Recarregue a página.", "Equilíbrio is unavailable. Reload the page.")),
                   h(
                     NotebookView.Provider,
                     { value: notebook },
@@ -1112,8 +1091,7 @@
   }
   function StudioCard({ card, id, lang }) {
     const notebookView = React.useContext(NotebookView);
-    const info = notebookView && !notebookView.equilibrio ? notebookStats(notebookView.rules?.get(card.card_id), lang) : null;
-    return h(Face, { c: card, lang, fieldInfo: info, notebookView, model: id });
+    return h(Face, { c: card, lang, notebookView, model: id });
   }
   function supportFinish(format) {
     if (!isFoil({ art_style_key: format })) return;

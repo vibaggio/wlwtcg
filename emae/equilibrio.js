@@ -2,7 +2,7 @@
 // À mesa isolada só chegam números do catálogo e códigos visuais, sem identificadores da conta.
 (() => {
  'use strict';
- const active=document.documentElement.dataset.campo==='equilibrio';
+ const active=true;
  function Game({lang,onNavigate,userId,client}){
   const h=React.createElement,en=lang==='en';
   const frame=React.useRef(null);
