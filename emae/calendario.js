@@ -84,7 +84,7 @@ window.EmaeCalendar=(()=>{
    const value={status,busy,claim,readStatus,open:()=>{say('');show(true)}};
    return h(ctx.Provider,{value},children,opened&&h(Sheet,{account,t,en,rev,sync,message,clearNotice:()=>say(''),close:()=>show(false)}))
  }
- function describe(x,en,t){
+ function describe(x,en,t,clock){
    const cycle=x.kind==='cycle',a=new Date(x.start),b=new Date(Date.parse(x.end)-1);
    const start=ptDay.format(a),end=ptDay.format(b);
    const row=cycle?window.EmaeCycles?.events[x.code]:window.EmaeDateThemes?.[x.code]?.[en?'en':'pt'];
@@ -92,13 +92,14 @@ window.EmaeCalendar=(()=>{
      t('Dia de campo','Field Day')+(x.level?t(' · Coletivo',' · Community'):t(' · Individual',' · Solo'));
    const score=cycle&&x.goal?x.points+' / '+x.goal+' · '+(x.points>=x.goal?t('Meta alcançada','Goal reached'):
       x.ended?t('Meta não alcançada','Goal missed'):t('Meta coletiva','Community goal')):null;
-   return {code:x.code,cycle,start,end,kind,score,phase:x.phase??0,key:x.code+'-'+start,
+   return {code:x.code,cycle,start,end,kind,score,phase:x.phase??0,key:x.code+'-'+start,opened:Date.parse(clock)>=a.getTime(),
      title:(cycle?row?.[+en]:row?.title)||kind,subtitle:cycle?row?.[2+Number(en)]:row?.occasion,
      span:short(start)+(time.format(a)==='00:00'?'':' '+time.format(a))+' – '+short(end)+' '+time.format(b)}
  }
  function Emblem({item,t}){
    const art=window.EmaeDateArt;
    if(item.cycle&&window.EmaeCycles?.Art)return h(EmaeCycles.Art,{id:item.code,phase:item.phase});
+   if(!item.cycle&&!item.opened&&art)return h(art.Surprise,{t,stamp:true});
    const design=art?.design('data-'+item.code+'-'+item.start.slice(0,4),t);
    return design?h(art.Plate,{a:design,stamp:true}):h(Icon,{})
  }
@@ -177,7 +178,7 @@ window.EmaeCalendar=(()=>{
      if(!data||!selection)return h('div',{className:'fc-note',role:'status'},t('Consultando o calendário…','Loading calendar…'));
      const {days,month,today}=data,k=selection;
      const last=shift(move(month,1),-1),checked=Object.keys(days).filter(d=>days[d].checkin).length;
-     const entries=data.events.map(x=>describe(x,en,t));
+     const entries=data.events.map(x=>describe(x,en,t,data.clock));
      const events=d=>entries.filter(e=>e.start<=d&&e.end>=d);
      const isToday=k===today,past=k<today,log=days[k]||{};
      const confirmed=isToday?(status?.can_checkin===false||!!log.checkin):!!log.checkin;
