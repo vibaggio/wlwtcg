@@ -48,7 +48,7 @@
  & .dt-play button:enabled:hover,button.dt-use:hover{background:#103d31;color:white}
  & .dt-prizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:9px}
  & .dt-stamp,.dt-prize{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:12px}
- & .dt-stamp[data-earned=false] .dt-seal{filter:grayscale(1);opacity:.62}
+ & .dt-stamp[data-earned=false] .dt-seal:not([data-surprise]){filter:grayscale(1);opacity:.62}
  & .dt-prize{grid-template-columns:minmax(75px,30%) minmax(0,1fr);padding:12px;border-radius:14px;background:var(--ea-tint)}
  & .dt-prize>div{display:grid;gap:6px;justify-items:start}
  & .dt-print{width:100%;max-width:120px;justify-self:center;aspect-ratio:63/88;filter:drop-shadow(0 3px 4px #131d181f)}

@@ -138,8 +138,12 @@ window.EmaeGuardians=(()=>{
   }
   function album(){
    const view=all.filter(e=>mode===0||(mode===1?yes(e):mode===2?!e.date:!!e.date));
-   const photo=e=>e.date?h(EmaeDateArt.Plate,{a:EmaeDateArt.design('data-'+e.code+'-2027',t),stamp:true,cls:'gg-seal'}):
-    h(EmaeCycles.Art,{id:e.code,phase:e.phase});
+   const opened=e=>now>=Date.parse(e.start);
+   function photo(e){
+    if(!e.date)return h(EmaeCycles.Art,{id:e.code,phase:e.phase});
+    if(!opened(e))return h(EmaeDateArt.Surprise,{t,stamp:true,cls:'gg-seal'});
+    return h(EmaeDateArt.Plate,{a:EmaeDateArt.design('data-'+e.code+'-2027',t),stamp:true,cls:'gg-seal'})
+   }
    const info=view.find(e=>e.code===selected);
    return h(F,null,
     h('p',null,t('Toque em uma edição para rever seu registro. Os períodos seguem o horário de Brasília.','Select an edition to revisit your record. Play dates use Brasília time.')),
@@ -150,7 +154,7 @@ window.EmaeGuardians=(()=>{
       ()=>choose(e===info?null:e.code),{'aria-expanded':e===info,'data-edition-key':e.code}),
      e===info&&h('div',{className:'gg-info'},h('b',null,e.date?copy(e)?.occasion:region(e)),
       e.date?h(F,null,h('p',null,e.solved+t(' de 3 pistas resolvidas',' of 3 clues solved')),
-       h('div',{className:'gg-cards'},['','-ouro'].filter(x=>x?e.gold:e.solved===3).map(x=>h(EmaeDateArt.Plate,{key:x,cls:'gg-back',a:EmaeDateArt.design('data-'+e.code+'-2027'+x,t)}))),
+       opened(e)&&h('div',{className:'gg-cards'},['','-ouro'].filter(x=>x?e.gold:e.solved===3).map(x=>h(EmaeDateArt.Plate,{key:x,cls:'gg-back',a:EmaeDateArt.design('data-'+e.code+'-2027'+x,t)}))),
        e.stamp&&h('small',null,t('Selo guardado','Stamp earned')+(e.gold?t(' · Edição ouro',' · Gold edition'):''))):
        h('p',null,t('Guardiões · ','Guardians · ')+e.mine+t(' pontos. Para o grupo · ',' points. Community · ')+Math.min(e.mine,80)+' / 80'),
       clock(e))))))

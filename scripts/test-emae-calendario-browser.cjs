@@ -8,6 +8,7 @@ function session(){
  if(localStorage.getItem('EN'))mock.lang='en';
  const events=[
   {kind:'cycle',level:1,code:'aguas',start:'2026-12-22T15:29:00-03:00',end:'2027-01-05T15:29:00-03:00'},
+  {kind:'field',level:0,code:'aurora',start:'2027-01-06T00:00:00-03:00',end:'2027-01-09T00:00:00-03:00'},
   {kind:'field',level:1,code:'ambiente',start:'2027-06-03T00:00:00-03:00',end:'2027-06-06T00:00:00-03:00'},
   {kind:'field',level:0,code:'oceanos',start:'2027-06-07T00:00:00-03:00',end:'2027-06-10T00:00:00-03:00'},
   {kind:'field',level:1,code:'serie',start:'2027-06-10T00:00:00-03:00',end:'2027-06-13T00:00:00-03:00'},
@@ -49,6 +50,7 @@ function session(){
  assert.equal(await q('[aria-current=date] .fc-dot').count(),1);
  assert.equal(await q('[data-day="2027-06-13"] .fc-dot').count(),0);
  assert.match(await q('.fc-right').innerText(),/A primeira carta/);
+ assert.equal(await q('.fc-right [data-code=serie] svg:not([data-surprise])').count(),1);
  for (const width of [390,320,350,360,412,745,746,768,850,851,1024,1366]){
    await p.setViewportSize({width,height:width===320?660:864});
    await p.waitForTimeout(65);
@@ -99,6 +101,11 @@ function session(){
  await p.evaluate(()=>{calendarQA.fail=false;calendarQA.now='2026-12-22'});await click('.fc-note button');await wait('.fc-right canvas');
  assert.match(await q('.fc-right').innerText(),/Return of the waters/);
  await click('.fc-month button:last-child');await wait('[data-day="2027-01-01"] .fc-stripe');
+ await click('[data-mode=events]');
+ await wait('.fc-list [data-code=aurora] [data-surprise=stamp]');
+ await click('.fc-list [data-code=aurora]');
+ assert.match(await q('.fc-right [data-surprise=stamp]').getAttribute('aria-label'),/Participation stamp.*revealed/);
+ await click('[data-mode=month]');
  await q('[data-day="2027-01-01"]').focus();await p.keyboard.press('ArrowLeft');await wait('[data-day="2026-12-31"][aria-pressed=true]');
  await click('.fc-cap button');
  await p.evaluate(()=>{calendarQA.now='2027-06-10'});

@@ -7,6 +7,7 @@ window.EmaeDates=(()=>{
  if(!themes||!art)return null;
  const ctx=React.createContext(null),zone='America/Sao_Paulo';
  const live=e=>['open','live','last'].includes(e.phase);
+ const revealed=e=>live(e)||e.phase==='result'||e.phase==='past';
  const stamp=e=>Array.isArray(e.solved),score=e=>e.solved?.length||0;
  const won=e=>score(e)===3,gold=e=>e.goal>0&&e.points>=e.goal&&score(e)>0;
  const key=e=>e.date+'/'+e.phase;
@@ -120,8 +121,9 @@ window.EmaeDates=(()=>{
    return c?.unread.length?h('span',{className:'dt-badge',role:'status','aria-label':c.t('Avisos novos','New notices')+' · '+c.unread.length},c.unread.length):null
  }
  function Plate({e,seal=false,foil=false}){
-   const {t}=useContext(ctx);
-   return h(art.Plate,{a:art.design(id(e,foil),t),stamp:seal,cls:seal?'dt-seal':'dt-print'})
+   const {t}=useContext(ctx),cls=seal?'dt-seal':'dt-print';
+   if(!revealed(e))return h(art.Surprise,{t,stamp:seal,gold:foil,cls});
+   return h(art.Plate,{a:art.design(id(e,foil),t),stamp:seal,cls})
  }
  function Trigger({place}){
    const c=useContext(ctx),[chosen,choose]=useState(null);
@@ -200,7 +202,8 @@ window.EmaeDates=(()=>{
      h('p',{role:'status'},t('Conferindo horários…','Checking times…')));
    const b=copy(e),group=e.goal>0,ended=['past','result'].includes(e.phase);
    const list=items.filter(x=>filter==='all'||(filter==='stamps'?stamp(x):filter==='group'?x.goal:!x.goal));
-   const title=t('Verso comemorativo','Commemorative back'),special=t('Edição ouro','Gold edition');
+   const surprise=!revealed(e);
+   const title=t('Verso comemorativo','Commemorative back'),special=surprise?t('Verso de ouro','Gold card back'):t('Edição ouro','Gold edition');
    function prize(g,earned){
      return h('div',{className:'dt-prize','data-earned':earned},
        h(Plate,{e,foil:g}),h('div',null,h('b',null,g?special:title),
@@ -208,10 +211,10 @@ window.EmaeDates=(()=>{
          t('Acerte uma pista e ajude a comunidade a chegar a seis acertos.','Solve one clue and help the community reach six matches.'):
          t('Resolva as três pistas.','Solve all three clues.')),
         earned?button(t('Usar verso','Use back'),()=>wear(id(e,g)),{className:'dt-use'}):
-          h('small',null,ended?t('Não conquistado','Not earned'):t('Prévia','Preview'))))
+          !surprise&&h('small',null,ended?t('Não conquistado','Not earned'):t('Prévia','Preview'))))
    }
    return h('div',{className:'dt-book',ref:top,tabIndex:-1},
-    h('div',{className:'dt-hero',style:{background:'linear-gradient(115deg,'+themes[e.code].colors.slice(0,2).join(',')+')'}},
+    h('div',{className:'dt-hero',style:surprise?undefined:{background:'linear-gradient(115deg,'+themes[e.code].colors.slice(0,2).join(',')+')'}},
      h(Plate,{e,seal:true}),h('div',null,h('small',null,status(e)+' · '+mode(e)),h('h3',null,b.title),
       h('span',null,b.occasion+' · '+date(e)))),
     h('div',{className:'dt-hours'},h('strong',null,windowText(e)),h('small',null,t('Aviso inicial em ','First notice on ')+when(e.announce)+t(' · Brasília',' · Brasília time'))),
@@ -225,6 +228,7 @@ window.EmaeDates=(()=>{
      gold(e)&&h('strong',{role:'status'},t('Edição ouro guardada na sua coleção.','Gold edition added to your collection.')),
      live(e)&&button(t('Atualizar placar','Refresh score'),()=>load(),{disabled:busy})),
     live(e)&&h(Puzzle,{e,key:e.date}),
+    surprise&&h('strong',{className:'dt-reveal'},t('A arte de cada prêmio é surpresa até a abertura da rodada.','The artwork for each reward will be revealed when the round opens.')),
     h('div',{className:'dt-stamp','data-earned':stamp(e)},h(Plate,{e,seal:true}),
       h('div',null,h('b',null,stamp(e)?t('Selo guardado','Stamp collected'):ended?t('Sem participação','No participation'):t('Selo de participação','Participation stamp')),
        h('small',null,stamp(e)||ended?t('Suas pistas · ','Your clues · ')+score(e)+' / 3':

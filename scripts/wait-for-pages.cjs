@@ -14,7 +14,7 @@ function deployment(runs,sha){
 async function main(){
  const {GITHUB_SHA:sha,GITHUB_TOKEN:token,GITHUB_OUTPUT:output}=process.env;
  if(!token||!output||!/^[0-9a-f]{40}$/.test(sha))throw Error('Missing deployment context');
- const files=['index.html',...verify(),'emae/datas-arte.js',
+ const files=['index.html',...verify(),'emae/datas-arte.js','emae/datas.js','emae/datas.css','emae/calendario.js','emae/guardioes.js',
   ...[1,2,3,4,5].map(n=>'emae/versos/dias-de-campo/ouro-'+n+'.webp')];
  const expected=new Map(files.map(p=>[p,sha256(readFileSync(join(root,p)))]));
  const api='https://api.github.com/repos/vibaggio/wlwtcg/actions/runs?head_sha='+sha+'&per_page=100';
