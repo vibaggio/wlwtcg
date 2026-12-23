@@ -31,8 +31,8 @@
   }
   function odds(en) {
     return en
-      ? "Each pack card has an 80% chance of Legacy and a 20% chance of a bonus frame."
-      : "Cada carta do pacote tem 80% de chance de ser Legado e 20% de vir com uma moldura bônus.";
+      ? "Per card · Legacy 97%, Atlas 1.5%, Caderneta 1%, Reserva 0.5%. During frame events, 0.5% moves from Legacy to the event frame."
+      : "Por carta · Legado 97%, Atlas 1,5%, Caderneta 1%, Reserva 0,5%. Em eventos de moldura, Legado passa a 96,5% e a especial tem 0,5%.";
   }
   function preferences(key) {
     try {
@@ -1069,8 +1069,8 @@
                   h("details", { className: "ea-frame-info" },
                     h("summary", null, t("Sobre as molduras", "About frames")),
                     h("p", null, owned
-                      ? t("Experimente as sete molduras e os acabamentos. Sua carta continua como veio no pacote.",
-                          "Try all seven frames and finishes. Your card stays as it came in the pack.")
+                      ? t("Aqui você só experimenta. Para aplicar uma moldura definitiva, abra um exemplar Legado na Coleção e escolha Personalizar moldura.",
+                          "This is a preview. To apply a permanent frame, open a Legacy copy in Collection and choose Customize frame.")
                       : t("Exemplos da galeria pública. Abra um pacote para ver seus exemplares.",
                           "Public gallery samples. Open a pack to see your own cards.")),
                     h("p", null, odds(en))),
@@ -1110,6 +1110,7 @@
   window.WildLensCards = Object.freeze({
     supportFinish,
     editionIcon,
+    modelName,
     Provider,
     Symbols,
     Face,

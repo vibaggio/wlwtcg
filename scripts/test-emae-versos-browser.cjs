@@ -12,6 +12,11 @@ function service(){
      if(name==='app_checkin_receipt')localStorage.levelFixture='3';
    }
    if(name==='app_my_access')return {data:{show_purchases:true,allow_purchases:true}};
+   if(name==='app_frame_wallet')return {data:{regular:1,water:1}};
+   if(name==='app_apply_frame'){
+    s.applied=(s.applied||0)+1; s.frame=p.p_model;
+    return {data:{frame:s.frame,wallet:{regular:0,water:1}}};
+   }
    if(name!=='app_card_backs')return rpc(name,p);
    if(p.p_player!=='fixture')throw Error('wrong account');
    s.ops.push(p);let status='ok';
@@ -31,7 +36,7 @@ function service(){
  client.from=table=>{
    const q=from(table);
    if(table==='v_card_full')q.then=(done,fail)=>Promise.resolve({data:s.empty?[]:[0,1].map(i=>({
-    ...landingGalleryCards[0],card_id:'copy'+i,owner_id:'fixture',species_id:'s0',serial_number:i+1,frame_key:'atlas',
+    ...landingGalleryCards[0],card_id:'copy'+i,owner_id:'fixture',species_id:'s0',serial_number:i+1,frame_key:i?'atlas':s.frame||'legacy',
     primary_biome:'Pampa',family:'Mephitidae',conservation_status:'Vulneravel',rarity_tier:'rara',
     common_name:'Zorrilho',scientific_name:'Conepatus chinga',image_url:'brand/naturalismo/zorrilho.webp',photographer:'Fotógrafo - Felipe Peters'
    }))}).then(done,fail);
@@ -94,6 +99,22 @@ function service(){
   await btn(trial,'Ir à coleção').click();
   await q('.wl-collection-cards [role=button]').first().click();
   await q('.ea-specimen img[src$="alfa.webp"]').waitFor({state:'attached'});
+  const customize=btn(q('.ea-specimen'),'Personalizar moldura'),editor=q('.ef-editor');
+  await customize.click();await editor.getByText(/Saldo comum/).waitFor();
+  const models=editor.getByRole('combobox');
+  assert.deepEqual(await models.locator('option').allTextContents(),['Legado','Atlas','Caderneta','Reserva','Várzea']);
+  await models.selectOption('water');await editor.getByText('Várzea · 1').waitFor();
+  await btn(editor,'Aplicar moldura').click();await btn(editor,'Voltar').click();
+  assert.equal(await page.evaluate(()=>backs.applied||0),0);
+  for(const w of [320,390,768,1366]){
+    await page.setViewportSize({width:w,height:720});
+    assert.ok(await editor.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().width<=innerWidth));
+  }
+  await models.selectOption('jade');await btn(editor,'Aplicar moldura').click();
+  await btn(editor,'Confirmar aplicação').evaluate(el=>{el.click();el.click()});
+  await q('.ea-specimen').getByText(/definitiva aplicada/).waitFor();
+  assert.deepEqual(await page.evaluate(()=>[backs.applied,backs.frame,backs.mine.base]),[1,'jade','alfa']);
+  assert.equal(await customize.count(),0);
   await btn(q('.ea-specimen'),'Verso desta carta').click();await q('.vb-option').filter({hasText:'Entre copas'}).click();
   await q('.vb-picker .vb-primary').click();await q('.ea-specimen img[src$="/legado.webp"]').waitFor({state:'attached'});
   await esc();await q('.wl-collection-toolbar').getByText('Escolher verso para todas').click();
