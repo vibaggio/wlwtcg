@@ -495,3 +495,8 @@ nav a,nav button{white-space:nowrap}
  #sample #record h2{font-size:1.55rem}
  #sample dl{font-size:.9rem}
 }
+
+#transparencia{padding:var(--s) 0;background:var(--paper)}
+#transparencia emae-contas{display:block;min-height:20rem}
+@media(min-width:1001px){.bar{width:min(94vw,1440px);gap:1vw}nav{gap:clamp(.65rem,1.45vw,1.9rem);white-space:nowrap}}
+@media(min-width:1001px) and (max-width:1150px){.bar .brand{font-size:1.8rem}nav{gap:1vw;font-size:.89rem}.bar .login{padding-inline:.8rem}.preferences{gap:.15rem}}

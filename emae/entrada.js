@@ -18,7 +18,7 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=4-conservacao-2';
+   css.href='emae/entrada.css?v=4-conservacao-2-contas1';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
@@ -109,6 +109,7 @@ const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44
     <a class="brand" href="#inicio" aria-label="${t("Ema'ẽ, início","Ema’ẽ, home")}"><svg aria-hidden="true"><use href="#leaf"/></svg>Ema'ẽ</a>
     <nav id="nav" aria-label="${t("Principal","Main")}">
       <a href="#jogo">${t("O jogo","The game")}</a><a href="#trilhas">${t("Trilhas","Trails")}</a><a href="#fotografos">${t("Fotógrafos","Photographers")}</a><a href="#conservacao">${t("Conservação","Conservation")}</a>
+      <a href="#transparencia">${t("Transparência","Transparency")}</a>
       <button data-act="contact" aria-haspopup="dialog">${t('Contato','Contact')}</button>
       <button class="mobile-access" data-act="login">${t('Entrar','Sign in')}</button>
       <div class="preferences">
@@ -229,6 +230,9 @@ const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44
       </div>
       <p class="invite">${t("Trabalha com conservação e quer contar o que acontece em campo?","Working in conservation and want to share a story from the field?")} <a class="under" href="mailto:contato@wildlens.com.br?subject=Projeto%20de%20conserva%C3%A7%C3%A3o">${t("Escreva pra gente","Write to us")}</a>.</p>
     </div>
+  </section>
+  <section id="transparencia" aria-label="${t('Transparência','Transparency')}">
+    <div class="wrap"><emae-contas lang="${host.lang}"></emae-contas></div>
   </section>
   <section id="final" aria-labelledby="closeTitle">
     <div class="wrap">
@@ -557,6 +561,7 @@ area.addEventListener('keydown',e=>{
  }
 });
 function navigate(target){
+ if(target.id==='transparencia')target.querySelector('emae-contas')?.reveal?.();
  opener=null;
  if(dialog.open){
   dialog.close();
@@ -597,7 +602,11 @@ $('#theme').onclick=()=>{
  try{localStorage.setItem('wildlens.theme',dark?'dark':'light')}catch{}
  if(toggle.getClientRects().length)toggle.focus({preventScroll:true});
 };
+const jumpAccounts=()=>{if(location.hash==='#transparencia'&&host.isConnected)navigate($('#transparencia'))};
+window.addEventListener('hashchange',jumpAccounts);
+if(location.hash==='#transparencia')requestAnimationFrame(jumpAccounts);
 return ()=>{
+ window.removeEventListener('hashchange',jumpAccounts);
  if(dialog.open)dialog.close();
  clear();
 };

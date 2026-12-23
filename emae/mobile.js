@@ -184,6 +184,9 @@
     return h(PixelCharacter,{cfg:{...character,camera},scale:2});
   }
   function art(key,profile){
+    if(key==='accounts')return h('span',{className:'ea-art','aria-hidden':true},
+      h('svg',{width:24,height:24,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.65,strokeLinecap:'round',strokeLinejoin:'round'},
+        h('path',{d:'M5 3h14v18l-4-2-3 2-3-2-4 2ZM9 8h6m-6 4h6m-6 4h3'})));
     if(key==='calendar')return h('span',{className:'ea-art','aria-hidden':true},h(EmaeCalendar.Icon,{}));
     if(key==='profile')return h('span',{className:'ea-art','aria-hidden':true},icon('conta'));
     if(key==='personal'||key==='loja')return h('span',{className:'ea-art ea-look','aria-hidden':true},h(PersonalLook,{character:profile?.character}));
@@ -241,7 +244,7 @@
     function row(key,title,action,sub){
       const count=badges[key]||0;
       return h('button',{key,type:'button',className:'ea-destination','data-to':key,disabled:options.get(key)?.disabled,
-        'aria-haspopup':['personal','avatar','mine','calendar'].includes(key)?'dialog':undefined,
+        'aria-haspopup':['personal','avatar','mine','calendar','accounts'].includes(key)?'dialog':undefined,
         'aria-label':title+(count?' ('+count+')':''),onClick:action},art(key,profile),
         h('span',{className:'ea-dest-copy'},h('strong',null,title),sub&&h('small',null,sub)),
         h('span',{'aria-hidden':true,className:'ea-arrow'},count||'›'));
@@ -263,7 +266,9 @@
           row('especies',t('Diário de campo','Field diary'),diary,t('Histórico de expedições','Past outings'))),
         section(t('Conta e ajuda','Account and help'),
           options.has('conta')&&row('conta',name('conta'),()=>typeof fieldAccountNav!=='undefined'&&fieldAccountNav?fieldAccountNav.edit(pick):pick('conta'),subtitles.conta),
-          item('instrucoes'),...extras.map(x=>item(x.key))),
+          item('instrucoes'),
+          window.EmaeAccounts&&row('accounts',t('Transparência','Transparency'),()=>window.EmaeAccounts.open(en),
+            t('As contas do Ema’ẽ','Ema’ẽ finances')),...extras.map(x=>item(x.key))),
         account(()=>{},true));
     }else if(hub==='loja'){
       body=h(React.Fragment,null,window.FieldRewards?.Wallet&&h(FieldRewards.Wallet),
