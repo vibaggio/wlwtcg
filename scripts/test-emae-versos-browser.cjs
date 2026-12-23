@@ -9,7 +9,7 @@ function service(){
  client.rpc=async(name,p)=>{
    if(localStorage.levelFixture){
      if(name==='app_account_status')return {data:{level:Number(localStorage.levelFixture),xp_into:0,xp_need:140}};
-     if(name==='app_checkin')localStorage.levelFixture='3';
+     if(name==='app_checkin_receipt')localStorage.levelFixture='3';
    }
    if(name==='app_my_access')return {data:{show_purchases:true,allow_purchases:true}};
    if(name!=='app_card_backs')return rpc(name,p);

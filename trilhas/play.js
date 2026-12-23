@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const asset = 'trilhas/campo-v6.json?v=visual1';
-  const digest = '9669973ebe6dbc8e03067dba8a3a1a097b9508194611704e5ac4696834715c2d';
+  const asset = 'trilhas/campo-v6.json?v=visual1-recibo1';
+  const digest = '2b0b5445c5f182c465ebfe9bc4764b7039ef3824f14342a2b7e2e056c67bb6b6';
   const available = ['tripod','monopod','binoculars'];
   const endKey = 'wl.trilhas.fim40';
 
@@ -58,7 +58,9 @@
   const errors = ['funds','restricted','expired','used','quote','gear','session','outing'];
   const id = v => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v);
   async function wallet(client,userId,signal,action='status',item=null,request=null,payload={}) {
-    const call = client.rpc('app_trilhas_wallet',{p_profile:userId,p_action:action,p_item:item,p_request:request,p_data:payload});
+    const call = action==='publish'
+      ? client.rpc('app_trilhas_publish_receipt',{p_profile:userId,p_request:request,p_data:payload})
+      : client.rpc('app_trilhas_wallet',{p_profile:userId,p_action:action,p_item:item,p_request:request,p_data:payload});
     const {data:d,error} = await (call.abortSignal ? call.abortSignal(signal) : call);
     if (error || signal.aborted || !d) throw Error(errors.includes(error?.message) ? error.message : 'status');
     const key = {start:'run',sight:'ticket',capture:'photo'}[action];
@@ -72,6 +74,7 @@
         (action==='publish' && ![0,5].includes(d.award)) || (action==='buy' && !d.owned.includes(item))) throw Error('status');
     return {balance:d.balance,owned:Object.keys(names).filter(k=>d.owned.includes(k)),paid:d.paid,
       canBuy:d.canBuy===true,showShop:d.showShop===true,award:d.award===5?5:0,
+      ...(action==='publish'&&Number.isSafeInteger(d.reward_petals)&&d.reward_petals>=0?{reward_petals:d.reward_petals}:{}),
       prices:Object.fromEntries(Object.keys(names).map(k=>[k,d.prices[k]]))};
   }
 

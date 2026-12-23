@@ -35,7 +35,6 @@ window.EmaeCalendar=(()=>{
    return data
  }
  function Provider({account,lang,view,refresh,children}){
-   const rewards=window.FieldRewards?.current();
    const [status,setStatus]=useState(null),[opened,show]=useState(false),[busy,lock]=useState(false);
    const [rev,bump]=useState(0),[message,say]=useState('');
    const seq=useRef(0),mounted=useRef(true),writing=useRef(false);
@@ -65,15 +64,11 @@ window.EmaeCalendar=(()=>{
      try{
        const auth=await db.auth.getSession();
        if(!mounted.current||auth?.data?.session?.user?.id!==account||abort.signal.aborted)throw Error();
-       const [entry]=await rpc('app_checkin',{},abort.signal);
+       const [entry]=await rpc('app_checkin_receipt',{},abort.signal);
        if(!mounted.current||!entry||!Number.isFinite(entry.reward))throw Error();
        setStatus({...status,can_checkin:false,streak:entry.streak,longest:entry.longest});
-       result=t('Check-in feito. +'+entry.reward+' moedas','Checked in. +'+entry.reward+' coins');
-       if(window.FieldRewards?.validWallet?.(rewards?.data)){
-         result+=t(' e +10 Pétalas',' and +10 Petals');
-         window.FieldRewards.notify();
-       }
-       result+='.';
+       result=h(RewardReceipt,{coins:entry.reward,petals:entry.reward_petals,en,kind:'checkin'});
+       window.FieldRewards?.notify();
      }catch{
        result=t('Confira o estado do check-in antes de tentar novamente.','Check your status before trying again.');
      }finally{
@@ -276,7 +271,7 @@ window.EmaeCalendar=(()=>{
            past?t('Sem check-in registrado','No check-in recorded'):t('Check-in diário','Daily check-in')),
            isToday&&!confirmed&&status?.can_checkin&&h('small',null,'+'+status.next_reward+t(' moedas',' coins'))),
            isToday&&!confirmed&&status?.can_checkin&&button(busy?t('Aguarde…','Wait…'):t('Fazer check-in','Check in'),claim,{className:'fc-pill',disabled:busy})),
-         isToday&&message&&h('small',{role:'status'},message),
+         isToday&&message&&(typeof message==='string'?h('small',{role:'status'},message):message),
          selected.length?selected.map(e=>tile(e,false)):h('small',null,t('Sem evento programado para o dia.','No event scheduled for this day.')),
          activities()))
    }

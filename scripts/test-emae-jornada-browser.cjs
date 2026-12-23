@@ -30,6 +30,7 @@ function journey(){
  };
  const challenge={attr:'mass',dir:'high',biome:'Pantanal'};
  client.rpc=async(name,args={})=>{
+  if(name==='app_field_rewards')return {data:{currency:'petals',balance:flow.played===5?510:500,wear:{},owned:{},prices:{},progress:{}}};
   if(name==='app_my_access')return {data:{show_purchases:flow.shop,allow_purchases:flow.buy,show_ranked:false,allow_ranked:false}};
   if(name==='app_my_character')return {data:{currency:'petals',balance:200,items:[{key:'colete',name:'Colete',slot:'outfit',price:200,owned:true}],
    character:{body:'fem',outfit:'colete',cabeca:'none',olhos:'none',mao:'none'}}};
@@ -47,12 +48,12 @@ function journey(){
     flow.events.push([name,args.p_cards]);return {data:{match_id:'local',round_no:1,rounds:5,challenge}};
   }
   if(name==='app_match_question')return {data:{question_id:1,text:'Qual destes animais é uma ave?',options:[{id:1,text:'Anta'},{id:2,text:'Carcará'}]}};
-  if(name==='app_match_play'){
+  if(name==='app_match_play_receipt'){
    const round=++flow.played;
    flow.events.push([name,args.p_card]);
    return {data:{round:{...challenge,winner:'player',player:{value:10,knowledge_bonus:args.p_option===2},
     nature:{name:'Carcará',image:'/photo/5',biome:'Pantanal',value:1}},scores:{player:round,nature:0},
-    correct_option_id:2,finished:round===5,next:{round_no:round+1,challenge},result:'vitoria',reward_coins:0,limit_reached:true}};
+    correct_option_id:2,finished:round===5,next:{round_no:round+1,challenge},result:'vitoria',reward_coins:round===5?15:0,reward_petals:round===5?10:0,limit_reached:false}};
   }
   return rpc(name,args);
  };
@@ -144,8 +145,13 @@ async function first(browser,width){
    if(i<4)await main.getByRole('button',{name:'Próxima rodada'}).click();
   }
   await main.getByRole('button',{name:'Jogar de novo'}).waitFor();await step('finish');
+  assert.deepEqual(await q('.wl-game-status .ea-receipt span').allTextContents(),['+15 moedas','+10 Pétalas']);
+  assert.ok(await q('.ea-receipt').evaluate(n=>{
+    const r=n.getBoundingClientRect();
+    return r.top>=0&&r.bottom<=innerHeight&&n.contains(document.elementFromPoint(r.left+4,r.top+r.height/2));
+  }));
   const logs=await events();
-  assert.deepEqual(logs.map(e=>e[0]),['login','app_shop_checkout','app_match_start',...Array(5).fill('app_match_play')]);
+  assert.deepEqual(logs.map(e=>e[0]),['login','app_shop_checkout','app_match_start',...Array(5).fill('app_match_play_receipt')]);
   assert.equal(new Set(logs[2][1]).size,5);
   assert.deepEqual(logs.slice(3).map(e=>e[1]).sort(),logs[2][1].sort());
   await go('loja','Pacotes','pacotes');await q('.ea-pack-wait time').waitFor();await atTop('used');
