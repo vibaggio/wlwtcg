@@ -383,6 +383,7 @@ if(window.parent!==window)window.addEventListener('message',event=>{
  if(!Array.isArray(ids)||ids.length>Object.keys(art).length||!ids.every(id=>Number.isInteger(id)&&art[id]&&!art[id].catalogId)){
   el('eqCount').textContent='Não foi possível ler suas cartas. Os baralhos livres continuam disponíveis.'
   el('mineOnly').disabled=true
+  if(event.data.plan)openPlan(event.data.plan)
   return
  }
  mine=new Set(ids)
@@ -415,8 +416,33 @@ if(window.parent!==window)window.addEventListener('message',event=>{
    if(design&&mine.has(id)&&art[id].kind==='fauna')ownedDesigns.set(id,design)
   }
  }
- pool()
+ if(!event.data.plan||!openPlan(event.data.plan))pool()
 })
+// Uma seleção explícita do planejador abre a revisão. Nunca inicia a partida.
+function openPlan(plan){
+ const {cards,area,owned}=plan
+ if(!['pantanal','cerrado','laboratorio','flores'].includes(area)||typeof owned!=='boolean'||
+    !Array.isArray(cards)||cards.length<deckRules.min||cards.length>deckRules.max||
+    !cards.every(id=>Number.isInteger(id)&&poolFor(area,true,true).includes(id)))return false
+ if(el('picker').open||g?.phase!=='exchange'||turnLog.length>0)return false
+ const changed=owned&&(!mine||cards.some(id=>!mine.has(id)||cards.filter(x=>x===id).length>(stock.get(id)||1)))
+ if(changed){
+  deck=[]
+  el('own').value='personalizado'
+  el('setup').click()
+  el('eqCount').textContent='Sua coleção mudou ou não pôde ser consultada. Revise o deck em Decks e desejos.'
+  return true
+ }
+ if(cards.some((id,i)=>art[id].kind==='fauna'&&cards.indexOf(id)!==i))return false
+ el('area').value=area
+ resetDecks()
+ el('mineOnly').checked=owned
+ el('own').disabled=owned
+ el('own').value='personalizado'
+ deck=cards.slice()
+ el('setup').click()
+ return true
+}
 function pool(){
  if(mine){
   const titles=poolFor(el('area').value,true,true).filter(id=>mine.has(id))

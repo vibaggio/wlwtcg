@@ -13,7 +13,7 @@ test('collection, album, encyclopedia and notebook scripts parse',()=>{
  for(const source of [app,field,notebook])new vm.Script(source);
 });
 test('the personal collection uses the existing card and the same specimen IDs',()=>{
- assert.match(main,/NotebookCollection,\{client:db,userId:e\.user\.id,lang:t,key:e\.user\.id\}/);
+ assert.match(main,/NotebookCollection,\{onPrepare:prepareDeck,client:db,userId:e\.user\.id,lang:t,key:e\.user\.id\}/);
  assert.match(main,/React\.createElement\(HomeTab/);
  assert.match(home,/React\.createElement\(Card,\{key:c\.card_id,c,manage:!0/);
  assert.match(home,/wl-collection-hero/);

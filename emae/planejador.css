@@ -1,0 +1,189 @@
+/* Um único atalho no título da coleção. O restante só existe no diálogo. */
+#root .wl-book main .wl-collection-view-head .ep-title {
+ display:flex; flex-wrap:wrap; min-width:0; align-items:center; gap:6px 18px; flex:1 1 auto;
+}
+#root .wl-book .ep-title > button.ep-launch {
+ display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:8px 14px;
+ font:700 .9rem/1.18 var(--ea-sans); color:var(--ea-ink); background:var(--ea-panel);
+ border:1px solid var(--ea-line); box-shadow:none; border-radius:24px; white-space:normal;
+}
+#root .wl-book .ep-title > button.ep-launch:hover {background:var(--ea-tint)}
+html:has(.ep-window[open]){overflow:hidden}
+#root .wl-book dialog.ep-window {
+ --pad:clamp(14px,3.5vw,28px);
+ width:min(784px,96vw); margin:auto; max-width:100%; height:min(820px,94dvh); max-height:100dvh;
+ padding:0; overflow:hidden; background:var(--ea-panel); color:var(--ea-ink);
+ border:1px solid var(--ea-line); border-radius:26px; box-shadow:0 22px 94px #00180e55;
+ font:400 1rem/1.43 var(--ea-sans); text-align:left; letter-spacing:normal;
+ &[open]{display:flex;flex-direction:column}
+ &::backdrop{background:#061c17ae}
+ & *{box-sizing:border-box;overflow-wrap:anywhere;min-width:0}
+ & :is(h2,h3,p,small,summary){color:inherit;margin:0;padding:0;text-align:left;background:none;border:0;letter-spacing:normal}
+ & :is(h2,h3){font:700 clamp(1.3rem,3vw,1.72rem)/1.16 var(--ea-serif);letter-spacing:-.028em}
+ & :is(h2,h3):before{display:none}
+ & :is(h2,h3):focus{outline:none}
+ & h2 {flex:1}
+ & p {font:400 .96rem/1.42 var(--ea-sans);color:var(--ea-soft)}
+ & small{display:block;font:400 .86rem/1.37 var(--ea-sans);color:var(--ea-soft)}
+ & svg{flex:none;display:block}
+ & :is(button,input,select,summary){
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
+  border:1px solid var(--ea-line);background:var(--ea-panel);color:var(--ea-ink);border-radius:13px;
+  font:700 .93rem/1.23 var(--ea-sans);box-shadow:none;padding:9px 14px;letter-spacing:normal;
+  width:auto;margin:0;white-space:normal;cursor:pointer;text-transform:none;transform:none;
+ }
+ & :is(input,select){font-size:1rem;width:100%;line-height:1.38;text-align:left;font-weight:400;padding:9px 12px}
+ & input{cursor:text}
+ & :is(input,button,select,summary):focus-visible{outline:3px solid var(--ea-focus);outline-offset:-3px}
+ & button.ep-icon {border:0;border-radius:50%;padding:0;width:44px;height:44px;flex:none;background:none}
+ & button:disabled{opacity:.56;cursor:default}
+ & button:not(:disabled):hover, & summary:hover{background:var(--ea-tint)}
+ & button.ep-main,& button.ep-main:not(:disabled):hover,& button.ep-create:first-child{color:var(--ea-paper);background:var(--ea-ink);border-color:transparent}
+ & button.ep-main:not(:disabled):hover{filter:brightness(1.13)}
+ & .ep-head,& .ep-tabs,& .ep-footer,& .ep-actions,& .ep-config,& .ep-name,& .ep-starters,& .ep-count,& .ep-progress{
+  display:flex;align-items:center;gap:8px
+ }
+ & .ep-head{padding:10px var(--pad);border-bottom:1px solid var(--ea-line);flex:none}
+ & .ep-head .ep-icon:first-child{margin-left:-10px}
+ & .ep-head .ep-icon:last-child{margin-right:-10px}
+ & .ep-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px var(--pad) 26px;scroll-padding-block:10px}
+ & .ep-tabs{margin:14px var(--pad) 0;gap:4px;background:var(--ea-tint);border-radius:16px;padding:4px;flex:none}
+ & .ep-tabs button{flex:1;background:transparent;border:0;color:var(--ea-soft)}
+ & .ep-tabs [aria-pressed=true]{background:var(--ea-panel);color:var(--ea-ink);box-shadow:0 2px 5px #0a261215}
+ & .ep-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:24px;border-radius:20px;
+  background:radial-gradient(ellipse at 92% 5%,#c0a06235,transparent 60%),var(--ea-tint)}
+ & .ep-hero p{margin-top:8px;max-width:365px}
+ & .ep-hero>.ep-actions,& .ep-hero>button{grid-column:1/-1;justify-self:start}
+ & .ep-hero .ep-create{border-radius:12px}
+ & .ep-hero .ep-create:not(:first-child):hover {border-color:var(--ea-soft)}
+ & .ep-private,& .ep-blank{font-size:.9rem;margin:18px 4px}
+ & .ep-sub{font-size:1.27rem;margin:22px 0 4px}
+ & .ep-saved{display:flex;width:100%;gap:16px;text-align:left;padding:15px 4px;border:0;border-bottom:1px solid var(--ea-line);border-radius:0}
+ & .ep-saved b{font:700 1.2rem/1.26 var(--ea-serif)}
+ & .ep-fan{display:flex;width:78px;justify-content:center;padding-right:16px;flex:none}
+ & .ep-fan>span{transform:rotate(-12deg);transform-origin:center bottom;margin-right:-16px}
+ & .ep-fan>span:nth-child(2){transform:translateY(-4px);z-index:1}
+ & .ep-fan>span:nth-child(3){transform:rotate(12deg)}
+ & .ep-hero .ep-fan{width:168px;padding-right:31px}
+ & .ep-hero .ep-fan>span{margin-right:-31px}
+ & .ep-thumb{position:relative;width:42px;height:54px;flex:none;display:grid;place-items:center;overflow:hidden;color:var(--ea-soft);
+  background:var(--ea-tint);border-radius:8px;border:1px solid var(--ea-line)}
+ & .ep-thumb img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%}
+ & .ep-thumb:not([data-kind=fauna]) img{image-rendering:pixelated}
+ & .ep-fan .ep-thumb{width:37px;height:50px;box-shadow:1px 3px 7px #123a3029;border:2px solid var(--ea-panel);border-radius:6px}
+ & .ep-hero .ep-thumb{width:84px;height:108px;border:4px solid #fffdf4;border-radius:10px}
+ & .ep-text{display:grid;gap:3px;flex:1;text-align:left}
+ & .ep-name{flex:1}
+ & .ep-name input{font-weight:700}
+ & .ep-config select{width:41%}
+ & .ep-guidance{margin:9px 0;font-size:.9rem}
+ & .ep-starters{flex-wrap:wrap;margin:12px 0 16px}
+ & .ep-starters button{font-size:.89rem;padding:8px 11px}
+ & .ep-analysis{margin:8px 0 14px;border:0;background:var(--ea-tint);border-radius:14px;padding:0}
+ & .ep-analysis[open]{padding-bottom:12px}
+ & .ep-analysis summary{display:list-item;list-style:revert;list-style-position:inside;width:100%;padding:12px 14px;border:none;background:transparent}
+ & .ep-analysis :is(p,.ep-bars,button){margin:7px 14px}
+ & .ep-analysis p{font-size:.9rem}
+ & .ep-bars>div{display:grid;grid-template-columns:5.7em 1fr 2em;gap:10px;font-size:.9rem;align-items:center}
+ & .ep-bars i{display:block;background:var(--ea-panel);height:8px;border-radius:8px}
+ & .ep-bars i i{background:var(--ea-ink)}
+ & .ep-search{display:grid;grid-template-columns:1fr minmax(143px,34%);align-items:center;gap:10px;padding-block:5px 10px;background:var(--ea-panel)}
+ & .ep-search label{margin:0;padding:0;position:relative;display:flex;align-items:center}
+ & .ep-search label svg{position:absolute;left:11px;color:var(--ea-soft)}
+ & .ep-search input{padding-left:40px}
+ & .ep-item{padding:5px 0;border-bottom:1px solid var(--ea-line);scroll-margin:8px}
+ & .ep-item[data-chosen=true]{background:linear-gradient(to right,var(--ea-tint),transparent);border-radius:12px 0 0 12px}
+ & .ep-row{display:flex;align-items:center}
+ & .ep-info{display:flex;flex:1;gap:12px;justify-content:flex-start;border:0;background:none;padding:5px 7px 5px 4px}
+ & small[data-lack=true]{font-weight:700;color:var(--ea-ink)}
+ & .ep-icon[aria-pressed]{color:var(--ea-soft)}
+ & .ep-icon[aria-pressed=true]{color:#aa4330}
+ & .ep-count{flex:none;gap:1px}
+ & .ep-count button.ep-icon{border:1px solid var(--ea-line);background:var(--ea-tint)}
+ & .ep-count b{min-width:24px;text-align:center}
+ & .ep-more{padding:8px 10px 12px;font-size:.94rem}
+ & .ep-more p{margin:5px 0}
+ & .ep-message:not(:empty){display:flex;align-items:center;justify-content:center;gap:8px;padding:7px var(--pad);font-size:.9rem;background:var(--ea-tint)}
+ & .ep-prompt{padding:14px 0}
+ & .ep-prompt p{margin:12px 0 20px}
+ & .ep-footer{border-top:1px solid var(--ea-line);padding:12px var(--pad);justify-content:space-between;flex-wrap:wrap;flex:none}
+ & .ep-progress{font-size:.9rem}
+ & .ep-progress b{font-size:1.06rem}
+ & .ep-actions{flex-wrap:wrap}
+}
+[data-theme=dark] #root .wl-book dialog.ep-window .ep-icon[aria-pressed=true]{color:#ff9e8b}
+@media(max-width:660px){
+ #root .wl-book main .wl-collection-view-head .ep-title{justify-content:space-between}
+ #root .wl-book .ep-title>button.ep-launch{font-size:.85rem;padding:8px 10px}
+ #root .wl-book dialog.ep-window{
+  width:100vw;height:100dvh;border-radius:0;border:none;max-width:100vw;--pad:16px;
+  & .ep-head{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:8px}
+  & .ep-body{padding-block:14px max(22px,env(safe-area-inset-bottom))}
+  & .ep-hero{padding:18px;gap:16px 8px}
+  & .ep-hero .ep-fan{width:90px;padding-right:21px}
+  & .ep-hero .ep-fan>span{margin-right:-21px}
+  & .ep-hero .ep-thumb{width:44px;height:64px;border-width:2px;border-radius:6px}
+  & .ep-hero :is(h3,p){grid-column:1/-1}
+  & .ep-hero>div:first-child{display:contents}
+  & .ep-hero h3{grid-column:1;grid-row:1}
+  & .ep-hero p{grid-row:2;margin:0}
+  & .ep-hero>.ep-actions{width:100%;justify-self:stretch}
+  & .ep-actions button{flex:1;padding:9px 8px;font-size:.88rem}
+  & .ep-actions .ep-create{flex:auto}
+  & .ep-config{display:grid;grid-template-columns:1fr}
+  & .ep-config select{width:100%}
+  & .ep-search{gap:6px}
+  & .ep-search :is(input,select){padding-inline:8px}
+  & .ep-search label svg{display:none}
+  & .ep-info{gap:8px}
+  & .ep-info b{font-size:.91rem}
+  & .ep-footer{gap:9px;padding-block:8px max(12px,env(safe-area-inset-bottom))}
+  & .ep-footer .ep-actions{width:100%}
+  & .ep-progress{justify-content:space-between;width:100%}
+  & .ep-footer .ep-actions button:nth-child(2){flex:1.8}
+ }
+}
+@media(max-width:410px){
+ #root .wl-book dialog.ep-window {
+  & .ep-item:has(.ep-count b) .ep-thumb{display:none}
+  & .ep-count button.ep-icon{width:44px}
+  & .ep-saved{gap:8px}
+  & .ep-search{grid-template-columns:1fr 1fr}
+  & .ep-hero>.ep-actions{display:grid;grid-template-columns:1fr 1fr}
+  & .ep-hero button.ep-create{font-size:.88rem;padding:7px 4px;gap:4px}
+  & .ep-hero button.ep-create svg{width:16px}
+ }
+}
+@media(max-height:500px){
+ #root .wl-book dialog.ep-window {height:100dvh;max-height:100dvh;overflow:auto;
+  & .ep-body{flex:none;overflow:visible}
+ }
+}
+#root .wl-book dialog.ep-window {
+ & .ep-search{position:sticky;top:-18px;z-index:2;padding-block:10px;box-shadow:0 1px var(--ea-line)}
+ & .ep-hero+.ep-search{margin-top:10px}
+ & .ep-item{scroll-margin-top:64px}
+ & .ep-saved{gap:20px}
+ & .ep-saved .ep-fan{margin-left:6px}
+ & .ep-count button.ep-icon:hover:not(:disabled){border-color:var(--ea-soft)}
+ & .ep-count button.ep-icon:focus-visible{outline-offset:-3px}
+ & .ep-item[data-chosen=true] .ep-info{padding-left:7px}
+}
+@media(min-width:661px) and (min-height:501px){
+ #root .wl-book dialog.ep-window:has(.ep-tabs):not(:has(.ep-list,.ep-saved)){height:auto}
+ #root .wl-book dialog.ep-window:has(.ep-prompt){height:auto}
+}
+@media(max-width:660px){
+ #root .wl-book main .wl-collection-view-head .ep-title{gap:6px;width:100%;justify-content:space-between}
+ #root .wl-book main .wl-collection-view-head .ep-title h1{font-size:clamp(1.06rem,5.55vw,1.62rem)}
+ #root .wl-book main .ep-title h1:before{display:none}
+ #root .wl-book dialog.ep-window .ep-search{top:-14px}
+ #root .wl-book dialog.ep-window .ep-saved{gap:15px}
+}
+@media(max-width:379px){
+ #root .wl-book .ep-title>button.ep-launch svg{display:none}
+ #root .wl-book .ep-title>button.ep-launch{font-size:.82rem;padding-inline:8px}
+}
+@media(max-height:500px){
+ #root .wl-book dialog.ep-window .ep-search{position:static}
+}
