@@ -43,7 +43,9 @@ test('The standalone data file carries the sandboxed game with intact script has
   for(const [,js] of scripts)assert.ok(csp.includes("'sha256-"+createHash('sha256').update(js).digest('base64')+"'"));
   assert.match(play,/sandbox:'allow-scripts'/);
   assert.doesNotMatch(play,/allow-same-origin|\.insert\(|\.update\(|\.delete\(/);
-  assert.equal(play.split('.rpc(').length,4);
+  const endpoints=['app_timed_expedition','app_species_expansion','app_trilhas_publish_receipt','app_trilhas_wallet'];
+  assert.equal(play.split('.rpc(').length-1,endpoints.length);
+  assert.deepEqual(Array.from(play.matchAll(/\.rpc\('([^']+)'/g),m=>m[1]).sort(),endpoints.sort());
 });
 
 function mount({who='A',status={},bytes=asset,fail=false}={}){
@@ -103,4 +105,27 @@ test('Regional factors apply only to free outings and leave guided visits intact
 
 test('The preserved v4 still reproduces v5 and the active launcher verifies v6',()=>{
   require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/atlas/camp/build.cjs'),'--check']);
+});
+
+test('Revista returns only the Petals on this publication, with no second write',async()=>{
+  const window={addEventListener(){}};
+  const source=play.replace('window.WildLensTrilhas = Trilhas;','window.publish = wallet;');
+  vm.runInNewContext(source,{window});
+  let value=10;
+  const calls=[],client={rpc:async(name,args)=>{
+    calls.push(name);
+    assert.deepEqual(Object.keys(args).sort(),['p_data','p_profile','p_request']);
+    assert.equal(args.p_profile,'A');
+    assert.equal(args.p_request,'run');
+    assert.equal(args.p_data.photo,'photo');
+    return {data:{balance:250,award:5,reward_petals:value,owned:[],paid:[],
+      prices:{tripod:5,monopod:5,binoculars:5,capa:75,rec:100,tenda:125,macro:150,tele:200}}};
+  }};
+  for(const amount of [10,0,-1,0.5,null,'10',undefined]){
+    value=amount;
+    const d=await window.publish(client,'A',new AbortController().signal,'publish',null,'run',{photo:'photo'});
+    assert.equal(d.reward_petals,[0,10].includes(amount)?amount:undefined);
+    assert.equal(d.award,5);
+  }
+  assert.deepEqual(calls,Array(7).fill('app_trilhas_publish_receipt'));
 });

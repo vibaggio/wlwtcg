@@ -14,10 +14,10 @@ function session(){
   {kind:'cycle',level:2,code:'vazante',start:'2027-06-18T00:00:00-03:00',end:'2027-07-02T00:00:00-03:00'}
  ];
  api.rpc=async(name,args={})=>{
-   if(name==='app_checkin'){
+   if(name==='app_checkin_receipt'){
      state.writes++;await new Promise(r=>setTimeout(r,120));
      if(state.done||state.bad)return {error:true};
-     state.done=true;return {data:[{reward:18,streak:4,longest:4}]}
+     state.done=true;return {data:[{reward:18,reward_petals:10,streak:4,longest:4}]}
    }
    const status={can_checkin:!state.done,streak:state.done?4:3,next_reward:18};
    if(name==='app_checkin_status')return {data:[status]};
@@ -86,6 +86,7 @@ function session(){
  await q('.fc-entry .fc-pill').evaluate(b=>{b.click();b.click()});
  await wait('[aria-current=date][data-check]');assert.equal((await state()).writes,1);
  assert.equal(await q('.fc-entry button').count(),0);
+ assert.deepEqual(await q('#fc-sheet .ea-receipt span').allTextContents(),['+18 moedas','+10 Pétalas']);
  await p.evaluate(()=>document.documentElement.dataset.theme='dark');await shot('done');
  await p.keyboard.press('Escape');await q('#fc-sheet').waitFor({state:'detached'});
  assert.equal(await q('.today-checkin-panel,.today-collection-panel,.wl-entries,.discovery-diary-hub,.gg-entry').count(),0);

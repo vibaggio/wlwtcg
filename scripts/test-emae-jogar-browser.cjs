@@ -31,6 +31,7 @@ function playService(){
    case 'app_my_access':return {data:{show_ranked:!localStorage.getItem('hide'),allow_ranked:!localStorage.getItem('lock')}};
    case 'app_knowledge_status':return {data:{tier:'aprendiz',rank:290,floor:200,next_at:400,allowed:['facil','media']}};
    case 'app_quiz_status':return {data:[{plays:test.plays,max_plays:3}]};
+   case 'app_field_rewards':return {data:{currency:'petals',balance:test.plays===3?510:500,wear:{},owned:{},prices:{},progress:{}}};
    case 'app_field_guide':return {data:{state:'idle'}};
    case 'app_field_case':return {data:{id:1,title:'Mata ciliar',clue:'Observe a margem do rio.',
     questions:[1,2,3].map(i=>({prompt:'Pista '+i,options:['Floresta','Lagoa']}))}};
@@ -44,11 +45,11 @@ function playService(){
     await new Promise(r=>setTimeout(r,120));
     if(args.p_question==='q3'&&!test.retried){test.retried=true;return {error:true}}
     return {data:{correct:args.p_option===2&&args.p_question!=='q3',correct_option_id:2,expired:args.p_question==='q3'||args.p_option===null}};
-   case 'app_finish_quiz':
-    test.plays=3;return {data:[{total_questions:5,correct_count:2,reward_currency:7,education_points_gained:10}]};
+   case 'app_finish_quiz_receipt':
+    test.plays=3;return {data:[{total_questions:5,correct_count:2,reward_currency:20,reward_petals:10,education_points_gained:20}]};
    case 'app_match_start':return {data:{match_id:'match-local',round_no:1,rounds:5,challenge}};
    case 'app_match_question':return {data:{question_id:1,text:'Qual destes animais é uma ave?',options:[{id:1,text:'Anta'},{id:2,text:'Carcará'}]}};
-   case 'app_match_play':{
+   case 'app_match_play_receipt':{
     const round=++test.round;
     return {data:{round:{...challenge,winner:'player',player:{value:10,knowledge_bonus:args.p_option===2},
       nature:{name:'Carcará',image:'/picture/5',biome:'Pantanal',value:1}},scores:{player:round,nature:0},
@@ -129,7 +130,10 @@ async function test(){
   await page.getByText('Pergunta 5 de 5').waitFor();
   await q('.opt').nth(1).press('Enter');await button('Ver resultado').click();
   await q('.ea-result').waitFor();await button('Treinar').waitFor();await fit(320);await shot('result');
-  assert.equal((await log('app_finish_quiz')).length,1);
+  assert.equal((await log('app_finish_quiz_receipt')).length,1);
+  assert.deepEqual(await q('.ea-result .ea-receipt span').allTextContents(),['+20 moedas','+10 Pétalas']);
+  assert.match(await q('.ea-result').innerText(),/20 pontos educativos/);
+  await page.waitForFunction(()=>document.querySelector('.ea-player [data-unit=petals] b')?.textContent==='510');
   assert.deepEqual((await log('app_answer_quiz')).map(a=>a.p_question),['q1','q2','q3','q3','q4','q5']);
   const replies=await log('app_answer_quiz');
   assert.deepEqual(replies[2],replies[3]);assert.equal(replies[4].p_option,null);
@@ -172,8 +176,9 @@ async function test(){
    if(!i)await shot('round');
    if(i<4)await button('Próxima rodada').click();
   }
-  await page.getByText(/Limite diário de recompensas/).waitFor();await button('Jogar de novo').click();
-  assert.equal((await log('app_match_play')).length,5);
+  await page.getByText(/Limite diário de recompensas/).waitFor();
+  assert.equal(await q('.ea-receipt').count(),0);await button('Jogar de novo').click();
+  assert.equal((await log('app_match_play_receipt')).length,5);
   await fit(1366);await page.evaluate(()=>play.empty=true);
   await go(1,'quiz');await go(2,'jogar');await button('Ver pacotes').waitFor();
   await page.evaluate(()=>{play.empty=false;play.broken=true});

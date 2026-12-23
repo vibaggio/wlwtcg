@@ -24,8 +24,8 @@ const slice=(s,a,b)=>{const i=s.indexOf(a),j=b?s.indexOf(b,i+1):s.length;assert.
  app_quiz_status:[{plays:0,max_plays:3}],app_match_status:[{rewarded_today:1,max_rewarded:8}],app_quiz_coins_today:10,
  app_checkin_status:[{can_checkin:!checked,streak:2,next_reward:5}],app_missions_status:[{mission_key:'quiz',progress:1,target:1,reward:5,claimed},{mission_key:'all',progress:1,target:3,reward:10,claimed:false}],
  app_timed_expedition:{routes:[{id:'river',biome:'Pantanal'}],active:null}};
- if(name==='app_checkin'){checked=true;return {data:[{reward:5,streak:3}]}}
- if(name==='app_claim_mission'){claimed=true;return {data:5}}
+ if(name==='app_checkin_receipt'){checked=true;return {data:[{reward:5,reward_petals:10,streak:3}]}}
+ if(name==='app_claim_mission_receipt'){claimed=true;return {data:{reward:5,reward_petals:0}}}
  return {data:values[name]??null};
  }};
  const goalReadAll=async(table)=>({data:table==='v_species_catalog'?Array.from({length:12},(_,i)=>({species_id:'sp'+i,common_name:'Espécie de nome extremamente comprido '+i,family:'Family',biomes:['Pantanal']})):[]});
@@ -46,11 +46,13 @@ const slice=(s,a,b)=>{const i=s.indexOf(a),j=b?s.indexOf(b,i+1):s.length;assert.
  await free.focus();await page.waitForTimeout(1200);assert.equal(await free.evaluate(el=>document.activeElement===el),true,'clock update must preserve focus');
  await free.click();assert.equal(await page.evaluate(()=>nav.at(-1)),'pacotes');
  await page.locator('.today-activity').filter({hasText:'Quiz da fauna'}).getByRole('button',{name:'Resgatar',exact:true}).click();
- await page.getByText('Você ganhou 5 moedas.',{exact:true}).waitFor();
- assert.equal(await page.evaluate(()=>calls.filter(c=>c.name==='app_claim_mission'&&c.args.p_key==='quiz').length),1);
+ await page.locator('.today-activity .ea-receipt').waitFor();
+ assert.deepEqual(await page.locator('.today-activity .ea-receipt span').allTextContents(),['+5 moedas','0 Pétalas']);
+ assert.equal(await page.evaluate(()=>calls.filter(c=>c.name==='app_claim_mission_receipt'&&c.args.p_key==='quiz').length),1);
  await page.getByRole('button',{name:'Resgatar',exact:true}).last().click();
- await page.getByText('Check-in feito. Mais 5 de moeda, sequência de 3 dias.',{exact:true}).waitFor();
- assert.equal(await page.evaluate(()=>calls.filter(c=>c.name==='app_checkin').length),1);
+ await page.locator('.today-checkin-panel .ea-receipt').waitFor();
+ assert.deepEqual(await page.locator('.today-checkin-panel .ea-receipt span').allTextContents(),['+5 moedas','+10 Pétalas']);
+ assert.equal(await page.evaluate(()=>calls.filter(c=>c.name==='app_checkin_receipt').length),1);
  await page.getByText('12 espécies pendentes',{exact:true}).click();
  await page.getByText('Espécie de nome extremamente comprido 0',{exact:true}).waitFor();
  await page.locator('.today-goal-list').getByRole('button',{name:'Ver na Enciclopédia',exact:true}).first().click();

@@ -119,3 +119,23 @@ body:has(.fr-dialog[open]){overflow:hidden}
  .fr-grid small{font-size:11px}
 }
 @media(max-width:390px){#root .fr-grid>button{flex-direction:column;text-align:center}}
+
+/* Uma linha de confirmação no próprio resultado, sem cobrir os controles. */
+.ea-receipt {
+  display:inline-flex; align-items:center; flex-wrap:wrap; gap:5px 14px;
+  max-width:100%; vertical-align:middle; color:var(--ea-ink,#194738);
+  font:700 .91rem/1.32 var(--ea-sans,system-ui,sans-serif); font-variant-numeric:tabular-nums;
+}
+.ea-receipt>span {display:inline-flex; align-items:center; gap:5px; white-space:nowrap}
+.ea-receipt svg {flex:none}
+.ea-receipt .ea-receipt-petals {color:#9b3858}
+[data-theme=dark] .ea-receipt .ea-receipt-petals {color:#ffb9c7}
+.ea-receipt .ea-receipt-petals[data-empty] {color:var(--ea-soft,#516859); font-weight:400}
+.today-activity>.ea-receipt,.today-activities-panel>.ea-receipt {
+  grid-column:1/-1; display:flex; padding:7px 10px; border-radius:10px; background:var(--ea-tint);
+}
+.today-activities-panel>.ea-receipt {margin-top:8px}
+#fc-sheet .ea-receipt {display:flex; margin-block:5px}
+.ea-result .ea-receipt {justify-content:center}
+.wl-game-status {flex-wrap:wrap}
+.wl-game-status .ea-receipt {flex-basis:100%}

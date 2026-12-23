@@ -59,8 +59,8 @@ function service(){
     const filtered=items.filter(r=>(!args.p_trail||args.p_trail===r.trail)&&(!args.p_outcome||r.registered===(args.p_outcome==='registered')));
     return {data:{total:filtered.length,stats:{outings:items.length,registered:items.filter(r=>r.registered).length,biomes:items.length?2:0},items:filtered.slice(args.p_offset,args.p_offset+args.p_limit)}};
    }
-   if(name==='app_checkin'){checked=true;return {data:[{reward:5,streak:3}]}}
-   if(name==='app_claim_mission'){claimed=true;return {data:5}}
+   if(name==='app_checkin_receipt'){checked=true;return {data:[{reward:5,reward_petals:10,streak:3}]}}
+   if(name==='app_claim_mission_receipt'){claimed=true;return {data:{reward:5,reward_petals:0}}}
    if(name==='app_set_lang')fixture.lang=args.p_lang;
    return {data:values[name]??null,error:null};
   }
@@ -108,7 +108,7 @@ async function test(){
     if(name==='app_field_rewards'&&['today','view'].includes(args.p_action))
       return {data:{currency:'petals',balance:petals,wear:{},owned:{},progress:{},prices:{}}};
     const result=await rpc(name,args);
-    if(name==='app_checkin'&&result.data?.[0]?.reward)petals+=10;
+    if(name==='app_checkin_receipt'&&result.data?.[0]?.reward)petals+=10;
     return result;
    };
   });
@@ -191,19 +191,22 @@ async function test(){
   await q('.modal').getByRole('button',{name:'Fechar',exact:true}).click();
   await q('.modal').waitFor({state:'hidden'});
   const count=name=>page.evaluate(name=>calls.filter(([key])=>key===name).length,name);
-  assert.equal(await count('app_checkin'),0);
-  assert.equal(await count('app_claim_mission'),0);
+  assert.equal(await count('app_checkin_receipt'),0);
+  assert.equal(await count('app_claim_mission_receipt'),0);
   await q('.ea-tabs [data-group=hoje]').click();
   await q('.fc-trigger').click();
   await q('.fc-entry .fc-pill').click();
   await q('[aria-current=date][data-check]').waitFor();
   await page.keyboard.press('Escape');
-  await page.waitForFunction(()=>calls.some(([key])=>key==='app_checkin'));
+  await page.waitForFunction(()=>calls.some(([key])=>key==='app_checkin_receipt'));
   await q('.today-activity').getByRole('button',{name:'Resgatar'}).click();
-  await page.waitForFunction(()=>calls.some(([key])=>key==='app_claim_mission'));
-  assert.equal(await count('app_checkin'),1);
+  await page.waitForFunction(()=>calls.some(([key])=>key==='app_claim_mission_receipt'));
+  assert.equal(await count('app_checkin_receipt'),1);
   await page.waitForFunction(()=>document.querySelector('.ea-player [data-unit=petals] b')?.textContent==='510');
-  assert.equal(await count('app_claim_mission'),1);
+  assert.equal(await count('app_claim_mission_receipt'),1);
+  const receipt=q('.today-activity .ea-receipt');
+  await receipt.waitFor();
+  assert.deepEqual(await receipt.locator('span').allTextContents(),['+5 moedas','0 Pétalas']);
   await page.evaluate(()=>{
    fixture.empty=true;
    fixture.active=true;
