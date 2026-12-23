@@ -1,7 +1,7 @@
 // Compatibilidade com a preferência local da coleção. O identificador campo representa Equilíbrio.
 const NotebookView = React.createContext(null);
 
-function NotebookCollection({client,userId,lang='pt',children}) {
+function NotebookCollection({client,userId,lang='pt',children,onPrepare}) {
   const h=React.createElement,en=lang==='en',storageKey='wl_collection_view_'+userId;
   const [mode,setMode]=React.useState(()=>{try{return localStorage.getItem(storageKey)==='campo'?'campo':'super'}catch{return 'super'}});
   function changeMode(next){
@@ -10,8 +10,9 @@ function NotebookCollection({client,userId,lang='pt',children}) {
   }
   return h('section',{className:'wl-collection-view','data-mode':mode},
     h('div',{className:'wl-collection-view-head'},
-      h('div',null,
-        h('h1',null,en?'Field collection':'Coleção de campo')),
+      h('div',{className:'ep-title'},
+        h('h1',null,en?'Field collection':'Coleção de campo'),
+        globalThis.EmaePlanner&&h(EmaePlanner,{client,userId,en,mode,onPrepare})),
       h('div',{className:'notebook-view-switch',role:'group','aria-label':en?'Card view':'Visualização das cartas'},
         [['super',en?'Super Trump':'Super Trunfo'],['campo','Equilíbrio']].map(([key,title])=>
           h('button',{key,type:'button',className:mode===key?'':'ghost','aria-pressed':mode===key,onClick:()=>changeMode(key)},title)))),
