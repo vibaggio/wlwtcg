@@ -207,6 +207,7 @@ const FieldStudio = (() => {
   function Icon({ id }) {
     const d = {
       close: 'M6 6l12 12M6 18 18 6',
+      expand: 'M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6',
       left: 'M15 5l-7 7 7 7',
       right: 'M9 5l7 7-7 7',
       reset: 'M3 4v6h6 M3 10a9 9 0 1 1 2 8',
@@ -232,12 +233,13 @@ const FieldStudio = (() => {
       h('path', { d }),
     );
   }
-  function Dialog({ title, en, close, locked = false, children, small = false }) {
+  function Dialog({ title, en, close, locked = false, children, small = false, tools, enlarged = false }) {
     const ref = useRef(null);
     React.useLayoutEffect(() => {
       const dialog = ref.current,
         trigger = document.activeElement;
       dialog.showModal();
+      if (!small) dialog.querySelector('h2')?.focus({preventScroll:true});
       return () => {
         dialog.close();
         if (trigger?.isConnected) trigger.focus({ preventScroll: true });
@@ -248,9 +250,10 @@ const FieldStudio = (() => {
         'dialog',
         {
           ref,
-          className: 'fs-modal fs-root' + (small ? ' fs-small' : ''),
+          className: 'fs-modal fs-root' + (small ? ' fs-small' : enlarged ? ' fs-large-preview' : ' fs-edit'),
           'aria-label': title,
           onCancel: (e) => {
+            e.stopPropagation();
             e.preventDefault();
             if (!locked) close();
           },
@@ -265,7 +268,7 @@ const FieldStudio = (() => {
           h(
             'header',
             { className: 'fs-header' },
-            h('h2', null, title),
+            h('h2', {tabIndex:-1}, title), tools,
             btn(
               h(Icon, { id: 'close' }),
               close,
@@ -278,6 +281,17 @@ const FieldStudio = (() => {
       ),
       document.body,
     );
+  }
+  function Enlarge({en, changed, render, className=''}) {
+    const [open, show] = useState(false), t = tr(en);
+    const label = changed ? t('Ampliar e comparar','Enlarge and compare') : t('Ampliar prévia','Enlarge preview');
+    return h(React.Fragment,null,
+      btn(h(Icon,{id:'expand'}),()=>show(true),{'aria-label':label,title:label,'aria-haspopup':'dialog'},'icon fs-enlarge '+className),
+      open && h(Dialog,{en,enlarged:true,title:changed?t('Comparar','Compare'):t('Prévia','Preview'),close:()=>show(false)},
+        h('div',{className:'fs-pair','data-pair':changed},
+          (changed ? [true,false] : [false]).map(saved=>h('figure',{key:String(saved)},
+            changed && h('figcaption',null,saved ? t('No perfil','On profile') : t('Prévia','Preview')),
+            render(saved))))));
   }
   function Postcard({ scene, cfg, change, en, mini = false, locked = false }) {
     const live = typeof FieldRewards === "undefined" ? null : FieldRewards.current();
@@ -341,11 +355,11 @@ const FieldStudio = (() => {
     return data;
   }
   // Only an explicit pick of an owned portrait may be committed.
-  function Gallery({ lang, onChanged, busy, run }) {
+  function Gallery({ lang, onChanged, busy, run, wear, still }) {
     const en = lang === 'en',
       t = tr(en),
       [selected, select] = useState(''),
-      [group, groupBy] = useState('all');
+      [group, groupBy] = useState('all'), [original, compare] = useState(false);
     const [list, set] = useState(null),
       [rewards, describe] = useState({}),
       [epoch, retry] = useState(0),
@@ -387,23 +401,29 @@ const FieldStudio = (() => {
       });
     if (!list) return h('p', { role: 'status' }, t('Carregando avatares…', 'Loading avatars…'));
     const count = list.filter((a) => a.owned).length;
+    const levelOf = a => /^lvl([1-9][0-9]*)$/.exec(a.key)?.[1] || a.sort_order;
     const label = (a) =>
       a.category === 'level'
-        ? t('Nível ', 'Level ') + a.sort_order
+        ? levelOf(a) ? t('Nível ', 'Level ') + levelOf(a) : a.name || t('Avatar de nível', 'Level avatar')
         : en
           ? namesEn[a.key] || a.name
           : a.key === 'av4'
             ? 'Céu'
             : a.name;
     const current = list.find((a) => a.key === selected) || list[0];
-    const visible = group === 'all' ? list : list.filter((a) => a.category === group);
+    const equipped = list.find((a) => a.selected);
+    const showing = original && equipped && !current.selected;
+    const portrait = showing ? equipped : current;
+    const matches = (a, g) => g === 'all' || (g === 'owned' ? a.owned : a.category === g);
+    const visible = list.filter(a => matches(a, group));
     function changeGroup(g) {
       groupBy(g);
       tell('');
-      if (g !== 'all' && current.category !== g) select(list.find((a) => a.category === g)?.key || selected);
+      compare(false);
+      if (!matches(current,g)) select(list.find((a) => matches(a,g))?.key || selected);
     }
     async function apply() {
-      if (!current.owned || current.selected) return;
+      if (showing || !current.owned || current.selected) return;
       await run(async () => {
         tell('');
         try {
@@ -422,7 +442,8 @@ const FieldStudio = (() => {
         ? t('Seu avatar atual', 'Your current avatar')
         : t('Disponível', 'Unlocked')
       : current.category === 'level'
-        ? t('Alcance o nível ', 'Reach level ') + current.sort_order + '.'
+        ? levelOf(current) ? t('Alcance o nível ', 'Reach level ') + levelOf(current) + '.'
+          : t('Avance de nível para desbloquear.', 'Level up to unlock.')
         : rewards[current.key]
           ? t('Conquista necessária · ', 'Required achievement · ') + awardTitle(rewards[current.key],en)
           : t('Desbloqueie em Conquistas.', 'Unlock in Achievements.');
@@ -432,14 +453,22 @@ const FieldStudio = (() => {
       h(
         'div',
         { className: 'fs-portrait-detail' },
-        h(Portrait, { akey: current.key, size: 96 }),
+        h('div',{className:'fs-avatar-wrap'},
+          h(Portrait, { akey: portrait.key, size: 118, frame: wear?.frame, stage: wear?.stage, still }),
+          h(Enlarge,{en,changed:!!equipped&&!current.selected,render:saved=>{
+            const a=saved?equipped:current;
+            return h('div',{className:'fs-big-face'},h(Portrait,{akey:a.key,size:220,frame:wear?.frame,stage:wear?.stage,still}),label(a))
+          }})),
         h(
           'div',
           { 'aria-live': 'polite' },
-          h('strong', null, label(current)),
-          h('p', null, how),
+          h('strong', null, label(portrait)),
+          h('p', null, showing ? t('Seu avatar atual','Your current avatar') : how),
           msg && h('small', null, msg),
         ),
+        h('div',{className:'fs-actions'},
+        btn(showing ? t('Ver prévia','Show preview') : t('Ver atual','Show current'),
+          () => compare(!showing), {disabled:busy || !equipped || current.selected, 'aria-pressed':!!showing}, 'plain'),
         btn(
           current.selected
             ? t('Em uso', 'In use')
@@ -447,19 +476,20 @@ const FieldStudio = (() => {
               ? t('Bloqueado', 'Locked')
               : t('Usar avatar', 'Use avatar'),
           apply,
-          { disabled: busy || !current.owned || current.selected },
+          { disabled: busy || !!showing || !current.owned || current.selected },
           'primary',
-        ),
+        )),
       ),
       h(
         'div',
         { className: 'fs-between' },
-        h(Tabs, {
-          value: group,
+        h(Category, {
+          en, busy, value: group,
           set: changeGroup,
           label: t('Tipos de avatar', 'Avatar types'),
           options: [
             ['all', t('Todos', 'All')],
+            ['owned', t('Meus avatares', 'My avatars')],
             ['base', t('Iniciais', 'Starters')],
             ['level', t('Níveis', 'Levels')],
             ['insignia', t('Conquistas', 'Achievements')],
@@ -469,27 +499,26 @@ const FieldStudio = (() => {
       ),
       h(
         'div',
-        { className: 'fs-faces' },
+        { className: 'fs-faces fs-scroll', key:group, role:'group','aria-label':t('Avatares','Avatars') },
+        !visible.length && h('p',null,t('Sem avatares nesta categoria.','No avatars in this category.')),
         visible.map((a) =>
           btn(
             h(
               React.Fragment,
               null,
-              h(Portrait, { akey: a.key, size: 66 }),
-              h('span', null, label(a)),
+              h('span',{'aria-hidden':true},h(Portrait, { akey: a.key, size: 66 })),
+              h('span', null, label(a), h('span',{className:'fs-sr'},
+                a.selected ? t(', em uso', ', in use') : !a.owned ? t(', bloqueado', ', locked') : '')),
               (!a.owned || a.selected) &&
                 h('span', { className: 'fs-state' }, h(Icon, { id: a.selected ? 'check' : 'lock' })),
             ),
             () => {
-              select(a.key);
+              compare(false); select(a.key);
               tell('');
             },
             {
               key: a.key,
-              'aria-pressed': current.key === a.key,
-              'aria-label':
-                label(a) +
-                (a.selected ? t(', em uso', ', in use') : !a.owned ? t(', bloqueado', ', locked') : ''),
+              'aria-pressed': current.key === a.key, 'data-equipped':!!a.selected,
               disabled: busy,
             },
             'face',
@@ -623,7 +652,44 @@ const FieldStudio = (() => {
     }
     return { busy, run };
   }
-  function Studio({ lang, coins: gameCoins, onChanged, onClose, shop = false, initial = 'character' }) {
+  // One native list with direct access to every category, plus one-step navigation.
+  function Category({ label, value, options, set, en, busy }) {
+    const offset = options.findIndex(([id]) => id === value);
+    const arrow = step => {
+      const [id,name] = options[(offset + step + options.length) % options.length];
+      const hint = (step < 0 ? (en ? 'Previous category · ' : 'Categoria anterior · ') : (en ? 'Next category · ' : 'Próxima categoria · ')) + name;
+      return btn(h(Icon,{id:step < 0 ? 'left' : 'right'}), () => set(id),
+        {disabled:busy, 'aria-label':hint, title:hint},'icon');
+    };
+    return h('div',{className:'fs-category'},
+      arrow(-1),
+      h('select',{value,'aria-label':label,disabled:busy,onChange:e=>set(e.target.value)},
+        options.map(([id,name])=>h('option',{key:id,value:id},name))),
+      arrow(1));
+  }
+  function Recall({en, locked, active}) {
+    const ref=useRef(null);
+    useEffect(()=>{
+      const button=ref.current;
+      if (!active || !button || !window.IntersectionObserver) return;
+      const dialog=button.closest('dialog');
+      const observer=new IntersectionObserver(([entry])=>{
+        button.dataset.onscreen=String(entry.isIntersecting);
+      },{root:dialog});
+      const observe=()=>{
+        const preview=button.closest('.fs-pane')?.querySelector('.fs-enlarge');
+        if(preview)observer.observe(preview);
+      };
+      observe();
+      const added=new MutationObserver(observe);
+      added.observe(button.parentElement,{childList:true});
+      return ()=>{added.disconnect();observer.disconnect()};
+    },[active]);
+    return btn(en?'Enlarge preview':'Ampliar prévia',()=>{
+      ref.current?.closest('.fs-pane')?.querySelector('.fs-enlarge')?.click();
+    },{ref,'aria-haspopup':'dialog',disabled:locked},'plain fs-recall');
+  }
+  function Studio({ lang, profileData, coins: gameCoins, onChanged, onClose, shop = false, initial = 'character' }) {
     const en = lang === 'en',
       t = tr(en),
       { busy, run } = useLock();
@@ -647,7 +713,14 @@ const FieldStudio = (() => {
     const [notice, tell] = useState(''),
       [error, fail] = useState(''),
       [unverified, block] = useState(false);
-    const [needsCharacter, activate] = useState(initial === 'character');
+    const accountProfile = profileData || rewards?.profile;
+    const hasStation = !shop && !!(accountProfile?.username && window.EmaeRoots && window.EmaeStationArt && window.EmaeHorizons?.regions);
+    const [needsCharacter, activate] = useState(initial === 'character' || (initial === 'station' && !hasStation));
+    const [needsStation, loadStation] = useState(initial === 'station');
+    const [needsAvatar, loadAvatar] = useState(initial === 'avatar');
+    const [stationDraft, markStation] = useState(false), [stationBusy, lockStation] = useState(false);
+    const [original, compare] = useState(false), [leaving, exit] = useState('');
+    const shownView = view === 'station' && !hasStation ? 'character' : view;
     useEffect(() => {
       if (!needsCharacter) return;
       let live = true;
@@ -725,28 +798,32 @@ const FieldStudio = (() => {
       refresh(epoch + 1);
     }
     function preview(i) {
+      compare(false);
       inspect(i);
       tell('');
       fail('');
       if (i.slot !== 'gear') wear({ ...draft, [i.slot]: i.slot === 'scene' ? i.id : i.key });
     }
     function backdrop(step) {
-      const n = scenery.findIndex((i) => i.id === draft.scene);
+      const n = scenery.findIndex((i) => i.id === (original ? base : draft).scene);
       preview(scenery[(n + step + scenery.length) % scenery.length]);
     }
     function filterBy(id) {
+      compare(false);
       choose(id);
       inspect(null);
       tell('');
       fail('');
     }
     function reset() {
+      compare(false);
       wear(base);
       inspect(null);
       tell('');
       fail('');
     }
     function shuffle() {
+      compare(false);
       const next = { ...draft };
       for (const slot of slots) {
         const keys = [
@@ -766,7 +843,7 @@ const FieldStudio = (() => {
       fail('');
     }
     async function save() {
-      if (!changed || absent.length || busy) return;
+      if (!changed || original || absent.length || busy) return;
       await run(async () => {
         tell('');
         fail('');
@@ -840,8 +917,8 @@ const FieldStudio = (() => {
       });
     }
     function filters() {
-      return h(Tabs, {
-        value: filter,
+      return h(shop ? Tabs : Category, {
+        en, busy, value: filter,
         options: categories.map((id) => [id, labels[id][+en]]),
         set: filterBy,
         label: t('Categorias', 'Categories'),
@@ -850,6 +927,7 @@ const FieldStudio = (() => {
     function appearance() {
       const skin = filter === 'skin';
       const setChoice = (field, key) => {
+        compare(false);
         wear({ ...draft, [field]: key });
         tell('');
         fail('');
@@ -868,7 +946,7 @@ const FieldStudio = (() => {
       if (filter === 'shape' || filter === 'stance') {
         const poses = filter === 'stance';
         return h(React.Fragment,null,
-          h('p',{className:'fs-hint'},t('Combine os detalhes como quiser. Você pode mudar depois.',
+          shop && h('p',{className:'fs-hint'},t('Combine os detalhes como quiser. Você pode mudar depois.',
             'Mix and match the details. You can always change them later.')),
           h('div',{className:'fs-forms',role:'group','aria-label':labels[filter][+en]},
             Object.entries(poses ? stances : shapes).map(([key,name]) =>
@@ -897,7 +975,7 @@ const FieldStudio = (() => {
             () => setChoice('hair', key), { key, 'data-hair': key, title: names[+en],
               'aria-label': names[+en], 'aria-pressed': draft.hair === key }, 'color'))),
         h('div', { className: 'fs-between fs-caption' }, t('Estilo de cabelo', 'Hairstyle'),
-          h('small', null, t('Grátis', 'Free'))),
+          h('small', null, cuts[draft.hairstyle][+en])),
         h('div', { className: 'fs-catalog fs-hair-grid', role: 'group',
           'aria-label': t('Estilo de cabelo', 'Hairstyle') },
           FieldSprites.styles.map((key) => portrait('hairstyle', key, cuts[key][+en]))));
@@ -1124,8 +1202,10 @@ const FieldStudio = (() => {
               },
               'icon',
             ),
+            !shop && btn(original ? t('Ver prévia','Show preview') : t('Ver salvo','Show saved'),
+              () => compare(!original), {disabled:!changed||busy, 'aria-pressed':original}, 'plain fs-compare'),
             !absent.length &&
-              btn(t('Salvar visual', 'Save outfit'), save, { disabled: !changed || busy }, 'primary'),
+              btn(t('Salvar visual', 'Save outfit'), save, { disabled: !changed || busy || original }, 'primary'),
             !!absent.length &&
               btn(
                 t('Retirar prévias', 'Remove previews'),
@@ -1138,6 +1218,8 @@ const FieldStudio = (() => {
                 'plain',
               ),
           ),
+        !shop && h('span',{className:'fs-sr',role:'status'},original ? t('Exibindo visual salvo','Showing saved outfit') :
+          changed ? t('Exibindo prévia','Showing preview') : ''),
         notice && h('small', { role: 'status' }, notice),
         error && h('small', { role: 'alert' }, error),
         unverified &&
@@ -1155,6 +1237,7 @@ const FieldStudio = (() => {
       if (data === false) return h(Failure, { en, retry });
       if (!data || (shop && access === null))
         return h('p', { role: 'status' }, t('Carregando peças…', 'Loading items…'));
+      const render = original ? base : draft;
       return h(
         'fieldset',
         { className: 'fs-layout', disabled: busy },
@@ -1170,13 +1253,26 @@ const FieldStudio = (() => {
                 h('span', { className: 'fs-shadow' }),
                 h(Item, { item: picked || gear[0] }),
               )
-            : h(Postcard, { scene: draft.scene, cfg: draft, change: backdrop, en, locked: absent.includes('scene') }),
+            : h(Postcard, { scene: render.scene, cfg: render, change: backdrop, en, locked: absent.includes('scene') }),
+          !shop && h(Enlarge,{en,changed,className:'fs-outfit-zoom',render:saved=>{
+            const cfg = saved ? base : draft;
+            return h('div',{role:'img','aria-label':[scenes[cfg.scene][+en],shapes[cfg.shape][+en],stances[cfg.stance][+en],
+              cuts[cfg.hairstyle][+en],hairs[cfg.hair][+en],t('Tom ','Tone ')+cfg.skin,
+              ...slots.map(k=>bySlot(k,cfg[k])).filter(Boolean).map(i=>textOf(i,en))].join(' · ')},
+              h(Postcard,{scene:cfg.scene,cfg,en}));
+          }}),
+          !shop && changed && h('span',{className:'fs-mode'},original ? t('Salvo','Saved') : t('Prévia','Preview')),
           controls(),
         ),
         h(
           'div',
           { className: 'fs-rack' },
           filters(),
+          !shop && h('div',{className:'fs-scroll', key:filter, role:'group','aria-label':labels[filter][+en]},
+            filter === 'hair' && h('div',{className:'fs-caption fs-between'},t('Cor do cabelo','Hair color'),
+              h('small',null,hairs[draft.hair][+en])),
+            catalogue()),
+          shop && h(React.Fragment,null,
           access === false && h(Failure, { en, retry }),
           canSee &&
             !access.allow_purchases &&
@@ -1223,7 +1319,7 @@ const FieldStudio = (() => {
           btn(t('Voltar à prévia', 'Back to preview'), () => {
             previewRef.current?.focus({ preventScroll: true });
             previewRef.current?.scrollIntoView({ block: 'start', inline: 'nearest' });
-          }, {}, 'plain fs-jump'),
+          }, {}, 'plain fs-jump')),
         ),
       );
     }
@@ -1240,6 +1336,13 @@ const FieldStudio = (() => {
         onClose();
         nav.visitShop();
       }
+    }
+    const locked = busy || stationBusy;
+    function leave(to) {
+      if (locked) return;
+      if (stationDraft || (to === 'close' && data && changed)) exit(to);
+      else if (to === 'shop') switchScreen();
+      else onClose();
     }
     const header = shop
       ? h(
@@ -1262,9 +1365,11 @@ const FieldStudio = (() => {
             isGear && h(Icon, { id: 'coin' }), fmt(coins, en, isGear)),
         )
       : h(Tabs, {
-          value: view,
+          value: shownView,
           set: (id) => {
-            if (!busy) {
+            if (!locked) {
+              if (id === 'station') loadStation(true);
+              if (id === 'avatar') loadAvatar(true);
               if (id === 'character') activate(true);
               show(id);
             }
@@ -1273,18 +1378,35 @@ const FieldStudio = (() => {
           options: [
             ['character', t('Personagem', 'Character')],
             ['avatar', t('Avatares', 'Avatars')],
+            ...(hasStation ? [['station',t('Estação','Station')]] : []),
           ],
         });
+    // For enlarged type and very short screens the page scrolls as one.
+    // Keep comparison within reach and avoid moving the focused choice.
+    const recall = id => h(Recall,{en,locked,active:shownView===id});
     const body = h(
       React.Fragment,
       null,
       header,
-      nav?.shop && h('button', {
+      shop && nav?.shop && h('button', {
         type: 'button', className: 'ea-bridge', disabled: busy || !!confirm,
         onClick: switchScreen, 'aria-haspopup': shop ? 'dialog' : undefined,
-      }, shop ? t('Personalizar', 'Customize') : t('Loja de cosméticos', 'Cosmetics shop'),
+      }, t('Personalizar', 'Customize'),
         h('span', { 'aria-hidden': true }, ' →')),
-      view === 'avatar' ? h(Gallery, { lang, onChanged, busy, run }) : wardrobe(),
+      shop ? wardrobe() : h(React.Fragment,null,
+        needsCharacter && h('div',{className:'fs-pane',hidden:shownView!=='character'},wardrobe(),data && recall('character')),
+        (needsAvatar || shownView==='avatar') && h('div',{className:'fs-pane',hidden:shownView!=='avatar'},
+          h(Gallery, { lang, onChanged, busy, run, wear:rewards?.wear, still:rewards?.still }),recall('avatar')),
+        needsStation && hasStation && h('div',{className:'fs-pane',hidden:shownView!=='station'},
+          h(EmaeRoots,{key:rewards?.account,lang,owner:true,editor:true,
+            data:{...accountProfile,character:data?.character || accountProfile.character},
+            markStation,lockStation}),recall('station')),
+        leaving && h(Dialog,{en,small:true,title:t('Descartar alterações?','Discard changes?'),close:()=>exit('')},
+          h('p',null,leaving==='shop' ? t('As alterações da estação ainda não foram salvas.','Your station has unsaved changes.') :
+            t('Você ainda tem alterações sem salvar.','You have unsaved changes.')),
+          h('div',{className:'fs-actions'},
+            btn(t('Continuar editando','Keep editing'),()=>exit(''),{},'primary'),
+            btn(t('Descartar e sair','Discard and leave'),()=>leaving==='shop' ? switchScreen() : onClose())))),
       confirm &&
         h(Confirm, {
           item: confirm,
@@ -1301,7 +1423,9 @@ const FieldStudio = (() => {
       ? h('section', { className: 'panel wl-shop-page wl-cosmetics-shop fs-root' }, body)
       : h(
           Dialog,
-          { en, title: t('Meu perfil de campo', 'My field profile'), close: onClose, locked: busy },
+          { en, title:t('Personalizar','Customize'),close:()=>leave('close'),locked,
+            tools:nav?.shop && btn(t('Loja ↗','Shop ↗'),()=>leave('shop'),
+              {disabled:locked,'aria-label':t('Loja de cosméticos','Cosmetics shop')},'plain ea-bridge') },
           body,
         );
   }
@@ -1389,7 +1513,7 @@ const FieldStudio = (() => {
     );
   }
   return {
-    Studio,
+    Studio, Enlarge,
     FieldEquipment,
     Equipment,
     Confirm,

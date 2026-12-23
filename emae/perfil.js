@@ -233,11 +233,12 @@ function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit}
    h('button',{type:'button',onClick:edit||(()=>fieldAccountNav.edit(onNavigate))},t('Editar conta','Edit account')),
    h('button',{type:'button',onClick:()=>onNavigate('conquistas')},t('Conquistas','Achievements')),
    h('button',{type:'button',onClick:()=>open('public')},t('Ver perfil público','View public profile'))),
-  window.EmaeRoots&&window.EmaeStationArt&&h(EmaeRoots,{key:'station-'+session.user.id,data,owner:true,lang,guardian:guardian?.actor===session.user.id?guardian:null}),
-  window.EmaeDiscoveries&&h(EmaeDiscoveries,{key:'discover-'+session.user.id,lang}),
-  window.EmaeHorizons&&h(EmaeHorizons,{key:'horizons-'+session.user.id,lang,actor:session.user.id,character:data.character,onStation:setGuardian}),
+  window.EmaeRoots&&window.EmaeStationArt&&h(EmaeRoots,{key:'station-'+session.user.id,data,owner:true,lang,onEdit:()=>open('station'),guardian:guardian?.actor===session.user.id?guardian:null}),
+  h('div',{className:'ea-field-books'},
+   window.EmaeDiscoveries&&h(EmaeDiscoveries,{key:'discover-'+session.user.id,lang}),
+   window.EmaeHorizons&&h(EmaeHorizons,{key:'horizons-'+session.user.id,lang,actor:session.user.id,character:data.character,onStation:setGuardian})),
   h(CardsPublicToggle,{key:session.user.id,session,lang}),
-  dialog==='look'&&h(CharacterPanel,{mode:'avatar',onChanged:onProfileChanged,lang,onClose:close}),
+  (dialog==='look'||dialog==='station')&&h(CharacterPanel,{profileData:data,initial:dialog==='station'?'station':'character',mode:'avatar',onChanged:onProfileChanged,lang,onClose:close}),
   dialog==='medals'&&h(InsigniasModal,{lang,onClose:close}),
   dialog==='public'&&h(PublicProfileModal,{username,lang,onClose:close}));
 }

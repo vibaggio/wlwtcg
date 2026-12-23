@@ -177,5 +177,6 @@ window.EmaeHorizons=(()=>{
       button(t('Memórias','Memories'),()=>show('journal'),'',{'aria-haspopup':'dialog'}))),
    !tab&&error&&feedback(),dialog)
  }
+ Horizons.regions=regions;
  return Horizons
 })();

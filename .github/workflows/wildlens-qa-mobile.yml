@@ -39,6 +39,7 @@ jobs:
           const allowed=new Set(('legal_status_v2 my_access account_status is_admin alpha_status achievements_to_claim checkin_status missions_status next_free_pack free_pack_today quiz_status quiz_coins_today match_status my_summary my_character my_avatars my_progress field_display field_weather encyclopedia_photos extra_pack_price family_children knowledge_status encounter_odds expedition_history hand_layout_summary field_notebook_cards player_binder player_cards public_profile species_expansion species_field_history species_photo_options shop_offer visit_stickers pack_discoveries photo_alerts').split(' ').map(s=>'app_'+s));
           function safe(name,args){
            if(allowed.has(name))return true;
+           if(name==='app_field_horizons')return Object.keys(args).length===0;
            if(name==='app_field_station')return Object.keys(args).length===0||Object.keys(args).length===1&&typeof args.p_username==='string';
            if(name==='app_photo_contract')return args.p_id===null&&['pt','en'].includes(args.p_lang);
            if(name==='app_photo_desk')return args.p_admin===false;
@@ -214,7 +215,7 @@ jobs:
              }
              if(key==='loja'){
               await tap('main .ea-bridge');await q('dialog .ea-bridge').waitFor();await scan('personalizar','dialog.fs-modal[open]');
-              await q('dialog.fs-modal[open] .fs-tabs').getByRole('button',{name:'Cabelo',exact:true}).tap();
+              await q('dialog.fs-edit[open] .fs-pane:not([hidden]) .fs-category select').selectOption({label:'Cabelo'});
               await q('dialog.fs-modal[open] [data-hairstyle=sem_cabelo]').tap({trial:true});
               await scan('hair','dialog.fs-modal[open]');
               await tap('dialog .ea-bridge');await view('loja');await q('dialog[open]').waitFor({state:'hidden'});
@@ -225,10 +226,12 @@ jobs:
            for(const key of ['profile','access','family','photo'])await test('account-'+key,async()=>{
             await tap('.ea-nav-head .ea-player');await view('conta');await tap('.ea-sections [data-page="'+key+'"]');await scan('account-'+key);
             if(key==='profile'){
-             await q('.rz-picks').waitFor();
+             await tap('.rz-head button');await q('dialog.fs-edit [data-cabin]').first().waitFor();
+             await tap('dialog.fs-edit [data-section=plants]');await q('.rz-picks').waitFor();
              if(await q('.rz-picks button').count()!==7)throw Error();
-             await tap('.rz-more summary');await q('.rz-more[open] .rz-levels').first().waitFor();
-             await scan('station');await tap('.rz-more summary');
+             await tap('dialog.fs-edit [data-section=steps]');await q('.rz-editor .rz-levels').waitFor();
+             await tap('.rz-more summary');await q('.rz-more[open] h3').waitFor();
+             await scan('station','dialog.fs-edit[open]');await close();
              console.log('QA nursery and milestones');
             }
             if(key==='profile'&&await q('.crh-actions button:text-is("Recompensas")').count()){

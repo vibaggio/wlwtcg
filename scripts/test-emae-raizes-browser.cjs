@@ -16,6 +16,9 @@ function roots(){
   if(name==='app_public_profile')return {data:{ok:true,username:args.p_username,is_me:true,character,account_level:20,cards_public:false,showcase:[]}};
   if(name==='app_field_rewards')return {data:{wear:{visitor:'capivara'},owned:{capivara:1},progress:{},prices:{}}};
   if(name==='app_field_display')return {data:{[args.p_names[0]]:{visitor:'capivara'}}};
+  if(name==='app_field_discoveries')return {data:{paths:{natural:{stage:3}},pages:[]}};
+  if(name==='app_field_horizons')return {data:{pages:Object.fromEntries(
+   ['amazonia','caatinga','cerrado','mata','pampa','pantanal'].map(k=>[k,{stage:3}])),home:null,highlights:[],memories:{}}};
   if(name!=='app_field_station')return rpc(name,args);
   if(state.fail)return {error:{message:'offline'}};
   if(args.p_plant){
@@ -36,47 +39,70 @@ function roots(){
   await routeApp(page,writes,roots);
   page.setDefaultTimeout(6800);
   const q=s=>page.locator(s),tap=s=>q(s).first().click();
-  const art=()=>q('.rz-land').first().evaluate(e=>e.toDataURL());
+  const art=async()=>q(await q('dialog.fs-edit[open]').count()?'.rz-stage .rz-land':'.rz-station .rz-land').evaluate(e=>e.toDataURL());
   const clicks=()=>page.evaluate(()=>rootQA.save);
-  const snap=async k=>{if(process.env.WL_ARTIFACTS)await q('.rz-station').last().screenshot({path:path.join(process.env.WL_ARTIFACTS,k+'.png')})};
+  const snap=async k=>{if(process.env.WL_ARTIFACTS)await q(await q('dialog.fs-edit[open]').count()?'dialog.fs-edit':'.rz-station').last().screenshot({path:path.join(process.env.WL_ARTIFACTS,k+'.png')})};
   await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await page.keyboard.press('Escape');
-  await tap('.ea-player .fs-avatar');await q('.rz-picks').waitFor();await page.evaluate(()=>document.fonts.ready);
+  await tap('.ea-player .fs-avatar');await q('.rz-head button').waitFor();await page.evaluate(()=>document.fonts.ready);
+  const homeArt=await art();
+  for(const width of [1300,390,320]){
+   await page.setViewportSize({width,height:850});
+   const [station,dc,hz]=await Promise.all(['.rz-station','.dc-cover','.hz-cover'].map(k=>q(k).boundingBox()));
+   assert.ok(dc.y>=station.y+station.height-1&&hz.y>=station.y+station.height-1);
+   if(width===1300)assert.ok(Math.abs(dc.y-hz.y)<1&&hz.x>=dc.x+dc.width);
+   else assert.ok(hz.y>=dc.y+dc.height-1&&hz.x+hz.width<=width);
+   if(process.env.WL_ARTIFACTS)await q('.ea-field-books').screenshot({path:path.join(process.env.WL_ARTIFACTS,'books-'+width+'.png')})
+  }
+  await tap('.rz-head button');await q('.rz-cabins').waitFor();
+  assert.equal(await q('[data-cabin]').count(),6);
+  const cabins=new Set();
+  for(let i=0;i<6;i++){
+   await q('[data-cabin]').nth(i).click();cabins.add(await art());assert.equal(await q('.rz-submit').count(),0)
+  }
+  assert.equal(cabins.size,6);
+  await tap('.rz-editor .fs-compare');assert.ok(await art()===homeArt,'saved image in comparison');
+  await tap('.rz-editor .fs-compare');await tap('.rz-editor .fs-enlarge');
+  await q('.fs-large-preview').waitFor();assert.equal(await q('.fs-large-preview .rz-land').count(),2);
+  await page.keyboard.press('Escape');await q('.fs-large-preview').waitFor({state:'detached'});
+  await tap('.rz-exit');await tap('[data-section=plants]');await q('.rz-picks').waitFor();
   for(let width of [1300,990,768,600,435,390,350,320]){
    await page.setViewportSize({width,height:850});
    await page.waitForTimeout(55);
-   const bad=await page.evaluate(()=>[...document.querySelectorAll('.rz-station,.rz-station button,.rz-controls')].filter(e=>e.clientWidth&&
+   const bad=await page.evaluate(()=>[...document.querySelectorAll('.rz-station,.rz-station button,.rz-editor button,dialog.fs-edit')].filter(e=>e.clientWidth&&
     (e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+2)).map(e=>[e.className,e.scrollWidth,e.clientWidth,e.scrollHeight,e.clientHeight]));
    assert.deepEqual(bad,[],String(width)+' '+JSON.stringify(bad));
    if([1300,390,320].includes(width))await snap('roots-'+width)
   }
   assert.equal(await q('.rz-picks button').count(),7);
-  await tap('.rz-more summary');
   const drawings=new Set();
   for(let i=0;i<7;i++){
-   await q('.rz-picks button').nth(i).click();
+   await tap('[data-section=plants]');await q('.rz-picks button').nth(i).click();
+   await tap('[data-section=steps]');await q('.rz-sites button').last().click();
    for(let j=0;j<6;j++){
-    await q('.rz-levels').first().locator('button').nth(j).click();drawings.add(await art());
+    await q('[data-stage]').nth(j).click();drawings.add(await art());
     assert.ok(await q('.rz-submit').count()===0)
    }
   }
   assert.equal(drawings.size,42,'All plant stages have distinct drawings');
-  const levels=new Set();
-  for(let i=0;i<8;i++){await q('.rz-levels').last().locator('button').nth(i).click();levels.add(await art())}
+  const levels=new Set();await tap('.rz-sites button');
+  for(let i=0;i<8;i++){await q('[data-level]').nth(i).click();levels.add(await art())}
   assert.equal(levels.size,8);
   assert.deepEqual(await clicks(),[]);
-  await tap('.rz-preview button');await tap('.rz-more summary');
+  await tap('.rz-exit');await tap('.rz-more summary');await q('.rz-more[open] h3').waitFor();await tap('[data-section=plants]');
   await tap('[data-plant=buriti]');assert.equal(await q('.rz-measure').count(),2);
   await tap('[data-plant=bromelia]');await tap('.rz-day');
-  await page.evaluate(()=>rootQA.error=true);await tap('.rz-submit');await q('.rz-save').filter({hasText:'conexão'}).waitFor();
+  await page.evaluate(()=>rootQA.error=true);await tap('.rz-submit');await q('.rz-message[role=alert]').filter({hasText:'Tente novamente'}).waitFor();
   await page.evaluate(()=>rootQA.error=false);
   await q('.rz-submit').evaluate(e=>{e.click();e.click()});
-  await q('.rz-submit:disabled').filter({hasText:'Estação salva'}).waitFor();
+  await q('.rz-message').filter({hasText:'Estação salva'}).waitFor();assert.ok(await q('.rz-submit').isDisabled());
   assert.equal((await clicks()).length,2);
   assert.deepEqual((await clicks())[1],{p_plant:'bromelia',p_night:true,p_habitat:'pantanal'});
   const saved=await art();
+  await page.keyboard.press('Escape');await q('dialog.fs-edit').waitFor({state:'detached'});
+  await q('.rz-head button:focus').waitFor();assert.ok(saved===await art(),'owner image must match');
   await page.getByRole('button',{name:'Ver perfil público',exact:true}).first().click();
   await q('dialog[open] .rz-land').waitFor();await page.waitForTimeout(120);
-  assert.equal(await q('dialog[open] .rz-controls').count(),0);
+  assert.equal(await q('dialog[open] :is(.rz-editor,.rz-submit,.rz-head button)').count(),0);
   assert.ok(saved===await q('dialog[open] .rz-land').evaluate(e=>e.toDataURL()),'public image must match');
   await snap('roots-public');
   await page.keyboard.press('Escape');
@@ -86,10 +112,10 @@ function roots(){
   await page.evaluate(()=>rootQA.fail=false);await page.getByRole('button',{name:'Tentar novamente',exact:true}).last().click();
   await q('.rz-land').waitFor();assert.ok(saved===await art(),'reload mismatch');
   await tab('access');await page.evaluate(()=>rootQA.report.level=50);await tab('profile');
-  await q('.rz-sites button').last().click();await tap('.rz-submit');
-  await q('.rz-submit:disabled').filter({hasText:'Estação salva'}).waitFor();
+  await tap('.rz-head button');await q('.rz-sites button').last().click();await tap('.rz-submit');
+  await q('.rz-message').filter({hasText:'Estação salva'}).waitFor();assert.ok(await q('.rz-submit').isDisabled());
   assert.equal((await clicks())[2].p_habitat,'mata');
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
-  console.log('PASS Raízes · 42 plant stages, 8 levels, 8 widths, day/night, public image, preview, error recovery, double click and second station')
+  console.log('PASS Raízes · profile order, 6 cabins, saved comparison, 42 plant stages, 8 levels, 8 widths, day/night, public image, preview, error recovery, double click and second station')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

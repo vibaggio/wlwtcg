@@ -257,7 +257,7 @@
       body=h(React.Fragment,null,
         section(t('Perfil e visual','Profile and appearance'),
           row('profile',t('Meu perfil','My profile'),()=>pick('conta'),profile.username),
-          row('personal',t('Personalizar','Customize'),personal,t('Personagem e avatar','Character and avatar')),
+          row('personal',t('Personalizar','Customize'),personal,t('Personagem, avatares e estação','Character, avatars and station')),
           row('avatar',t('Avatares','Avatars'),avatar),
           window.EmaeVersos&&row('mine',t('Meus versos','My card backs'),()=>backs(),t('Padrão e escolhas por carta','Default and individual choices'))),
         section(t('Progresso','Progress'),item('conquistas'),item('ranking'),

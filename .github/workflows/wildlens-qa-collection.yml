@@ -459,9 +459,9 @@ jobs:
               console.log('QA store tabs',categories.length,'sets',categories.includes('Conjuntos'));
               ensure(categories.join('|')==='Conjuntos|Cenários|Tudo|Roupas|Cabeça|Óculos|Mãos|Expedição','store-tabs');
               await tap('main .ea-bridge');await q('dialog .ea-bridge').waitFor();await scan('personalizar','dialog.fs-modal[open]');
-              const rack=q('dialog.fs-modal[open] .fs-tabs');
-              for(const name of ['Corpo','Postura','Pele','Detalhes','Cabelo'])await named(rack,name).tap();
-              console.log('QA five appearance tabs');
+              const rack=q('dialog.fs-edit[open] .fs-pane:not([hidden]) .fs-category select');
+              for(const name of ['Corpo','Postura','Pele','Detalhes','Cabelo'])await rack.selectOption({label:name});
+              console.log('QA five appearance categories');
               await q('dialog.fs-modal[open] [data-hairstyle=sem_cabelo]').tap({trial:true});
               await scan('hair','dialog.fs-modal[open]');
               await tap('dialog .ea-bridge');await view('loja');await q('dialog[open]').waitFor({state:'hidden'});
@@ -472,10 +472,12 @@ jobs:
            for(const key of ['profile','access','family','photo'])await test('account-'+key,async()=>{
             await tap('.ea-nav-head .ea-player');await view('conta');await tap('.ea-sections [data-page="'+key+'"]');await scan('account-'+key);
             if(key==='profile'){
-             await q('.rz-picks').waitFor();
+             await tap('.rz-head button');await q('dialog.fs-edit [data-cabin]').first().waitFor();
+             await tap('dialog.fs-edit [data-section=plants]');await q('.rz-picks').waitFor();
              if(await q('.rz-picks button').count()!==7)throw Error();
-             await tap('.rz-more summary');await q('.rz-more[open] .rz-levels').first().waitFor();
-             await scan('station');await tap('.rz-more summary');
+             await tap('dialog.fs-edit [data-section=steps]');await q('.rz-editor .rz-levels').waitFor();
+             await tap('.rz-more summary');await q('.rz-more[open] h3').waitFor();
+             await scan('station','dialog.fs-edit[open]');await close();
              console.log('QA nursery and milestones');
             }
             if(key==='profile'&&await q('.crh-actions button:text-is("Recompensas")').count()){
