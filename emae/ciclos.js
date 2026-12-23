@@ -53,6 +53,7 @@ window.EmaeCycles=(()=>{
  function Cycles({lang,mode='hub',username}){
   const en=lang==='en',l=+en,t=(pt,eng)=>en?eng:pt,guest=mode==='public';
   const [data,set]=useState(null),[open,show]=useState(false),[preview,see]=useState(null);
+  const [tab,pick]=useState(0);
   const [activePhase,remember]=useState(0);
   const [busy,wait]=useState(false),[error,fail]=useState(false),[notice,say]=useState('');
   const serial=useRef(0),guard=useRef(false),panel=useRef();
@@ -98,7 +99,7 @@ window.EmaeCycles=(()=>{
   },[open,data?.edition]);
   if(guest){
    const r=events[data?.featured];
-   return r?h('div',{className:'cy-post'},h(Art,{id:data.featured,phase:5}),h('div',null,h('small',null,t('Paisagem da comunidade','Community landscape')+' · '+r[2+l]),h('h3',null,r[l]))):null
+   return h(React.Fragment,null,data?.honours?.length>0&&h(EmaeCycleBoard.Honours,{items:data.honours,lang}),r?h('div',{className:'cy-post'},h(Art,{id:data.featured,phase:5}),h('div',null,h('small',null,t('Paisagem da comunidade','Community landscape')+' · '+r[2+l]),h('h3',null,r[l]))):null)
   }
   const current=data?.edition,r=events[current],featured=data?.featured===current;
   const overview=data&&nextEvent(data);
@@ -192,8 +193,8 @@ window.EmaeCycles=(()=>{
     })))
     }),
     h('h3',null,t('Como contribuir','How to contribute')),
-    h('p',null,t('As ações registradas durante os 14 dias contam automaticamente, sem divulgar seu nome. Limites diários renovados à meia-noite de Brasília. Os pontos valem só para este ciclo.',
-     'Actions recorded during the 14 days count automatically. Names are private. Daily limits reset at midnight in Brasília. Points apply only to this event.')),
+    h('p',null,t('As ações registradas durante os 14 dias contam automaticamente, com seu nome oculto por padrão. Limites diários renovados à meia-noite de Brasília. Os pontos valem só para este ciclo.',
+     'Actions recorded during the 14 days count automatically. Names are private by default. Daily limits reset at midnight in Brasília. Points apply only to this event.')),
     h('div',{className:'cy-lanes'},rows.map(([id,max,label,txt])=>h('div',{key:id},h('div',{className:'cy-row'},h('b',null,label),
      h('strong',null,live?(data.today[id]||0)+' / '+max+t(' hoje',' today'):max+t(' por dia',' per day'))),h('p',null,txt)))),
     button(t('Atualizar progresso','Refresh progress'),()=>read(current)))
@@ -203,11 +204,13 @@ window.EmaeCycles=(()=>{
      h('small',null,banner[2+l]+' · '+range(overview)),
      overview.goal&&h('small',{className:'cy-mini'},overview.points+' / '+overview.goal+t(' pontos',' points')),
      window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:data.clock,received:data.received,start:overview.start,end:overview.end,en})),h('span',null,t('Ver calendário','Calendar')+' →')):title,
-    ()=>{show(true);read()},'cy-banner',{'aria-haspopup':'dialog'});
+    ()=>{pick(0);show(true);read()},'cy-banner',{'aria-haspopup':'dialog'});
   return h(React.Fragment,null,trigger,open&&h(FieldProfileDialog,{title,close:()=>show(false),locked:busy,en},
    h('div',{className:'cy-book',ref:panel,tabIndex:-1},busy&&h('p',{role:'status'},t('Atualizando…','Updating…')),
     error&&h('div',{role:'alert'},t('Falha na conexão. ','Connection error. '),button(t('Recarregar ciclos','Reload cycles'),()=>read())),
-    data&&body())))
+    data&&h('nav',{className:'cp-tabs','aria-label':title},(en?['Landscape','Standings','Rewards','History']:['Paisagem','Classificação','Recompensas','Histórico']).map((x,i)=>
+      button(x,()=>pick(i),'',{key:i,'data-cp-tab':i,'aria-pressed':tab===i}))),
+    data&&(tab?h(EmaeCycleBoard,{key:data.edition,tab,pick,data,lang,select:read,when}):body()))))
  }
  Cycles.Art=Art;Cycles.events=events;
  return Cycles

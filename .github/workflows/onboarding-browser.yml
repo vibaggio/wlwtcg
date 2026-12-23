@@ -27,6 +27,7 @@ on:
       - scripts/test-emae-apoiador-browser.cjs
       - scripts/test-emae-novidades-browser.cjs
       - scripts/test-emae-ciclos-browser.cjs
+      - scripts/test-emae-podio-browser.cjs
       - scripts/test-emae-admin-browser.cjs
       - scripts/test-emae-guardioes-browser.cjs
       - scripts/test-emae-calendario-browser.cjs
@@ -149,6 +150,7 @@ jobs:
       - run: npm install --no-save --no-audit --ignore-scripts --package-lock=false playwright@1.56.1
       - run: npx playwright install --with-deps chromium --only-shell
       - run: node scripts/test-emae-guardioes-browser.cjs
+      - run: node scripts/test-emae-podio-browser.cjs
       - run: node scripts/test-emae-calendario-browser.cjs
       - run: node scripts/test-emae-datas-browser.cjs
       - run: node scripts/test-emae-agenda-browser.cjs

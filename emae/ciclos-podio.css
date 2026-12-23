@@ -1,0 +1,51 @@
+/* Ciclos da Natureza • esmalte verde, ouro e papel do tema ativo. */
+#root .wl-book main .ea-personal .cy-book {
+ & .cp-tabs,& .cp-choices {display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:4px;border-radius:15px;background:#859e8529}
+ & .cp-choices {grid-template-columns:repeat(5,1fr)}
+ & :is(.cp-tabs,.cp-body) button {border:1px solid #899e866e;border-radius:10px;color:inherit;background:transparent;white-space:normal;overflow-wrap:anywhere;padding:9px 7px;min-height:40px;line-height:1.2;font-size:.9rem;text-transform:none;letter-spacing:normal}
+ & :is(.cp-tabs,.cp-body) button[aria-pressed=true] {background:#154f42;border-color:#86b193;color:#fff4c4;box-shadow:inset 0 -3px #d3aa56}
+ & :is(.cp-body,.cp-awards,.cp-history,.cp-results,.cp-standings,.cp-rule,.cp-private){display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ & .cp-body :is(p,h3){margin:0}
+ & .cp-heading h3,& .cp-jewel h3 {font:700 clamp(1.35rem,5cqi,1.95rem)/1.12 var(--ea-serif);color:inherit}
+ & .cp-heading small {font-weight:bold;letter-spacing:.08em;text-transform:uppercase}
+ & .cp-score,& .cp-jewel {display:grid;gap:6px;border-radius:17px;padding:18px;background:radial-gradient(ellipse at right top,#42765a,transparent 75%),#0c3632;color:#fff9e6;border:1px solid #a99564;box-shadow:inset 0 0 0 5px #143e3880,inset 0 0 0 6px #f7d78460}
+ & .cp-score strong {font:700 2rem var(--ea-serif);color:#ffdb88}
+ & .cp-score b {color:#a5f3c6}
+ & .cp-jewel {gap:18px;align-items:center;text-align:center;background:radial-gradient(ellipse at 30% 25%,#456e61,transparent 65%),#0b302e}
+ & .cp-jewel[data-metal="1"] {grid-template-columns:minmax(120px,42%) 1fr}
+ & .cp-jewel[data-metal="2"] {background:linear-gradient(120deg,#254459,#182733);color:#e1efff}
+ & .cp-jewel[data-metal="3"] {background:linear-gradient(120deg,#6f4331,#351f1c);color:#ffd3a8}
+ & .cp-jewel h3 {margin:6px 0}
+ & .cp-jewel p,& .cp-jewel small {color:inherit;font-size:.95rem}
+ & .cp-back {width:min(100%,202px);justify-self:center;filter:drop-shadow(0 7px 9px #02191999)}
+ & .cp-back .vb-image {display:block;width:100%;height:auto;aspect-ratio:63/88;border-radius:6%;object-fit:cover}
+ & .cp-items,& .cp-archive {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ & .cp-archive canvas {margin-bottom:6px;border-radius:7px}
+ & .cp-item {display:grid;justify-items:center;gap:6px;text-align:center;border:1px solid #859e8566;border-radius:14px;padding:10px;background:#92895d12}
+ & .cp-item strong {display:block}
+ & .cp-item button {margin-top:6px}
+ & .cp-gem {width:min(106px,100%);aspect-ratio:1}
+ & .cp-player {display:grid;grid-template-columns:2.2em 38px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 7px;border-bottom:1px solid #75877652;font-variant-numeric:tabular-nums}
+ & .cp-player[data-me=true] {background:#7da86530;border-radius:10px;box-shadow:inset 3px 0 #bc9244}
+ & .cp-player small {font-size:.8rem}
+ & .cp-mask {width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#82a48b30;font-size:1.35rem}
+ & .cp-private,& .cp-rule {gap:7px;padding:12px;border-radius:13px;background:#8e947e1f;font-size:.91rem}
+ & .cp-rule p,& .cp-private p {font-size:inherit;color:inherit}
+}
+#root .wl-book main .cp-honours>div {display:flex;align-items:center;gap:10px;margin:10px 0}
+#root .wl-book main .cp-honours .fra-icon {width:52px;height:52px;flex:none}
+@container cycles (max-width:525px){
+ #root .wl-book main .ea-personal .cy-book {
+  & .cp-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .cp-jewel[data-metal="1"] {grid-template-columns:1fr;gap:11px}
+  & .cp-choices button {font-size:.81rem;padding-inline:2px}
+  & .cp-player {font-size:.9rem;gap:5px;padding-inline:5px}
+  & .cp-archive {grid-template-columns:1fr}
+  & .cp-item {padding:6px}
+ }
+}
+@media (prefers-reduced-motion:no-preference){
+ .cp-glint {animation:cp-light 4.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+ .wl-book[data-rest] .cp-glint {animation:none}
+}
+@keyframes cp-light {0%,60%,100%{opacity:.56}75%{opacity:1;filter:drop-shadow(0 0 2px #fff7bb)}}

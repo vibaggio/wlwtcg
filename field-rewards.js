@@ -52,6 +52,7 @@ window.FieldRewards=(()=>{
  for(const [slot,rows] of Object.entries(shop))for(const [id,a,b] of rows)add(slot,id,a,b,null,...descriptions[slot]);
  const themes={noturna:['coruja','vaga-lumes','neblina','uau'],insetos:['borboletas','mata','herbario','folhas'],amazonia:['onca','chuva','cam-musgo','floresta'],aves:['beija-flor','ornitologo','penas','plumas','cam-azul'],micro:['olhar','lab','estacao','revelacao'],fosseis:['naturalista','fossil','museu','rastro']};
  window.EmaeGuardians?.register(add);
+ window.EmaeCyclePrizes?.register(add);
  const keys=Object.keys(entries);
  const current=()=>useContext(ctx);
  const useWear=()=>current()?.wear||{};
@@ -157,7 +158,7 @@ window.FieldRewards=(()=>{
     h('strong',null,task==='capivara'?t('De quem são essas pegadas?','Whose tracks are these?'):
      task?entry.name[+en]:shop?t('Molduras, capas e efeitos','Frames, covers and effects'):t('Coleções de campo','Field collections')),
     h('p',null,task?entry.note[+en]:shop?t('Use Pétalas para dar seu toque à coleção.','Use Petals to make the collection your own.'):
-     total+' / '+keys.filter(k=>entries[k].go).length+t(' recompensas gratuitas · quatro molduras evolutivas',' free rewards · four growing frames'))),
+     total+' / '+keys.filter(k=>entries[k].go&&(!k.startsWith('cy-')||d.owned[k])).length+t(' recompensas gratuitas · quatro molduras evolutivas',' free rewards · four growing frames'))),
    h('div',{className:'fr-actions'},task&&h('button',{type:'button',onClick:()=>navigate('trilhas',id)},t('Abrir Trilhas','Open trails')),
     h('button',{type:'button',onClick:()=>open(id)},shop?t('Experimentar','Try on'):t('Ver recompensas','View rewards'))));
  }
@@ -199,7 +200,7 @@ window.FieldRewards=(()=>{
   const [scene,change]=useState(null),dialog=useRef(),scroller=useRef(),confirmButton=useRef();
   const {slot,name,note,go}=entries[id],own=d.owned[id]||0,using=wear[slot]===id,price=d.prices[id];
   const stage=step||own||1,plant=d.biomes?.[id],progress=d.progress[id],next=plant&&own<5?Math.ceil(plant.total*steps[own]/100):0;
-  const available=k=>entries[k].go||d.prices[k]||d.owned[k];
+  const available=k=>k.startsWith('cy-')?d.owned[k]:entries[k].go||d.prices[k]||d.owned[k];
   const tabs=Object.keys(fields).filter(group=>keys.some(k=>entries[k].slot===group&&available(k)));
   const choices=keys.filter(k=>entries[k].slot===slot&&available(k));
   const pic={...wear,[slot]:id,stage:plant||id==='g27frame'?stage:wear.stage};
