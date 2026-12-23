@@ -212,7 +212,7 @@
       h('svg',{width:23,height:23,viewBox:'0 0 24 24',stroke:'currentColor',fill:'none',strokeWidth:1.8,strokeLinecap:'round','aria-hidden':true},
         h('path',{d:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4Zm6 3q2 3 4 0M12 2v1'})));
   }
-  function Destinations({items,current,pick,label,badges,en,profile,account,diary}){
+  function Destinations({items,showMarketNotice=false,current,pick,label,badges,en,profile,account,diary}){
     const calendar=window.EmaeCalendar?.useCalendar();
     const {personal,avatar,backs,back,previous}=useNavigation();
     if(current==='hoje')return null;
@@ -237,7 +237,7 @@
       jogar:t('Super Trunfo · 5 cartas','Super Trump · 5 cards'),trilhas:t('Fotografia de natureza','Wildlife photography'),
       quiz:t('Individual ou em duelo','Solo or head-to-head'),caderno:t('Conservação','Conservation · PT'),
       pacotes:t('Abrir e descobrir cartas','Open and discover cards'),loja:t('Experimentar conjuntos','Try on sets'),
-      versos:t('Testar nas suas cartas','Try on your cards'),mercado:t('Comprar e anunciar','Buy and list cards'),
+      versos:t('Testar nas suas cartas','Try on your cards'),mercado:t('Comprar e anunciar com moedas','Buy and list with coins'),
       trocas:t('Negociar com outras pessoas','Trade with players'),apoiador:t('Apoiar o projeto','Support the project'),
       conta:t('Perfil, acesso e família','Profile, sign-in and family')
     };
@@ -274,6 +274,11 @@
       body=h(React.Fragment,null,window.FieldRewards?.Wallet&&h(FieldRewards.Wallet),
         h('div',{className:'ea-store-tiles'},
         ['pacotes','loja','versos','mercado'].map(item)),
+        showMarketNotice&&options.has('mercado')&&h('div',{className:'ea-market-notice',role:'note'},
+          h('div',null,h('strong',null,t('Mercado em reais','Market in Brazilian reais')),
+            h('span',null,t('Em breve','Coming soon'))),
+          h('p',null,t('Quem tiver 18 anos ou mais poderá comprar e vender cartas selecionadas via Pix.',
+            'Players aged 18 and over will be able to buy and sell selected cards via Pix.'))),
         ...group.items.filter(x=>!['pacotes','loja','versos','mercado'].includes(x.key)).map(x=>item(x.key)),
         h('h2',null,t('Usar o que já tenho','Use what I own')),customize,owned);
     }else body=group.items.map(x=>item(x.key));
