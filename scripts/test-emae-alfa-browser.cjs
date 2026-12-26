@@ -42,6 +42,8 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
     assert.match(copy,lang==='pt'?/retorno financeiro/:/financial returns/);
     assert.match(copy,lang==='pt'?/reembolso/:/refund rights/);
     assert.match(copy,lang==='pt'?/adulto de confiança/:/trusted adult/);
+    assert.equal(await doc.getAttribute('data-legal-version'),'emae-aberto-1-rc2');
+    assert.match(copy,lang==='pt'?/Vinícius Baggio de Souza, pessoa física/:/Vinícius Baggio de Souza, acting as an individual/);
     assert.doesNotMatch(copy,/WildLens team|Equipe WildLens|reiniciados ou excluídos|may be reset or deleted/);
     assert.equal(await doc.locator('section').count(),3);
     assert.ok(await doc.evaluate(el=>el.scrollWidth<=el.clientWidth+1));

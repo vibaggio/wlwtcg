@@ -2,8 +2,8 @@
    Em qualquer alteração de conteúdo, emitir nova versão e atualizar o registro do laboratório. */
 (() => {
  'use strict';
- const version='emae-aberto-1-rc1';
- const controller='';
+ const version='emae-aberto-1-rc2';
+ const controller='Vinícius Baggio de Souza';
  const contact='contato@wildlens.com.br';
  const h=React.createElement;
  const pt={
@@ -21,7 +21,7 @@
     ['Saída e alterações','Você pode parar de jogar e solicitar a exclusão da conta. Mudanças relevantes serão comunicadas e, quando necessário, pediremos novo aceite. Aplicam-se as leis brasileiras, sem afastar direitos obrigatórios.']
    ],
    data:[
-    ['Quem decide sobre os dados',controller?'Controlador: '+controller+'. Contato: '+contact+'.':'Identificação do controlador pendente nesta minuta. Canal do jogo: '+contact+'.'],
+    ['Quem decide sobre os dados','O controlador dos dados pessoais do Ema’ẽ é '+controller+', pessoa física. Contato: '+contact+'.'],
     ['Conta e acesso','O serviço de autenticação usa seu e-mail e senha para criar a conta, iniciar sessões e recuperar o acesso. Usamos seu nome no jogo para identificar seu perfil. A versão e a data de cada confirmação registram as condições apresentadas.'],
     ['Idade e família','Na etapa fechada pedimos data de nascimento e país. A verificação de idade, o vínculo familiar e as permissões servem para aplicar proteções e limites. Não envie documentos em mensagens. A ciência deste aviso não autoriza usos opcionais.'],
     ['O que outras pessoas veem','Salvamos coleção, partidas, expedições, saldos, recompensas e preferências para retomar o jogo. Nome de jogador, personagem, vitrine, conquistas e resultados podem aparecer em perfis ou classificações conforme a função e as opções de visibilidade. Evite colocar dados pessoais no nome de jogador.'],
@@ -51,7 +51,7 @@
     ['Leaving and changes','You may stop playing and request account deletion. We will communicate significant changes and ask for renewed acceptance when needed. Brazilian law applies without limiting mandatory rights.']
    ],
    data:[
-    ['Who decides how data is used',controller?'Controller: '+controller+'. Contact: '+contact+'.':'Controller identification pending in this draft. Game contact: '+contact+'.'],
+    ['Who decides how data is used','The data controller for Ema’ẽ is '+controller+', acting as an individual. Contact: '+contact+'.'],
     ['Account and access','The authentication service uses your email and password for registration, login and recovery. Your player name identifies your profile. Each confirmation records the date and version presented to you.'],
     ['Age and family','In the closed alpha we asked for date of birth and country. Age checks, family links and permissions help apply protections and limits. Do not send identity documents by message. Acknowledging this notice does not authorize optional uses.'],
     ['What others see','We save collections, games, expeditions, balances, rewards and preferences so you can resume play. Your player name, character, showcase, achievements and results may appear on profiles or leaderboards depending on the feature and visibility settings. Keep personal information out of your player name.'],
