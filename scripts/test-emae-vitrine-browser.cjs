@@ -4,7 +4,11 @@ const {chromium}=require('playwright');
 const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 function service(){
  const api=window.supabase.createClient(),rpc=api.rpc,from=api.from;
- api.from=name=>{const q=from(name),then=q.then;if(name==='profiles')q.then=(ok,bad)=>then(res=>ok({...res,data:{...res.data,cards_public:false}}),bad);return q};
+ api.from=name=>{
+  const q=from(name),then=q.then;
+  // Keep the full card data and the showcase fixture's names and credits in sync.
+  if(name==='v_card_full')q.then=(ok,bad)=>then(res=>ok({...res,data:res.data?.map(row=>({...row,...cards.find(c=>c.card_id===row.card_id)}))}),bad);
+  if(name==='profiles')q.then=(ok,bad)=>then(res=>ok({...res,data:{...res.data,cards_public:false}}),bad);return q};
  fixture.name='Naturalista';
  const character={hair:'cafe',hairstyle:'topete',cabeca:'bone',olhos:'protecao',shape:'b',skin:4,stance:'lean',outfit:'jaleco',mao:'camera',scene:8};
  const wear={visitor:'capivara',effect:'folhas',frame:'mata',stage:4};
@@ -123,7 +127,7 @@ function service(){
   await option(3);await q('.ep-card-choices button').last().waitFor();
   await q('.ep-find input').fill('Jaguarundi');
   await page.waitForFunction(()=>document.querySelectorAll('.ep-card-choices button').length===1);
-  await choose(1);await shot('picker');
+  await q('.ep-card-choices .ep-pick').click();await shot('picker');
   await page.evaluate(()=>showcaseQA.fault='offline');
   await double(q('.ep-save .ep-gold'));await q('.ep-warning').waitFor();
   assert.equal((await saves()).length,2);assert.match(await q('.ep-photo').innerText(),/Zorrilho/);
@@ -132,6 +136,16 @@ function service(){
   assert.deepEqual((await saves())[2],{p_revision:1,p_change:{badges:['a1','a2','a3','a4','a5'],seals:['alpha','field','quiz'],favorite:'c1'}});
   assert.match(await q('.ep-photo').innerText(),/Jaguarundi/);
   await click('.ep-photo');await shot('photo');await q('figcaption').filter({hasText:'Teste'}).waitFor();await hide();
+  await fit(412,825);await visit();
+  await q('.ea-field-dialog .ep-photo').tap();
+  await q('.ep-d-photo .ep-animal figcaption').waitFor();
+  const top=await q('.ep-d-photo .ep-dialog-top').boundingBox();
+  const body=await q('.ep-d-photo .ep-animal').boundingBox();
+  assert.ok(body.y>=top.y+top.height-1 && body.height>0,'A foto deve ficar abaixo do cabeçalho');
+  await q('.ep-d-photo .ep-dialog-top button').tap();
+  await q('.ep-d-photo').waitFor({state:'detached'});
+  await esc();await q('.ea-field-dialog').waitFor({state:'detached'});
+  await fit(1366);
   await settings();await shot('settings');await fit(320);
   await button('Privacidade da coleção').click();await q('.ep-dialog .ea-privacy [role=switch]').waitFor();
   await button('Voltar às preferências').click();await fit(1366);
