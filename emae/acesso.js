@@ -133,8 +133,10 @@
         signup?h(React.Fragment,null,t('Já tem conta? ','Already have an account? '),switchTo('login',t('Entrar','Sign in'))):
           h(React.Fragment,null,t('Ainda não tem conta? ','New here? '),switchTo('signup',t('Cadastre-se','Create an account')))),
       !forgot&&document.documentElement.dataset.alfa==='aberto'&&h('p',{className:'ea-intro'},
-        signup?t('O Ema’ẽ está em Alfa Aberto. Antes da primeira partida, você vai ler os termos do teste.','Ema’ẽ is in Open Alpha. You’ll see the test terms before your first game.'):
+        signup?t('O Ema’ẽ está em Alfa Aberto. Participar do teste não gera pagamento nem retorno financeiro.','Ema’ẽ is in Open Alpha. Taking part in the test does not earn you money or financial returns.'):
         t('Já jogava no Alfa Fechado? Suas cartas, moedas e conquistas continuam com você. Entre com o mesmo e-mail para retomar de onde parou.','Played in the closed alpha? Your cards, coins and achievements are still yours. Sign in with the same email to pick up where you left off.')),
+      signup&&document.documentElement.dataset.alfa!=='aberto'&&h('p',{className:'ea-intro'},
+        t('O Ema’ẽ está em fase de testes. Participar não gera pagamento nem retorno financeiro.','Ema’ẽ is in testing. Taking part does not earn you money or financial returns.')),
       h('form',{key:mode,method:'post',onSubmit:event=>{event.preventDefault();if(!busy)submit()},'aria-busy':busy},
         signup && h(Field,{id:'player',kind:'text',autoComplete:'nickname',label:t('Nome no jogo','In-game name'),placeholder:t('Ex. naturalista_01','E.g. naturalist_01'),value:props.player,change:props.setPlayer,en}),
         h(Field,{id:'email',kind:'email',autoComplete:signup||forgot?'email':'username',label:t('E-mail','Email'),placeholder:t('seu@email.com','you@example.com'),value:props.email,change:props.setEmail,en}),

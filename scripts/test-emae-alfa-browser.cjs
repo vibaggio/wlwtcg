@@ -30,7 +30,7 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    assert.ok(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
    await p.getByRole('button',{name:'Português',exact:true}).click();
    await p.getByText('Cadastre-se',{exact:true}).click();
-   await p.getByText(/está em Alfa Aberto/).waitFor();
+   await p.getByText(/está em Alfa Aberto.*retorno financeiro/).waitFor();
    assert.equal(await intro.count(),0);
    assert.deepEqual([errors,writes],[[],[]]);
    await p.close();
@@ -163,6 +163,7 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    if(!['nda','current'].includes(scenario)){
     const accept=btn('Aceitar e continuar');
     await accept.waitFor();await fit();
+    await page.locator('[data-alpha-info]').getByText(/retorno financeiro/).waitFor();
     assert.ok(await accept.isDisabled());
     await page.getByLabel('Sua data de nascimento',{exact:true}).fill('1992-01-01');
     await page.getByLabel('País',{exact:true}).selectOption('BR');

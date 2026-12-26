@@ -99,6 +99,9 @@ async function test(){
     await button('Termos de Uso e Política de Privacidade').click();
     await q('dialog[open]').waitFor();
     assert.match(await q('dialog').innerText(),/revisão jurídica/);
+    const notice=q('dialog[open] [data-alpha-info]');
+    assert.match(await notice.innerText(),/retorno financeiro/);
+    assert.match(await notice.innerText(),/reembolso quando aplicável/);
     await shot('terms');
     await page.keyboard.press('Escape');
     assert.equal(await q('dialog[open]').count(),0);
