@@ -123,7 +123,8 @@ function service(){
   await option(3);await q('.ep-card-choices button').last().waitFor();
   await q('.ep-find input').fill('Jaguarundi');
   await page.waitForFunction(()=>document.querySelectorAll('.ep-card-choices button').length===1);
-  await choose(1);await shot('picker');
+  const filteredCard=q('.ep-card-choices .ep-copy .ep-pick');
+  await filteredCard.click();await shot('picker');
   await page.evaluate(()=>showcaseQA.fault='offline');
   await double(q('.ep-save .ep-gold'));await q('.ep-warning').waitFor();
   assert.equal((await saves()).length,2);assert.match(await q('.ep-photo').innerText(),/Zorrilho/);
