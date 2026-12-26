@@ -130,7 +130,7 @@ window.EmaeDates=(()=>{
    if(!c)return null;
    const {name,t,status,span,mode,copy,when,notices,items,busy,error,load,read,unread}=c;
    // Results stay in News while another event may already need the Today banner.
-   const launch=notices.find(e=>live(e)||e.phase==='preview');
+   const launch=notices.find(e=>live(e)&&e.goal>0)||notices.find(e=>live(e)||e.phase==='preview');
    const next=launch||notices[0]||items.find(e=>e.phase==='scheduled')||items.at(-1);
    function open(e){
      if(e?.posted)read(e);
@@ -169,6 +169,13 @@ window.EmaeDates=(()=>{
        h(Plate,{e,seal:true}),h('span',null,
         h('small',null,name+' · '+status(e)),
         h('b',null,b.title),h('span',null,b.occasion+' · '+span(e)+' · '+mode(e)),
+        live(e)&&e.goal>0&&h('span',{className:'nh-clues'},
+          h('strong',null,e.points+' / '+e.goal+t(' acertos da turma',' community answers')),
+          h('progress',{'aria-label':t('Acertos da comunidade','Community matches'),max:e.goal,value:Math.min(e.points,e.goal)}),
+          gold(e)?t('O verso ouro já é seu!','The gold back is yours!'):
+          won(e)?t('Você acertou as três! Quem mais pode ajudar?','You solved all three! Who else can help?'):
+          e.points>=e.goal?t('A turma conseguiu! Resolva uma pista para ganhar o verso ouro.','The group did it! Solve a clue to earn the gold back.'):
+          score(e)?t('Vamos tentar mais uma pista?','Ready for another clue?'):t('Quem da sua turma vai descobrir a primeira pista?','Who will crack the first clue?')),
         window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:c.clock,received:c.received,start:e.start,end:e.end,en:c.en})),
        h('span',null,unread.includes(e)&&h('i',{'aria-label':t('Novo','New')}),live(e)?t('Jogar','Play'):t('Ver','View'),' →'))
    }

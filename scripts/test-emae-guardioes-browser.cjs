@@ -48,9 +48,9 @@ function session(){
    await page.waitForFunction(()=>document.querySelector('.wl-book').dataset.handheld===String(innerWidth<=850));
    assert(await page.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect();
-    const hero=rect('.wl-highlights'),quick=rect('.today-activities-panel'),entry=rect('.today-news');
+    const hero=rect('.nh-recent'),quick=rect('.today-activities-panel'),entry=rect('.today-news');
     const desktop=document.querySelector('.wl-book').dataset.handheld==='false';
-    return (desktop?Math.abs(hero.top-quick.top)<2&&quick.left>=hero.right:quick.top>=hero.bottom-1)
+    return (desktop?hero.top<quick.bottom&&quick.top<hero.bottom&&quick.left>=hero.right:quick.top>=hero.bottom-1)
       &&entry.top>=Math.max(hero.bottom,quick.bottom)-1;
    }),'home layout with tasks at '+width);
   }

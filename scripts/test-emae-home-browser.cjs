@@ -144,8 +144,8 @@ async function test(){
    await page.waitForFunction(()=>document.querySelector('.wl-book').dataset.handheld===String(innerWidth<=850));
    const boxes=await page.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect();
-    const a=rect('.ea-hello'),b=rect('.ea-player'),c=rect('.wl-highlights'),d=rect('.today-activities-panel');
-    return [document.documentElement.scrollWidth<=innerWidth+1,a.right<=innerWidth && (a.left>=b.right || a.top>=b.bottom),innerWidth>850?c.right<=d.left&&Math.abs(c.top-d.top)<2:d.top>=c.bottom-1,c.width>60,d.right<=innerWidth+1];
+    const a=rect('.ea-hello'),b=rect('.ea-player'),c=rect('.nh-recent'),d=rect('.today-activities-panel');
+    return [document.documentElement.scrollWidth<=innerWidth+1,a.right<=innerWidth && (a.left>=b.right || a.top>=b.bottom),innerWidth>850?c.right<=d.left&&c.top<d.bottom&&d.top<c.bottom:d.top>=c.bottom-1,c.width>60,d.right<=innerWidth+1];
    });
    assert.deepEqual(boxes,[true,true,true,true,true],'largura '+width);
    assert.equal(await q('.atlas-strip button:visible').count(),5);
@@ -160,15 +160,23 @@ async function test(){
    assert.deepEqual(await q('.ea-player progress').evaluate(el=>[el.value,el.max]),[15,60]);
    assert.ok(await q('.ea-player').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   };
-  await page.evaluate(()=>Promise.all([...document.querySelectorAll('.wl-record img,.wl-plate img')].map(i=>i.decode())));
+  await page.evaluate(()=>Promise.all([...document.querySelectorAll('.nh-envelope img,.nh-cards img')].map(i=>i.decode())));
   await fit(1366);
   await shot('desktop');
   assert.equal(await q('.ea-tabs [aria-current=page]').count(),1);
   assert.equal(await q('.ea-nav-head .wl-signature svg').isVisible(),true);
-  await button('Próximo destaque').click();
-  await q('.wl-feature-copy[data-post=true]').waitFor();
-  await button('Destaque anterior').click();
-  await q('.wl-feature-copy[data-post=false]').waitFor();
+  assert.equal(await q('.wl-highlights,.wl-slide-controls').count(),0);
+  assert.equal(await q('.nh-card').count(),3);
+  await q('.nh-card').first().click();await q('.modal .ea-author').waitFor();
+  assert.equal(await q('.modal .ea-author').innerText(),'Felipe Peters');
+  await q('.modal').getByRole('button',{name:'Fechar',exact:true}).click();
+  await q('.nh-goal .nh-invite').click();
+  await q('.nh-note textarea').waitFor();
+  assert.match(await q('.nh-note textarea').inputValue(),/wildlens\.com\.br/);
+  await q('.nh-note').getByText('Duelo de quiz',{exact:true}).click();
+  assert.match(await q('.nh-note textarea').inputValue(),/cinco perguntas/);
+  await page.keyboard.press('Escape');await q('.nh-note').waitFor({state:'detached'});
+  await q('.nh-envelope img').first().evaluate(img=>img.decode());
   for(const theme of ['light','dark']){
    await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
    for(const width of [1366,1024,851,768,390,360,320]){
