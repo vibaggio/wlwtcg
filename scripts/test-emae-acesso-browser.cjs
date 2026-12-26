@@ -183,6 +183,14 @@ async function test(){
     await link('Voltar ao login').click();
     await button('Entrar').waitFor();
     signedIn=true;
+    for(const suffix of ['?type=recovery&error_code=otp_expired','#error=access_denied&error_code=otp_expired']){
+      await page.goto(origin+'/'+suffix);
+      await page.getByLabel('Seu email').fill(email);
+      await button('Redefinir senha').click();
+      await q('.ok').waitFor();
+      assert.deepEqual((await calls()).at(-1),{name:'reset',args:{email,options:{redirectTo:origin}}});
+      assert.equal(page.url(),origin+'/');
+    }
     await page.goto(origin+'/?type=recovery');
     await page.getByLabel('Nova senha').fill(password);
     await page.getByLabel('Repita a senha').fill('diferente');
