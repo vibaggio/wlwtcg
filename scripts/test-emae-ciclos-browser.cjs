@@ -37,6 +37,10 @@ function service(){
   }
   async function start(){
    await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await esc();
+   await q('.nh-goal progress').waitFor();
+   assert.deepEqual(await q('.nh-goal progress').evaluate(p=>[p.value,p.max]),[9,500]);
+   assert.match(await q('.nh-goal .nh-count').innerText(),/9 \/ 20/);
+   assert.match(await q('.nh-goal .nh-call').innerText(),/Revista|magazine/i);
    await tap('.cy-banner');await q('.cy-calendar').waitFor();await page.evaluate(()=>document.fonts.ready)
   }
   await start();assert.match(await q('.cy-gap').innerText(),/Faltam 491 pontos/);

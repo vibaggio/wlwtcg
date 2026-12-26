@@ -12,7 +12,7 @@
   &:enabled:hover {outline:none}
   &:enabled:hover .nh-cta {background:#ffdf9f}
   &:focus-visible {outline:3px solid #ffda83;outline-offset:-5px}
-  & .nh-kicker {color:#ffda92}
+  & .nh-kicker {color:#ffda92;text-transform:none}
   & .nh-name {font:400 clamp(1.85rem,8.5cqw,3.35rem)/1.08 var(--ea-serif);letter-spacing:-.04em;text-wrap:balance}
   & .nh-call {max-width:46ch;color:#edf4e8}
   & .nh-count {display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;width:100%;font-size:.91rem}
@@ -80,4 +80,3 @@
 @media(prefers-reduced-motion:reduce){
  #root .wl-book main.revista-page[data-view=hoje] .nh-cards button.nh-card:hover {transform:none}
 }
-.nh-goal .cy-banner .nh-kicker{text-transform:none}

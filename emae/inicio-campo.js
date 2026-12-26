@@ -4,10 +4,10 @@ window.EmaeInicio=(()=>{
  const {createElement:h,Fragment:F,useState,useEffect,useRef,memo}=React;
  const button=(cls,fn,label,extra={})=>h('button',{type:'button',className:cls,onClick:fn,...extra},label);
  const copy=en=>(pt,eng)=>en?eng:pt;
- function Invite({en,code,onNavigate}){
+ function Invite({en,code,onNavigate,active}){
   const t=copy(en),[mode,set]=useState(null),[feedback,say]=useState(''),area=useRef();
   const prompts={
-    group:[t('Meta coletiva','Community goal'),t('Vamos jogar Ema’ẽ juntos? Eu vou pelas Trilhas. Você topa o Quiz? Depois a gente vê quanto conseguiu somar no desafio coletivo!','Want to play Ema’ẽ together? I’ll take the Trails. Will you try the Quiz? Let’s see how much we can contribute together!')],
+    group:[t('Meta coletiva','Community goal'),active?t('Vamos jogar Ema’ẽ juntos? Eu vou pelas Trilhas. Você topa o Quiz? Depois a gente vê quanto conseguiu somar no desafio coletivo!','Want to play Ema’ẽ together? I’ll take the Trails. Will you try the Quiz? Let’s see how much we can contribute together!'):t('Vamos escolher uma expedição no calendário do Ema’ẽ? Quero ver quantos pontos a gente consegue somar juntos!','Want to pick an expedition on the Ema’ẽ calendar? Let’s see how many points we can earn together!')],
     duel:[t('Duelo de quiz','Quiz duel'),t('Bora ver quem reconhece mais bichos em cinco perguntas no Ema’ẽ? Quem perder pede a revanche!','Who can recognize more animals in five questions on Ema’ẽ? The loser gets a rematch!')],
     clues:[t('Dia de Campo','Field Day'),t('Topa descobrir as pistas do próximo Dia de Campo no Ema’ẽ comigo? Você dá o primeiro palpite.','Want to solve the next Field Day clues with me on Ema’ẽ? You get the first guess.')],
     game:[t('Cartas','Cards'),t('Separe cinco cartas e venha jogar Super Trunfo no Ema’ẽ! Depois a gente compara qual foi a surpresa da partida.','Pick five cards and play Super Trunfo on Ema’ẽ! Let’s compare our most surprising cards afterwards.')]
@@ -59,14 +59,14 @@ window.EmaeInicio=(()=>{
     h('strong',{className:'nh-name'},banner[l]),
     h('span',{className:'nh-call'},error?t('Não foi possível atualizar. Confira o calendário.','Refresh failed. Check the calendar.'):prompt||range(overview)),
     scored&&h(F,null,h('span',{className:'nh-count'},h('b',null,total,' / ',goal,t(' pontos',' points')),
-      Number.isFinite(mine)&&h('span',null,t('Sua parte · ','Your contribution · '),Math.min(mine,cap))),
+      Number.isFinite(mine)&&!d.upcoming&&h('span',null,active&&mine<minimum?t('Sua meta · ','Your goal · ')+mine+' / '+minimum:t('Sua parte · ','Your contribution · ')+(d.contribution??Math.min(mine,cap)))),
       h('progress',{max:goal,value:Math.min(goal,total),'aria-label':t('Pontos da comunidade','Community points')})),
     d&&window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:d.clock,received:d.received,start:overview.start,end:overview.end,en}),
     h('span',{className:'nh-cta'},active?(complete?t('Ver paisagem','See landscape'):t('Participar','Join')):closed?t('Ver resultado','See result'):t('Ver calendário','Calendar'))
    ):h(F,null,h('span',{className:'nh-kicker'},t('Desafio coletivo','Community challenge')),h('strong',{className:'nh-name'},t('Ciclos da Natureza','Nature Cycles')),
     h('span',{className:'nh-call'},busy?t('Consultando a agenda…','Loading schedule…'):t('Confira a agenda e veja como participar com seus amigos.','Check the schedule and see how to join with friends.')),
     h('span',{className:'nh-cta'},error?t('Tentar de novo','Try again'):t('Ver calendário','Calendar'))),{'aria-haspopup':'dialog',disabled:busy&&!banner}),
-   h(Invite,{en,onNavigate}))
+   h(Invite,{en,onNavigate,active}))
  }
  function Packs({en,onNavigate,stock,pending}){
   const t=copy(en),n=(stock?.daily||0)+(stock?.bonus||0);
