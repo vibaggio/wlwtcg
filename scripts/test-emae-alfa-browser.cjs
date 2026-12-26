@@ -116,5 +116,73 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    await page.close();
    console.log('A11 OK',mode);
   }
+ for(const scenario of ['new','v1','v2','nda','current']){
+   const page=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,reducedMotion:'reduce'});
+   page.setDefaultTimeout(7000);
+   const writes=[],errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   await routeApp(page,writes,function(){
+    const mode=location.search.slice(1),client=window.supabase.createClient();
+    const rpc=client.rpc,from=client.from;
+    fixture.empty=mode==='new';
+    if(!fixture.empty&&!sessionStorage.seeded){
+     localStorage.setItem('wl_app_welcome_v1_fixture','seen');
+     sessionStorage.seeded='yes';
+    }
+    client.rpc=async(n,a)=>{
+     if(n==='app_legal_status_v2')return {data:{accepted:!!sessionStorage.terms||['nda','current'].includes(mode),version:'2026-12-02',has_birth_date:!fixture.empty}};
+     if(n==='app_accept_terms_v2'){sessionStorage.terms='yes';return {data:{ok:true}}}
+     if(n==='app_accept_nda'){sessionStorage.nda='yes';return {data:null}}
+     return rpc(n,a);
+    };
+    client.from=table=>{
+     const q=from(table);
+     if(table==='profiles'){
+      const then=q.then;
+      q.then=(resolve,reject)=>then(result=>{
+       if(!sessionStorage.nda&&mode!=='current'){
+        result.data.nda_version=null;
+        if(fixture.empty||mode==='v1')result.data.nda_accepted_at=null;
+       }
+       resolve(result);
+      },reject);
+     }
+     return q;
+    };
+   });
+   const btn=name=>page.getByRole('button',{name,exact:true});
+   const fit=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),scenario);
+   await page.goto(origin+'/?'+scenario);
+   if(!['nda','current'].includes(scenario)){
+    const accept=btn('Aceitar e continuar');
+    await accept.waitFor();await fit();
+    assert.ok(await accept.isDisabled());
+    await page.locator('input[type=date]').fill('1992-01-01');
+    assert.ok(await accept.isDisabled());
+    await page.getByRole('checkbox').check();
+    await accept.click();
+   }
+   if(scenario!=='current'){
+    const enter=btn('Aceitar e entrar');
+    await enter.waitFor();await fit();
+    assert.ok(await enter.isDisabled());
+    assert.equal(await page.locator('.wl-welcome-dialog').count(),0);
+    await page.reload();
+    await enter.waitFor();
+    assert.ok(await enter.isDisabled());
+    await page.getByRole('checkbox').check();
+    await enter.click();
+   }
+   const guide=page.locator('.wl-welcome-dialog');
+   if(scenario==='new')await guide.locator('.wl-welcome-close').tap();
+   await page.locator('.today-activity').first().waitFor();
+   assert.equal(await guide.count(),0);
+   await page.reload();
+   await page.locator('.today-activity').first().waitFor();
+   assert.equal(await guide.count(),0);
+   assert.deepEqual([writes,errors],[[],[]]);
+   console.log('A12 acesso OK',scenario);
+   await page.close();
+  }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
