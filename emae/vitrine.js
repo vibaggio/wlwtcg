@@ -202,7 +202,7 @@ function CoverPhoto({card}){
  const [failed,fail]=state('');
  const x=card.focal_x??50,y=card.focal_y??35;
  return card.image_url&&failed!==card.image_url?
-  h('img',{src:card.image_url,alt:'',loading:'lazy',decoding:'async',referrerPolicy:'no-referrer',
+  h(globalThis.EmaeMedia?.Thumb||'img',{src:card.image_url,alt:'',loading:'lazy',decoding:'async',referrerPolicy:'no-referrer',
    style:{objectPosition:x+'% '+y+'%'},onError:()=>fail(card.image_url)}):
   h('span',{className:'ep-no-photo'},icon('leaf',40))
 }

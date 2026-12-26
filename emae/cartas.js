@@ -231,7 +231,7 @@
       h('div',{className:'ea-spec-scroll',ref:scroll},
         h('section',{className:'ea-spec-visual','aria-label':t('Visualização','View')},
           photo?h('figure',{className:'ea-spec-photo'},
-            hasPhoto?h('img',{src:card.image_url,alt:card.common_name,referrerPolicy:'no-referrer',onError:()=>fail(true)}):
+            hasPhoto?h(globalThis.EmaeMedia?.Card||'img',{src:card.image_url,alt:card.common_name,referrerPolicy:'no-referrer',onError:()=>fail(true)}):
               h('p',{role:'status'},t('Fotografia indisponível.','Photo unavailable.')),
             hasPhoto&&author&&h('figcaption',{className:'photocred'},author)):
           h('div',{className:'scene',onPointerMove:tilt,onPointerLeave:()=>{if(scene.current)scene.current.style.transform=''},
