@@ -50,10 +50,10 @@ window.EmaeCycles=(()=>{
   useLayoutEffect(()=>{window.EmaeCycleArt?.(ref.current,id,phase)},[id,phase]);
   return h('canvas',{width:320,height:120,ref,'aria-hidden':true})
  }
- function Cycles({lang,mode='hub',username}){
+ function Cycles({lang,mode='hub',username,home,onNavigate}){
   const en=lang==='en',l=+en,t=(pt,eng)=>en?eng:pt,guest=mode==='public';
   const [data,set]=useState(null),[open,show]=useState(false),[preview,see]=useState(null);
-  const [tab,pick]=useState(0);
+  const [tab,pick]=useState(0),[summary,summarize]=useState(null);
   const [activePhase,remember]=useState(0);
   const [busy,wait]=useState(false),[error,fail]=useState(false),[notice,say]=useState('');
   const serial=useRef(0),guard=useRef(false),panel=useRef();
@@ -78,7 +78,10 @@ window.EmaeCycles=(()=>{
     if(seq!==serial.current)return;
     if(err||!r||!guest&&(!events[r.edition]||!Array.isArray(r.calendar)))throw Error();
     set({...r,received:performance.now()});see(null);
-    if(!guest&&nextEvent(r)?.code===r.edition)remember(r.upcoming?0:r.phase);
+    if(!guest&&nextEvent(r)?.code===r.edition){
+     remember(r.upcoming?0:r.phase);
+     if(home)summarize({...r,received:performance.now()})
+    }
     if(share!=null)say(share?t('Paisagem no perfil público.','Landscape shown on public profile.'):t('Paisagem retirada do perfil.','Landscape removed.'));
    }catch{if(seq===serial.current)fail(true)}
    finally{if(seq===serial.current){guard.current=false;wait(false)}}
@@ -164,6 +167,7 @@ window.EmaeCycles=(()=>{
     h('div',{className:'cy-hero','data-preview':preview!==null},h(Art,{id:current,phase}),
      h('div',null,h('small',null,season(current)+' · '+r[2+l]+' · '+(data.upcoming?t('Agendado','Scheduled'):data.ended?t('Encerrado','Ended'):t('Em andamento','Active'))),
       h('h3',null,r[l]),h('b',null,(preview!==null||data.upcoming?t('Prévia · ','Preview · '):'')+stage))),
+    live&&onNavigate&&h('div',{className:'nh-modes'},[['trilhas',t('Jogar Trilhas','Play Trails')],['quiz',t('Jogar quiz','Play quiz')],['jogar','Super Trunfo']].map(([id,label])=>button(label,()=>{show(false);onNavigate(id)},'',{key:id}))),
     h('div',{className:'cy-steps'},cuts.map((n,i)=>button(h(React.Fragment,null,
      h('b',null,n+'%'),data.goal&&h('small',null,Math.ceil(n*data.goal/100))),()=>see(preview===i+1?null:i+1),'',
      {key:n,'data-reached':i<data.phase,'aria-pressed':preview===i+1,'aria-label':n+'% · '+r[5+l][i]+(data.goal?' · '+Math.ceil(n*data.goal/100)+t(' pontos',' points'):'')+(i<data.phase?t(' · alcançado',' · reached'):'')}))),
@@ -200,7 +204,8 @@ window.EmaeCycles=(()=>{
      h('strong',null,live?(data.today[id]||0)+' / '+max+t(' hoje',' today'):max+t(' por dia',' per day'))),h('p',null,txt)))),
     button(t('Atualizar progresso','Refresh progress'),()=>read(current)))
   }
-  const trigger=!data&&!error&&mode!=='hub'?null:button(banner?h(React.Fragment,null,h(Art,{id:overview.code,phase:overview.phase??(!data.active&&!overview.closed?0:activePhase)}),
+  const trigger=home?h(home,{en,onNavigate,summary,overview,banner,error,busy,range,
+    open:()=>{pick(0);show(true);read()},reload:()=>read()}):!data&&!error&&mode!=='hub'?null:button(banner?h(React.Fragment,null,h(Art,{id:overview.code,phase:overview.phase??(!data.active&&!overview.closed?0:activePhase)}),
     h('span',null,h('small',null,title+' · '+season(overview.code)+' · '+(data.active?t('Expedição coletiva','Community expedition'):overview.closed?t('Arquivo','Archive'):t('Próxima expedição','Next expedition'))),h('b',null,banner[l]),
      h('small',null,banner[2+l]+' · '+range(overview)),
      overview.goal&&h('small',{className:'cy-mini'},overview.points+' / '+overview.goal+t(' pontos',' points')),

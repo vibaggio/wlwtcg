@@ -135,11 +135,11 @@ async function check(browser,flags={}){
       await page.setViewportSize({width,height});await frames();
       await logo();await frames();
       const start=await geometry();
-      const anchors=()=>page.evaluate(()=>['.wl-slide-controls','.wl-feature-action','.today-activities-panel','.today-activity'].map(sel=>
+      const anchors=()=>page.evaluate(()=>['.nh-goal','.nh-packs','.today-activities-panel','.today-activity'].map(sel=>
         Math.round(document.querySelector(sel).getBoundingClientRect().top)));
-      const first=await anchors();
-      await tap('.wl-slide-controls button:last-child');await frames();
-      assert.deepEqual(await anchors(),first,'Destaque instável '+width);
+      await page.evaluate(()=>scrollTo(0,0));await frames();const first=await anchors();
+      await tap('.nh-goal .nh-invite');await q('.nh-note').waitFor();await q('.ea-field-dialog[open] header button').click();await closed();await frames();
+      await page.evaluate(()=>scrollTo(0,0));await frames();assert.deepEqual(await anchors(),first,'Início instável '+width);
       await page.evaluate(()=>scrollTo(0,800));await frames();
       assert.deepEqual(await geometry(),start,'Cabeçalho em '+width);
       for(const group of ['jogar','loja','mais','colecao']){
@@ -194,7 +194,7 @@ async function check(browser,flags={}){
     }
     await page.setViewportSize({width:390,height:844});
     await logo();await view('hoje');
-    await tap('.wl-feature-action');await view('especies');
+    await tap('.nh-species');await view('especies');
     await q('.wl-species-list').waitFor();
     await tap('.ea-return');await view('hoje');
     await tap('.ea-bell');

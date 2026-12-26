@@ -43,7 +43,7 @@ function bulletin(){
   await routeApp(page,writes,bulletin);
   const q=s=>page.locator(s),feed=q('details.today-news'),toggle=feed.locator('summary');
   const articles=feed.locator('.ea-news-story'),more=feed.locator('.ea-news-pages button');
-  const reader=q('.ea-news-reader[open]'),cover=q('.wl-highlights'),next=cover.locator('.wl-rotate').last();
+  const reader=q('.ea-news-reader[open]');
   const key=k=>page.keyboard.press(k);
   const focused=async el=>assert.ok(await el.evaluate(e=>e===document.activeElement));
   const shot=async name=>{
@@ -77,33 +77,24 @@ function bulletin(){
   await q('.wl-welcome-dialog').waitFor();await key('Escape');
   await page.evaluate(()=>document.fonts.ready);
   assert.equal(await feed.evaluate(e=>e.open),false);
-  await next.click();
-  const headline=cover.locator('.wl-read');
+  assert.equal(await q('.wl-highlights,.wl-rotate,.wl-plate').count(),0);
   for(const width of [320,390,701,768,850,851,1024,1366]){
-   await fit(width);
-   await cover.locator('.wl-plate img').evaluate(img=>img.decode());
-   assert.ok(await cover.evaluate(el=>{
-    const box=s=>el.querySelector(s).getBoundingClientRect();
-    const img=el.querySelector('.wl-plate img'),photo=img.getBoundingClientRect();
-    const title=box('.wl-title'),controls=box('.wl-slide-controls'),bounds=el.getBoundingClientRect();
-    const visible=img.naturalWidth>0&&getComputedStyle(img).maskImage!=='none'&&Math.abs(bounds.right-photo.right)<2;
-    const inset=innerWidth<=850?10:14;
-    const base=controls.bottom<=photo.bottom+1&&Math.abs(controls.top-bounds.top-inset)<2&&Math.abs(bounds.right-controls.right-inset)<2;
-    const separate=bounds.width<=650?title.top>=photo.bottom:title.right<=photo.left+photo.width*.12;
-    return visible&&base&&separate;
-   }),'título e controles separados na capa '+width);
-   if([320,851,1366].includes(width))await shot('highlight-'+width);
+    await fit(width);
+    const lead=q('.nh-lead');
+    assert.ok(await lead.evaluate(el=>[el,...el.querySelectorAll('.nh-goal,.nh-packs,.nh-intro,.cy-banner')].every(x=>x.scrollWidth<=x.clientWidth+1)),'Início '+width);
+    if([320,851,1366].includes(width))await shot('inicio-'+width);
   }
-  await headline.focus();await key('Enter');await reader.waitFor();
+  await q('.ea-bell').click();
+  await articles.first().click();await reader.waitFor();
   assert.equal(await reader.locator('figcaption').innerText(),'Felipe Peters');
   const first=await reader.innerText();
   assert.match(first,/Jogar Trilhas/);
-  await close(headline);
-  for(let i=0;i<4;i++)await next.click();
-  assert.equal(await headline.innerText(),'O beija-flor e a flor');
-  await cover.locator('.wl-feature-action').click();await reader.waitFor();
+  await close(articles.first());
+  await articles.nth(1).click();await reader.waitFor();
+  assert.equal(await reader.locator('h2').innerText(),'O beija-flor e a flor');
   assert.equal(await reader.locator('footer').count(),0);
   await page.mouse.click(2,2);await reader.waitFor({state:'detached'});
+  await toggle.click();
   await toggle.focus();await key('Enter');await key('Tab');
   await focused(articles.first());
   assert.equal(await articles.count(),3);

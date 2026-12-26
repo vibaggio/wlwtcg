@@ -121,6 +121,7 @@ function QuizDuel({ client, en, userId }) {
       button(t("Entrar","Join"), () => request("join", input), busy || !/^[A-F0-9]{12}$/.test(input)));
   } else if (!room || room.phase === "waiting") {
     items.push(h("p", null, t("Código de convite","Invite your opponent with this code")), h("strong", null, code),
+      room?.phase==="waiting"&&window.EmaeInicio&&h(EmaeInicio.Invite,{en,code}),
       h("p", null, t("Aguardando alguém entrar. O convite vale por 15 minutos.", "Waiting for the other player. Invite valid for 15 minutes.")));
   } else {
     items.push(h("strong", null, t("Você","You")+" "+room.mine+" × "+room.theirs+" "+t("Rival","Opponent")));
