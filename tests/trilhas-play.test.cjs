@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {webcrypto,createHash}=require('node:crypto');
 const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
 const app=read('app.min.js'),index=read('index.html'),play=read('trilhas/play.js');
-const asset=read('trilhas/campo-v7.json');
+const asset=read('trilhas/campo-v8.json');
 
 test('Trilhas is a separate destination in both Play menus',()=>{
   const mobile=app.slice(app.indexOf('function AtlasMobile('),app.indexOf('function AtlasNav('));
@@ -16,13 +16,13 @@ test('Trilhas is a separate destination in both Play menus',()=>{
   assert.ok(app.includes('a==="trilhas"&&React.createElement(window.WildLensTrilhas||TrilhasUnavailable,{key:e.user.id,userId:e.user.id,character:c?.character,client:db'));
   assert.ok(index.includes('trilhas/play.js?v=') && index.indexOf('trilhas/play.js?v=')<index.indexOf('app.min.js?v='));
   assert.ok(index.includes('trilhas/play.css?v='));
-  assert.doesNotMatch(index,/campo-v7\.json/);
+  assert.doesNotMatch(index,/campo-v8\.json/);
   new vm.Script(play);
 });
 
 test('The standalone data file carries the sandboxed game with intact script hashes',()=>{
   const {document:doc,version}=JSON.parse(asset);
-  assert.equal(version,7);
+  assert.equal(version,8);
   require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/atlas/fauna/build.cjs'),'--check']);
   assert.equal(doc.split('__WL_SPECIES__').length,2);
   assert.ok(play.includes("client.rpc('app_species_expansion',{p_mode:'trilhas'})"));
@@ -104,7 +104,7 @@ test('Regional factors apply only to free outings and leave guided visits intact
   require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/atlas/encounters.cjs'),'--check']);
 });
 
-test('The preserved v4 still reproduces v5 and the active launcher verifies v7',()=>{
+test('The preserved v4 still reproduces v5 and the active launcher verifies v8',()=>{
   require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/atlas/camp/build.cjs'),'--check']);
 });
 
@@ -129,4 +129,42 @@ test('Revista returns only the Petals on this publication, with no second write'
     assert.equal(d.award,5);
   }
   assert.deepEqual(calls,Array(7).fill('app_trilhas_publish_receipt'));
+});
+
+function fauna(){
+  return vm.runInNewContext(read('scripts/atlas/fauna/cenas.js')+'\nWLCenasFauna',
+    {PI:Math.PI,clamp:(v,min,max)=>Math.min(max,Math.max(min,v))});
+}
+
+test('Free encounters are stable by seed and animal, with guided scenes preserved',()=>{
+  const {casual}=fauna(),a={sp:{id:'jaguatirica'},id:0};
+  let special=0;
+  for(let seed=0;seed<10000;seed++){
+    const pop={seed};
+    const initial=casual(pop,a);
+    if(!initial)special++;
+    assert.equal(casual(pop,{...a,used:true,at:7}),initial);
+    assert.equal(casual({seed,trip:{seed}},a),false);
+    assert.equal(casual(pop,{...a,margem:true}),false);
+  }
+  assert.ok(special>2800&&special<3200);
+  const choices=Array.from({length:100},(_,id)=>casual({seed:7182},{...a,id}));
+  assert.equal(new Set(choices).size,2);
+});
+
+test('Feline forelimbs keep both segment lengths while the paws touch the bark',()=>{
+  const {felinePose,plan}=fauna();
+  const cats=['gato-do-mato-grande','gato-maracaja','jaguarundi','jaguatirica','puma'];
+  for(const [v,id] of cats.entries()){
+    const base=[34,38,27,34,34][v];
+    for(let frame=0;frame<600;frame++){
+      const {t,k}=plan(id,frame/60);
+      const {trunk,near,far,upper,fore}=felinePose(v,base,t,k);
+      for(const [side,p] of [near,far].entries()){
+        assert.ok(Math.abs(Math.hypot(p.ex-p.x,p.ey-p.y)-upper)<1e-6);
+        assert.ok(Math.abs(Math.hypot(p.px-p.ex,p.py-p.ey)-fore)<1e-6);
+        if(k===1)assert.ok(Math.abs(p.px+3-trunk-side*2)<.01);
+      }
+    }
+  }
 });

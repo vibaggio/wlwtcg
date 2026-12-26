@@ -55,7 +55,57 @@ const WLCenasFauna=(()=>{
  const {sin,cos,round}=Math;
  function ease(x){x=clamp(x,0,1);return x*x*(3-2*x)}
  const windowAt=(t,start,end,rise=.85)=>ease((t-start)/rise)*ease((end-t)/rise);
- function plan(id,age,reduced=false,trail){
+ // A semente da saída e a identidade do indivíduo dão 30% de oportunidades
+ // especiais sem consumir o gerador usado para o mapa, rastros ou comportamento.
+ function casual(pop,a){
+  if(pop.trip||a.margem||a.sp.extra)return false;
+  let n=pop.seed^Math.imul(a.id+1,0x9e3779b1);
+  n=Math.imul(n^(n>>>16),0x7feb352d);
+  n=Math.imul(n^(n>>>15),0x846ca68b);
+  return ((n^(n>>>16))>>>0)>=.30*4294967296
+ }
+ function daily(id,t,reduced){
+  const [type,scale,,v=0]=table[id]||[];
+  const water=type==='water'||id==='ariranha'||id==='jacare-do-pantanal';
+  const branch=perched(id)||type==='canopy'||id==='cuica-lanosa';
+  const hover=flies(id);
+  const action=water?'Nadando':hover?'Pairando':perched(id)?'Empoleirado':'Em observação';
+  return {id,kind:'daily',scale:scale||(hover?1.33:1.45),v,t:reduced?3:Math.max(t,0),
+   k:0,dip:0,action,water,branch,hover,reduced}
+ }
+
+ // Alcance em pixels da arte original. O cotovelo dobra para trás e o
+ // punho permanece dentro do arco dos dois segmentos, mesmo fora da pose.
+ function felinePose(v,base,t,k){
+  const [upper,fore,lean,top,travel]=[
+   [8.5,9.5,.56,4,6],[10,11,.59,4,8],[6,7,.42,7,4],
+   [8.5,9.5,.57,4,6],[8.5,9.5,.57,4,6]
+  ][v];
+  const time=Math.max(0,t%(8.6+v*.27)-2.15);
+  const cycle=(time*(.86+v*.036))%2.6;
+  const rhythm=Math.min(cycle,2);
+  const angle=-(lean+.022*sin(2*PI*rhythm))*k;
+  const trunk=v===2?59:v===1?62:61;
+  function arm(side){
+   const phase=rhythm+side*.5;
+   const scratch=.5-.5*cos(2*PI*phase);
+   const x=24+(24+side*1.8)*cos(angle),y=16+(24+side*1.8)*sin(angle);
+   const target=trunk-3+side*2;
+   const high=top-side*2;
+   const u=48+side*4,j=base-2-side;
+   // A pata sobe primeiro, depois se aproxima da casca.
+   const dx=u+(target-u)*k*k-x,dy=j+(high+travel*scratch-j)*k-y;
+   const r=Math.max(.001,Math.hypot(dx,dy)),nx=dx/r,ny=dy/r;
+   const span=clamp(r,Math.abs(upper-fore)+.01,upper+fore-.18);
+   const proj=(upper*upper-fore*fore+span*span)/(2*span);
+   const bend=Math.sqrt(Math.max(0,upper*upper-proj*proj));
+   return {x,y,ex:x+proj*nx-bend*ny,ey:y+proj*ny+bend*nx,
+    px:x+span*nx,py:y+span*ny,high,phase}
+  }
+  return {angle,trunk,travel,upper,fore,near:arm(0),far:arm(1),cycle}
+ }
+ function plan(id,age,reduced=false,trail,ordinary=false){
+  if(ordinary)return daily(id,age,reduced);
   if(!has(id))return null;
   const [kind,scale,label,v,idle='Olhando ao redor']=table[id];
   // Não repetir o aparecimento dos filhotes nem desfazer uma toca a cada ciclo.
@@ -84,13 +134,13 @@ const WLCenasFauna=(()=>{
   src.clearRect(0,0,80,60);
   const {w,h}=drawAnimal(src,id,40,30,1,t);
   const sx=round(40-w/2),sy=round(30-h/2);
-  const water=kind==='water',branch=kind==='perch'||kind==='canopy'||kind==='snack'&&v===0;
-  const foot=water?99:branch?93:105;
-  const base=water?(v===0?31:25):h-1;
+  const water=m.water||kind==='water',branch=m.branch||kind==='perch'||kind==='canopy'||kind==='snack'&&v===0;
+  const foot=water?99:branch?93:m.hover?83+round(2*sin(3*t)):105;
+  const base=water?(id==='ariranha'?17:id==='jacare-do-pantanal'?14:v===0?31:25):h-1;
   const center=round(w/2)+(kind==='pouch'?5:kind==='claws'?7:kind==='wolf'?6:kind==='canopy'?6:kind==='snack'||kind==='insect'?7:0);
-  const y=foot-round((water?12:base/2)*s)-(kind==='claws'?round(k*10):0);
+  const y=foot-round((kind==='water'?12:base*.5)*s)-(kind==='claws'?round(k*10):0);
   const {b,d,l,o}=pixels(c);
-  const cycle=t*(kind==='claws'?1.1+v*.048:1.57);
+  const cycle=t*1.57;
   const pulse=(1-cos(2*PI*cycle))*.5,chew=sin(t*11+v)*k;
   const sway=sin(t*2+v),bob=round(sway);
   function clear(){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,180,128);c.translate(90-center,106-base);c.imageSmoothingEnabled=false}
@@ -203,11 +253,7 @@ const WLCenasFauna=(()=>{
   }
   const progress=ease((t-1.15)/4.5);
   const fruitX=64,fruitY=h-7;
-  const trunk=70,depth=[14,18,10,16,19][v];
-  const scratch=side=>(.5-.5*cos(2*PI*(cycle+side*.5)));
-  const pawY=side=>round(4-depth*.29+scratch(side)*depth*.57+(v===2?2:0)-side*2);
-  const angle=-(.59+v*.028+sin(cycle*2*PI)*.039)*k;
-  const shoulder=[24+24*cos(angle),16+24*sin(angle)];
+  const pose=kind==='claws'?felinePose(v,base,t,k):null;
   const duckDip=[.83,.62,.28,.06,.81][v]*dip;
   const duckY=bob+(v===2?round(pulse*4*k):0);
   const reach=kind==='canopy'?[13,9,15,18][v]:0;
@@ -240,7 +286,7 @@ const WLCenasFauna=(()=>{
      o(u,j,7,2,dark);o(u,j-1,6,1,i===1?lime:green);
      if(i===1){o(u,j-3,4,1,'#fff1c5');o(u,j-5,2,2,'#f5b0aa');d(u,j-5,gold)}
     }
-   }else bank();
+   }else if(!m.hover)bank();
    switch(kind){
     case 'burrow':
      o(58,h+1,14+progress*8,5,'#c28045');o(59,h,11+progress*7,4,'#643836');
@@ -265,13 +311,29 @@ const WLCenasFauna=(()=>{
      sprig(10,h,19,-1);sprig(w+7,h,21);
      for(let i=0;i<3;i++)berry(w+8+sin(i*2)*3,h-16+i*2,2);
      break;
-    case 'claws':
-     tree(trunk,18);
-     for(let j=0;j<3;j++){
-      const a=trunk+1+j*2;
-      l(a,-9,a+1,4,bark);l(a,-9,a,round(-9+progress*13),'#efb464')
+    case 'claws':{
+     const {trunk,travel,near,far}=pose;
+     tree(trunk,20);
+     // Musgo, veios e duas pequenas orelhas-de-pau fora da área de contato.
+     for(let i=0;i<8;i++){
+      const a=trunk+12+i%4*2,j=base-6-i*3;
+      l(a,j,a+1,j-3,i%2?wood:bark);
+      o(a,j,1,1,i%3?shade:green)
      }
-     break;
+     for(const [u,j,r] of [[trunk+19,base-17,5],[trunk+17,base-12,3]]){
+      o(u,j+1,r,2,bark);o(u,j,r,2,'#b55d35');o(u,j-1,r-1,1,'#e39747');
+      b(u-r+1,j+1,2*r-1,1,'#f8cd89');b(u-1,j-2,2,1,cream)
+     }
+     for(const [paw,offset] of [[near,0],[far,2]]){
+      const end=t>=2.74?travel:Math.max(0,round(paw.py-paw.high));
+      if(t<2.15)continue;
+      for(let i=0;i<2;i++){
+       const a=trunk+offset+i;
+       l(a,paw.high,a,paw.high+end,i?bark:'#f5bb73')
+      }
+     }
+     break
+    }
     case 'browse':{
      const j=v?22:21,U=w+6;
      log(U+9,base,U+4,j+6,2);
@@ -382,25 +444,37 @@ const WLCenasFauna=(()=>{
   function claws(){
    const [a,z,hi]=[['#754735','#cda16a','#f7d39b'],['#833f2f','#d48347','#fcd78a'],
     ['#413241','#826e70','#c1b29d'],['#984529','#e69e4d','#ffe1a5'],['#914928','#df9d5c','#fbd698']][v];
-   const [U,J]=shoulder;
-   function arm(side){
-    const u=round(50+side*5+(trunk+1+side*2-50-side*5)*k),j=round(base-2+(pawY(side)-base+2)*k);
-    const elbowX=round(U+(u-U)*.43-3),elbowY=round(J+(j-J)*.53+3*k);
-    for(let [r,color] of [[3,ink],[2,side?a:z]]){
-     stroke(U,J+1,elbowX,elbowY,r,color);
-     stroke(elbowX,elbowY,u,j,r,color,r===2&&!side?hi:null);
-     o(u,j,r,r,color)
+   const {angle,near,far}=pose;
+   function arm({x,y,ex,ey,px,py},behind){
+    const fur=behind?a:z;
+    for(const [r,col] of [[3,ink],[2,fur]]){
+     stroke(x,y,ex,ey,r,col);
+     stroke(ex,ey,px,py,r,col);
+     o(px+1,py,r,r,col)
     }
-    if(v!==2&&v!==4)for(let i=0;i<3;i++)b(elbowX+i*3,elbowY+(j-elbowY)*i*.27,2,1,ink);
-    if(k>.92)for(let i=0;i<3;i++)l(u+1,j+i-2,u+3,j+i-1,cream)
+    if(!behind){
+     o(x,y,3,z);
+     l(ex-1,ey+1,px,py+1,a);
+     l(ex,ey-1,px,py-1,hi);
+     l(x-1,y-1,ex-1,ey-1,hi);
+     if(v!==2&&v!==4){
+      b(x-2,y,2,2,ink);b(ex-1,ey,2,1,ink);
+      l((ex+px)/2,(ey+py)/2-1,(ex+px)/2+1,(ey+py)/2+1,bark)
+     }
+    }
+    b(px,py+1,3,1,behind?bark:hi);
+    if(k<.6){
+     b(px,py+2,4,1,ink);b(px+2,py,2,2,fur);d(px+2,py+1,a)
+    }
+    if(k>.97)for(let i=-1;i<=1;i+=2)l(px+2,py+i-1,px+3,py+i,behind?'#d5a578':cream)
    }
-   arm(1);
+   arm(far,true);
    piece(0,7,32,h);
    turn(24,16,angle,()=>{
     piece(18,0,42,21);piece(42,7,53,20);
     turn(53,13,-.7*angle,()=>piece(49,0,w,19),0,-2*k)
    });
-   arm(0)
+   arm(near,false)
   }
   function browse(){
    const a=v?.11:.08;
@@ -534,6 +608,12 @@ const WLCenasFauna=(()=>{
   }
   function subject(){
    switch(kind){
+    case 'daily':
+     if(water){
+      c.save();c.beginPath();c.rect(-40,-50,160,base+51);c.clip();
+      c.translate(0,bob);piece();c.restore()
+     }else piece();
+     break;
     case 'burrow':burrow();break;
     case 'wolf':wolf();break;
     case 'pouch':pouch();break;
@@ -552,14 +632,18 @@ const WLCenasFauna=(()=>{
    if(kind==='burrow'){
     earth(34,h+5);if(k>.1)scatter(48,h+2,34,7,k)
    }
-   if(kind==='claws'&&k>.88&&!reduced){
-    for(let i=0;i<4;i++){
-     const f=(cycle+i*.17)%1;
-     b(trunk-3-f*(4+i),4+f*f*(base-4),2,1,i%2?gold:wood)
+   if(pose&&k>.98&&!reduced&&pose.cycle>0&&pose.cycle<2){
+    for(const paw of [pose.near,pose.far]){
+     const f=(paw.phase%1-.26)*2;
+     if(f>0&&f<1){
+      const j=paw.high+pose.travel;
+      b(pose.trunk-2-f*5,j+(base-j)*f*f,2,1,gold);
+      d(pose.trunk+2-f*3,j+3+(base-j)*f*f,wood)
+     }
     }
    }
    if(kind==='scent'&&v===3&&k>.2)scatter(w-8,base,14,4,k);
-   if(kind==='water'){
+   if(water){
     ripples(30,base+1,30);ripples(57,base+1,10);
     if(k>.4&&(dip>.7||v===2||v===3)&&!reduced)for(let i=0;i<(v===2||v===3?12:4);i++){
      const f=(t*1.75+i*.121)%1,u=v===3||v===2?i%2?41:18:53;
@@ -574,5 +658,5 @@ const WLCenasFauna=(()=>{
   clear();foreground();place();
   return y
  }
- return Object.freeze({actions,has,plan,draw})
+ return Object.freeze({actions,has,plan,draw,casual,felinePose})
 })();
