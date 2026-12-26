@@ -18,7 +18,7 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=4-conservacao-2-contas1';
+   css.href='emae/entrada.css?v=4-conservacao-2-contas1-semente1';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
@@ -106,7 +106,7 @@ const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44
 <a class="skip" href="#principal">${t("Ir para o conteúdo","Skip to content")}</a>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="#inicio" aria-label="${t("Ema'ẽ, início","Ema’ẽ, home")}"><svg aria-hidden="true"><use href="#leaf"/></svg>Ema'ẽ</a>
+    <a class="brand" href="#inicio" aria-label="${t("Ema'ẽ, início","Ema’ẽ, home")}"><img src="emae/semente.svg" alt="">Ema'ẽ</a>
     <nav id="nav" aria-label="${t("Principal","Main")}">
       <a href="#jogo">${t("O jogo","The game")}</a><a href="#trilhas">${t("Trilhas","Trails")}</a><a href="#fotografos">${t("Fotógrafos","Photographers")}</a><a href="#conservacao">${t("Conservação","Conservation")}</a>
       <a href="#transparencia">${t("Transparência","Transparency")}</a>
@@ -357,7 +357,7 @@ function back(k){
  return `<img class="back" alt="${t('Verso','Card back')} ${label}" src="emae/versos/artes/mini/${art}.webp">`;
 }
 function envelope(file,alt){
- return `<span class="packet"><img alt="${alt}" src="${media[file]}"><span class="band">${icon('leaf')}Ema'ẽ</span></span>`;
+ return `<span class="packet"><img alt="${alt}" src="${media[file]}"><span class="band"><svg aria-hidden="true" viewBox="0 0 720 1000"><image href="emae/semente.svg" width="720" height="1000"/></svg>Ema'ẽ</span></span>`;
 }
 $('#display').innerHTML=`<button data-packet class="fan" aria-haspopup="dialog" aria-label="${t('Espiar o pacote de demonstração','Preview the sample pack')}">${back('gato')}${card('carcara')}${envelope('arara',t('Envelope com uma arara-azul e um lacre dourado','Pack with a hyacinth macaw and a gold seal'))}</button>`;
 const modes=[

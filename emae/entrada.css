@@ -24,7 +24,7 @@ button,a{transition:color .22s,background-color .22s,transform .28s,border-color
 .wrap{width:var(--col);margin-inline:auto}
 .over,.btn,.round,.outline,.brand,.under{display:inline-flex;align-items:center;justify-content:center;gap:.68rem}
 .brand{font-size:clamp(2.1rem,2.85vw,2.8rem);font-weight:700;line-height:1;gap:.25em;letter-spacing:-.06em;white-space:nowrap}
-.brand svg{width:1em;height:1em;color:var(--gold)}
+.brand img{width:1.03em;height:1.43em;flex:none;margin:-.215em 0;transform:translateY(.04em)}
 .btn,.outline,.round{font-weight:700;border-radius:50px}
 .btn{min-height:3.5rem;padding:.95rem 1.75rem;font-size:1.04rem;line-height:1.35}
 .btn svg{width:1.35em;height:1.35em}
