@@ -23,6 +23,7 @@ on:
       - scripts/test-emae-loja-browser.cjs
       - scripts/test-emae-precos-browser.cjs
       - scripts/test-emae-perfil-browser.cjs
+      - scripts/test-emae-vitrine-browser.cjs
       - scripts/test-emae-raizes-browser.cjs
       - scripts/test-emae-descobertas-browser.cjs
       - scripts/test-emae-horizontes-browser.cjs
@@ -124,6 +125,7 @@ jobs:
       - run: node scripts/test-emae-loja-browser.cjs
       - run: node scripts/test-emae-precos-browser.cjs
       - run: node scripts/test-emae-perfil-browser.cjs
+      - run: node scripts/test-emae-vitrine-browser.cjs
       - run: node scripts/test-emae-raizes-browser.cjs
       - run: node scripts/test-emae-descobertas-browser.cjs
       - run: node scripts/test-emae-horizontes-browser.cjs

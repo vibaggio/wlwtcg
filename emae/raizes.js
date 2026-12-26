@@ -252,5 +252,25 @@ window.EmaeRoots=(()=>{
     plant&&stage>=4&&h('p',{className:'rz-resident'},t('Visitante da planta','Plant visitor')+' · '+info[6+Number(en)]),
     owner&&next&&h('p',{className:'rz-next'},t('No nível ','At level ')+next[0]+' · '+next[en?2:1]))
  }
+ // Shared station events let the new profile reuse the confirmed save without
+ // putting a second editor or a second set of private metrics on the page.
+ Station.useCover=function useCover(name,owner,en){
+  const [data,set]=useState(null),[error,fail]=useState(false),[retry,again]=useState(0);
+  useEffect(()=>{
+   let active=true;
+   const saved=({detail})=>{
+    if(detail.name===name){active=false;fail(false);set(detail.report)}
+   };
+   if(owner)updates.addEventListener('saved',saved);
+   fail(false);
+   request(owner?{}:{p_username:name},owner)
+    .then(r=>{if(active)set(r)}).catch(()=>{if(active)fail(true)});
+   return ()=>{active=false;updates.removeEventListener('saved',saved)}
+  },[name,owner,retry]);
+  const plant=flora[data?.plant];
+  return {data,error,reload:()=>again(n=>n+1),title:data?title(data.level,en):'',
+    plantName:plant?.[+en],phase:plant&&phases(data.plant,en)[data.stage],
+    resident:data?.stage>=4?plant?.[6+Number(en)]:null}
+ };
  return Station
 })();

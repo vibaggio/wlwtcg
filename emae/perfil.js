@@ -128,19 +128,21 @@ function FieldPublicProfile({username,lang,expanded=false}){
  const decor=FieldRewards.useDisplays([username])[username]||{};
  if(!p)return h(FieldStatus,{state,en});
  return h(React.Fragment,null,
-  h(CrachaBody,{data:p,lang,decor}),
-  window.EmaeRoots&&window.EmaeStationArt&&h(EmaeRoots,{key:username,data:p,decor,lang,guardian}),
+  p.vitrine&&window.EmaeVitrine?
+   h(EmaeVitrine.Profile,{key:p.user_id||username,record:p,lang,decor,guardian}):
+   h(React.Fragment,null,h(CrachaBody,{data:p,lang,decor}),
+    window.EmaeRoots&&window.EmaeStationArt&&h(EmaeRoots,{key:username,data:p,decor,lang,guardian})),
   window.EmaeDiscoveries&&h(EmaeDiscoveries,{key:'discover-'+username,mode:'public',username,lang}),
   window.EmaeHorizons&&h(EmaeHorizons,{key:'horizons-'+username,mode:'public',username,lang,onStation:setGuardian}),
   window.EmaeCycles&&h(EmaeCycles,{mode:'public',username,lang,key:'cycle-'+username}),
   h('h2',null,t('Cartas em destaque','Showcased cards')),
   p.showcase?.length?h(FieldGallery,{cards:p.showcase,lang,display:decor.display}):
-   h('p',null,p.is_me?t('Abra uma carta na Coleção e escolha Destacar.','Open a card in Collection and choose Showcase.'):
+   h('p',null,p.is_me&&!p.vitrine?t('Abra uma carta na Coleção e escolha Destacar.','Open a card in Collection and choose Showcase.'):
     t('Ainda não há cartas em destaque.','This player has no featured cards yet.')),
   h('h2',null,t('Coleção','Collection')),
-  !p.cards_public&&h('p',null,p.is_me?t('A coleção completa está visível só para você.','Only you can see your full collection.'):
+  !p.cards_public&&h('p',null,p.is_me&&!p.vitrine?t('A coleção completa está visível só para você.','Only you can see your full collection.'):
    t('Esta coleção é privada.','This player keeps their collection private.')),
-  (p.cards_public||p.is_me)&&(opened||expanded?h(FieldPlayerCards,{username,lang}):
+  (p.cards_public||p.is_me&&!p.vitrine)&&(opened||expanded?h(FieldPlayerCards,{username,lang}):
    h('button',{type:'button',onClick:()=>open(true)},t('Ver toda a coleção','View full collection'))));
 }
 function PublicProfileModal({username,onClose,lang}){
@@ -211,7 +213,7 @@ function InsigniasModal({onClose,lang}){
      h('progress',{value,max:100,'aria-label':row.name})));
   }));
 }
-function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit}){
+function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit,section}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [dialog,open]=React.useState(''),close=()=>open('');
  const navigation=globalThis.EmaeMobile?.useNavigation();
@@ -219,6 +221,13 @@ function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit}
  const username=profile?.username;
  const state=useFieldProfile(()=>username?readFieldProfile(username):null,username);
  if(!username)return null;
+ // Both clients can roll out independently. While the server still uses the
+ // original profile contract, keep its original editing and persistence paths.
+ if(state.loading)return h(FieldStatus,{state,en});
+ if(window.EmaeVitrine&&state.data?.vitrine&&state.data.is_me)
+  return h('section',{className:'ea-personal ea-my-profile'},
+   h(EmaeVitrine.Profile,{key:session.user.id+':'+username,record:state.data,lang,
+    account:{session,profile,onProfileChanged,section,edit:edit||(()=>fieldAccountNav.edit(onNavigate)),onNavigate,navigation,reload:state.reload}}));
  const data={...state.data,username,character:profile.character||state.data?.character,
   account_level:state.data?.account_level??profile.account_level};
  return h('section',{className:'ea-personal ea-my-profile'},
@@ -481,7 +490,11 @@ function SettingsTab({session,profile,profileTab,onChanged,lang,onNavigate=field
  // O atalho do menu também volta ao perfil a partir das abas Acesso e Família.
  React.useImperativeHandle(profileTab,()=>()=>setPage('profile'),[]);
  const tabs=React.useRef(null);
- function edit(){setPage('access');tabs.current?.querySelector('[data-page=access]')?.focus()}
+ function section(next){
+  setPage(next);
+  requestAnimationFrame(()=>tabs.current?.querySelector('[data-page='+next+']')?.focus())
+ }
+ function edit(){section('access')}
  return h('section',{className:'ea-personal ea-account'},
   h('header',null,h('h1',null,t('Minha conta','My account')),
    h('emae-instalar',{lang:en?'en':'pt-BR',hidden:true})),
@@ -489,7 +502,7 @@ function SettingsTab({session,profile,profileTab,onChanged,lang,onNavigate=field
    [['profile',t('Perfil','Profile')],['access',t('Acesso','Sign-in')],['family',t('Família','Family')],
     ...(typeof EmaePhotography==='function'?[['photo',t('Fotografia','Photography')]]:[])].map(([id,title])=>
     h('button',{type:'button',key:id,'data-page':id,'aria-pressed':page===id,onClick:()=>setPage(id)},title))),
-  page==='profile'&&(profile?.username?h(MyProfileHeader,{session,profile,onNavigate,onProfileChanged:onChanged,lang,edit}):
+  page==='profile'&&(profile?.username?h(MyProfileHeader,{session,profile,onNavigate,onProfileChanged:onChanged,lang,edit,section}):
    h('button',{onClick:edit},t('Escolher nome no jogo','Choose an in-game name'))),
   page==='access'&&h(AccessFields,{session,profile,onChanged,lang}),
   page==='family'&&h(FamilyPanel,{lang}),

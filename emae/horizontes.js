@@ -47,7 +47,7 @@ window.EmaeHorizons=(()=>{
    useLayoutEffect(()=>{window.EmaeStationArt?.(ref.current,{guardian:id,night,level:20,stage:0,character:character||{}})},[id,night,character]);
    return h('canvas',{ref,width:360,height:162,'aria-hidden':true})
  }
- function Horizons({lang,actor,username,onStation,character,mode='owner'}){
+ function Horizons({lang,actor,username,onStation,character,mode='owner',renderEntry}){
   const en=lang==='en',l=+en,t=(a,b)=>en?b:a,visitor=mode==='public',compact=mode==='awards';
   const [data,set]=useState(null),[error,fail]=useState(false),[busy,wait]=useState(false),[msg,say]=useState('');
   const [tab,open]=useState(''),[area,select]=useState(''),[night,light]=useState(false),[chosen,pick]=useState([]);
@@ -169,6 +169,9 @@ window.EmaeHorizons=(()=>{
    (tab==='pass'||!data)&&feedback(),data&&(tab==='journal'?diary():page?detail():overview())));
   if(compact)return h(React.Fragment,null,button(title,()=>show('pass'),'ghost hz-launch',{'aria-haspopup':'dialog'}),dialog);
   const total=Object.values(pages).reduce((n,p)=>n+p.stage,0);
+  if(renderEntry)return h(React.Fragment,null,renderEntry({
+   title,summary:data?total+t('/36 carimbos','/36 stamps'):passport,launch:()=>show('pass'),busy
+  }),dialog);
   return h('div',{className:'hz-root'},
    h('div',{className:'hz-cover'},h(Seal,{icon:'badge'}),
     h('div',null,h('small',null,t('ESTAÇÃO DE CAMPO  /  03','FIELD STATION  /  03')),h('h3',null,title),

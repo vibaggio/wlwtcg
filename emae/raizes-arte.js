@@ -728,8 +728,21 @@ if(guardian&&plant==='vitoria'&&['caatinga','cerrado','pampa'].includes(guardian
  oval(273,146,51,12,dark);oval(273,144,49,11,teak);oval(273,143,46,10,ink('#539c9b','#2e4873'))
 }
 if(plant)garden(plant==='vitoria'?271:314,plant==='vitoria'?143:120,stage);
-oval(131,134,22,3,'#45252391');
-FieldSprites.person(character||{}).forEach((row,y)=>row.forEach((c,x)=>{if(c)dot(105+x,80+y,c)}));
+// The standard studio stays at native size. Larger cover sprites use the
+// original grid with shared rounded edges, so there are no half-pixel gaps.
+if (!model.cover) {
+  oval(131,134,22,3,'#45252391');
+  FieldSprites.person(character||{}).forEach((row,y)=>row.forEach((c,x)=>{if(c)dot(105+x,80+y,c)}));
+} else {
+  const pixels=FieldSprites.person(character||{});
+  const unit=1.5, feet=137, anchor=142;
+  const X=x=>Math.round(anchor+(x-pixels[0].length/2)*unit);
+  const Y=y=>Math.round(feet+(y-pixels.length)*unit);
+  oval(anchor,feet-1,27,4,'#29161e70');
+  pixels.forEach((row,y)=>row.forEach((c,x)=>{
+    if(c)rect(X(x),Y(y),X(x+1)-X(x),Y(y+1)-Y(y),c);
+  }));
+}
 resident();
 if(noite){
   rect(0,0,360,162,'#12144432');fade(74,95,24,'#ffbf385e');fade(140,89,15,'#ffa62d75');
