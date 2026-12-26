@@ -88,9 +88,9 @@ const body=JSON.stringify({version:5,document:doc})+'\n';
 // The archived build still reproduces v5 byte for byte. Never overwrite the
 // current launcher's digest with that of the archived version.
 const launcher=read(path.join(root,'trilhas/play.js'));
-const current=read(path.join(root,'trilhas/campo-v10.json'));
-assert.equal(JSON.parse(current).version,10);
-assert(launcher.includes('campo-v10.json')&&launcher.includes(hash(current))&&launcher.includes('payload.version !== 10'));
+const current=read(path.join(root,'trilhas/campo-v11.json'));
+assert.equal(JSON.parse(current).version,11);
+assert(launcher.includes('campo-v11.json')&&launcher.includes(hash(current))&&launcher.includes('payload.version !== 11'));
 const target=path.join(root,'trilhas/campo-v5.json');
 if(process.argv.includes('--check'))assert(read(target)===body,'Regenerate trilhas/campo-v5.json');
 else fs.writeFileSync(target,body);

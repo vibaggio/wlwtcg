@@ -94,11 +94,11 @@ const passaporte=(()=>{
    const options=routes.filter(x=>x.biome===biomes[i]);
    shell(biomes[i],'<strong>'+(known(i)?'Destino liberado':'Complete dois objetivos')+'</strong>'+
     goal(seen,'Fotografe '+targets[i].map(name).join(' ou ')+'.')+
-    goal(q>=5,'Acerte 5 perguntas · '+Math.min(q,5)+'/5')+
+    goal(q>=5,'Acerte 5 perguntas (campo + normal) · '+Math.min(q,5)+'/5')+
     goal(n>=6,'Fotografe 6 espécies diferentes · '+Math.min(n,6)+'/6')+
     '<small>Valem fotos confirmadas aqui com equipamento próprio ou câmera básica. Cada pergunta conta uma vez. O Quiz normal soma acertos nos biomas da espécie. Perguntas gerais são distribuídas entre os seis.</small>'+
     (known(i)?options.map(x=>button(x.id,'Escolher · '+trailNames[x.id],'primary')).join(''):'')+
-    (r.field.length<5?button('quiz','Quiz de campo · '+r.field.length+'/5'):'<p>✓ Quiz de campo concluído</p>')+
+    (r.field.length<questions[i].length?button('quiz','Quiz de campo · '+r.field.length+'/'+questions[i].length):'<p>✓ Quiz de campo concluído</p>')+
     button('list','Todos os biomas'),list);
    if(known(i))for(const x of options)btn('pp-'+x.id,()=>{pick(x.id);done()});
    if($('pp-quiz'))btn('pp-quiz',()=>quiz(i));
@@ -120,8 +120,9 @@ const passaporte=(()=>{
     if(page!==p||!p.isConnected)return;
     if(!result){msg.textContent='Sem confirmação. Tente novamente.';for(let z=0;z<3;z++)$('pp-'+z).disabled=false;return}
     $('pp-'+result.answer).textContent='✓ '+q[result.answer+1];
-    msg.textContent=(!was&&known(i)?'Destino liberado! ':result.correct?'Acertou! ':'Resposta correta · '+q[result.answer+1]+'. ')+Math.min(5,numbers(i).q)+'/5 acertos.';
-    if(rows[i].field.length<5){
+    msg.textContent=(result.correct?'Acertou! ':'Resposta correta · '+q[result.answer+1]+'. ')+
+     (!was&&known(i)?'Destino liberado! ':'')+'Quiz de campo · '+rows[i].field.length+'/'+questions[i].length+' acertos.';
+    if(rows[i].field.length<questions[i].length){
      const next=document.createElement('button');next.className='primary';next.textContent='Próxima pergunta';next.onclick=()=>quiz(i,j);msg.after(next)
     }
    })

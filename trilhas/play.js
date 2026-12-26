@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const asset = 'trilhas/campo-v10.json?v=passaporte1';
-  const digest = '1948405291e901017f82d18f3a4813fae0c015de68a493f66158ca37fb369f2f';
+  const asset = 'trilhas/campo-v11.json?v=foto-quiz';
+  const digest = 'a1822bb1476ddc7681e7be8a2a665d3a88e42ec27c54041455a3c28b5294ddbd';
   const available = ['tripod','monopod','binoculars'];
   const endKey = 'wl.trilhas.fim40';
 
@@ -40,7 +40,7 @@
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     if (Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') !== digest) throw Error('load');
     const payload = JSON.parse(new TextDecoder().decode(bytes));
-    if (payload.version !== 10 || !payload.document.includes('__WL_LOOK__') || !payload.document.includes('__WL_SPECIES__') || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_ECO__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
+    if (payload.version !== 11 || !payload.document.includes('__WL_LOOK__') || !payload.document.includes('__WL_SPECIES__') || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_ECO__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
     return payload.document;
   }
 

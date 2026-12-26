@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     const u=new URL(r.request().url());
     if(u.origin!=='https://trilhas.test')return r.abort();
     if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><div id="app"></div>'});
-    if(u.pathname==='/trilhas/campo-v10.json')return r.fulfill({path:'trilhas/campo-v10.json',contentType:'application/json'});
+    if(u.pathname==='/trilhas/campo-v11.json')return r.fulfill({path:'trilhas/campo-v11.json',contentType:'application/json'});
     return r.abort();
    });
    await p.goto('https://trilhas.test/');
@@ -65,9 +65,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     assert.equal(await game.locator('#pp-river').count(),0);
     await click('pp-quiz');await click('pp-0');
     await game.locator('#pp-status').filter({hasText:'Resposta correta'}).waitFor();
+    const status=game.locator('#pp-status');
+    assert.match(await status.innerText(),/Quiz de campo · 0\/5/);
     await click('pp-back');await click('pp-quiz');await click('pp-1');
     await game.locator('#pp-status').filter({hasText:'Destino liberado'}).waitFor();
-    await click('pp-back');await click('pp-river');
+    assert.match(await status.innerText(),/Quiz de campo · 1\/5/);
+    await click('pp-back');
+    assert.match(await game.locator('#pp-quiz').innerText(),/1\/5/);
+    assert.match(await game.locator('#pp .pp-goal').nth(1).innerText(),/5\/5/);
+    await click('pp-quiz');
+    for(let n=2;n<=5;n++){
+     await click('pp-1');
+     await status.filter({hasText:'Quiz de campo · '+n+'/5'}).waitFor();
+     const next=game.getByRole('button',{name:'Próxima pergunta'});
+     if(n<5)await next.click();else assert.equal(await next.count(),0);
+    }
+    await click('pp-back');
+    assert.equal(await game.locator('#pp-quiz').count(),0);
+    await click('pp-river');
     assert.match(await game.locator('#mapaMochila').innerText(),/Pantanal/i);
     await click('pp-open');await click('pp-random');
     assert.equal(await game.evaluate(()=>passaporte.draw()===passaporte.draw()&&!passaporte.available()),true);
@@ -124,7 +139,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     }
    });
    // Exercita as câmeras reais num encontro controlado, sem registrar uma saída na conta.
-   const coverage=await game.evaluate(()=>{
+   const coverage=await game.evaluate(async()=>{
     if(WLCenasFauna.has('fauna-nao-catalogada'))throw Error('catálogo');
     if(WLCenasFauna.plan('lobo-guara',3,false,'grassland').action==='Comendo lobeira')throw Error('fora da vereda');
     if(WLCenasFauna.plan('lobo-guara',3,false,'savanna').action!=='Comendo lobeira')throw Error('sem lobeira');
@@ -177,7 +192,38 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
      }
      q.start=now()-age;q.phase=-age*sp.speed*.72;
      renderFocus(now(),.1);
+     // Simular perda das camadas: só sobra o vento ou o quadro transparente.
+     const testarFalha=(id==='furao-pequeno'&&!ordinary)||(id==='gato-maracaja'&&ordinary);
+     const antes=session.photos.length,anterior=album[id];
+     if(testarFalha){
+      weather=ordinary?1:0;
+      const ctx=q.frame.getContext('2d');
+      ctx.clearRect(0,0,240,132);
+      ctx.drawImage=()=>{};
+      if(!ordinary){
+       // As duas tentativas falham. Nada deve ser gravado até novo disparo.
+       const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
+       try{
+        proto.drawImage=function(...args){
+         if(this.canvas.width!==240)return draw.apply(this,args)
+        };
+        shutter();
+       }finally{proto.drawImage=draw}
+       if(q.shot||session.photos.length!==antes||album[id]!==anterior||
+          !$('signal').textContent.includes('Foto não salva'))throw Error('foto inválida aceita');
+      }
+     }
      shutter();
+     if(session.photos.length!==antes+1)throw Error('contagem '+id);
+     if(testarFalha){
+      const img=document.querySelector('.captured .photo');
+      await img.decode();
+      const out=canvas(180,126).getContext('2d');
+      out.drawImage(img,0,0);
+      const pixels=new Uint32Array(out.getImageData(0,0,180,126).data.buffer);
+      if(pixels.some(v=>v>>>24!==255)||new Set(pixels).size<40||img.src!==q.shot.url)
+       throw Error('PNG incompleto '+id);
+     }
      if(!q.shot?.url.startsWith('data:image/png;')||q.shot.action!==q.action||!q.avaliacaoR20)throw Error('captura '+id+' '+q.action);
      if(ordinary&&(q.shot.members||q.shot.caller))throw Error('grupo '+id);
      if(!ordinary&&expected[id]&&q.shot.action!==expected[id])throw Error('foto '+id);

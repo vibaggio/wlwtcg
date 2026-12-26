@@ -129,7 +129,7 @@ const WLCenasFauna=(()=>{
   shade='#274b39',green='#4f823e',lime='#93be46',light='#daea74',dark='#144638';
  function draw(ctx,x,m,flip,zone,measure){
   const {id,kind,scale:s,v,t,dip,k,lobeira,reduced}=m;
-  raw??=canvas(80,60);layer??=canvas(180,128);
+  raw??=telaFoto(80,60);layer??=telaFoto(180,128);
   const src=raw.getContext('2d'),c=layer.getContext('2d');
   src.clearRect(0,0,80,60);
   const {w,h}=drawAnimal(src,id,40,30,1,t);
@@ -658,5 +658,6 @@ const WLCenasFauna=(()=>{
   clear();foreground();place();
   return y
  }
- return Object.freeze({actions,has,plan,draw,casual,felinePose})
+ function limparTelas(){raw=null;layer=null}
+ return Object.freeze({actions,has,plan,draw,casual,felinePose,limparTelas})
 })();
