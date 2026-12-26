@@ -23,8 +23,15 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    if(process.env.PREVIEW)await p.screenshot({path:'/tmp/nota'+width+'.png'});
    await q('#participar button').click();
    await p.getByText(/Entre com o mesmo e-mail/).waitFor();
+   const intro=p.getByText(/cartas, moedas e conquistas|Your cards, coins and achievements/);
+   assert.match(await intro.innerText(),/cartas, moedas e conquistas/);
+   await p.getByRole('button',{name:'English',exact:true}).click();
+   await p.getByText(/Your cards, coins and achievements/).waitFor();
+   assert.ok(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await p.getByRole('button',{name:'Português',exact:true}).click();
    await p.getByText('Cadastre-se',{exact:true}).click();
    await p.getByText(/está em Alfa Aberto/).waitFor();
+   assert.equal(await intro.count(),0);
    assert.deepEqual([errors,writes],[[],[]]);
    await p.close();
   }
