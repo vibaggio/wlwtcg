@@ -107,7 +107,8 @@
       window.scrollTo(0,0);
       heading.current.focus({preventScroll:true});
     },[mode,done]);
-    const title = forgot?t('Redefinir senha','Reset password'):signup?t('Crie sua conta','Create your account'):t("Entrar no Ema'ẽ","Sign in to Ema'ẽ");
+    const review=signup&&document.documentElement.dataset.alfa==='aberto';
+    const title = review?t('Antes de participar','Before you join'):forgot?t('Redefinir senha','Reset password'):signup?t('Crie sua conta','Create your account'):t("Entrar no Ema'ẽ","Sign in to Ema'ẽ");
     const button = forgot?t('Enviar link de redefinição','Send reset link'):signup?t('Criar conta','Create account'):t('Entrar','Sign in');
     const switchTo = (next,label)=>link(label,()=>{if(!busy)changeMode(next)},{'aria-disabled':busy});
     const layout = {lang,mode,setLang:props.setLang,onBack:props.onBack,photos:props.photos};
@@ -137,7 +138,7 @@
         t('Já jogava no Alfa Fechado? Suas cartas, moedas e conquistas continuam com você. Entre com o mesmo e-mail para retomar de onde parou.','Played in the closed alpha? Your cards, coins and achievements are still yours. Sign in with the same email to pick up where you left off.')),
       signup&&document.documentElement.dataset.alfa!=='aberto'&&h('p',{className:'ea-intro'},
         t('O Ema’ẽ está em fase de testes. Participar não gera pagamento nem retorno financeiro.','Ema’ẽ is in testing. Taking part does not earn you money or financial returns.')),
-      h('form',{key:mode,method:'post',onSubmit:event=>{event.preventDefault();if(!busy)submit()},'aria-busy':busy},
+      review?h('p',{className:'ea-intro'},t('Leia a minuta abaixo. O cadastro público ainda não foi liberado.','Read the draft below. Public registration is not open yet.')):h('form',{key:mode,method:'post',onSubmit:event=>{event.preventDefault();if(!busy)submit()},'aria-busy':busy},
         signup && h(Field,{id:'player',kind:'text',autoComplete:'nickname',label:t('Nome no jogo','In-game name'),placeholder:t('Ex. naturalista_01','E.g. naturalist_01'),value:props.player,change:props.setPlayer,en}),
         h(Field,{id:'email',kind:'email',autoComplete:signup||forgot?'email':'username',label:t('E-mail','Email'),placeholder:t('seu@email.com','you@example.com'),value:props.email,change:props.setEmail,en}),
         !forgot && h(Field,{id:'password',kind:'password',autoComplete:signup?'new-password':'current-password',label:t('Senha','Password'),

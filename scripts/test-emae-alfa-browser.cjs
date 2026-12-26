@@ -32,6 +32,22 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    await p.getByText('Cadastre-se',{exact:true}).click();
    await p.getByText(/está em Alfa Aberto.*retorno financeiro/).waitFor();
    assert.equal(await intro.count(),0);
+   assert.equal(await q('#emae-acesso input').count(),0);
+   for(const lang of ['pt','en']){
+    if(lang==='en')await p.getByRole('button',{name:'English',exact:true}).click();
+    await q('.ea-terms').click();
+    const doc=q('dialog[open] [data-legal-version]');
+    await doc.waitFor();
+    const copy=await doc.innerText();
+    assert.match(copy,lang==='pt'?/retorno financeiro/:/financial returns/);
+    assert.match(copy,lang==='pt'?/reembolso/:/refund rights/);
+    assert.match(copy,lang==='pt'?/adulto de confiança/:/trusted adult/);
+    assert.doesNotMatch(copy,/WildLens team|Equipe WildLens|reiniciados ou excluídos|may be reset or deleted/);
+    assert.equal(await doc.locator('section').count(),3);
+    assert.ok(await doc.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await p.keyboard.press('Escape');
+    await q('dialog[open]').waitFor({state:'detached'});
+   }
    assert.deepEqual([errors,writes],[[],[]]);
    await p.close();
   }
