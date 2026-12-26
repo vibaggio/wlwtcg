@@ -16,9 +16,9 @@ self.addEventListener('fetch', event => {
       <style>
         body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;
           background:#153f34;color:#fffbef;text-align:center;font:1.05rem/1.5 system-ui,sans-serif}
-        main{max-width:23rem;padding:1.5rem}strong{font:700 2.5rem Georgia,serif;color:#ffce77}
+        main{box-sizing:border-box;width:min(100%,23rem);min-width:0;padding:min(1.5rem,6vw);overflow-wrap:anywhere}strong{font:700 2.5rem Georgia,serif;color:#ffce77}
         h1{font-size:1.35rem;margin:1.5rem 0 0}p{margin:.5rem 0 1.5rem}
-        a{display:inline-block;padding:.8rem 1.4rem;border-radius:3rem;background:#ffce77;
+        a{box-sizing:border-box;max-width:100%;display:inline-block;padding:.8rem 1.4rem;border-radius:3rem;background:#ffce77;
           color:#153f34;text-decoration:none;font-weight:700}
       </style>
       <main><strong>Ema'ẽ</strong><h1>${title}</h1>

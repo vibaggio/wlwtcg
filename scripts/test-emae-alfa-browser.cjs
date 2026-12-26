@@ -280,5 +280,6 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    console.log('A12 acesso OK',scenario);
    await page.close();
   }
+  await require('./test-emae-instalacao.cjs')(browser);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
