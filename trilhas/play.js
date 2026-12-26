@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const asset = 'trilhas/campo-v9.json?v=terrenos1';
-  const digest = 'aa6238ce28525f43f3f281a0ef5f4ae67625d58745736be9e5e84d6fc98e01ab';
+  const asset = 'trilhas/campo-v10.json?v=passaporte1';
+  const digest = '1948405291e901017f82d18f3a4813fae0c015de68a493f66158ca37fb369f2f';
   const available = ['tripod','monopod','binoculars'];
   const endKey = 'wl.trilhas.fim40';
 
@@ -40,7 +40,7 @@
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     if (Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') !== digest) throw Error('load');
     const payload = JSON.parse(new TextDecoder().decode(bytes));
-    if (payload.version !== 9 || !payload.document.includes('__WL_LOOK__') || !payload.document.includes('__WL_SPECIES__') || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_ECO__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
+    if (payload.version !== 10 || !payload.document.includes('__WL_LOOK__') || !payload.document.includes('__WL_SPECIES__') || !payload.document.includes('__WL_EQUIPMENT__') || !payload.document.includes('__WL_ECO__') || !payload.document.includes('__WL_WALLET__')) throw Error('load');
     return payload.document;
   }
 
@@ -186,6 +186,7 @@
           const result=await wallet(client,userId,ctrl.signal,action,item,request,payload);
           if (closed) return;
           if (write) sync(result,false);
+          if(action==='capture')void passport();
           send(seq,result);
           if(action==='capture'||action==='publish')window.FieldRewards?.notify();
         } catch(e) {
@@ -219,8 +220,34 @@
         if (!loaded) return stop();
         if (!dismiss.open) dismiss.showModal();
       }
+      let passportQueue=Promise.resolve();
+      function passport(seq=0,params={}) {
+        const task=async()=>{
+          if(closed)return null;
+          const controller=new AbortController(),cancel=()=>controller.abort();
+          const timer=setTimeout(cancel,6500);
+          life.signal.addEventListener('abort',cancel,{once:true});
+          let result=null;
+          try{
+            const rpc=client.rpc('app_trilhas_passaporte',{p_profile:userId,p_bio:params.bio??null,p_question:params.question??null,p_option:params.option??null});
+            const {data,error}=await (rpc.abortSignal?rpc.abortSignal(controller.signal):rpc);
+            if(!error&&data?.rows?.length===6)result=data;
+          }catch{}finally{
+            clearTimeout(timer);
+            life.signal.removeEventListener('abort',cancel);
+          }
+          if(!closed&&seq>=0)frame.current?.contentWindow?.postMessage({type:'wl:pass:reply',seq,result},'*');
+          return result?.rows||null;
+        };
+        passportQueue=passportQueue.then(task,task);
+        return passportQueue;
+      }
       function message(event) {
         if (closed || !frame.current || event.source !== frame.current.contentWindow) return;
+        if(loaded&&event.origin==='null'&&event.data?.type==='wl:pass'&&Number.isSafeInteger(event.data.seq)&&event.data.seq>0){
+          void passport(event.data.seq,event.data);
+          return;
+        }
         if (event.data?.type==='wl:wallet' && event.origin==='null') void transact(event.data);
         if (event.data === 'wl-trilhas:exit') stop();
         if (event.data === 'wl-trilhas:ask') ask();
@@ -276,10 +303,10 @@
         starting = true;
         watchdog = setTimeout(()=>stop('load'),30000);
         try {
-          const [html,extra] = await Promise.all([readGame(life.signal),additionalSpecies(client,life.signal)]);
+          const [html,extra,progress] = await Promise.all([readGame(life.signal),additionalSpecies(client,life.signal),passport(-1)]);
           const look=typeof FieldSprites!=='undefined' && FieldSprites.trailFrames ?
             FieldSprites.trailFrames({...character,camera}) : null;
-          if (!closed) setSource(html.replace('__WL_LOOK__',()=>encodeURIComponent(JSON.stringify(look))).replace('__WL_SPECIES__',()=>encodeURIComponent(JSON.stringify(extra))).replace('__WL_THEME__',document.documentElement.dataset.theme==='dark'?'dark':'light').replace('__WL_ECO__',encodeURIComponent(JSON.stringify(factors))).replace('__WL_EQUIPMENT__',kit).replace('__WL_WALLET__',encodeURIComponent(JSON.stringify(account))));
+          if (!closed) setSource(html.replace('__WL_PASS__',encodeURIComponent(JSON.stringify(progress))).replace('__WL_LOOK__',()=>encodeURIComponent(JSON.stringify(look))).replace('__WL_SPECIES__',()=>encodeURIComponent(JSON.stringify(extra))).replace('__WL_THEME__',document.documentElement.dataset.theme==='dark'?'dark':'light').replace('__WL_ECO__',encodeURIComponent(JSON.stringify(factors))).replace('__WL_EQUIPMENT__',kit).replace('__WL_WALLET__',encodeURIComponent(JSON.stringify(account))));
         } catch { if (!closed) stop('load'); }
       }
       const onVisibility = () => document.hidden ? conceal() : start();
