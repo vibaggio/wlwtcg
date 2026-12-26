@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     const u=new URL(r.request().url());
     if(u.origin!=='https://trilhas.test')return r.abort();
     if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><div id="app"></div>'});
-    if(u.pathname==='/trilhas/campo-v8.json')return r.fulfill({path:'trilhas/campo-v8.json',contentType:'application/json'});
+    if(u.pathname==='/trilhas/campo-v9.json')return r.fulfill({path:'trilhas/campo-v9.json',contentType:'application/json'});
     return r.abort();
    });
    await p.goto('https://trilhas.test/');
@@ -52,6 +52,45 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     return [visualDeCampo?.length,rendered.size];
    });
    assert.equal(result[0],3);assert.equal(result[1],14);
+   // Duas saídas pelo botão real. Uma só decisão por partida, inclusive
+   // ao abrir o atlas, encerrar e voltar para o mesmo bioma.
+   let last=null;
+   for(let i=0;i<2;i++){
+    const click=id=>game.locator('#'+id).click();
+    await click('begin');await click('partir');
+    await game.waitForFunction(()=>mode==='walk'&&!modal.open);
+    const current=await game.evaluate(()=>{
+     const {geo}=world;
+     if(!geo||hero.x!==geo.sx||hero.y!==geo.sy||!world.open(hero.x,hero.y))throw Error('início');
+     if(!world.open(geo.bx,geo.by))throw Error('ponte');
+     return [geo.kind,geo.side,geo.name];
+    });
+    if(last){assert.notEqual(current[0],last[0]);assert.notEqual(current[1],last[1])}
+    last=current;
+    await click('atlas');await game.locator('#atlasMap').waitFor();
+    assert.ok((await game.locator('dialog[open]').textContent()).includes(current[2]));
+    await click('goSite');await click('end');await click('leave');await click('home');
+    await game.waitForFunction(()=>mode==='camp'&&!modal.open);
+   }
+   if(width===1280)await game.evaluate(()=>{
+    for(const [i,r] of routes.entries())for(let n=0;n<3;n++){
+     const wet=(i+n)%2,key=6+12*(i*527+n*521)+n+3*wet+6*(i%2);
+     const m=buildForest(biomes.indexOf(r.biome),wet,r.id,key);
+     const {sx,sy,bx,by,base,ty,side,half}=m.geo;
+     const route=(x,y)=>{
+      const point=pathTo(m,{x:sx,y:sy},x,y)[0];
+      if(!point||Math.hypot(point[0]-x,point[1]-y)>8)throw Error('acesso '+r.id+' '+key);
+     };
+     route(base-8,ty+13);route(bx+side*(half+24),by);
+     if(m.habitat(sx,sy)!==0||m.map.width!==990||m.map.height!==690)throw Error('base '+r.id);
+     if(m.open(bx,by+10)||!m.open(bx,by))throw Error('água '+r.id);
+     if(r.id==='grassland'&&new Set(duneSites(m).map(pt=>pt.x+':'+pt.y)).size!==3)throw Error('dunas');
+     for(const pt of waypoints(m))route(pt.x,pt.y);
+     const ctx=m.map.getContext('2d');
+     WLPaisagens.desenhar(ctx,{mundo:m,trilha:r.id,epoca:wet,clima:n,camada:'mapa'});
+     m.map.width=1
+    }
+   });
    // Há um banco de areia junto ao limite da tela no quarto traçado.
    if(width===1280)await game.evaluate(()=>{
     for(const variante of [4,5]){
