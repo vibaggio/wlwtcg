@@ -5,12 +5,12 @@
   text-transform:none; white-space:nowrap;
 }
 #root .emae-word svg { flex:none; width:1em; height:1em }
-#root .emae-word img.ea-seed {
-  flex:none; width:1em; height:1.39em; margin:-.195em 0; object-fit:contain;
-  border-radius:0; box-shadow:none; filter:brightness(.63) saturate(1.3);
+#root :is(.wl-signature,.ea-welcome-word).emae-word svg {
+  flex:none; width:1em; height:1.39em; margin:-.195em 0;
+  filter:brightness(.63) saturate(1.3);
 }
-[data-theme=dark] #root .emae-word img.ea-seed,
-#root .ea-footer-word img.ea-seed { filter:none }
+[data-theme=dark] #root :is(.wl-signature,.ea-welcome-word).emae-word svg,
+#root .ea-footer-word svg { filter:none }
 #root .emae-word.ea-back-word { font-size:clamp(18px,10cqw,48px) }
 #root .modal .photocred.ea-author {
   color:inherit; font:700 .94rem/1.4 EmaeSans,Arial,sans-serif; padding:5px 0;
