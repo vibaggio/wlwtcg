@@ -353,7 +353,7 @@ function Detail({initial,open,guest,data}){
 }
 function Animal({initial:card,open,guest,data}){
  const {t}=data;
- return h('figure',{className:'ep-body ep-animal field-photo'},
+ return h('figure',{className:'ep-body ep-animal'},
   h(CoverPhoto,{card}),h('figcaption',null,h('h3',null,card.common_name),
    h('p',null,h('i',null,card.scientific_name),card.family&&' · '+card.family),
    serialOf(card)&&h('p',null,t('Carta nº ','Card #')+serialOf(card)),
