@@ -181,3 +181,16 @@ html:has(#emae-acesso dialog[open]) { overflow:hidden }
 @media(prefers-reduced-motion:reduce) {
   #emae-acesso button { transition:none }
 }
+
+/* Os documentos também aparecem em tela inteira depois de entrar. */
+html[data-alfa="aberto"] main.wrap > .panel:has(> [data-legal-version]) {
+  overflow-wrap:anywhere;
+}
+@media (max-width: 380px) {
+  html[data-alfa="aberto"] main.wrap > .panel:has(> [data-legal-version]) > h2 {
+    font-size:1.15rem;
+    line-height:1.2;
+    text-wrap:balance;
+    margin:0 0 .65em;
+  }
+}

@@ -111,6 +111,11 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    await p.locator('.today-activity').first().waitFor();
    await p.evaluate(()=>{window.pending='revoked';window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))});
    await p.getByText(/Ainda precisamos confirmar/).waitFor();
+   await p.addStyleTag({content:'html {font-size:200% !important}'});
+   await p.evaluate(()=>document.fonts.ready);
+   assert.ok(await p.getByRole('heading',{name:'Documentos do Alfa Aberto'}).evaluate(
+    el=>parseFloat(getComputedStyle(el).fontSize)>=32&&el.scrollWidth<=el.clientWidth+1
+     &&document.documentElement.scrollWidth<=innerWidth+1));
    assert.equal(await p.locator('[data-legal-action],.today-activity').count(),0);
    assert.ok(await p.evaluate(()=>!calls.some(([n,a])=>/app_accept_|app_legal_status/.test(n)||(n==='app_alpha_legal'&&a.p_document!=='status'))));
    assert.deepEqual([errors,writes],[[],[]]);
