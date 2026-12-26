@@ -231,6 +231,11 @@ function ActionBar({t,busy,close,save,label}){
   button('ep-neutral',t('Cancelar','Cancel'),close,{disabled:busy}),
   button('ep-gold',busy?t('Salvando…','Saving…'):label,save,{disabled:busy}))
 }
+// Um fieldset tem uma caixa interna própria. Deixe a rolagem com o contêiner flexível.
+function ScrollForm({busy,children}){
+ return h('div',{className:'ep-scroll'},
+  h('fieldset',{className:'ep-body',disabled:busy},children))
+}
 function Config({account,data,close,save,busy,lang,settings,live}){
  const {t}=data;
  const [draft,change]=state({...settings,animate:!live?.still});
@@ -242,7 +247,7 @@ function Config({account,data,close,save,busy,lang,settings,live}){
   button('ep-neutral',word('back',t('Voltar às preferências','Back to preferences')),()=>inspect(false)));
  const toggle=(key,label)=>h('label',{className:'ep-toggle'},label,
   h('input',{type:'checkbox',checked:draft[key],disabled:busy,onChange:e=>change({...draft,[key]:e.target.checked})}));
- return h(F,null,h('fieldset',{className:'ep-body',disabled:busy},
+ return h(F,null,h(ScrollForm,{busy},
   account.section&&h('div',{className:'ep-shortcuts'},
    [['access',t('Acesso','Sign-in')],['family',t('Família','Family')],
     ...(typeof EmaePhotography==='function'?[['photo',t('Fotografia','Photography')]]:[])].map(([id,title])=>
@@ -262,16 +267,28 @@ function Config({account,data,close,save,busy,lang,settings,live}){
    save(prefs,()=>{if(live&&animate===live.still)live.motion()})
   }}))
 }
+function serialOf(card){
+ const value=String(card.serial_number??'').trim();
+ return /^\d+$/.test(value)?value:''
+}
+async function inventoryPage(term,page){
+ const response=await fieldResult(db.rpc('app_vitrine_cards',{p_search:term,p_page:page}));
+ const ids=fieldRows(response?.cards).map(row=>row.card_id);
+ if(!ids.length)return response;
+ // A vitrine ordena as cópias, mas só a coleção traz emissão, acabamento e atributos.
+ const rows=fieldRows(await fieldResult(db.from('v_card_full').select('*').in('card_id',ids)));
+ const byId=new Map(rows.map(row=>[row.card_id,row]));
+ const cards=ids.map(id=>byId.get(id)).filter(Boolean);
+ if(!cards.length)throw Error('missing cards');
+ return {...response,cards}
+}
 function Inventory({t,en,selected,choose}){
  const [query,type]=state(''),[term,search]=state(''),[page,go]=state(0);
  React.useEffect(()=>{
-  const timer=setTimeout(()=>{search(query.trim());go(0)},280);
+  const timer=setTimeout(()=>{search(query.trim().replace(/^#(?=\d+$)/,''));go(0)},280);
   return ()=>clearTimeout(timer)
  },[query]);
- const result=useFieldProfile(async()=>{
-  const response=await fieldResult(db.rpc('app_vitrine_cards',{p_search:term,p_page:page}));
-  fieldRows(response?.cards);return response
- },JSON.stringify([page,term]));
+ const result=useFieldProfile(()=>inventoryPage(term,page),JSON.stringify([page,term]));
  const entries=result.data?.cards;
  return h(F,null,
   h('label',{className:'ep-find'},t('Buscar espécie ou número','Find species or number'),
@@ -281,10 +298,12 @@ function Inventory({t,en,selected,choose}){
   entries&&!entries.length&&h('p',null,t('Nenhuma carta encontrada.','No cards found.')),
   h('div',{className:'ep-choices ep-card-choices'},entries?.map(row=>{
    const active=row.card_id===selected?.card_id;
-   return button('ep-choice',h(F,null,h(CoverPhoto,{card:row}),
-     h('span',null,row.common_name,h('small',null,'#'+row.serial_number+' · '+row.scientific_name)),
-     active&&h('span',{className:'ep-count'},icon('check',16))),
-    ()=>choose(active?null:row),{key:row.card_id,'aria-pressed':active})
+   const serial=serialOf(row);
+   const label=[row.common_name,row.scientific_name,serial&&'#'+serial].filter(Boolean).join(' · ');
+   return h('div',{className:'ep-copy',key:row.card_id},
+    h('div',{'aria-hidden':true},h(CardFace,{c:serial?row:{...row,serial_number:null},lang:en?'en':'pt'})),
+    button('ep-pick',active&&h('span',{className:'ep-count'},icon('check',16)),
+     ()=>choose(active?null:row),{'aria-label':label,'aria-pressed':active}))
   })),
   (page>0||result.data?.more)&&h('div',{className:'ep-pager'},
    button('ep-neutral',t('Anterior','Previous'),()=>go(page-1),{disabled:page===0||result.loading}),
@@ -300,7 +319,7 @@ function Manage({data,awards,seals,initial,busy,close,save,open,settings}){
   if(next.length<=limit)edit({...draft,[kind]:next})
  }
  const submit=()=>save({badges:draft.medals,seals:draft.seals,favorite:draft.card?.card_id||null});
- return h(F,null,h('fieldset',{className:'ep-body',disabled:busy},
+ return h(F,null,h(ScrollForm,{busy},
   h(Segments,{name:t('Parte da vitrine','Section'),entries:[['medals',t('Insígnias','Insignias')],['seals',t('Selos','Seals')],['card',t('Carta','Card')]],choice:kind,onPick:select}),
   card?h(F,null,
    h('p',null,settings.show_card?
@@ -337,7 +356,7 @@ function Animal({initial:card,open,guest,data}){
  return h('figure',{className:'ep-body ep-animal field-photo'},
   h(CoverPhoto,{card}),h('figcaption',null,h('h3',null,card.common_name),
    h('p',null,h('i',null,card.scientific_name),card.family&&' · '+card.family),
-   h('p',null,t('Carta nº ','Card #')+card.serial_number),
+   serialOf(card)&&h('p',null,t('Carta nº ','Card #')+serialOf(card)),
    card.photographer&&h('small',null,t('Foto · ','Photo · '),card.photographer)),
   !guest&&button('ep-neutral',word('edit',t('Trocar carta favorita','Change favorite card')),()=>open('manage','card'),popup))
 }
