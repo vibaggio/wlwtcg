@@ -2,7 +2,7 @@
    Em qualquer alteração de conteúdo, emitir nova versão e atualizar o registro do laboratório. */
 (() => {
  'use strict';
- const version='emae-aberto-1-rc3';
+ const version='emae-aberto-1-rc4';
  // A página fixa o resumo do arquivo inteiro. Sem integridade válida, apenas leitura.
  const integrity=document.currentScript?.integrity||'';
  const digest=/^sha256-[A-Za-z0-9+/]{43}=$/.test(integrity)
@@ -20,14 +20,14 @@
     ['Coleção e recompensas','Cartas, molduras, moedas e Pétalas servem para jogar. O Ema’ẽ não oferece saque, conversão em dinheiro, recompra ou garantia de valorização. Raridade e preços internos não indicam valor em reais. Participar não é investir e não dá participação nas receitas.'],
     ['Pacotes e apoio','O conteúdo dos pacotes é aleatório. Consulte as chances antes de abrir. No Alfa, pacotes aleatórios não são vendidos por dinheiro real. As moedas para obtê-los são ganhas no jogo. O apoio não aumenta as chances. Se houver oferta paga, você verá preço, duração, renovação, forma de cancelar e benefícios antes de decidir. Seus direitos legais, inclusive ao reembolso quando aplicável, continuam valendo.'],
     ['Conta e convivência','Proteja seu acesso. Não use robôs, explore falhas ou engane outras pessoas. Assédio, discriminação, pedidos de dados pessoais e fraudes são proibidos. Para denunciar, use Mais → Feedback e contato ou o e-mail abaixo. Podemos restringir o acesso para proteger pessoas ou apurar violações. Peça a revisão pelo mesmo canal.'],
-    ['Quem pode participar','A participação de menores depende das proteções adequadas à idade e, quando necessária, de autorização verificada do responsável. Digitar uma data ou marcar uma caixa não comprova essa autorização. Se a verificação estiver pendente, aguarde e peça ajuda. Não envie documentos pelo contato do jogo.'],
+    ['Quem pode participar','Nesta primeira etapa, só pode jogar quem tem 18 anos ou mais e passou pela verificação de idade. Informar uma data ou marcar uma caixa não basta. Se ainda não puder entrar, sua conta e suas conquistas ficam guardadas. Se achar que houve um erro, peça uma revisão pelo e-mail abaixo. Não envie documentos.'],
     ['Criações e fotografias','Você pode compartilhar suas descobertas públicas, respeitando a privacidade e os créditos. Uma carta não transfere os direitos da fotografia. Envie apenas material que possa usar. A publicação de fotografias exige licença separada. Não divulgue locais sensíveis de fauna.'],
     ['Saída e alterações','Você pode parar de jogar e solicitar a exclusão da conta. Mudanças relevantes serão comunicadas e, quando necessário, pediremos novo aceite. Aplicam-se as leis brasileiras, sem afastar direitos obrigatórios.']
    ],
    data:[
     ['Quem decide sobre os dados','O controlador dos dados pessoais do Ema’ẽ é '+controller+', pessoa física. Contato: '+contact+'.'],
     ['Conta e acesso','O serviço de autenticação usa seu e-mail e senha para criar a conta, iniciar sessões e recuperar o acesso. Usamos seu nome no jogo para identificar seu perfil. Para saber quais condições você leu, cada confirmação registra o documento, a versão, o idioma, a data e um identificador do conteúdo.'],
-    ['Idade e família','Na etapa fechada pedimos data de nascimento e país. A verificação de idade, o vínculo familiar e as permissões servem para aplicar proteções e limites. Não envie documentos em mensagens. A ciência deste aviso não autoriza usos opcionais.'],
+    ['Idade e família','Na etapa fechada pedimos data de nascimento e país. Nesta etapa, usamos o resultado da verificação de idade, sua validade e os dados de idade e vínculo familiar já registrados para avaliar o acesso. Se houver divergência, você pode pedir revisão. Não envie documentos em mensagens. A ciência deste aviso não autoriza usos opcionais.'],
     ['O que outras pessoas veem','Salvamos coleção, partidas, expedições, saldos, recompensas e preferências para retomar o jogo. Nome de jogador, personagem, vitrine, conquistas e resultados podem aparecer em perfis ou classificações conforme a função e as opções de visibilidade. Evite colocar dados pessoais no nome de jogador.'],
     ['Suporte e funcionamento','Usamos relatos e registros técnicos de acesso para dar suporte, corrigir problemas e prevenir abusos. Se você enviar uma fotografia, o fluxo de envio explica como são usados a imagem e o crédito.'],
     ['Finalidades e bases','Usamos os dados necessários para prestar o serviço solicitado, cumprir deveres legais e exercer direitos. Para segurança e melhorias, avaliamos o legítimo interesse e o impacto sobre as pessoas. Quando o tratamento depender de consentimento, ele será pedido de forma específica e poderá ser revogado. Para menores, prevalece o melhor interesse.'],
@@ -50,14 +50,14 @@
     ['Collections and rewards','Cards, frames, coins and Petals are for use in the game. Ema’ẽ does not offer withdrawals, cash conversion, buybacks or guaranteed appreciation. Rarity and in-game prices do not indicate a cash value. Participation is not an investment and does not grant a share of revenue.'],
     ['Packs and support','Packs contain random items. Check the odds before opening one. Random packs are not sold for real money in the alpha. The coins used to obtain them are earned in the game. Support does not improve the odds. Any paid offer will explain pricing, duration, renewal, cancellation and benefits before you decide. Your legal rights, including applicable refund rights, remain in effect.'],
     ['Accounts and conduct','Protect your account. Do not use bots, exploit bugs or deceive others. Harassment, discrimination, requests for personal details and fraud are prohibited. Report problems in More → Feedback and contact or by email below. We may restrict access to protect people or investigate violations. You can request a review through the same channel.'],
-    ['Eligibility','Minors need age-appropriate protections and, where required, verified guardian approval. Entering a date or ticking a box does not prove permission. If verification is pending, wait and ask for help. Do not send identity documents through game support.'],
+    ['Eligibility','For this first stage you must be 18 or older and have your age verified to play. Entering a date or ticking a box is not enough. If you cannot enter yet, your account and progress are preserved. If you think there is a mistake, request a review by email below. Do not send identity documents.'],
     ['Creative work and photos','You can share public discoveries while respecting privacy and credits. A card does not transfer rights to its photograph. Submit only material you may use. Publishing photographs requires a separate license. Do not disclose sensitive wildlife locations.'],
     ['Leaving and changes','You may stop playing and request account deletion. We will communicate significant changes and ask for renewed acceptance when needed. Brazilian law applies without limiting mandatory rights.']
    ],
    data:[
     ['Who decides how data is used','The data controller for Ema’ẽ is '+controller+', acting as an individual. Contact: '+contact+'.'],
     ['Account and access','The authentication service uses your email and password for registration, login and recovery. Your player name identifies your profile. Each confirmation records the document, version, language, date and a content identifier so we can tell which text you saw.'],
-    ['Age and family','In the closed alpha we asked for date of birth and country. Age checks, family links and permissions help apply protections and limits. Do not send identity documents by message. Acknowledging this notice does not authorize optional uses.'],
+    ['Age and family','In the closed alpha we asked for date of birth and country. We use the age check result, its validity and any age and family information already on file to assess access. You can request a review if there is a discrepancy. Do not send identity documents by message. Acknowledging this notice does not authorize optional uses.'],
     ['What others see','We save collections, games, expeditions, balances, rewards and preferences so you can resume play. Your player name, character, showcase, achievements and results may appear on profiles or leaderboards depending on the feature and visibility settings. Keep personal information out of your player name.'],
     ['Support and operation','We use reports and technical access logs to provide support, fix problems and prevent abuse. The photo submission process explains how we use the image and credit.'],
     ['Purposes and legal grounds','We use necessary data to provide the service you request, meet legal duties and exercise rights. For security and improvements, we assess legitimate interests and the impact on people. When we rely on consent, we will ask separately and you may withdraw it. The best interests of minors take priority.'],
@@ -133,7 +133,7 @@
    h('button',{type:'button',className:'ghost',onClick:()=>client.auth.signOut()},t('Sair da conta','Sign out')),
    h('p',{role:'status'},!state?t('Consultando a versão…','Checking the version…'):
     problem?t('Não conseguimos conferir os registros. Confira a conexão e tente de novo.','We could not check your records. Check your connection and try again.'):
-    !ready?state.reason==='review'?t('Ainda precisamos confirmar as condições de acesso. Não envie documentos pelo jogo.','Access checks are pending. Do not send documents through the game.'):
+    !ready?state.reason==='review'?t('Ainda precisamos confirmar que você tem 18 anos ou mais. Seu progresso está guardado. Não envie documentos pelo jogo.','We still need to verify that you are 18 or older. Your progress is safe. Do not send identity documents through the game.'):
     t('A minuta está disponível para leitura. Nenhum novo aceite será registrado.','This draft is for reading only. No new acceptance will be recorded.'):
     complete?t('Confirmações registradas no ambiente de teste.','Confirmations recorded in the test environment.'):
     t('Leia cada documento antes de confirmar. Você pode sair e voltar depois.','Read each document before confirming. You can leave and come back later.')),

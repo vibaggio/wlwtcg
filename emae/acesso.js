@@ -136,6 +136,9 @@
       !forgot&&document.documentElement.dataset.alfa==='aberto'&&h('p',{className:'ea-intro'},
         signup?t('O Ema’ẽ está em Alfa Aberto. Participar do teste não gera pagamento nem retorno financeiro.','Ema’ẽ is in Open Alpha. Taking part in the test does not earn you money or financial returns.'):
         t('Já jogava no Alfa Fechado? Suas cartas, moedas e conquistas continuam com você. Entre com o mesmo e-mail para retomar de onde parou.','Played in the closed alpha? Your cards, coins and achievements are still yours. Sign in with the same email to pick up where you left off.')),
+      !forgot&&document.documentElement.dataset.alfa==='aberto'&&h('p',{className:'ea-intro'},
+        t('Nesta etapa, só pode jogar quem tem 18 anos ou mais e passou pela verificação de idade. Se ainda não puder entrar, seu progresso fica guardado.',
+          'For now, only players verified as 18 or older can play. If you cannot enter yet, your progress is safe.')),
       signup&&document.documentElement.dataset.alfa!=='aberto'&&h('p',{className:'ea-intro'},
         t('O Ema’ẽ está em fase de testes. Participar não gera pagamento nem retorno financeiro.','Ema’ẽ is in testing. Taking part does not earn you money or financial returns.')),
       review?h('p',{className:'ea-intro'},t('Leia a minuta abaixo. O cadastro público ainda não foi liberado.','Read the draft below. Public registration is not open yet.')):h('form',{key:mode,method:'post',onSubmit:event=>{event.preventDefault();if(!busy)submit()},'aria-busy':busy},

@@ -21,6 +21,7 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    await q('#participar').waitFor();
    assert.ok(await q('#participar').evaluate(x=>x.getBoundingClientRect().left>=0&&x.getBoundingClientRect().right<=innerWidth+1));
    if(process.env.PREVIEW)await p.screenshot({path:'/tmp/nota'+width+'.png'});
+   assert.match(await q('#participar').innerText(),/18 anos ou mais/);
    await q('#participar button').click();
    await p.getByText(/Entre com o mesmo e-mail/).waitFor();
    const intro=p.getByText(/cartas, moedas e conquistas|Your cards, coins and achievements/);
@@ -32,6 +33,7 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    await p.getByText('Cadastre-se',{exact:true}).click();
    await p.getByText(/está em Alfa Aberto.*retorno financeiro/).waitFor();
    assert.equal(await intro.count(),0);
+   assert.match(await q('#emae-acesso').innerText(),/18 anos ou mais/);
    assert.equal(await q('#emae-acesso input').count(),0);
    for(const lang of ['pt','en']){
     if(lang==='en')await p.getByRole('button',{name:'English',exact:true}).click();
@@ -42,9 +44,10 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
     assert.match(copy,lang==='pt'?/retorno financeiro/:/financial returns/);
     assert.match(copy,lang==='pt'?/reembolso/:/refund rights/);
     assert.match(copy,lang==='pt'?/adulto de confiança/:/trusted adult/);
-    assert.equal(await doc.getAttribute('data-legal-version'),'emae-aberto-1-rc3');
+    assert.equal(await doc.getAttribute('data-legal-version'),'emae-aberto-1-rc4');
     assert.match(copy,lang==='pt'?/Vinícius Baggio de Souza, pessoa física/:/Vinícius Baggio de Souza, acting as an individual/);
     assert.doesNotMatch(copy,/WildLens team|Equipe WildLens|reiniciados ou excluídos|may be reset or deleted/);
+    assert.match(copy,lang==='pt'?/18 anos ou mais/:/18 or older/);
     assert.match(copy,/Supabase/);
     assert.match(copy,/Google Fonts/);
     assert.ok(await doc.locator('a[href="mailto:contato@wildlens.com.br"]').count());

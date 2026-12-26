@@ -245,7 +245,8 @@ const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44
         <h3 id="alpha-title">${t('Como foi sua primeira saída a campo?','How was your first field trip?')}</h3>
         <p>${t('Em algum momento bateu aquela dúvida de onde clicar? Conta pra gente em','Was there a moment when you wondered what to do next? Tell us about it in')} <strong>${t('Mais → Feedback e contato','More → Feedback and contact')}</strong>.</p>
         <p>${t('Se puder, diga em que tela estava e o que tentou fazer. Isso já ajuda muito.','If you can, include the screen you were on and what you tried to do. That really helps.')}</p>
-        <button class="under" data-act="login">${t('Entrar ou criar uma conta','Sign in or create an account')}</button>
+        <p>${t('Nesta etapa, o jogo é para quem tem 18 anos ou mais e passou pela verificação de idade.','At this stage, the game is for people verified as 18 or older.')}</p>
+        <button class="under" data-act="login">${t('Entrar ou consultar os termos','Sign in or read the terms')}</button>
       </aside>`:`<small>${t("Alfa fechado · Acesso por convite","Closed alpha · By invitation only")}</small>`}
 
       <details id="privacidade"><summary>${t('Acesso e privacidade','Access and privacy')}</summary><p>${privacy()}</p></details>
