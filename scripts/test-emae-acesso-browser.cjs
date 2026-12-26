@@ -184,6 +184,8 @@ async function test(){
     await button('Entrar').waitFor();
     signedIn=true;
     for(const suffix of ['?type=recovery&error_code=otp_expired','#error=access_denied&error_code=otp_expired']){
+      // Abrir como um link externo, inclusive quando só muda o fragmento.
+      await page.goto('about:blank');
       await page.goto(origin+'/'+suffix);
       await page.getByLabel('Seu email').fill(email);
       await button('Redefinir senha').click();
