@@ -225,7 +225,7 @@ const tag=x=>'<span class="tag">'+x+'</span>'
 // do catálogo local, sem fazer downloads durante a montagem do baralho.
 const inert=document.createElement('template').content.ownerDocument
 function element(tag,props,...children){
- const svg=['svg','path','circle'].includes(tag)
+ const svg=['svg','path','circle','image'].includes(tag)
  const node=svg?inert.createElementNS('http://www.w3.org/2000/svg',tag):inert.createElement(tag)
  for(const [name,value] of Object.entries(props||{})){
   if(value==null||name==='key')continue
