@@ -42,10 +42,17 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
     assert.match(copy,lang==='pt'?/retorno financeiro/:/financial returns/);
     assert.match(copy,lang==='pt'?/reembolso/:/refund rights/);
     assert.match(copy,lang==='pt'?/adulto de confiança/:/trusted adult/);
-    assert.equal(await doc.getAttribute('data-legal-version'),'emae-aberto-1-rc2');
+    assert.equal(await doc.getAttribute('data-legal-version'),'emae-aberto-1-rc3');
     assert.match(copy,lang==='pt'?/Vinícius Baggio de Souza, pessoa física/:/Vinícius Baggio de Souza, acting as an individual/);
     assert.doesNotMatch(copy,/WildLens team|Equipe WildLens|reiniciados ou excluídos|may be reset or deleted/);
+    assert.match(copy,/Supabase/);
+    assert.match(copy,/Google Fonts/);
+    assert.ok(await doc.locator('a[href="mailto:contato@wildlens.com.br"]').count());
     assert.equal(await doc.locator('section').count(),3);
+    if(width===320){
+      await p.addStyleTag({content:'html {font-size:200% !important}'});
+      assert.ok(await doc.evaluate(x=>parseFloat(getComputedStyle(x).fontSize)>=32));
+    }
     assert.ok(await doc.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await p.keyboard.press('Escape');
     await q('dialog[open]').waitFor({state:'detached'});
@@ -54,6 +61,59 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    await p.close();
   }
   console.log('A08 OK');
+  {
+   const p=await browser.newPage({viewport:{width:320,height:568},hasTouch:true});
+   p.setDefaultTimeout(7000);
+   const writes=[],errors=[];
+   p.on('pageerror',e=>errors.push(e.message));
+   await routeApp(p,writes,function(){
+    localStorage.setItem('wl_app_welcome_v1_fixture','seen');
+    const c=window.supabase.createClient(),rpc=c.rpc,from=c.from;
+    window.supabase.createClient=(url,key,opts)=>{
+     if(opts)window.clientEdition=opts.global?.headers?.['X-Client-Info'];
+     return c;
+    };
+    window.pending='mismatch';
+    c.rpc=async(n,a)=>{
+     if(n==='app_alpha_legal'){
+      window.calls.push([n,a]);
+      if(pending==='lost')throw Error('offline');
+      if(pending==='revoked')return {data:{ready:false,reason:'review'}};
+      return {data:{ready:true,version:a.p_version,digest:pending==='mismatch'?'stale':a.p_digest,
+       documents:['terms','privacy_notice','confidentiality'],complete:true,play:true}};
+     }
+     if(n==='app_my_access')return {data:{alpha_authorized:true,show_purchases:false,show_ranked:false}};
+     return rpc(n,a);
+    };
+    c.from=table=>{
+     const q=from(table),then=q.then;
+     if(table==='profiles')q.then=(ok,fail)=>then(r=>{
+      Object.assign(r.data,{nda_accepted_at:null,nda_version:null});
+      return ok(r);
+     },fail);
+     return q;
+    };
+   },html.replace('data-alfa="fechado"','data-alfa="aberto"'));
+   await p.goto(origin);
+   await p.getByText(/minuta está disponível/).waitFor();
+   assert.equal(await p.locator('[data-legal-action],.today-activity').count(),0);
+   const digest=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync('emae/termos-alfa.js')).digest('hex');
+   assert.equal(await p.evaluate(()=>window.clientEdition),'emae/'+digest);
+   assert.equal(await p.evaluate(()=>calls.find(([n])=>n==='app_alpha_legal')[1].p_digest),digest);
+   await p.evaluate(()=>{window.pending='lost';window.dispatchEvent(new Event('online'))});
+   const retry=p.getByRole('button',{name:'Conferir de novo'});
+   await retry.waitFor();
+   await p.evaluate(()=>{window.pending='ok'});
+   await retry.tap();
+   await p.locator('.today-activity').first().waitFor();
+   await p.evaluate(()=>{window.pending='revoked';window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))});
+   await p.getByText(/Ainda precisamos confirmar/).waitFor();
+   assert.equal(await p.locator('[data-legal-action],.today-activity').count(),0);
+   assert.ok(await p.evaluate(()=>!calls.some(([n,a])=>/app_accept_|app_legal_status/.test(n)||(n==='app_alpha_legal'&&a.p_document!=='status'))));
+   assert.deepEqual([errors,writes],[[],[]]);
+   await p.close();
+   console.log('A18 OK · integridade, reconexão, retomada, revogação');
+  }
   for(const width of [320,1280]){
    const page=await browser.newPage({viewport:{width,height:width===320?520:800}});
    page.setDefaultTimeout(6000);

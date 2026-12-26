@@ -2,7 +2,11 @@
    Em qualquer alteração de conteúdo, emitir nova versão e atualizar o registro do laboratório. */
 (() => {
  'use strict';
- const version='emae-aberto-1-rc2';
+ const version='emae-aberto-1-rc3';
+ // A página fixa o resumo do arquivo inteiro. Sem integridade válida, apenas leitura.
+ const integrity=document.currentScript?.integrity||'';
+ const digest=/^sha256-[A-Za-z0-9+/]{43}=$/.test(integrity)
+   ?Array.from(atob(integrity.slice(7)),c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join(''):'';
  const controller='Vinícius Baggio de Souza';
  const contact='contato@wildlens.com.br';
  const h=React.createElement;
@@ -22,13 +26,13 @@
    ],
    data:[
     ['Quem decide sobre os dados','O controlador dos dados pessoais do Ema’ẽ é '+controller+', pessoa física. Contato: '+contact+'.'],
-    ['Conta e acesso','O serviço de autenticação usa seu e-mail e senha para criar a conta, iniciar sessões e recuperar o acesso. Usamos seu nome no jogo para identificar seu perfil. A versão e a data de cada confirmação registram as condições apresentadas.'],
+    ['Conta e acesso','O serviço de autenticação usa seu e-mail e senha para criar a conta, iniciar sessões e recuperar o acesso. Usamos seu nome no jogo para identificar seu perfil. Para saber quais condições você leu, cada confirmação registra o documento, a versão, o idioma, a data e um identificador do conteúdo.'],
     ['Idade e família','Na etapa fechada pedimos data de nascimento e país. A verificação de idade, o vínculo familiar e as permissões servem para aplicar proteções e limites. Não envie documentos em mensagens. A ciência deste aviso não autoriza usos opcionais.'],
     ['O que outras pessoas veem','Salvamos coleção, partidas, expedições, saldos, recompensas e preferências para retomar o jogo. Nome de jogador, personagem, vitrine, conquistas e resultados podem aparecer em perfis ou classificações conforme a função e as opções de visibilidade. Evite colocar dados pessoais no nome de jogador.'],
     ['Suporte e funcionamento','Usamos relatos e registros técnicos de acesso para dar suporte, corrigir problemas e prevenir abusos. Se você enviar uma fotografia, o fluxo de envio explica como são usados a imagem e o crédito.'],
     ['Finalidades e bases','Usamos os dados necessários para prestar o serviço solicitado, cumprir deveres legais e exercer direitos. Para segurança e melhorias, avaliamos o legítimo interesse e o impacto sobre as pessoas. Quando o tratamento depender de consentimento, ele será pedido de forma específica e poderá ser revogado. Para menores, prevalece o melhor interesse.'],
-    ['Prestadores e conservação','Usamos prestadores de autenticação, banco de dados, hospedagem e entrega de imagens. Mantemos os dados de jogo enquanto necessários à conta. Após a exclusão, a retenção de registros depende de finalidade e base legal próprias, como cumprir obrigação legal ou defender direitos.'],
-    ['Seus direitos','Em Privacidade e Termos, solicite cópia dos dados ou exclusão da conta. Pelo contato abaixo, você ou seu representante pode pedir confirmação, acesso, correção, informações sobre compartilhamento, portabilidade quando aplicável, oposição, revogação de consentimento ou revisão de decisões automatizadas. Podemos confirmar sua identidade para proteger a conta. Você também pode recorrer à ANPD e aos órgãos de defesa do consumidor.']
+    ['Prestadores e conservação','O Supabase mantém a autenticação, o banco de dados e arquivos. As fotos podem chegar por media.wildlens.com.br ou pelo Supabase. O navegador também solicita fontes ao Google Fonts. Ao carregar esses arquivos, os serviços recebem dados técnicos como o endereço IP. Mantemos o progresso enquanto necessário à conta. Guardamos as confirmações para comprovar a versão apresentada e os pedidos de suporte para responder e acompanhar o caso. Após a exclusão, a retenção de registros depende de finalidade e base legal próprias, como cumprir obrigação legal ou defender direitos.'],
+    ['Seus direitos','Em Privacidade e Termos, solicite cópia dos dados ou exclusão da conta. Pelo contato abaixo, você ou seu representante pode pedir confirmação, acesso, correção, informações sobre compartilhamento, portabilidade quando aplicável, oposição, revogação de consentimento ou revisão de decisões automatizadas. Mesmo sem entrar no jogo, escreva para '+contact+'. Indique o pedido e, se possível, use o e-mail da conta. Não envie senha, códigos, fotos nem documentos. Podemos confirmar sua identidade para proteger a conta. Você também pode recorrer à ANPD e aos órgãos de defesa do consumidor.']
    ],
    secret:[
     ['O que pode ser compartilhado','Você pode falar do Ema’ẽ, mostrar sua coleção pública, comentar sua experiência e fazer críticas. Respeite a autoria das imagens e a privacidade de outras pessoas.'],
@@ -52,13 +56,13 @@
    ],
    data:[
     ['Who decides how data is used','The data controller for Ema’ẽ is '+controller+', acting as an individual. Contact: '+contact+'.'],
-    ['Account and access','The authentication service uses your email and password for registration, login and recovery. Your player name identifies your profile. Each confirmation records the date and version presented to you.'],
+    ['Account and access','The authentication service uses your email and password for registration, login and recovery. Your player name identifies your profile. Each confirmation records the document, version, language, date and a content identifier so we can tell which text you saw.'],
     ['Age and family','In the closed alpha we asked for date of birth and country. Age checks, family links and permissions help apply protections and limits. Do not send identity documents by message. Acknowledging this notice does not authorize optional uses.'],
     ['What others see','We save collections, games, expeditions, balances, rewards and preferences so you can resume play. Your player name, character, showcase, achievements and results may appear on profiles or leaderboards depending on the feature and visibility settings. Keep personal information out of your player name.'],
     ['Support and operation','We use reports and technical access logs to provide support, fix problems and prevent abuse. The photo submission process explains how we use the image and credit.'],
     ['Purposes and legal grounds','We use necessary data to provide the service you request, meet legal duties and exercise rights. For security and improvements, we assess legitimate interests and the impact on people. When we rely on consent, we will ask separately and you may withdraw it. The best interests of minors take priority.'],
-    ['Providers and retention','We use authentication, database, hosting and image delivery providers. We retain gameplay data while needed for the account. After deletion, keeping records requires a separate purpose and legal basis, such as meeting legal obligations or defending rights.'],
-    ['Your rights','In Privacy and Terms, request a copy of your data or account deletion. You or your representative may contact us below for confirmation, access, correction, sharing details, portability where applicable, objections, withdrawal of consent or review of automated decisions. We may verify your identity to protect the account. You can also contact Brazil’s ANPD and consumer protection authorities.']
+    ['Providers and retention','Supabase provides authentication, database and file storage. Photos may load from media.wildlens.com.br or Supabase. Your browser also requests fonts from Google Fonts. These services receive technical data such as your IP address when loading files. We retain gameplay data while needed for your account. We keep confirmations to establish which version we showed you and support requests to respond and follow up. After deletion, keeping records requires a separate purpose and legal basis, such as meeting legal obligations or defending rights.'],
+    ['Your rights','In Privacy and Terms, request a copy of your data or account deletion. You or your representative may contact us below for confirmation, access, correction, sharing details, portability where applicable, objections, withdrawal of consent or review of automated decisions. Even if you cannot sign in, email '+contact+' with your request, using your account email if possible. Never send passwords, codes, photos or identity documents. We may verify your identity to protect the account. You can also contact Brazil’s ANPD and consumer protection authorities.']
    ],
    secret:[
     ['What you can share','You can talk about Ema’ẽ, show your public collection, discuss your experience and offer criticism. Respect image credits and other people’s privacy.'],
@@ -76,29 +80,49 @@
      h('div',{key:heading},h('strong',null,heading),h('p',{style:{margin:'4px 0 16px'}},body))))),
    h('a',{href:'mailto:'+contact},contact));
  }
- // A prévia é somente para leitura. Os testes da interface de confirmação
- // usam um servidor isolado e jamais chamam o aceite da versão fechada.
- function Review({lang,client}){
+ // Só a resposta da edição ativa pode encaminhar para o jogo.
+ function Review({lang,client,children}){
   const english=lang==='en', t=(a,b)=>english?b:a;
   const [state,set]=React.useState(null);
   const [busy,wait]=React.useState(false);
   const [problem,fail]=React.useState(false);
-  const call=document=>client.rpc('app_alpha_legal',{p_version:version,p_document:document,p_language:english?'en':'pt'});
-  React.useEffect(()=>{
-   let live=true;
-   call('status').then(({data,error})=>{if(live)set(error?{}:data||{})}).catch(()=>{if(live)set({})});
-   return ()=>{live=false};
-  },[client,lang]);
-  const ready=state?.ready===true&&state.version===version&&Array.isArray(state.documents);
-  async function record(key){
-   if(!ready||busy)return;
+  const [entered,enter]=React.useState(false);
+  const seq=React.useRef(0);
+  const call=React.useCallback(async key=>{
+   const id=++seq.current;
    wait(true); fail(false);
    try{
-    const {data,error}=await call(key);
+    if(!digest){set({});return}
+    const {data,error}=await client.rpc('app_alpha_legal',{
+     p_version:version,p_document:key,p_language:english?'en':'pt',p_digest:digest
+    });
+    if(id!==seq.current)return;
     if(error||!data)throw Error();
     set(data);
-   }catch{fail(true)}finally{wait(false)}
-  }
+    if(data.play!==true)enter(false);
+    else if(key==='status')enter(true);
+   }catch{
+    if(id===seq.current){fail(true);set({});enter(false)}
+   }finally{if(id===seq.current)wait(false)}
+  },[client,english]);
+  React.useEffect(()=>{
+   call('status');
+   function resume(){if(document.visibilityState==='visible')call('status')}
+   function restore(e){if(e.persisted)resume()}
+   document.addEventListener('visibilitychange',resume);
+   window.addEventListener('pageshow',restore);
+   window.addEventListener('online',resume);
+   return ()=>{
+    ++seq.current;
+    document.removeEventListener('visibilitychange',resume);
+    window.removeEventListener('pageshow',restore);
+    window.removeEventListener('online',resume);
+   };
+  },[call]);
+  const ready=!!digest&&state?.ready===true&&state.version===version&&state.digest===digest&&Array.isArray(state.documents);
+  const complete=ready&&state.complete===true&&['terms','privacy_notice','confidentiality'].every(k=>state.documents.includes(k));
+  const play=complete&&state.play===true&&!!children;
+  if(play&&entered)return children;
   const labels=[
    ['terms',t('Aceito os Termos de Uso','I accept the Terms of Use')],
    ['privacy_notice',t('Li o Aviso de Privacidade','I have read the Privacy Notice')],
@@ -108,19 +132,22 @@
    h('h2',null,t('Documentos do Alfa Aberto','Open Alpha documents')),
    h('button',{type:'button',className:'ghost',onClick:()=>client.auth.signOut()},t('Sair da conta','Sign out')),
    h('p',{role:'status'},!state?t('Consultando a versão…','Checking the version…'):
+    problem?t('Não conseguimos conferir os registros. Confira a conexão e tente de novo.','We could not check your records. Check your connection and try again.'):
     !ready?state.reason==='review'?t('Ainda precisamos confirmar as condições de acesso. Não envie documentos pelo jogo.','Access checks are pending. Do not send documents through the game.'):
     t('A minuta está disponível para leitura. Nenhum novo aceite será registrado.','This draft is for reading only. No new acceptance will be recorded.'):
-    state.complete?t('Confirmações registradas no ambiente de teste.','Confirmations recorded in the test environment.'):
+    complete?t('Confirmações registradas no ambiente de teste.','Confirmations recorded in the test environment.'):
     t('Leia cada documento antes de confirmar. Você pode sair e voltar depois.','Read each document before confirming. You can leave and come back later.')),
+   !ready&&h('p',null,t('Para pedir revisão, ajuda ou acesso aos seus dados, escreva para ','For a review, help or a copy of your data, email '),h('a',{href:'mailto:'+contact,style:{overflowWrap:'anywhere'}},contact),'.'),
+   (problem||state?.reason==='review')&&h('button',{type:'button',disabled:busy,onClick:()=>call('status')},t('Conferir de novo','Check again')),
    h(Documents,{lang}),
    ready&&labels.map(([key,label])=>{
     const done=state.documents.includes(key);
     const pending=key==='confidentiality'&&!['terms','privacy_notice'].every(k=>state.documents.includes(k));
     return h('button',{type:'button',key,disabled:busy||done||pending,'data-legal-action':key,
-      onClick:()=>record(key),style:{display:'block',minHeight:46,width:'100%',marginTop:12,whiteSpace:'normal'}},
+      onClick:()=>call(key),style:{display:'block',minHeight:46,width:'100%',marginTop:12,whiteSpace:'normal'}},
       done?t('Registrado','Recorded')+' · '+label:label)
    }),
-   problem&&h('p',{role:'alert'},t('Não foi possível confirmar. Tente de novo.','Could not confirm. Please try again.'))));
+   play&&h('button',{type:'button',disabled:busy,onClick:()=>call('status'),style:{minHeight:46,marginTop:16}},t('Entrar no jogo','Enter the game'))));
  }
- window.EmaeOpenLegal=Object.freeze({version,Documents,Review});
+ window.EmaeOpenLegal=Object.freeze({version,digest,Documents,Review});
 })();
