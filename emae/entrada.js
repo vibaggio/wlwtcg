@@ -18,7 +18,7 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=4-conservacao-2-contas1';
+   css.href='emae/entrada.css?v=a08-4-conservacao-2-contas1';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
@@ -67,6 +67,7 @@ function Postcard({art,seal,look,avatar,stage}){
 }
 
 function mountEntry(surface,host,lang,setLang,onEnter,setScene,setProfile){
+ const openAlpha=document.documentElement.dataset.alfa==='aberto';
  // Reutiliza as nove cartas públicas, sem consultar tabelas ou contas.
  const especies=landingGalleryCards.map(c=>({
   pt:c.common_name,en:c.english,latin:c.scientific_name,family:c.family,
@@ -128,6 +129,7 @@ const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44
   <section class="hero" id="capa" aria-labelledby="slogan">
     <div class="hero-pic"><img fetchpriority="high" src="brand/naturalismo/rabo-branco.webp" alt="${t("Um rabo-branco-de-garganta-rajada, pousado num galho, de bico curvo e duas longas pontas brancas na cauda.","A scale-throated hermit perched on a branch, its bill curved and its tail ending in two long white tips.")}"></div>
     <div class="wrap cover">
+      ${openAlpha?`<a class="alpha-link" href="#participar">${t('Alfa Aberto','Open Alpha')} <span aria-hidden="true">↓</span></a>`:''}
       <h1 id="slogan"><span>${t("que tudo aquilo que","may everything")}</span> <span>${t("a gente coleciona aqui,","we collect here")}</span> <span>${t("continue vivo lá fora","live on in the wild")}</span></h1>
       <p>${t("Um jogo de cartas e expedições fotográficas pela natureza brasileira, pra quem já parou no meio de uma conversa e disse","A game of cards and photo expeditions through Brazil’s wild places, for anyone who’s ever stopped mid-sentence to say")} <q>${t("olha ali!","look over there!")}</q></p>
       <div class="actions"><a href="#jogo" class="btn gold"><svg aria-hidden="true"><use href="#deck"/></svg>${t("Conhecer o jogo","Explore the game")}</a><a class="under purpose" href="#conservacao">${t("O que nos move","Why we’re here")}</a></div>
@@ -239,7 +241,13 @@ const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44
       <h2 id="closeTitle">${t("Amanhã, quando passar pela árvore de sempre, dá mais uma olhada.","Tomorrow, as you walk past that same old tree, take another look.")}</h2>
       <div class="entry-actions"><button class="btn gold play-now" data-act="login"><svg aria-hidden="true"><use href="#user"/></svg>${t("Jogar agora","Play now")}</button>
       <emae-instalar capa lang="${host.lang}" hidden></emae-instalar></div>
-      <small>${t("Alfa fechado · Acesso por convite","Closed alpha · By invitation only")}</small>
+      ${openAlpha?`<aside id="participar" tabindex="-1" aria-labelledby="alpha-title">
+        <h3 id="alpha-title">${t('Como foi sua primeira saída a campo?','How was your first field trip?')}</h3>
+        <p>${t('Em algum momento bateu aquela dúvida de onde clicar? Conta pra gente em','Was there a moment when you wondered what to do next? Tell us about it in')} <strong>${t('Mais → Feedback e contato','More → Feedback and contact')}</strong>.</p>
+        <p>${t('Se puder, diga em que tela estava e o que tentou fazer. Isso já ajuda muito.','If you can, include the screen you were on and what you tried to do. That really helps.')}</p>
+        <button class="under" data-act="login">${t('Entrar ou criar uma conta','Sign in or create an account')}</button>
+      </aside>`:`<small>${t("Alfa fechado · Acesso por convite","Closed alpha · By invitation only")}</small>`}
+
       <details id="privacidade"><summary>${t('Acesso e privacidade','Access and privacy')}</summary><p>${privacy()}</p></details>
       <a class="under" href="#inicio">${t('Voltar ao topo','Back to top')}</a>
     </div>
@@ -261,6 +269,7 @@ function theme(){
  btn.setAttribute('aria-label',btn.title);
 }
 function privacy(){
+ if(openAlpha)return t('Antes de jogar, você vai ler os termos de uso e o acordo de confidencialidade. Pedimos sua data de nascimento e seu país. O e-mail serve para entrar e recuperar a conta. A política de privacidade está na tela de acesso.','Before playing, you’ll see the terms of use and confidentiality agreement. We ask for your birth date and country. Your email lets you sign in and recover your account. The privacy policy is on the sign-in screen.');
  return t('O teste é fechado e exige um termo de confidencialidade. Seu e-mail serve para acessar e recuperar a conta. Antes de jogar, o jogo pede sua data de nascimento e seu país. Os termos de uso e a política de privacidade estão na tela de acesso.','The closed test requires a confidentiality agreement. Your email is used to sign in and recover your account. The game asks for your date of birth and country before you play. Terms of use and privacy information are on the sign-in screen.');
 }
 const themes={'Amazônia':'canopy','Mata Atlântica':'atlantic','Pantanal':'river','Cerrado':'savanna','Pampa':'grassland'};
