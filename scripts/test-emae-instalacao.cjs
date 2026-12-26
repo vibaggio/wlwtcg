@@ -5,8 +5,9 @@ async function test(browser){
  assert.equal(manifest.display,'standalone');
  assert.equal(manifest.start_url,'./');
  const worker=fs.readFileSync('sw.js','utf8');
- let revision=1;
+ let revision=1, offline=false;
  const server=http.createServer((req,res)=>{
+  if(offline){req.socket.destroy();return}
   res.setHeader('Cache-Control','no-store');
   const path=req.url.split('?')[0];
   if(path==='/'){
@@ -76,11 +77,12 @@ async function test(browser){
     await p.close();
     p=await page();
     await p.waitForFunction(async()=>!(await navigator.serviceWorker.getRegistration()).waiting&&!!navigator.serviceWorker.controller);
-    await ctx.setOffline(true);await p.reload();
+    offline=true;await ctx.setOffline(true);await p.reload();
+    console.log("A20 offline",locale,await p.locator("body").innerText());
     await p.getByRole('heading',{name:locale==='pt-BR'?'Sem conexão':'No connection'}).waitFor();
     await p.addStyleTag({content:'html{font-size:200% !important}'});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    await ctx.setOffline(false);await p.getByRole('link').tap();
+    offline=false;await ctx.setOffline(false);await p.getByRole('link').tap();
     await p.locator('.install').waitFor();
     assert.deepEqual(await p.evaluate(()=>[localStorage.getItem('wl_app_welcome_v1_fixture'),
      localStorage.getItem('wl_species_goal_fixture')]),['seen','ariranha']);
