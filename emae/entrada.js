@@ -338,7 +338,7 @@ function photo(k,full=false){
   return `<span class="photo remote" role="img" aria-label="${t(c.pt,c.en)}">
    <img src="brand/trilhas/${themes[c.biome]}.webp" alt="">
    <span>${t('Ilustração do bioma','Biome illustration')}</span>
-   <img class="original" referrerpolicy="no-referrer" style="object-position:${c.position}" alt="" src="${c.photo}"></span>`;
+   <img class="original" referrerpolicy="no-referrer" style="object-position:${c.position}" alt="" data-original="${c.photo}" src="${globalThis.EmaeMedia?.url(c.photo,full?'ampliacao':'carta')||c.photo}"></span>`;
  }
  const {alt,box,size:[w,h]}=entry;
  const style=full?`style="aspect-ratio:${box[2]}/${box[3]};max-width:${62*box[2]/box[3]}svh"`:'';
@@ -458,6 +458,12 @@ dialog.addEventListener('close',()=>{
  }
 });
 // Só há uma foto externa quando o visitante pede uma carta sem cópia local.
+sheet.addEventListener('error',e=>{
+ const img=e.target;
+ if(img.matches('img.original[data-original]') && img.getAttribute('src')!==img.dataset.original){
+  img.src=img.dataset.original;
+ }
+},true);
 sheet.addEventListener('load',e=>{
  if(e.target.matches('img.original'))e.target.parentNode.classList.add('loaded');
 },true);

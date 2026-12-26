@@ -496,7 +496,7 @@
         "div",
         { className: "cs-photograph" },
         card.image_url
-          ? h("img", {
+          ? h(globalThis.EmaeMedia?.Card || "img", {
               src: card.image_url,
               alt: [name, cardAuthor(card.photographer)].filter(Boolean).join(" · "),
               loading: "lazy",
