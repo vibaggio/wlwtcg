@@ -125,6 +125,8 @@ function Segments({name,entries,choice,onPick}){
     ['Manguezal ao luar', 'Moonlit mangrove'],
   ];
 const sealText={
+ founder:['Naturalista Fundador','Founding Naturalist','Conquistou o selo de participação durante o Alfa Fechado. A onça-pintada marca os primeiros passos da comunidade.','Earned the participation seal during closed alpha. The jaguar marks the community’s first steps.'],
+ pioneer:['Naturalista Pioneiro','Pioneer Naturalist','Concluiu uma expedição durante o Alfa Aberto. O tucano-toco celebra essa primeira saída a campo.','Completed an expedition during open alpha. The toco toucan celebrates that first field trip.'],
  alpha:['Participação no alfa','Alpha participation','Ajudou a dar vida ao jogo desde os primeiros dias.','Helped bring the game to life in its first days.'],
  photo:['Fotografia parceira','Photography partner','Compartilhou uma fotografia com a comunidade.','Shared a photograph with the community.'],
  field:['Caderno de Campo','Field notebook','Contribuiu com observações para melhorar o jogo.','Contributed observations to improve the game.'],
