@@ -223,10 +223,25 @@ jobs:
              if(key==='versos'){await tap('.vb-store .vb-top button:text-is("Meus versos"),.vb-store button:text-is("My card backs")');await scan('mine','dialog.vb-picker[open]');await tap('.vb-picker .ea-bridge');await view('versos');await q('dialog[open]').waitFor({state:'hidden'})}
             });
            }
+           const openProfile=async()=>{
+            await tap('.ea-nav-head .ea-player');await view('conta');
+            await q('.ea-my-profile .ep-framebar').waitFor();
+           };
+           const links={access:'Acesso',family:'Família',photo:'Fotografia'};
            for(const key of ['profile','access','family','photo'])await test('account-'+key,async()=>{
-            await tap('.ea-nav-head .ea-player');await view('conta');await tap('.ea-sections [data-page="'+key+'"]');await scan('account-'+key);
+            await openProfile();
+            if(key!=='profile'){
+             await btn('Configurações do perfil').tap();
+             await q('.ep-shortcuts').getByRole('button',{name:links[key],exact:true}).tap();
+             await q('.ea-sections [data-page="'+key+'"][aria-pressed=true]').waitFor();
+            }
+            await scan('account-'+key);
             if(key==='profile'){
-             await tap('.rz-head button');await q('dialog.fs-edit [data-cabin]').first().waitFor();
+             await tap('.ep-case header .ep-link');await q('dialog.ep-dialog[open] .ep-segments').waitFor();
+             await scan('showcase','dialog.ep-dialog[open]');await close();
+             await tap('.ep-framebar .ep-switch button:last-child');await q('.ep-frame .fs-postcard').waitFor();
+             await tap('.ep-framebar .ep-switch button:first-child');await q('.ep-frame .ep-land').waitFor();
+             await tap('.ep-actions .ep-gold');await q('dialog.fs-edit [data-cabin]').first().waitFor();
              await tap('dialog.fs-edit [data-section=plants]');await q('.rz-picks').waitFor();
              if(await q('.rz-picks button').count()!==7)throw Error();
              await tap('dialog.fs-edit [data-section=steps]');await q('.rz-editor .rz-levels').waitFor();
@@ -234,8 +249,9 @@ jobs:
              await scan('station','dialog.fs-edit[open]');await close();
              console.log('QA nursery and milestones');
             }
-            if(key==='profile'&&await q('.crh-actions button:text-is("Recompensas")').count()){
-             await tap('.crh-actions button:text-is("Recompensas")');await scan('rewards','.fr-dialog[open]');await close()
+            if(key==='profile'){
+             await q('.ep-tools').getByRole('button',{name:'Recompensas',exact:true}).tap();
+             await scan('rewards','.fr-dialog[open]');await close()
             }
            });
            await test('shortcuts',async()=>{
