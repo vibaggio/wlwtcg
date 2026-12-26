@@ -7,7 +7,7 @@ self.addEventListener('fetch', event => {
   if (request.url !== home.href && request.url !== index.href) return;
 
   event.respondWith(fetch(request).catch(() => {
-    const en = /^en\b/i.test(request.headers.get("accept-language") || self.navigator.language);
+    const en = /^en\b/i.test(request.headers?.get("accept-language") || self.navigator.language);
     const title = en ? 'No connection' : 'Sem conexão';
     return new Response(`<!doctype html>
       <html lang="${en?'en':'pt-BR'}"><meta charset="utf-8">
@@ -24,16 +24,7 @@ self.addEventListener('fetch', event => {
       <main><strong>Ema'ẽ</strong><h1>${title}</h1>
         <p>${en?'Check your internet connection to open the game.':'Confira sua conexão com a internet para abrir o jogo.'}</p>
         <a href="./">${en?'Try again':'Tentar novamente'}</a>
-      </main><script>
-      // Alguns navegadores usam o idioma do sistema no worker.
-      const en=/^en\\b/i.test(navigator.language);
-      if(document.documentElement.lang.startsWith('en')!==en){
-        document.documentElement.lang=en?'en':'pt-BR';
-        document.title=document.querySelector('h1').textContent=en?'No connection':'Sem conexão';
-        document.querySelector('p').textContent=en?'Check your internet connection to open the game.':'Confira sua conexão com a internet para abrir o jogo.';
-        document.querySelector('a').textContent=en?'Try again':'Tentar novamente';
-      }
-      </script></html>`, {
+      </main></html>`, {
       headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}
     });
   }));

@@ -25,7 +25,7 @@ async function test(browser){
  const origin='http://127.0.0.1:'+server.address().port;
  try{
   for(const [locale,device] of [['pt-BR','Android'],['en-US','iPhone']]){
-   const ctx=await browser.newContext({locale,userAgent:'Mozilla/5.0 ('+device+')',hasTouch:true,isMobile:true,
+   const ctx=await browser.newContext({locale,extraHTTPHeaders:{'Accept-Language':locale},userAgent:'Mozilla/5.0 ('+device+')',hasTouch:true,isMobile:true,
      viewport:{width:320,height:568},reducedMotion:'reduce'});
    try{
     const errors=[];
