@@ -13,13 +13,15 @@ function SealPopup({title,onDismiss,locked,children,profile=false}) {
 }
 function ProfileSeals({data,en,editable=true}) {
  const h=React.createElement;
- const names=en?{alpha:'Alpha participation',photo:'Photography partner',field:'Field notebook',quiz:'Quiz highlight'}:{alpha:'Participação no alfa',photo:'Fotografia parceira',field:'Caderno de Campo',quiz:'Destaque do Quiz'};
+ const names=en?{founder:'Founding Naturalist',pioneer:'Pioneer Naturalist',alpha:'Alpha participation',photo:'Photography partner',field:'Field notebook',quiz:'Quiz highlight'}:{founder:'Naturalista Fundador',pioneer:'Naturalista Pioneiro',alpha:'Participação no alfa',photo:'Fotografia parceira',field:'Caderno de Campo',quiz:'Destaque do Quiz'};
  const messages=en?{
+   founder:'Earned the participation seal during closed alpha.',pioneer:'Completed an expedition during open alpha.',
    alpha:'Helped bring Ema\'ẽ to life from its very first days.',
    photo:'Shared a glimpse of wildlife through the lens and turned a real encounter into a card others can discover.',
    field:'Shared observations that helped the Ema\'ẽ team improve the game.',
    quiz:'Won the quiz tournament and earned a place in the history of Ema\'ẽ.'
  }:{
+   founder:'Conquistou o selo de participação durante o Alfa Fechado.',pioneer:'Concluiu uma expedição durante o Alfa Aberto.',
    alpha:'Ajudou a tirar este projeto do papel, desde os primeiros dias.',
    photo:'Compartilhou seu olhar sobre a fauna e transformou um encontro na natureza em uma carta que outras pessoas podem descobrir.',
    field:'Compartilhou observações que ajudaram a equipe a melhorar o Ema\'ẽ.',
@@ -48,3 +50,40 @@ function ProfileSeals({data,en,editable=true}) {
 const sealPopupStyle=document.createElement('style');
 sealPopupStyle.textContent='.wl-seal-popup{box-sizing:border-box;width:min(26rem,calc(100% - 32px));max-height:85dvh;overflow:auto;padding:0;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 50px #0006}.wl-seal-popup::backdrop{background:rgba(8,19,15,.72)}.wl-seal-popup p{line-height:1.5}.wl-seal-popup button{margin-top:8px}';
 document.head.append(sealPopupStyle);
+// A07 • emblemas vetoriais do perfil, com gradientes independentes por instância.
+const classicFieldSeal=FieldSeal;
+FieldSeal=function NaturalistSeal({code}){
+ const h=React.createElement,id=React.useId().replace(/:/g,'');
+ if(code!=='founder'&&code!=='pioneer')return h(classicFieldSeal,{code});
+ const gold=code==='founder',ink=gold?'#361e22':'#062e36',light=gold?'#fff0aa':'#c2ffeb';
+ const path=(d,fill,stroke,strokeWidth=1)=>h('path',{d,fill,stroke,strokeWidth,strokeLinejoin:'round',strokeLinecap:'round'});
+ const dot=(cx,cy,r,fill)=>h('circle',{cx,cy,r,fill});
+ const metal='url(#seal'+id+')';
+ const shield=gold?'M50 2 94 18V58Q94 85 50 103Q6 85 6 58V18Z':'M50 2 91 16 96 60 77 86 50 103 23 86 4 60 9 16Z';
+ const cat=h('g',null,
+  ...[-1,1].map(s=>h('g',{key:s,transform:'translate(50 0) scale('+s+' 1)'},
+    dot(21,39,11,ink),dot(21,39,7,'#e49346'),dot(21,39,4,ink),
+    path('M-.5 29Q15 27 24 41L28 55 21 69 8 78H-.5Z','#efaa44'),
+    path('M1 30L9 31 4 43Z M12 34L19 39 13 41Z M21 45L25 51 20 50Z M23 56L26 56 20 63Z',ink),
+    path('M4 48Q11 44 19 48L13 56 8 57 6 63 5 54Z',ink),
+    path('M7 49L16 49 12 53Z',light),dot(11,50,1.5,ink),
+    path('M0 63Q11 57 18 62L15 71 6 78H0Z','#fff1c3'),
+    dot(11,65,1.3,ink),dot(8,69,1.1,ink),dot(15,59,1.7,ink))),
+  path('M42 60Q50 57 58 60L50 67Z',ink),path('M50 66V70M43 72Q47 73 50 70Q53 73 57 72','none',ink,2));
+ const bird=h('g',null,
+  dot(51,48,26,'#ffa84c'),
+  path('M20 69Q21 28 44 29Q56 28 60 41L67 68 45 82Z','#051e32'),
+  path('M35 45Q41 36 53 41L60 60Q59 76 46 75Q34 69 35 45','#fff5cd'),
+  path('M49 35Q85 32 85 57Q76 49 51 54L47 44Z','#ffad29',ink,2),
+  path('M51 49L78 47Q68 52 51 54Z','#ee5f27'),
+  path('M74 40Q84 43 85 57L76 52Z',ink),
+  dot(40,42,6,'#54daca'),dot(40,42,3.7,ink),dot(41,41,1.3,'white'),
+  path('M18 64Q31 73 43 79L21 77Z M24 53Q32 60 34 69L23 62Z','#1f9288'),
+  path('M55 80Q61 65 78 61Q74 77 55 80Z M66 78Q78 71 84 74L66 81Z',metal));
+ return h('svg',{viewBox:'0 0 100 106',width:40,height:42,'aria-hidden':true,style:{display:'block'}},
+  h('defs',null,h('linearGradient',{id:'seal'+id,x2:'80%',y2:'100%'},...(gold?['#bd641f','#fff1ad','#d78725','#ffe187']:['#148987','#b0ffdf','#29a7a0','#91f5d9']).map((stopColor,i)=>h('stop',{key:i,offset:i/3,stopColor})))),
+  path(shield,metal,ink,2),h('g',{transform:'translate(5 5) scale(.9)'},path(shield,ink,light,1.2)),
+  path('M50 10L52 17 59 19 52 21 50 27 48 21 41 19 48 17Z',light),
+  path('M19 28L36 20M64 20L81 28M28 78L42 87M58 87L72 78','none',metal,2),
+  gold?cat:bird,path('M50 81L55 87 50 93 45 87Z',metal))
+};
