@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     const u=new URL(r.request().url());
     if(u.origin!=='https://trilhas.test')return r.abort();
     if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><div id="app"></div>'});
-    if(u.pathname==='/trilhas/campo-v7.json')return r.fulfill({path:'trilhas/campo-v7.json',contentType:'application/json'});
+    if(u.pathname==='/trilhas/campo-v8.json')return r.fulfill({path:'trilhas/campo-v8.json',contentType:'application/json'});
     return r.abort();
    });
    await p.goto('https://trilhas.test/');
@@ -52,6 +52,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     return [visualDeCampo?.length,rendered.size];
    });
    assert.equal(result[0],3);assert.equal(result[1],14);
+   // Há um banco de areia junto ao limite da tela no quarto traçado.
+   if(width===1280)await game.evaluate(()=>{
+    for(const variante of [4,5]){
+     const mundo=buildForest(0,0,'river',variante),ctx=mundo.map.getContext('2d');
+     const pixels=()=>new Uint32Array(ctx.getImageData(0,0,W,H).data.buffer);
+     const antes=pixels();
+     WLPaisagens.desenhar(ctx,{mundo,trilha:'river',epoca:0,clima:0,camada:'mapa'});
+     if(pixels().some((v,i)=>mundo.road[i]&&v!==antes[i]))throw Error('estrada');
+     if(!mundo.open(SX,SY)||!sitesFor(mundo).some(p=>p.x>mundo.banks(mundo.by)[1]+40))throw Error('travessia');
+    }
+   });
    // Exercita as câmeras reais num encontro controlado, sem registrar uma saída na conta.
    const coverage=await game.evaluate(()=>{
     if(WLCenasFauna.has('fauna-nao-catalogada'))throw Error('catálogo');
@@ -62,17 +73,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     closeModal();
     world=buildForest(bio,wet,trail);start(null,null,7182);
     const ids=[],legacy=[],clipped=[],frames=new Set();
-    for(const sp of species){
+    for(const ordinary of [false,true])for(const sp of species){
      const id=sp.id,custom=WLCenasFauna.has(id);
      if(!custom)legacy.push(id);
-     if(custom){
-      const a=WLCenasFauna.plan(id,0,true,'savanna'),b=WLCenasFauna.plan(id,30,true,'savanna');
+     if(custom||ordinary){
+      const a=WLCenasFauna.plan(id,0,true,'savanna',ordinary),b=WLCenasFauna.plan(id,30,true,'savanna',ordinary);
       if(a.t!==b.t||a.action!==b.action||a.cue)throw Error('movimento reduzido '+id);
      }
      const zone=sp.h.findIndex(Boolean);
      trail=id==='lobo-guara'?'savanna':routes.find(r=>sp.weights[r.id]>0).id;
      bio=biomes.indexOf(routes.find(r=>r.id===trail).biome);
      const animal={id:ids.length,x:SX,y:SY,zone,sp,group:id==='capivara',fruit:true,sun:true,members:['a','b','c']};
+     // Procura um indivíduo de cada tipo sem alterar o código de sorteio.
+     while(WLCenasFauna.casual(session.population,animal)!==ordinary){
+      if(++animal.id>300)throw Error('sorteio '+id)
+     }
      confirmAnimal(session.population,animal,0);
      if(id==='ariranha')animal.callAt=7;
      encounter(sp,zone,animal);
@@ -88,31 +103,35 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
        q.phase=-a*sp.speed*.72;
        renderFocus(q.start+a,.06);
        if(q.pausado33||!Number.isFinite(q.dist))throw Error('visor '+id);
-       if(custom&&a===3.85&&(!q.quality||!WLMomentos.identificar({acao:q.action,visivel:1}).comportamento))throw Error('ação '+id+' '+q.action);
-       if(custom&&q.controles.estado.zoom===1){
+       if(!!q.animal.casual!==ordinary)throw Error('encontro '+id);
+       if(ordinary&&(q.urgent||q.instanteFlor||q.animal.band||q.animal.group||
+          !['Nadando','Pairando','Empoleirado','Em observação'].includes(q.action)))throw Error('cotidiano '+id);
+       if(!ordinary&&custom&&a===3.85&&(!q.quality||!WLMomentos.identificar({acao:q.action,visivel:1}).comportamento))throw Error('ação '+id+' '+q.action);
+       if(!ordinary&&custom&&q.controles.estado.zoom===1){
         const data=q.frame.getContext('2d').getImageData(60,12,120,110).data;
         let stamp=0;for(let i=0;i<data.length;i+=12)stamp=Math.imul(31,stamp)+data[i]|0;
         poses.add(stamp)
        }
       }
-      if(custom&&poses.size<3)throw Error('poses '+id+' '+poses.size)
+      if(!ordinary&&custom&&poses.size<3)throw Error('poses '+id+' '+poses.size)
      }
      q.start=now()-age;q.phase=-age*sp.speed*.72;
      renderFocus(now(),.1);
      shutter();
      if(!q.shot?.url.startsWith('data:image/png;')||q.shot.action!==q.action||!q.avaliacaoR20)throw Error('captura '+id+' '+q.action);
-     if(expected[id]&&q.shot.action!==expected[id])throw Error('foto '+id);
-     if(custom&&!q.avaliacaoR20.itens[4].pontos)throw Error('visibilidade '+id);
+     if(ordinary&&(q.shot.members||q.shot.caller))throw Error('grupo '+id);
+     if(!ordinary&&expected[id]&&q.shot.action!==expected[id])throw Error('foto '+id);
+     if((custom||ordinary)&&!q.avaliacaoR20.itens[4].pontos)throw Error('visibilidade '+id);
      frames.add(q.shot.url);ids.push(id);
      backToTrail();
     }
     return {count:ids.length,legacy,clipped,frames:frames.size};
    });
-   assert.equal(coverage.count,55);
-   assert.equal(coverage.frames,55);
-   assert.equal(coverage.legacy.length,12);
+   assert.equal(coverage.count,110);
+   assert.equal(coverage.frames,110);
+   assert.equal(coverage.legacy.length,24);
    assert.deepEqual(coverage.clipped,[]);
-   console.log('PASS Trilhas · 55 capturas e 43 cenas novas em '+width+'px');
+   console.log('PASS Trilhas · 110 capturas, dois tipos de encontro por espécie em '+width+'px');
    await p.locator('[data-exit]').click();
    await p.locator('[data-confirm]').click();
    await p.locator('iframe').waitFor({state:'detached'});
