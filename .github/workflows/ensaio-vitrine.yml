@@ -12,5 +12,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: google-chrome --version && node --check emae/vitrine.js
       - run: npm install --ignore-scripts --prefix "$RUNNER_TEMP/vitrine" playwright@1.56.1
       - run: CHROME_BIN=$(which google-chrome) NODE_PATH="$RUNNER_TEMP/vitrine/node_modules" node tests/vitrine-mobile.cjs
