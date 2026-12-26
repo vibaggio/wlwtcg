@@ -11,16 +11,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     const u=new URL(r.request().url());
     if(u.origin!=='https://trilhas.test')return r.abort();
     if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><div id="app"></div>'});
-    if(u.pathname==='/trilhas/campo-v9.json')return r.fulfill({path:'trilhas/campo-v9.json',contentType:'application/json'});
+    if(u.pathname==='/trilhas/campo-v10.json')return r.fulfill({path:'trilhas/campo-v10.json',contentType:'application/json'});
     return r.abort();
    });
    await p.goto('https://trilhas.test/');
    for(const path of ['node_modules/react/umd/react.production.min.js','node_modules/react-dom/umd/react-dom.production.min.js','field-sprites.js','trilhas/play.js'])await p.addScriptTag({path});
    await p.addStyleTag({path:'trilhas/play.css'});
    const look=await p.evaluate(()=>{
-    const userId='test-profile',client={
+    const field=[],userId='test-profile',client={
      auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getUser:async()=>({data:{user:{id:userId}}})},
      rpc:async(name,args)=>{
+      if(name==='app_trilhas_passaporte'){
+       const correct=args.p_option===1;
+       if(correct&&!field.includes(args.p_question))field.push(args.p_question);
+       return {data:{correct,answer:1,rows:Array.from({length:6},(_,i)=>i?
+        {photos:[],field:[],quiz:0,open:false}:{photos:['ariranha'],field,quiz:4,open:!!field.length})}};
+      }
       if(name==='app_species_expansion')return {data:[]};
       if(name==='app_timed_expedition'&&args.p_action==='status')return {data:{owned:[],active:null,used:0,finished:0,now:'2026-01-01',reset:'2026-01-02'}};
       if(name==='app_trilhas_wallet'&&args.p_action==='status')return {data:{balance:100,paid:[],owned:[],prices:{tripod:1,monopod:2,binoculars:3,capa:4,rec:5,tenda:6,macro:7,tele:8}}};
@@ -52,6 +58,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     return [visualDeCampo?.length,rendered.size];
    });
    assert.equal(result[0],3);assert.equal(result[1],14);
+   {
+    const click=id=>game.locator('#'+id).click();
+    await click('begin');await click('pp-open');await click('pp-b0');
+    assert.match(await game.locator('#pp').innerText(),/4\/5/);
+    assert.equal(await game.locator('#pp-river').count(),0);
+    await click('pp-quiz');await click('pp-0');
+    await game.locator('#pp-status').filter({hasText:'Resposta correta'}).waitFor();
+    await click('pp-back');await click('pp-quiz');await click('pp-1');
+    await game.locator('#pp-status').filter({hasText:'Destino liberado'}).waitFor();
+    await click('pp-back');await click('pp-river');
+    assert.match(await game.locator('#mapaMochila').innerText(),/Pantanal/i);
+    await click('pp-open');await click('pp-random');
+    assert.equal(await game.evaluate(()=>passaporte.draw()===passaporte.draw()&&!passaporte.available()),true);
+    await click('close');
+   }
    // Duas saídas pelo botão real. Uma só decisão por partida, inclusive
    // ao abrir o atlas, encerrar e voltar para o mesmo bioma.
    let last=null;
@@ -63,9 +84,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
      const {geo}=world;
      if(!geo||hero.x!==geo.sx||hero.y!==geo.sy||!world.open(hero.x,hero.y))throw Error('início');
      if(!world.open(geo.bx,geo.by))throw Error('ponte');
-     return [geo.kind,geo.side,geo.name];
+     return [geo.kind,geo.side,geo.name,bio];
     });
-    if(last){assert.notEqual(current[0],last[0]);assert.notEqual(current[1],last[1])}
+    if(last){assert.notEqual(current[3],last[3])}
     last=current;
     await click('atlas');await game.locator('#atlasMap').waitFor();
     assert.ok((await game.locator('dialog[open]').textContent()).includes(current[2]));

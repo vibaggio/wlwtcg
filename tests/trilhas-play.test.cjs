@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {webcrypto,createHash}=require('node:crypto');
 const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
 const app=read('app.min.js'),index=read('index.html'),play=read('trilhas/play.js');
-const asset=read('trilhas/campo-v9.json');
+const asset=read('trilhas/campo-v10.json');
 
 test('Trilhas is a separate destination in both Play menus',()=>{
   const mobile=app.slice(app.indexOf('function AtlasMobile('),app.indexOf('function AtlasNav('));
@@ -16,13 +16,13 @@ test('Trilhas is a separate destination in both Play menus',()=>{
   assert.ok(app.includes('a==="trilhas"&&React.createElement(window.WildLensTrilhas||TrilhasUnavailable,{key:e.user.id,userId:e.user.id,character:c?.character,client:db'));
   assert.ok(index.includes('trilhas/play.js?v=') && index.indexOf('trilhas/play.js?v=')<index.indexOf('app.min.js?v='));
   assert.ok(index.includes('trilhas/play.css?v='));
-  assert.doesNotMatch(index,/campo-v9\.json/);
+  assert.doesNotMatch(index,/campo-v10\.json/);
   new vm.Script(play);
 });
 
 test('The standalone data file carries the sandboxed game with intact script hashes',()=>{
   const {document:doc,version}=JSON.parse(asset);
-  assert.equal(version,9);
+  assert.equal(version,10);
   require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/atlas/fauna/build.cjs'),'--check']);
   assert.equal(doc.split('__WL_SPECIES__').length,2);
   assert.ok(play.includes("client.rpc('app_species_expansion',{p_mode:'trilhas'})"));
@@ -44,7 +44,7 @@ test('The standalone data file carries the sandboxed game with intact script has
   for(const [,js] of scripts)assert.ok(csp.includes("'sha256-"+createHash('sha256').update(js).digest('base64')+"'"));
   assert.match(play,/sandbox:'allow-scripts'/);
   assert.doesNotMatch(play,/allow-same-origin|\.insert\(|\.update\(|\.delete\(/);
-  const endpoints=['app_timed_expedition','app_species_expansion','app_trilhas_publish_receipt','app_trilhas_wallet'];
+  const endpoints=['app_trilhas_passaporte','app_timed_expedition','app_species_expansion','app_trilhas_publish_receipt','app_trilhas_wallet'];
   assert.equal(play.split('.rpc(').length-1,endpoints.length);
   assert.deepEqual(Array.from(play.matchAll(/\.rpc\('([^']+)'/g),m=>m[1]).sort(),endpoints.sort());
 });
@@ -104,7 +104,7 @@ test('Regional factors apply only to free outings and leave guided visits intact
   require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/atlas/encounters.cjs'),'--check']);
 });
 
-test('The preserved v4 still reproduces v5 and the active launcher verifies v9',()=>{
+test('The preserved v4 still reproduces v5 and the active launcher verifies v10',()=>{
   require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/atlas/camp/build.cjs'),'--check']);
 });
 

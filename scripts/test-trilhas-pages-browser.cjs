@@ -18,8 +18,8 @@ const out=process.env.WL_ARTIFACTS;
       const u=new URL(route.request().url());
       if(u.origin!==origin)return route.abort();
       if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')});
-      if(u.pathname==='/trilhas/campo-v9.json')games++;
-      if(!/^\/(?:[\w.-]+\.css|brand\/[\w/-]+\.(?:webp|woff|svg)|trilhas\/(?:play\.css|campo-v9\.json))$/.test(u.pathname))
+      if(u.pathname==='/trilhas/campo-v10.json')games++;
+      if(!/^\/(?:[\w.-]+\.css|brand\/[\w/-]+\.(?:webp|woff|svg)|trilhas\/(?:play\.css|campo-v10\.json))$/.test(u.pathname))
         return route.abort();
       return route.fulfill({path:path.join(root,u.pathname)});
     });
@@ -51,6 +51,7 @@ const out=process.env.WL_ARTIFACTS;
             }else if(args.p_action!=='status')return {error:{message:'restricted'}};
             return {data:structuredClone(window.wallet)};
           }
+          if(name==='app_trilhas_passaporte')return {data:{rows:Array.from({length:6},()=>({photos:[],field:[],quiz:5,open:true}))}};
           if(name==='app_timed_expedition')return {data:structuredClone(window.statusFixture)};
           return {data:null};
         }
