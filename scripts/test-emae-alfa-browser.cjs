@@ -157,7 +157,8 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
     const accept=btn('Aceitar e continuar');
     await accept.waitFor();await fit();
     assert.ok(await accept.isDisabled());
-    await page.locator('input[type=date]').fill('1992-01-01');
+    await page.getByLabel('Sua data de nascimento',{exact:true}).fill('1992-01-01');
+    await page.getByLabel('País',{exact:true}).selectOption('BR');
     assert.ok(await accept.isDisabled());
     await page.getByRole('checkbox').check();
     await accept.click();
