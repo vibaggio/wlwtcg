@@ -55,10 +55,10 @@ module.exports=async function atlas(page,game){
   }
   await pick('Pantanal');await click('[data-route=river]');await click('.tl-apply');
   assert.deepEqual(await route(),initial);
-  await click('#begin');await click('#v5-more summary');await click('#tenda');await click('#v5-config summary');await click('#variar');
+  await click('#begin');await click('#v5-more summary');await click('#tenda');await click('#v5-config summary');await el('#terrenoLivre').waitFor();
   await click('#mapaMochila');await pick('Cerrado');await click('.tl-ready');
   assert.deepEqual(await route(),['Cerrado','savanna','camp',true]);
-  assert.ok(await el('#tenda').isChecked());assert.ok(await el('#variar').isChecked());
+  assert.ok(await el('#tenda').isChecked());assert.match(await el('#terrenoLivre').textContent(),/cada saída livre/);
   await click('#mapaMochila');await pick('Pantanal');await click('[data-route=river]');
   await click('.tl-ready');await click('#close');assert.deepEqual(await route(),initial);
   await click('#allTrails');await click('.tl-back');await el('.tl-brazil').press('Enter');

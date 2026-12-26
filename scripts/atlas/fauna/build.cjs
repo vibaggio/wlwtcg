@@ -1,5 +1,5 @@
 'use strict';
-// Reproduz v8 a partir da v6 preservada. Rode com --check para não gravar.
+// Reproduz v9 a partir da v6 preservada. Rode com --check para não gravar.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
@@ -57,7 +57,7 @@ edit(`  const shift=250*(1-arrival);
   swim(x-side*(37+42*(1-arrival)+ripple),86,.68,1,false,13*(1-arrival));
   if(f>0)swim(x+side*(30+10*m.lift-32*(1-second)+ripple),91,.57,2,false,12*(1-second))`);
 
-// As variações de terreno continuam optativas e fora dos roteiros fixos.
+// Preservar os cinco mapas antigos para comparação.
 edit("const [l,r]=faixa[y+j],m=", "if(!faixa[y+j])continue;\n            const [l,r]=faixa[y+j],m=");
 edit('[5,7,-8]][variante]', '[5,7,-8],[-6,-7,8],[8,9,-4]][variante]');
 edit('const variante=vary?1+crypto.getRandomValues(new Uint32Array(1))[0]%3:0;',
@@ -92,17 +92,18 @@ edit('    // A arte não avança sobre a estrada',`
     }
     // A arte não avança sobre a estrada`);
 
+require('../terrain/integrar.cjs')(edit,read);
 const scripts=s=>[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const before=scripts(data.document),after=scripts(doc);
 if(before.length!==after.length)throw Error('Número inesperado de scripts');
 after.forEach((m,i)=>{if(before[i]!==m)edit(hash(before[i]),hash(m))});
 edit("script-src 'sha256-", "script-src 'sha256-"+hash(src)+"' 'sha256-");
 edit("<script>'use strict';\n// Os roteiros fixos", "<script>"+src+"</script>\n<script>'use strict';\n// Os roteiros fixos");
-const output=JSON.stringify({version:8,document:doc})+'\n';
-const target='trilhas/campo-v8.json',digest=hash(output,'hex');
+const output=JSON.stringify({version:9,document:doc})+'\n';
+const target='trilhas/campo-v9.json',digest=hash(output,'hex');
 if(process.argv.includes('--check')){
- if(read(target)!==output||!read('trilhas/play.js').includes(digest))throw Error('Regenerar a v8 e conferir o lançador');
+ if(read(target)!==output||!read('trilhas/play.js').includes(digest))throw Error('Regenerar a v9 e conferir o lançador');
 }else{
  fs.writeFileSync(path.join(root,target),output);
 }
-console.log('Trilhas v8',Buffer.byteLength(output),'bytes',digest);
+console.log('Trilhas v9',Buffer.byteLength(output),'bytes',digest);
