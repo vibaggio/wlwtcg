@@ -44,10 +44,11 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
     assert.match(copy,lang==='pt'?/retorno financeiro/:/financial returns/);
     assert.match(copy,lang==='pt'?/reembolso/:/refund rights/);
     assert.match(copy,lang==='pt'?/adulto de confiança/:/trusted adult/);
-    assert.equal(await doc.getAttribute('data-legal-version'),'emae-aberto-1-rc4');
+    assert.equal(await doc.getAttribute('data-legal-version'),'emae-aberto-1-rc5');
     assert.match(copy,lang==='pt'?/Vinícius Baggio de Souza, pessoa física/:/Vinícius Baggio de Souza, acting as an individual/);
     assert.doesNotMatch(copy,/WildLens team|Equipe WildLens|reiniciados ou excluídos|may be reset or deleted/);
     assert.match(copy,lang==='pt'?/18 anos ou mais/:/18 or older/);
+    assert.match(copy,lang==='pt'?/declaração de maioridade/:/declaration that you are 18/);
     assert.match(copy,/Supabase/);
     assert.match(copy,/Google Fonts/);
     assert.ok(await doc.locator('a[href="mailto:contato@wildlens.com.br"]').count());

@@ -245,7 +245,7 @@ const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44
         <h3 id="alpha-title">${t('Como foi sua primeira saída a campo?','How was your first field trip?')}</h3>
         <p>${t('Em algum momento bateu aquela dúvida de onde clicar? Conta pra gente em','Was there a moment when you wondered what to do next? Tell us about it in')} <strong>${t('Mais → Feedback e contato','More → Feedback and contact')}</strong>.</p>
         <p>${t('Se puder, diga em que tela estava e o que tentou fazer. Isso já ajuda muito.','If you can, include the screen you were on and what you tried to do. That really helps.')}</p>
-        <p>${t('Nesta etapa, o jogo é para quem tem 18 anos ou mais e passou pela verificação de idade.','At this stage, the game is for people verified as 18 or older.')}</p>
+        <p>${t('Nesta etapa, o jogo é para quem tem 18 anos ou mais.','At this stage, the game is for people aged 18 or older.')}</p>
         <button class="under" data-act="login">${t('Entrar ou consultar os termos','Sign in or read the terms')}</button>
       </aside>`:`<small>${t("Alfa fechado · Acesso por convite","Closed alpha · By invitation only")}</small>`}
 
@@ -270,7 +270,7 @@ function theme(){
  btn.setAttribute('aria-label',btn.title);
 }
 function privacy(){
- if(openAlpha)return t('Antes de jogar, você vai ler os termos de uso e o acordo de confidencialidade. Você pode compartilhar suas descobertas públicas. Mantenha em sigilo os recursos ainda não lançados e as informações internas do teste. O acesso depende de verificações de idade e das proteções para menores. Use seu e-mail para entrar e recuperar a conta. A política de privacidade está na tela de acesso.','Before playing, you’ll see the terms of use and confidentiality agreement. You can share your public discoveries. Please keep unreleased features and internal test information private. Access depends on age checks and protections for minors. Use your email to sign in and recover your account. The privacy policy is on the sign-in screen.');
+ if(openAlpha)return t('Antes de jogar, você vai ler os termos de uso e o acordo de confidencialidade. Você pode compartilhar suas descobertas públicas. Mantenha em sigilo os recursos ainda não lançados e as informações internas do teste. Para jogar, declare que tem 18 anos ou mais. Use seu e-mail para entrar e recuperar a conta. A política de privacidade está na tela de acesso.','Before playing, you’ll see the terms of use and confidentiality agreement. You can share your public discoveries. Please keep unreleased features and internal test information private. To play, declare that you are 18 or older. Use your email to sign in and recover your account. The privacy policy is on the sign-in screen.');
  return t('O teste é fechado e exige um termo de confidencialidade. Seu e-mail serve para acessar e recuperar a conta. Antes de jogar, o jogo pede sua data de nascimento e seu país. Os termos de uso e a política de privacidade estão na tela de acesso.','The closed test requires a confidentiality agreement. Your email is used to sign in and recover your account. The game asks for your date of birth and country before you play. Terms of use and privacy information are on the sign-in screen.');
 }
 const themes={'Amazônia':'canopy','Mata Atlântica':'atlantic','Pantanal':'river','Cerrado':'savanna','Pampa':'grassland'};
