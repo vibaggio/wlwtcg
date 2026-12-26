@@ -144,7 +144,7 @@ async function test(){
     await button('Criar conta').click();
     await page.getByRole('status').waitFor();
     assert.deepEqual((await calls()).at(-1),{name:'signup',args:{email,password,
-      options:{data:{username:player},emailRedirectTo:'https://wildlens.com.br/'}}});
+      options:{data:{username:player},emailRedirectTo:origin+'/'}}});
     assert.equal(await button('Criar conta').count(),0);
     await shot('signup-result');
     await link('Voltar ao login').click();
@@ -183,6 +183,16 @@ async function test(){
     await link('Voltar ao login').click();
     await button('Entrar').waitFor();
     signedIn=true;
+    for(const suffix of ['?type=recovery&error_code=otp_expired','#error=access_denied&error_code=otp_expired']){
+      // Abrir como um link externo, inclusive quando só muda o fragmento.
+      await page.goto('about:blank');
+      await page.goto(origin+'/'+suffix);
+      await page.getByLabel('Seu email').fill(email);
+      await button('Redefinir senha').click();
+      await q('.ok').waitFor();
+      assert.deepEqual((await calls()).at(-1),{name:'reset',args:{email,options:{redirectTo:origin}}});
+      assert.equal(page.url(),origin+'/');
+    }
     await page.goto(origin+'/?type=recovery');
     await page.getByLabel('Nova senha').fill(password);
     await page.getByLabel('Repita a senha').fill('diferente');
