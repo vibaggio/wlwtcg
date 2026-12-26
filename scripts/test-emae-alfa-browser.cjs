@@ -29,5 +29,31 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    await p.close();
   }
   console.log('A08 OK');
+  for(const width of [320,1280]){
+   const page=await browser.newPage({viewport:{width,height:width===320?520:800}});
+   page.setDefaultTimeout(6000);
+   const writes=[],errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   await routeApp(page,writes,function(){
+    const c=window.supabase.createClient(),rpc=c.rpc;
+    c.rpc=(n,a)=>n==='app_my_character'?Promise.resolve({data:{character:{outfit:'colete',cabeca:'none',mao:'none',olhos:'none'},items:[{key:'colete',slot:'outfit',owned:true,name:'Colete'}]}}):rpc(n,a);
+   });
+   await page.goto(origin);
+   const dialog=page.locator('.wl-welcome-dialog');
+   await dialog.getByText('Conhecer os jogos').click();
+   assert.equal(await dialog.locator('[data-first-mode]').count(),4);
+   assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.offsetHeight<=innerHeight));
+   await dialog.getByText('Personalizar personagem e cenário').click();
+   await page.locator('.fs-scene-name').waitFor();
+   await page.getByRole('button',{name:'Próximo cenário'}).click();
+   assert.equal(await page.locator('.fs-scene-name').innerText(),'Mata');
+   assert.ok(!await page.evaluate(()=>calls.some(([n])=>n==='app_set_character')));
+   await page.reload();
+   await page.locator('.today-activity').first().waitFor();
+   assert.equal(await dialog.count(),0);
+   assert.deepEqual([writes,errors],[[],[]]);
+   await page.close();
+  }
+  console.log('Primeira visita, prévia sem gravação e retorno OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
