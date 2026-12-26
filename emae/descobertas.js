@@ -50,7 +50,7 @@ window.EmaeDiscoveries=(()=>{
     h('p',null,p.biomes?.join(' · ')),h('p',null,window.EmaeAmbientes?.names(p.latin,en)),
     h('small',null,t('✓ Carta  ·  ✓ Fotografia  ·  ✓ Quiz','✓ Card  ·  ✓ Photograph  ·  ✓ Quiz'))))
  }
- function Entry({lang,username,mode='account'}){
+ function Entry({lang,username,mode='account',renderEntry}){
   const en=lang==='en',l=en?1:0,t=(a,b)=>en?b:a,visitor=mode==='public',compact=mode==='game'||mode==='awards';
   const [data,set]=useState(null),[open,show]=useState(false),[busy,wait]=useState(false),[error,fail]=useState(false),[status,say]=useState('');
   const [tab,select]=useState('paths'),[selected,pick]=useState(''),[preview,view]=useState(0),[focus,inspect]=useState(null);
@@ -210,6 +210,10 @@ window.EmaeDiscoveries=(()=>{
   if(visitor&&!active&&!pinned)return null;
   if(compact)return h(React.Fragment,null,button(mode==='game'?t('Desafios','Challenges'):title,()=>launch(mode==='game'?'eco':'paths'),'ghost dc-launch',{'aria-haspopup':'dialog'}),dialog);
   const countLevels=Object.values(paths).reduce((sum,a)=>sum+a.stage,0);
+  if(renderEntry&&!visitor)return h(React.Fragment,null,renderEntry({
+   title,summary:data?countLevels+t('/40 níveis','/40 levels'):t('Especializações e encontros','Specializations and encounters'),
+   launch:()=>launch('paths'),busy,art:data?.featured||'field',stage:data?.stage||0
+  }),dialog);
   return h('div',{className:'dc-wrap'},
    h('div',{className:'dc-cover'},h(Art,{id:data?.featured||'field',n:data?.stage||0}),
     h('div',{className:'dc-intro'},h('small',null,t('ESTAÇÃO DE CAMPO  /  02','FIELD STATION  /  02')),

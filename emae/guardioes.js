@@ -79,11 +79,14 @@ window.EmaeGuardians=(()=>{
    },[data,wallet?.data,wallet?.busy]);
    return h(ctx.Provider,{value:{data,load,busy,error}},children)
  }
- function Entry({lang,place}){
+ function Entry({lang,place,renderEntry}){
   const c=useContext(ctx),[open,show]=useState(false);
   if(!c||(!c.data&&place==='today'))return null;
   const en=lang==='en',t=(a,b)=>en?b:a,d=c.data,title=t('Guardiões de 2027','Guardians of 2027');
-  return h(F,null,h('button',{type:'button',className:'gg-entry','data-from':place,'aria-haspopup':'dialog',onClick:()=>{show(true);c.load()}},
+  const launch=()=>{show(true);c.load()};
+  return h(F,null,renderEntry?renderEntry({
+    title,summary:d?d.total+'/41 '+t('eventos','events'):t('Ver álbum','View album'),launch,stage:d?.tier||1
+  }):h('button',{type:'button',className:'gg-entry','data-from':place,'aria-haspopup':'dialog',onClick:launch},
     h(art.Medal,{id:'g27pin'+(d?.tier||1)}),h('span',null,h('b',null,title),h('small',null,
      d?d.total+' / 41 '+t('eventos','events')+(d.tier?' · '+names[d.tier-1][+en]:''):t('Minhas conquistas anuais','My annual awards'))),
     h('span',null,t('Ver álbum','Album')+' →')),
