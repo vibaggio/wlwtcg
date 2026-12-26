@@ -500,3 +500,13 @@ nav a,nav button{white-space:nowrap}
 #transparencia emae-contas{display:block;min-height:20rem}
 @media(min-width:1001px){.bar{width:min(94vw,1440px);gap:1vw}nav{gap:clamp(.65rem,1.45vw,1.9rem);white-space:nowrap}}
 @media(min-width:1001px) and (max-width:1150px){.bar .brand{font-size:1.8rem}nav{gap:1vw;font-size:.89rem}.bar .login{padding-inline:.8rem}.preferences{gap:.15rem}}
+
+/* Nota da equipe na abertura do alfa */
+.cover .alpha-link{display:inline-flex;align-items:center;gap:.7rem;min-height:44px;font:700 .88rem/1.2 var(--sans);letter-spacing:.045em;color:var(--gold);text-decoration:none;margin-bottom:.45rem}
+.alpha-link:before{content:"";width:2rem;height:1px;background:currentColor}
+.alpha-link span{font-size:1.25rem}
+.alpha-link:hover{text-decoration:underline;text-underline-offset:5px}
+#participar{max-width:31rem;margin:2rem auto 1rem;text-align:left;background:#10392ff5;border-left:3px solid var(--gold);color:var(--paper);padding:clamp(1rem,4vw,1.8rem);scroll-margin-top:6rem;border-radius:0 1rem 1rem 0}
+#participar h3{font-size:clamp(1.55rem,3vw,2rem);color:#ffda93;line-height:1.12}
+#participar p{font-size:1rem;line-height:1.55;margin:.85rem 0;color:#f8f5e9}
+#participar .under{min-height:44px;text-align:left}

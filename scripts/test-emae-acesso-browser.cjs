@@ -144,7 +144,7 @@ async function test(){
     await button('Criar conta').click();
     await page.getByRole('status').waitFor();
     assert.deepEqual((await calls()).at(-1),{name:'signup',args:{email,password,
-      options:{data:{username:player},emailRedirectTo:'https://wildlens.com.br/'}}});
+      options:{data:{username:player},emailRedirectTo:origin+'/'}}});
     assert.equal(await button('Criar conta').count(),0);
     await shot('signup-result');
     await link('Voltar ao login').click();
