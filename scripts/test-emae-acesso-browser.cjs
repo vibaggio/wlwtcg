@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..'), origin='https://wildlens.test';
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const out=process.env.WL_ARTIFACTS;
 function fakeService(signedIn){
-  const session={user:{id:'test'}};
+  const session={user:{id:'test'},access_token:'recovery-fixture'};
   let current=signedIn?session:null;
   const calls=window.calls=[];
   const record=(name,args)=>calls.push({name,args});
@@ -196,7 +196,22 @@ async function test(){
       assert.deepEqual((await calls()).at(-1),{name:'reset',args:{email,options:{redirectTo:origin}}});
       assert.equal(page.url(),origin+'/');
     }
-    await page.goto(origin+'/?type=recovery');
+    for(const suffix of ['?type=recovery','?type=recovery#access_token=recovery-fixture','#type=recovery&access_token=stale']){
+      await page.goto('about:blank');
+      await page.goto(origin+'/'+suffix);
+      await button('Redefinir senha').waitFor();
+      assert.equal(await page.getByLabel('Nova senha').count(),0);
+      assert.deepEqual(await calls(),[]);
+    }
+    const recoveryLink=origin+'/#type=recovery&access_token=recovery-fixture';
+    await page.goto('about:blank');
+    await page.goto(recoveryLink);
+    await page.getByLabel('Nova senha').fill(password);
+    await page.evaluate(()=>window.emitSession({user:{id:'other'},access_token:'other'}));
+    await button('Redefinir senha').waitFor();
+    assert.deepEqual(await calls(),[]);
+    await page.goto('about:blank');
+    await page.goto(recoveryLink);
     await page.getByLabel('Nova senha').fill(password);
     await page.getByLabel('Repita a senha').fill('diferente');
     await button('Salvar senha').click();
