@@ -55,3 +55,22 @@ test('manual availability check sends a single HEAD per path, without query or r
   await assert.rejects(policy.report(async () => new Response(null, {headers: {'content-length':'0'}})), /Unavailable/);
   await assert.rejects(manual('headers').report(), /No public photos/);
 });
+
+test('Cloudflare photos stay local unless explicitly checked, without query parameters', async () => {
+  const cdn = 'https://media.wildlens.com.br/v261226-005-carta.webp';
+  const policy = manual('headers');
+  for (const size of ['carta','miniatura','ampliacao']) {
+    const source = cdn.replace('carta',size);
+    assert.equal((await photoPolicy({}).handle(route(source))).status, 200);
+  }
+  for (const suffix of ['', '?test=1']) await policy.handle(route(cdn + suffix));
+  const checked = [];
+  await policy.report(async target => {
+    checked.push(target);
+    return new Response(null, {headers:{'content-length':'999'}});
+  });
+  assert.deepEqual(checked,[cdn]);
+  assert.equal(policy.handle(route(cdn.replace('media.', 'other.'))), undefined);
+  assert.equal(policy.handle(route(cdn.replace('.webp', '.html'))), undefined);
+  assert.equal(await policy.handle(route(cdn,'GET','script')), 'abort');
+});
