@@ -457,7 +457,7 @@ function AccessFields({session,profile,lang,onChanged}){
      await fieldResult(db.auth.updateUser({password}));
      set('');confirm('');show(false);tell({area,text:t('Senha atualizada.','Password updated.')});
     }else{
-     await fieldResult(db.auth.updateUser({email:email.trim()},{emailRedirectTo:'https://wildlens.com.br/'}));
+     await fieldResult(db.auth.updateUser({email:email.trim()},{emailRedirectTo:window.location.origin+'/'}));
      update('');tell({area,text:t('Pedido enviado. Confirme pelo link no novo e-mail.','Request sent. Follow the link sent to the new email.')});
     }
    }catch(error){warn(error?.message||t('Não foi possível salvar a alteração.','Could not save this change.'))}
