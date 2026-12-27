@@ -71,7 +71,11 @@ async function shopCheckoutClient(userId){
  const session=data?.session;
  if(error||session?.user?.id!==userId||!session.access_token)throw Error('shop_session_changed');
  const token=session.access_token;
- return supabase.createClient(SUPABASE_URL,SUPABASE_ANON,{accessToken:async()=>token});
+ return supabase.createClient(SUPABASE_URL,SUPABASE_ANON,{
+  accessToken:async()=>token,
+  ...(globalThis.document?.documentElement?.dataset?.alfa==='aberto'&&globalThis.EmaeOpenLegal?.digest
+   ?{global:{headers:{'X-Client-Info':'emae/'+globalThis.EmaeOpenLegal.digest}}}:{})
+ });
 }
 function shopReceiptCards(ids,cards,userId){
  if(!Array.isArray(ids)||!ids.length||!ids.every(shopOrderUuid)||new Set(ids).size!==ids.length||
@@ -165,7 +169,7 @@ function PackOpeningDialog({lang,busy,onPause,sourceRef,returnRef,panelRef,child
      h('div',{className:'wl-envelope-receipt',ref:panelRef},children)));
 }
 function PackShop(props){return React.createElement(PackShopAccount,{...props,key:props.userId})}
-function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,allowBuy,userId,target,showShopOptions,goTrail:trail,onOpenDiary:diary}){
+function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigate:navigate,allowBuy,userId,target,showShopOptions,goTrail:trail,onOpenDiary:diary}){
  const h=shopH,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [offer,setOffer]=React.useState(null),[qty,setQty]=React.useState(1),[error,fail]=React.useState(''),[busy,lock]=React.useState(false),[reveal,setReveal]=React.useState(null),[now,tick]=React.useState(Date.now);
  const [pending,setPending]=React.useState(null),[storageReady,setStorageReady]=React.useState(false),guard=React.useRef(false);
@@ -241,6 +245,7 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
  const work=async()=>{
  const checkoutClient=await shopCheckoutClient(userId);
  let request=await shopPendingOrder(userId);
+ if(intro&&request&&!request.p_free)throw Error(t('Confira o pedido pendente na loja.','Review your pending order in the shop.'));
  setPending(request);
  // A stale resume button is never interpreted as consent for a new purchase.
  if(pending&&!request&&!another){await load();return}
@@ -336,7 +341,8 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
    t('Comprar','Buy')+' · '+count*offer.price+' '+t('moedas','coins');
  return h('section',{className:'panel wl-shop-page wl-pack-shop','data-free-only':allowBuy?undefined:'true'},
  h('div',{className:'wl-pack-catalog',inert:reveal?'':undefined},
- h('header',{className:'wl-shop-header'},h('div',null,h('h2',null,t('Loja de pacotes','Pack shop'))),showShopOptions&&onNavigate&&window.EmaeVersos&&h('button',{className:'ghost wl-shop-route',type:'button',onClick:()=>onNavigate('versos')},t('Versos de carta','Card backs')),showShopOptions&&onNavigate&&h('button',{className:'ghost wl-shop-route',type:'button',onClick:()=>onNavigate('loja')},t('Cosméticos','Cosmetics'))),
+ h('header',{className:'wl-shop-header'},h('div',null,intro?h(React.Fragment,null,h('h2',{tabIndex:-1},t('Seus primeiros pacotes','Your first packs')),
+ h('p',null,t('Abra um pacote e vire as cartas para descobrir quem chegou à sua coleção. Suas moedas ficam guardadas.','Open a pack and turn over the cards to see who joined your collection. Your coins stay yours.'))):h('h2',null,t('Loja de pacotes','Pack shop'))),showShopOptions&&onNavigate&&window.EmaeVersos&&h('button',{className:'ghost wl-shop-route',type:'button',onClick:()=>onNavigate('versos')},t('Versos de carta','Card backs')),showShopOptions&&onNavigate&&h('button',{className:'ghost wl-shop-route',type:'button',onClick:()=>onNavigate('loja')},t('Cosméticos','Cosmetics'))),
  h('div',{className:'wl-pack-shelf'},h('section',{className:'wl-pack-available','aria-labelledby':'wl-pack-available-title'},h('h3',{id:'wl-pack-available-title',className:'wl-pack-shelf-label'},waiting?t('Pacote do dia','Daily pack'):t('Disponível agora','Available now')),
  h('div',{className:'wl-pack-offer'},h('div',{className:'wl-pack-art'},h('div',{className:'wl-envelope-store'},h('img',{ref:shelfArt,src:'brand/packs/arara-fechado-v1.webp',width:560,height:909,alt:t("Pacote Ema'ẽ com uma arara-azul","Ema'ẽ pack with a hyacinth macaw"),decoding:'async',onError:e=>{e.currentTarget.hidden=true}}),h('span',{className:'wl-envelope-fallback'},"Ema'ẽ",h('small',null,t('Fauna do Brasil','Brazilian wildlife'))),typeof JournalMark==='function'&&h(JournalMark,{className:'ea-pack-band'}))),
  h('div',{className:'shop-center wl-pack-details'},h('span',{className:'wl-pack-kicker'},t('Coleção geral','General collection')),h('h3',null,t('Fauna do Brasil','Brazilian wildlife')),
@@ -358,8 +364,8 @@ function PackShopAccount({linkReceipt,lang,coins,onChanged,onNavigate:navigate,a
     nextTime&&h('time',{dateTime:nextTime.toISOString()},nextTime.toLocaleString(en?'en-US':'pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))),
    onNavigate&&h('button',{ref:buyButton,type:'button',disabled:busy,onClick:()=>onNavigate('colecao')},t('Ver coleção','View collection'))):
  h('button',{ref:buyButton,disabled:busy||!storageReady||(!pending&&(!offer||(free?!offer.basic.eligible:(!offer.paid.eligible||!allowBuy||max<1)))),onClick:()=>open()},buyLabel),error&&h('p',{role:'alert',className:'wl-shop-error'},error)))),
- h(PackLockedPreviews,{lang}))),
- reveal&&h(PackOpeningDialog,{lang,busy,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{lang,coins,onNavigate,userId,target,goTrail,onOpenDiary,onViewPack,extraPrice:free?0:offer?.price??0,freeNext:!!free,onOpenAnother:(free?offer.basic.eligible:allowBuy&&offer?.paid.eligible)?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
+ intro?h('button',{className:'ghost',type:'button',disabled:busy,onClick:()=>onNavigate('menu-jogar')},t('Conhecer os jogos','Explore the games')):h(PackLockedPreviews,{lang}))),
+ reveal&&h(PackOpeningDialog,{lang,busy,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{key:intro?reveal.requestId:undefined,intro,lang,coins,onNavigate,userId,target,goTrail,onOpenDiary,onViewPack,extraPrice:free?0:offer?.price??0,freeNext:!!free,onOpenAnother:(free?offer.basic.eligible:allowBuy&&offer?.paid.eligible)?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
 }
 
 function DepositedCard({card,lang}){

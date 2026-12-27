@@ -15,6 +15,17 @@ function packs(){
  client.auth.getSession=async()=>({data:{session:login?{user:{id},access_token:'fixture'}:null}});
  client.auth.getUser=async()=>({data:{user:{id}}});
  client.rpc=async(name,args)=>{
+  if(location.search.includes('arrival')){
+   if(name==='app_alpha_legal')return {data:{ready:true,version:args.p_version,digest:args.p_digest,
+    documents:['terms','privacy_notice','confidentiality'],complete:true,play:true}};
+   if(name==='app_my_access')return {data:{alpha_authorized:true,show_purchases:true,allow_purchases:true}};
+   if(name==='app_my_summary')return {data:[{total_cards:0}]};
+   if(name==='app_alpha_status')return {data:{claimed:!!localStorage.gift,reward_coins:1000}};
+   if(name==='app_claim_alpha_welcome'){
+    localStorage.gift=String(Number(localStorage.gift||0)+1);
+    return {data:{ok:true,coins:1000}};
+   }
+  }
   if(name==='app_my_access')return {data:{show_purchases:true,allow_purchases:true,show_ranked:false}};
   if(name==='app_shop_offer'){
    const stock={daily:fixture.paid?0:Math.max(0,2-used.size),days:fixture.days,bonus:fixture.bonus,
@@ -37,7 +48,7 @@ function packs(){
  window.orders=[];
  window.supabase.createClient=(_url,_key,opts)=>!opts?.accessToken?client:{
   async rpc(name,args){
-   if(name==='app_shop_checkout'){orders.push(args);if(args.p_free)used.add(args.p_request);return {data:samples().map(c=>c.card_id)}}
+   if(name==='app_shop_checkout'){if(location.search.includes('arrival')&&opts.global?.headers?.['X-Client-Info']!=='emae/'+EmaeOpenLegal.digest)throw Error('missing edition');orders.push(args);if(args.p_free)used.add(args.p_request);return {data:samples().map(c=>c.card_id)}}
    if(name==='app_pack_discoveries')return {data:[samples()[0].card_id]};
    throw Error(name);
   },
@@ -51,6 +62,37 @@ async function test(){
  const browser=await chromium.launch({headless:true});
  try{
   const writes=[],errors=[],scenes=[];
+  const arrival=await browser.newPage({viewport:{width:360,height:780}});
+  try{
+   arrival.setDefaultTimeout(9000);
+   arrival.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+   const html=require('node:fs').readFileSync('index.html','utf8').replace('data-alfa="fechado"','data-alfa="aberto"');
+   await routeApp(arrival,writes,packs,html);
+   await arrival.goto(origin+'?login&arrival');
+   const q=s=>arrival.locator(s);
+   await arrival.getByText('Manter meu visual',{exact:true}).click();
+   await arrival.getByText('Receber 1.000 moedas',{exact:true}).click();
+   await q('[data-arrival=packs] .ea-pack-stock').waitFor();
+   await arrival.reload();
+   await q('[data-arrival=packs] .ea-pack-stock').waitFor();
+   assert.equal(await arrival.evaluate(()=>localStorage.gift),'1');
+   assert.equal(await q('.wl-pack-locked,input[type=number]').count(),0);
+   await q('.wl-pack-details>button').click();
+   await q('.wl-envelope-trigger').click();
+   const receipt=q('.pack-opening');
+   await receipt.getByText('Revelar todas',{exact:true}).click();
+   await receipt.getByText('Abrir outro grátis',{exact:true}).click();
+   await arrival.waitForFunction(()=>orders.length===2);
+   await q('.wl-envelope-trigger').click();
+   await receipt.getByText('Revelar todas',{exact:true}).click();
+   assert.deepEqual(await arrival.evaluate(()=>orders.map(o=>[o.p_free,o.p_price])),[[true,0],[true,0]]);
+   assert.equal(await receipt.getByText(/Abrir outro/).count(),0);
+   await receipt.getByText('Conhecer os jogos',{exact:true}).click();
+   await q('.ea-hub-jogar').waitFor();
+   await arrival.reload();
+   await q('main[data-view=hoje]').waitFor();
+   assert.equal(await arrival.evaluate(()=>localStorage.gift),'1');
+  }finally{await arrival.close()}
   for(const login of [false,true]){
    const page=await browser.newPage({viewport:{width:1366,height:850},hasTouch:true});
    page.setDefaultTimeout(7000);
