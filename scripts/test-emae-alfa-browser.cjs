@@ -291,7 +291,9 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
     await btn('Manter meu visual').click();
     await btn('Receber 1.000 moedas').waitFor();
     await page.reload();
-    await btn('Receber 1.000 moedas').waitFor();await fit();
+    await btn('Receber 1.000 moedas').waitFor().catch(async err=>{
+     console.log(errors,await page.evaluate(()=>[location.search,document.body.innerText.slice(0,240),Object.keys(localStorage),calls.map(c=>c[0]).slice(-12)]));throw err;
+    });await fit();
     assert.deepEqual([writes,errors],[[],[]]);
     await page.close();
     console.log('A37 acesso e retomada OK');
