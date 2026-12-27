@@ -1,4 +1,4 @@
-// Chromium, React 18.3.1. Sem acesso ao serviço de autenticação, contas ou e-mails reais.
+// Chromium e WebKit, React 18.3.1. Sem acesso ao serviço de autenticação, contas ou e-mails reais.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path');
@@ -28,6 +28,95 @@ function fakeService(signedIn){
   };
   window.supabase={createClient:()=>({auth,rpc:name=>{record(name);return new Promise(()=>{})}})};
 }
+async function routeAuth(page,writes,session,omitted,documentHTML){
+    await page.route('**/*',route=>{
+      const req=route.request(),url=new URL(req.url()),p=url.pathname;
+      if(req.method()!=='GET'){writes.push(req.method());return route.abort()}
+      if(url.origin!==origin)return route.abort();
+      if(p==='/'){
+        const stub='<script>('+fakeService.toString()+')('+session()+')</script>';
+        return route.fulfill({contentType:'text/html',body:documentHTML.replace(/<script[^>]+data-dependency="supabase"[^>]*><\/script>/,()=>stub)});
+      }
+      if(p===omitted()||!/^\/[\w./-]+$/.test(p)||p.includes('..'))return route.abort();
+      const file=path.join(root,p);
+      return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
+    });
+}
+// A29. Simula a volta do e-mail ao Alfa sem abrir links reais ou contatar o servidor.
+async function mobileRecovery(engine){
+  const browser=await engine.launch();
+  try{
+    for(const [width,height] of [[320,568],[390,844]]){
+      const ctx=await browser.newContext({isMobile:true,hasTouch:true,locale:'pt-BR',
+        reducedMotion:'reduce',serviceWorkers:'block',viewport:{width,height}});
+      try{
+        const page=await ctx.newPage(),errors=[],writes=[];
+        page.setDefaultTimeout(10000);
+        page.on('pageerror',e=>errors.push(e.message));
+        await routeAuth(page,writes,()=>true,()=>'',html.replace('data-alfa="fechado"','data-alfa="aberto"'));
+        const calls=()=>page.evaluate(()=>window.calls);
+        const btn=name=>page.getByRole('button',{name,exact:true});
+        const callback=async suffix=>{
+          await page.goto('about:blank');
+          await page.goto(origin+'/'+suffix);
+          await page.locator('#emae-acesso[data-screen=callback]').waitFor();
+          await page.waitForFunction(()=>!location.hash&&!location.search);
+          assert.equal(page.url(),origin+'/');
+          assert.equal(await page.evaluate(()=>document.documentElement.dataset.alfa),'aberto');
+        };
+        const fits=async()=>{
+          await page.evaluate(()=>document.fonts.ready.then(()=>true));
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1 &&
+            [...document.querySelectorAll('.ea-panel input,.ea-panel button,.ea-panel h2')].every(el=>{
+              const r=el.getBoundingClientRect();
+              return r.left>=-1&&r.right<=innerWidth+1&&r.width>0;
+            })),engine.name()+' '+width+' layout');
+        };
+        const valid='#access_token=recovery-fixture&expires_in=3600&token_type=bearer&type=recovery';
+        await callback(valid);
+        const first=page.getByLabel('Nova senha',{exact:true}),repeat=page.getByLabel('Repita a senha');
+        for(const field of [first,repeat]){
+          assert.equal(await field.getAttribute('autocomplete'),'new-password');
+          assert.equal(await field.getAttribute('type'),'password');
+        }
+        await fits();
+        const password='qa-mobile-2026';
+        await first.tap();await first.fill(password);await first.press('Enter');
+        assert.ok(await repeat.evaluate(el=>document.activeElement===el));
+        await repeat.tap();await repeat.fill('diferente');
+        await repeat.press('Enter');
+        await page.locator('.ea-panel [role=alert]').waitFor();
+        assert.deepEqual(await calls(),[]);
+        await page.setViewportSize({width:height,height:width});
+        await fits();
+        await repeat.fill(password);await btn('Salvar senha').tap();
+        await page.locator('.ea-panel [role=status]').waitFor();
+        assert.deepEqual(await calls(),[{name:'update',args:{password}}]);
+        assert.equal(await first.inputValue(),'');
+        assert.equal(await repeat.inputValue(),'');
+        assert.ok(await btn('Salvar senha').isDisabled());
+        await page.setViewportSize({width,height});
+        await fits();
+        await callback(valid);
+        await first.fill(password);await repeat.fill(password);
+        await page.evaluate(()=>window.emitSession({user:{id:'other'},access_token:'other'}));
+        await btn('Redefinir senha').waitFor();
+        assert.equal(await first.count(),0);
+        assert.deepEqual(await calls(),[]);
+        await callback('#error=access_denied&error_code=otp_expired&type=recovery');
+        await fits();
+        const email='conta@example.test';
+        await page.getByLabel('Seu email').fill(email);
+        await btn('Redefinir senha').tap();
+        await page.locator('.ea-panel [role=status]').waitFor();
+        assert.deepEqual(await calls(),[{name:'reset',args:{email,options:{redirectTo:origin}}}]);
+        assert.deepEqual(errors,[]);
+        assert.deepEqual(writes,[]);
+        console.log('A29 OK',engine.name(),width,'toque, teclado, rotação, troca de sessão e link expirado');
+      }finally{await ctx.close()}
+    }
+  }finally{await browser.close()}
+}
 async function test(){
   const browser=await chromium.launch({headless:true});
   try {
@@ -36,18 +125,7 @@ async function test(){
     const errors=[],writes=[];
     let signedIn=false,missing='';
     page.on('pageerror',e=>errors.push(e.message));
-    await page.route('**/*',route=>{
-      const req=route.request(),url=new URL(req.url()),p=url.pathname;
-      if(req.method()!=='GET'){writes.push(req.method());return route.abort()}
-      if(url.origin!==origin)return route.abort();
-      if(p==='/'){
-        const stub='<script>('+fakeService.toString()+')('+signedIn+')</script>';
-        return route.fulfill({contentType:'text/html',body:html.replace(/<script[^>]+data-dependency="supabase"[^>]*><\/script>/,()=>stub)});
-      }
-      if(p===missing||!/^\/[\w./-]+$/.test(p)||p.includes('..'))return route.abort();
-      const file=path.join(root,p);
-      return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
-    });
+    await routeAuth(page,writes,()=>signedIn,()=>missing,html);
     const q=s=>page.locator(s);
     const button=name=>page.getByRole('button',{name,exact:true});
     const link=name=>page.getByRole('link',{name,exact:true});
@@ -248,4 +326,4 @@ async function test(){
     assert.deepEqual(errors,[]);
   } finally {await browser.close()}
 }
-test().catch(err=>{console.error(err);process.exitCode=1});
+(process.argv.includes('--webkit')?mobileRecovery(require('playwright').webkit):test().then(()=>mobileRecovery(chromium))).catch(err=>{console.error(err);process.exitCode=1});
