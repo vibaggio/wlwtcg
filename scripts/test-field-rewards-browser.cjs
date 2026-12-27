@@ -86,8 +86,11 @@ function mock(){
  await page.keyboard.press('Escape');
  await page.setViewportSize({width:320,height:700});
  await page.evaluate(()=>{
-  const host=document.querySelector('#root').appendChild(document.createElement('div'));
-  host.id='duel-test';
+  // Mount the standalone component in its own view, away from the previous profile's fixed nav.
+  const host=document.createElement('main');
+  host.id='root';
+  document.body.replaceChildren(host);
+  window.scrollTo(0,0);
   const root=ReactDOM.createRoot(host);
   window.signals=[];
   const client={rpc:async(name,{p_game,p_item})=>{
