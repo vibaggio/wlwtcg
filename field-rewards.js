@@ -336,7 +336,8 @@ window.FieldRewards=(()=>{
   const [mode,setMode]=useState('off'),[open,expand]=useState(false);
   const [rival,receive]=useState(null),[waiting,wait]=useState(false),[error,fail]=useState(false);
   const [busy,lock]=useState(false),writing=useRef(false),seq=useRef(0),muted=useRef(false);
-  const active=mode!=='off', ready=mode==='ready';
+  const active=mode!=='off', ready=mode==='ready', done=beat?.phase==='done';
+  const expires=useRef(null);
   async function sync(item){
    const action=!!item;
    if(writing.current||(!action&&(document.hidden||muted.current)))return;
@@ -352,7 +353,10 @@ window.FieldRewards=(()=>{
     if(error||typeof data?.enabled!=='boolean')throw Error();
     setMode(data.enabled?(data.ready?'ready':'waiting'):'off');
     if(!data.ready)expand(false);
-    receive(!muted.current&&data.ready&&greetings.has(data.rival)?data.rival:null);
+    clearTimeout(expires.current);
+    const show=!muted.current&&data.ready&&greetings.has(data.rival);
+    receive(show?data.rival:null);
+    if(show)expires.current=setTimeout(()=>receive(null),Math.min(8000,data.ttl??8000));
     if(data.sent){wait(true);expand(false)}
     if(action&&data.wait)fail('wait');
    }catch{
@@ -362,10 +366,16 @@ window.FieldRewards=(()=>{
     }
    }finally{if(action){writing.current=false;lock(false)}}
   }
-  useEffect(()=>()=>{seq.current++},[]);
+  useEffect(()=>()=>{seq.current++;clearTimeout(expires.current)},[]);
   useEffect(()=>{if(game&&(active||seq.current===0))sync()},[game,beat]);
   useEffect(()=>{if(waiting){const id=setTimeout(()=>wait(false),8100);return()=>clearTimeout(id)}},[waiting]);
-  useEffect(()=>{if(rival){const id=setTimeout(()=>receive(null),8000);return()=>clearTimeout(id)}},[rival]);
+  // The normal room heartbeat slows to 15 s after the score. Catch goodbyes briefly.
+  useEffect(()=>{
+   if(!active||!done)return;
+   const pulse=setInterval(()=>sync(),3800);
+   const stop=setTimeout(()=>clearInterval(pulse),60000);
+   return ()=>{clearInterval(pulse);clearTimeout(stop)};
+  },[active,done]);
   if(!game)return null;
   function bubble(key){
    const [art,pt,english]=greetings.get(key);

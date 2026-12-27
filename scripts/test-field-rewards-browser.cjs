@@ -86,13 +86,15 @@ function mock(){
  await page.keyboard.press('Escape');
  await page.setViewportSize({width:320,height:700});
  await page.evaluate(()=>{
-  const root=ReactDOM.createRoot(document.body.appendChild(document.createElement('div')));
+  const host=document.querySelector('#root').appendChild(document.createElement('div'));
+  host.id='duel-test';
+  const root=ReactDOM.createRoot(host);
   window.signals=[];
   const client={rpc:async(name,{p_game,p_item})=>{
    if(name!=='app_quiz_react'||p_game!=='duo')throw Error();
    signals.push(p_item);
    const enabled=!!p_item&&p_item!=='mute';
-   return {data:{enabled,ready:enabled,rival:enabled?'boa':null,sent:p_item==='valeu'}};
+   return {data:{enabled,ready:enabled,rival:enabled?'boa':null,ttl:8000,sent:p_item==='valeu'}};
   }};
   root.render(React.createElement(FieldRewards.Signal,{client,game:'duo'}));
  });
@@ -102,7 +104,12 @@ function mock(){
  await buttons.getByText('Ativar reações neste duelo').click();
  await buttons.getByText('Reagir',{exact:true}).click();
  assert.equal(await buttons.locator('.fr-choices button').count(),6);
- assert.ok(await buttons.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ for(const width of [320,360,412,768]){
+  await page.setViewportSize({width,height:710});
+  assert.ok(await buttons.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ }
+ await buttons.scrollIntoViewIfNeeded();
+ await shot('duel');
  await buttons.getByText('Valeu!',{exact:true}).click();
  await buttons.getByText('Enviada!').waitFor();
  await buttons.getByText('Silenciar').click();
