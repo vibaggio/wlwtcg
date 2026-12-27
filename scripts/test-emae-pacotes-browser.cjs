@@ -7,7 +7,9 @@ const out=process.env.WL_ARTIFACTS,photos=process.env.WL_PACK_PHOTOS;
 function packs(){
  const client=window.supabase.createClient();
  const id='00000000-0000-4000-8000-000000000001';
- const login=new URLSearchParams(location.search).has('login');
+ if(location.search.includes('arrival')&&new URLSearchParams(location.search).has('login'))sessionStorage.firstVisit='yes';
+ const firstVisit=sessionStorage.firstVisit==='yes';
+ const login=firstVisit||new URLSearchParams(location.search).has('login');
  const rpc=client.rpc;
  const used=new Set();
  fixture.days=4;fixture.bonus=0;
@@ -15,7 +17,7 @@ function packs(){
  client.auth.getSession=async()=>({data:{session:login?{user:{id},access_token:'fixture'}:null}});
  client.auth.getUser=async()=>({data:{user:{id}}});
  client.rpc=async(name,args)=>{
-  if(location.search.includes('arrival')){
+  if(firstVisit){
    if(name==='app_alpha_legal')return {data:{ready:true,version:args.p_version,digest:args.p_digest,
     documents:['terms','privacy_notice','confidentiality'],complete:true,play:true}};
    if(name==='app_my_access')return {data:{alpha_authorized:true,show_purchases:true,allow_purchases:true}};
@@ -48,7 +50,7 @@ function packs(){
  window.orders=[];
  window.supabase.createClient=(_url,_key,opts)=>!opts?.accessToken?client:{
   async rpc(name,args){
-   if(name==='app_shop_checkout'){if(location.search.includes('arrival')&&document.documentElement.dataset.alfa==='aberto'&&opts.global?.headers?.['X-Client-Info']!=='emae/'+EmaeOpenLegal.digest)throw Error('missing edition');orders.push(args);if(args.p_free)used.add(args.p_request);return {data:samples().map(c=>c.card_id)}}
+   if(name==='app_shop_checkout'){if(firstVisit&&document.documentElement.dataset.alfa==='aberto'&&opts.global?.headers?.['X-Client-Info']!=='emae/'+EmaeOpenLegal.digest)throw Error('missing edition');orders.push(args);if(args.p_free)used.add(args.p_request);return {data:samples().map(c=>c.card_id)}}
    if(name==='app_pack_discoveries')return {data:[samples()[0].card_id]};
    throw Error(name);
   },
@@ -75,6 +77,9 @@ async function test(){
    await arrival.getByText('Receber 1.000 moedas',{exact:true}).click();
    await q('[data-arrival=packs] .ea-pack-stock').waitFor();
    await arrival.reload();
+   console.log(edition,await arrival.evaluate(()=>[location.search,localStorage.gift,localStorage.getItem("emae_first_packs_00000000-0000-4000-8000-000000000001")]));
+   await arrival.waitForTimeout(450);
+   console.log(await arrival.evaluate(()=>document.body.innerText.slice(0,180)));
    await q('[data-arrival=packs] .ea-pack-stock').waitFor();
    assert.equal(await arrival.evaluate(()=>localStorage.gift),'1');
    assert.equal(await q('.wl-pack-locked,input[type=number]').count(),0);
