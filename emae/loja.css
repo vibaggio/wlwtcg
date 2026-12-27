@@ -79,3 +79,41 @@ body:has(#root main[data-view=loja])>.fs-modal.fs-small {
 #root .wl-book .ea-wallet summary span {float:right; margin-left:5px; color:var(--ea-soft)}
 #root .wl-book .ea-wallet p {margin:0 0 12px; font:400 .93rem/1.4 var(--ea-sans)}
 #root .wl-book .fs-balance[data-currency=petals] {background:#f9e2de; color:#722d40}
+
+/* A grade depende da largura da prateleira, não da última palavra da linha. */
+#root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root {
+  & .fs-rack {container-type:inline-size;container-name:catalog;min-width:0}
+  & .fs-rack>.fs-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch;gap:6px}
+  & .fs-rack>.fs-tabs .fs-tab {width:100%;min-width:0;min-height:44px;line-height:1.18;padding:7px 3px;font-size:.88rem;white-space:normal;overflow-wrap:anywhere}
+  & .fs-rack>.fs-tabs .fs-tab[aria-pressed=true]{font-weight:800}
+  & .fs-preview {scroll-margin-top:96px;min-width:0}
+  & .fs-group-title,& .fs-extras h3 {color:var(--ea-ink);font:700 1.24rem/1.18 var(--ea-serif);margin:0;letter-spacing:-.02em}
+  & .fs-extras {display:grid;gap:12px;min-width:0;margin-top:4px}
+  & .fs-extras+.fs-extras,& .fs-catalog+.fs-extras,& .fs-catalog+.fs-group-title {padding-top:16px;border-top:1px solid var(--ea-line)}
+  & .fs-extras .fs-art>svg,& .fs-extras .fs-art>canvas {width:76%;height:auto;max-height:100%}
+  & .fs-decoration {grid-template-columns:minmax(0,1fr);container-type:inline-size}
+  & .fr-shop {--fr-faint:var(--ea-panel);--fr-line:var(--ea-line);--fr-muted:var(--ea-soft);color:var(--ea-ink);overflow-wrap:anywhere;min-width:0}
+  & .fr-shop .fr-main {grid-template-columns:minmax(0,1fr);gap:12px}
+  & .fr-shop .fr-identity span {min-width:0}
+  & .fr-shop .fr-identity b {font-size:1rem;overflow-wrap:anywhere}
+  & .fr-shop .fr-story {min-width:0;padding:4px}
+  & .fr-shop .fr-story h3 {font:700 1.35rem/1.16 var(--ea-serif);margin:4px 0}
+  & .fr-shop .fr-story p,& .fr-shop .fr-actions small {font:400 .92rem/1.4 var(--ea-sans);margin:4px 0;color:var(--ea-soft)}
+  & .fr-shop .fr-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  & .fr-shop button {flex:1 1 auto;white-space:normal;padding:8px 10px;min-width:0;overflow-wrap:anywhere}
+  & .fr-shop .fr-primary {background:#ffce77;color:#10372c;font-weight:800;border:1px solid #e8b456}
+  & .fr-shop .fr-primary:disabled {background:var(--ea-panel);color:var(--ea-soft);border-color:var(--ea-line)}
+  & .fs-empty {display:grid;gap:10px}
+}
+@container catalog (min-width:27rem){
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root .fs-rack>.fs-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container catalog (min-width:42rem){
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root .fs-rack>.fs-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@container catalog (max-width:17.99rem){
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root .fs-rack>.fs-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (min-width:28rem){
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root .fr-shop .fr-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}

@@ -194,7 +194,13 @@ window.FieldRewards=(()=>{
    ['insetos','borboletas'].includes(k)?(en?'Paste a species, finish a non-practice quiz and photograph a species.':'Cole uma espécie, conclua um quiz fora do treino e fotografe uma espécie.'):
    entries[k].go?entries[k].note[+en]:(en?'Cosmetics shop':'Loja de cosméticos')))));
  }
- function Gallery({initial,close}){
+ // The store lists only cosmetic stock. Achievement-only rewards stay in the gallery.
+ function stock(data){
+  if(!data?.showShop||!validWallet(data))return [];
+  return Object.keys(shop).flatMap(slot=>shop[slot].map(([id])=>entries[id]))
+   .filter(({id})=>data.owned[id]||(Number.isSafeInteger(data.prices[id])&&data.prices[id]>0));
+ }
+ function Gallery({initial,close,inline=false,allowed=true,outfit}){
   const {t,en,data:d,wear,profile,navigate,call,still,motion,busy,fault}=current();
   const [id,select]=useState(initial),[step,preview]=useState(0),[ask,confirm]=useState(false),[info,say]=useState('');
   const [scene,change]=useState(null),dialog=useRef(),scroller=useRef(),confirmButton=useRef();
@@ -205,13 +211,13 @@ window.FieldRewards=(()=>{
   const choices=keys.filter(k=>entries[k].slot===slot&&available(k));
   const pic={...wear,[slot]:id,stage:plant||id==='g27frame'?stage:wear.stage};
   const base=FieldStudio.sceneOf(profile.character);
-  const cfg={...profile.character,scene:scene??(pic.effect==='vaga-lumes'&&![2,8].includes(base)?2:base)};
+  const cfg={...(outfit||profile.character),scene:scene??outfit?.scene??(pic.effect==='vaga-lumes'&&![2,8].includes(base)?2:base)};
   if(slot==='camera')cfg.mao='camera';
   const trim=['mat','cover','display','opening','reaction'].includes(slot);
-  const blocked=!validWallet(d)||!d.canBuy||price>d.balance||(slot==='camera'&&!d.camera);
-  useEffect(()=>{const el=dialog.current;el.showModal();return ()=>el.close()},[]);
+  const blocked=!allowed||!validWallet(d)||!d.canBuy||price>d.balance||(slot==='camera'&&!d.camera);
+  useEffect(()=>{if(inline)return;const el=dialog.current;el.showModal();return ()=>el.close()},[inline]);
   useEffect(()=>{if(ask)confirmButton.current?.focus()},[ask]);
-  React.useLayoutEffect(()=>{const tab=dialog.current.querySelector('nav [aria-pressed=true]');tab?.scrollIntoView({block:'nearest',inline:'nearest'})},[slot]);
+  React.useLayoutEffect(()=>{if(inline)return;const tab=dialog.current.querySelector('nav [aria-pressed=true]');tab?.scrollIntoView({block:'nearest',inline:'nearest'})},[slot]);
   function pick(k){
    if(busy||ask)return;
    select(k);preview(0);say('');change(null);
@@ -248,23 +254,16 @@ window.FieldRewards=(()=>{
     own?button(using?t('Remover','Remove'):plant?t('Equipar · ','Equip · ')+phase[own-1][+en]:t('Equipar','Equip'),()=>act(using?'remove':'equip'),{className:'fr-primary'}):
     price?button(t('Comprar por ','Buy for ')+price+t(' Pétalas',' Petals'),()=>{say('');confirm(true)},{className:'fr-primary',disabled:busy||blocked}):
     goal(go)?button(goal(go),()=>route(go),{className:'fr-primary'}):null,
-    price&&!own&&blocked&&h('small',null,!d.canBuy?t('Compras indisponíveis nesta conta.','Purchases are unavailable on this account.'):
+    price&&!own&&blocked&&h('small',null,(!allowed||!d.canBuy)?t('Compras indisponíveis nesta conta.','Purchases are unavailable on this account.'):
      slot==='camera'&&!d.camera?t('Adquira a Câmera antes de comprar um acabamento.','Get the Camera before buying a finish.'):t('Faltam '+(price-d.balance)+' Pétalas.','You need '+(price-d.balance)+' more Petals.')));
   const challenge=id==='insetos'?h('div',{className:'fr-bugs'},[
    ['albuns','Besouro · Cole uma espécie','Beetle · Paste a species'],['quiz','Abelha · Complete um quiz fora do treino','Bee · Complete a non-practice quiz'],
    ['trilhas','Borboleta · Fotografe uma espécie','Butterfly · Photograph a species']].map(([to,pt,eg],i)=>button(h(React.Fragment,null,h(Bug,{i}),t(pt,eg),d.insects[i]?' ✓':' ›'),()=>route(to),{key:to,disabled:ask||busy,'data-done':d.insects[i]}))):null;
-  return h('dialog',{ref:dialog,className:'fr-dialog','aria-label':t('Coleções de campo','Field collections'),
-    onCancel:e=>{e.preventDefault();if(!busy)ask?confirm(false):close()}},
-    h('header',null,h('h2',null,t('Coleções de campo','Field collections')),
-     d.showShop&&validWallet(d)&&h('b',null,d.balance+t(' Pétalas',' Petals')),button('×',close,{'aria-label':t('Fechar','Close')})),
-    h('nav',{'aria-label':t('Categorias','Categories')},tabs.map(group=>button(fields[group][+en],
-     ()=>pick(keys.find(k=>entries[k].slot===group&&available(k))),{key:group,'aria-pressed':slot===group,disabled:ask||busy}))),
-    h('div',{className:'fr-scroll',ref:scroller},
-     h('div',{className:'fr-main'},
+  const panel=h('div',{className:'fr-main'},
       h('div',{className:'fr-preview'},
        trim?h('div',{className:'fr-trim',key:id,['data-'+slot]:id},small(id)):h(Scene,{cfg,wear:pic,still}),
-       h(Identity,{wear:pic,name:profile.username,en}),
-       !trim&&h('div',{className:'fr-scene-tools'},
+       (!inline||slot==='frame')&&h(Identity,{wear:pic,name:profile.username,en}),
+       !trim&&!inline&&h('div',{className:'fr-scene-tools'},
         button(cfg.scene===2?t('Ver de dia','Daytime'):t('Ver à noite','Nighttime'),()=>change(cfg.scene===2?0:2),{disabled:ask||busy}),
         button(still?t('Ativar movimento','Play'):t('Pausar movimento','Pause'),motion,{disabled:ask||busy}))),
       h('div',{className:'fr-story'},h('small',null,fields[slot][+en]+' · '+(price?(own?t('Já obtido','Owned'):t('Loja','Shop')):t('Conquista gratuita','Free reward'))),
@@ -276,7 +275,16 @@ window.FieldRewards=(()=>{
        prompt,
        h('span',{role:'status'},busy?t('Aguarde…','Working…'):info),
        fault&&h('div',{role:'alert'},t('Confira seus itens antes de tentar de novo.','Check your items before trying again.'),
-        button(t('Atualizar','Refresh'),()=>call())))),
+        button(t('Atualizar','Refresh'),()=>call()))));
+  if(inline)return h('div',{className:'fr-shop','data-preview':id},panel);
+  return h('dialog',{ref:dialog,className:'fr-dialog','aria-label':t('Coleções de campo','Field collections'),
+    onCancel:e=>{e.preventDefault();if(!busy)ask?confirm(false):close()}},
+    h('header',null,h('h2',null,t('Coleções de campo','Field collections')),
+     d.showShop&&validWallet(d)&&h('b',null,d.balance+t(' Pétalas',' Petals')),button('×',close,{'aria-label':t('Fechar','Close')})),
+    h('nav',{'aria-label':t('Categorias','Categories')},tabs.map(group=>button(fields[group][+en],
+     ()=>pick(keys.find(k=>entries[k].slot===group&&available(k))),{key:group,'aria-pressed':slot===group,disabled:ask||busy}))),
+    h('div',{className:'fr-scroll',ref:scroller},
+     panel,
      h('div',{className:'fr-grid'},choices.map(bead)),
      themes[id]&&h('section',{className:'fr-theme'},h('h3',null,t('Combine com','Pairs with')),
       h('p',null,t('O desafio libera o selo. As peças da loja são opcionais.','The challenge unlocks a stamp. Shop items are optional.')),
@@ -313,5 +321,5 @@ window.FieldRewards=(()=>{
     error?c.t('Tente novamente','Try again'):waiting?c.t('Enviado','Sent'):entries[mine].name[+c.en]),
    rival&&h('span',{role:'status'},small(rival),c.t('Rival','Opponent')+' · '+entries[rival]?.name[+c.en]));
  }
- return {Provider,Entry,Wallet,validWallet,Hint,Details,Scene,Identity,Signal,useWear,useDisplays,current,notify,entries};
+ return {Provider,Entry,Wallet,stock,fields,ShopPreview:Gallery,validWallet,Hint,Details,Scene,Identity,Signal,useWear,useDisplays,current,notify,entries};
 })();

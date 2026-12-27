@@ -486,7 +486,7 @@ function AccessFields({session,profile,lang,onChanged}){
 function SettingsTab({session,profile,profileTab,onChanged,lang,onNavigate=fieldAccountNav.go,editInitially=fieldAccountNav.editing()}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const memo=globalThis.EmaeMobile?.useNavigation()?.memo;
- const [page,setPage]=React.useState(editInitially?'access':memo?.account||'profile');
+ const [page,setPage]=React.useState(editInitially?'access':['family','access'].includes(memo?.account)?memo.account:'profile');
  React.useLayoutEffect(()=>{if(memo)memo.account=page},[page,memo]);
  // O atalho do menu também volta ao perfil a partir das abas Acesso e Família.
  React.useImperativeHandle(profileTab,()=>()=>setPage('profile'),[]);
@@ -500,12 +500,10 @@ function SettingsTab({session,profile,profileTab,onChanged,lang,onNavigate=field
   h('header',null,h('h1',null,t('Minha conta','My account')),
    h('emae-instalar',{lang:en?'en':'pt-BR',hidden:true})),
   h('div',{className:'ea-sections',role:'group',ref:tabs,'aria-label':t('Conta','Account')},
-   [['profile',t('Perfil','Profile')],['access',t('Acesso','Sign-in')],['family',t('Família','Family')],
-    ...(typeof EmaePhotography==='function'?[['photo',t('Fotografia','Photography')]]:[])].map(([id,title])=>
+   [['profile',t('Perfil','Profile')],['access',t('Acesso','Sign-in')],['family',t('Família','Family')]].map(([id,title])=>
     h('button',{type:'button',key:id,'data-page':id,'aria-pressed':page===id,onClick:()=>setPage(id)},title))),
   page==='profile'&&(profile?.username?h(MyProfileHeader,{session,profile,onNavigate,onProfileChanged:onChanged,lang,edit,section}):
    h('button',{onClick:edit},t('Escolher nome no jogo','Choose an in-game name'))),
   page==='access'&&h(AccessFields,{session,profile,onChanged,lang}),
-  page==='family'&&h(FamilyPanel,{lang}),
-  page==='photo'&&h(EmaePhotography,{lang,user:session.user.id,key:session.user.id}));
+  page==='family'&&h(FamilyPanel,{lang}));
 }

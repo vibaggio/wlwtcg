@@ -251,8 +251,7 @@ function Config({account,data,close,save,busy,lang,settings,live}){
   h('input',{type:'checkbox',checked:draft[key],disabled:busy,onChange:e=>change({...draft,[key]:e.target.checked})}));
  return h(F,null,h(ScrollForm,{busy},
   account.section&&h('div',{className:'ep-shortcuts'},
-   [['access',t('Acesso','Sign-in')],['family',t('Família','Family')],
-    ...(typeof EmaePhotography==='function'?[['photo',t('Fotografia','Photography')]]:[])].map(([id,title])=>
+   [['access',t('Acesso','Sign-in')],['family',t('Família','Family')]].map(([id,title])=>
     button('ep-neutral',title,()=>{close();account.section(id)},{key:id,disabled:busy}))),
   h('h3',null,t('Capa do perfil público','Public profile cover')),
   switcher(draft.cover,cover=>change({...draft,cover}),t),

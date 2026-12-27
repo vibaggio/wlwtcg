@@ -188,6 +188,9 @@
       h('svg',{width:24,height:24,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.65,strokeLinecap:'round',strokeLinejoin:'round'},
         h('path',{d:'M5 3h14v18l-4-2-3 2-3-2-4 2ZM9 8h6m-6 4h6m-6 4h3'})));
     if(key==='calendar')return h('span',{className:'ea-art','aria-hidden':true},h(EmaeCalendar.Icon,{}));
+    if(key==='photographer')return h('span',{className:'ea-art','aria-hidden':true},
+      h('svg',{viewBox:'0 0 24 24',stroke:'currentColor',strokeWidth:1.7,fill:'none',strokeLinecap:'round'},
+        h('path',{d:'M12 21v-7C12 7 16 4 22 4c0 6-3 10-10 10Zm0 3C5 17 2 13 2 7c6 0 10 4 10 10ZM8 21h8'})));
     if(key==='profile')return h('span',{className:'ea-art','aria-hidden':true},icon('conta'));
     if(key==='loja')return h('span',{className:'ea-art ea-look','aria-hidden':true},h(PersonalLook,{character:profile?.character}));
     if(key==='versos'||key==='mine')return h('span',{className:'ea-art ea-fan','aria-hidden':true},
@@ -242,6 +245,7 @@
     if(!hub||!group)return heading;
     const options=new Map(group.items.map(item=>[item.key,item]));
     const subtitles={
+      photographer:t('Fotografia, arte e propostas','Photography, art and proposals'),
       jogar:t('Super Trunfo · 5 cartas','Super Trump · 5 cards'),trilhas:t('Fotografia de natureza','Wildlife photography'),
       quiz:t('Individual ou em duelo','Solo or head-to-head'),caderno:t('Conservação','Conservation · PT'),
       pacotes:t('Abrir e descobrir cartas','Open and discover cards'),loja:t('Experimentar conjuntos','Try on sets'),

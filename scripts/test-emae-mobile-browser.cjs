@@ -241,9 +241,9 @@ async function check(browser,flags={}){
     await tap('dialog [data-hair=violeta]');
     await tap('dialog .ea-bridge');await view('loja');
     const shopTabs=q('main .wl-cosmetics-shop .fs-rack > .fs-tabs');
-    await shopTabs.getByRole('button',{name:'Conjuntos',pressed:true}).waitFor();
+    await shopTabs.getByRole('button',{name:'Tudo',pressed:true}).waitFor();
     assert.deepEqual(await shopTabs.locator('button').allTextContents(),
-      ['Conjuntos','Cenários','Tudo','Roupas','Cabeça','Óculos','Mãos']);
+      ['Tudo','Conjuntos','Cenários','Roupas','Cabeça','Óculos','Mãos','Câmeras','Molduras','Capas','Efeitos','Mais itens']);
     assert.equal(await q('main [data-hair]').count(),0);
     await tap('main .ea-bridge');await overlay();
     await q('dialog [data-hair=violeta][aria-pressed=true]').waitFor();

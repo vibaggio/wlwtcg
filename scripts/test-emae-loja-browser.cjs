@@ -15,6 +15,11 @@ function storeService(){
   return from(table);
  };
  api.rpc=async(name,args)=>{
+   if(name==='app_field_rewards'&&['view','today'].includes(args.p_action))
+     return {data:{currency:'petals',balance:145,showShop:shop.rights.show_purchases,canBuy:shop.rights.allow_purchases,
+       wear:{},owned:{},progress:{},prices:{penas:60,chuva:40,couro:50,'cam-musgo':80,cortica:70,plumas:40,madeira:35,uau:55}}};
+   if(name==='app_photo_desk')return {data:{items:[],canLicense:false}};
+   if(name==='app_send_feedback'){shop.contacts.push(args);return {data:'fixture-message'}}
    if(name==='app_timed_expedition'&&!args?.p_action){
     const result=await rpc(name,args);return {data:{...result.data,price:5,owned:['tripod']}};
    }
@@ -97,11 +102,61 @@ async function test(){
   await checkNotice(false);
   await go('loja');await q('.fs-look').first().waitFor();
   await sizes('cosmetics');
+  const filters=q('.fs-rack>.fs-tabs button');
+  assert.equal(await filters.first().textContent(),'Tudo');
+  assert.equal(await filters.first().getAttribute('aria-pressed'),'true');
+  for(const w of widths){
+    await fit(w);
+    assert.ok(await filters.evaluateAll(tabs=>['width','height'].every(dim=>{
+      const sizes=tabs.map(el=>el.getBoundingClientRect()[dim]);
+      return Math.max(...sizes)-Math.min(...sizes)<1;
+    })),'Equal filters at '+w);
+  }
+  assert.equal(await q('.fr-entry[data-place=shop]').count(),0);
+  assert.equal(await q('[data-cosmetic]').count(),8);
+  for(const [tab,id] of [['Molduras','penas'],['Capas','couro'],['Efeitos','chuva'],['Mais itens','plumas'],['Câmeras','cam-musgo']]){
+    await button(tab).click();await q('[data-cosmetic="'+id+'"]').click();
+    await q('.fr-shop[data-preview="'+id+'"]').waitFor();
+    assert.equal(await q('dialog.fr-dialog[open]').count(),0);
+    await fit(320);await fit(390);await fit(1366);
+    if(id==='chuva'){
+      await q('.fr-shop .fr-primary').click();await q('.fr-check').waitFor();
+      assert.match(await q('.fr-check').innerText(),/105 Pétalas/);
+      await q('.fr-check').getByText('Cancelar').click();
+    }
+    if(id==='cam-musgo')assert.ok(await q('.fr-shop .fr-primary').isDisabled());
+  }
+  await button('Tudo').click();
+  assert.equal(await q('.fr-shop').count(),0);
   await q('.fs-look').first().click();
   await button('Comprar por 120 Pétalas').click();
   await fit(320);await shot('cosmetic-confirm');await page.keyboard.press('Escape');
   assert.deepEqual(await events(),[]);
   await fit(1366);assert.equal(await button('Expedição').count(),0);
+  await page.evaluate(()=>shop.contacts=[]);
+  await q('.ea-tabs [data-group=mais]').click();
+  await q('[data-to=photographer]').filter({hasText:'Quero ser parceiro'}).click();
+  await q('.ea-partners').waitFor();await fit(320);
+  await q('[aria-controls=part-photo]').click();
+  await q('#part-photo .ep-panel').waitFor();await fit(390);
+  await q('[aria-controls=part-artist]').click();
+  await q('#part-artist textarea').fill('Ilustro aves do Cerrado.');
+  await q('#part-artist input').fill('javascript:test');
+  await q('#part-artist button').click();await q('#part-artist [role=alert]').waitFor();
+  await q('#part-artist input').fill('https://example.org/arte');
+  await q('[aria-controls=part-proposal]').click();
+  await q('#part-proposal textarea').fill('Uma exposição de natureza na escola.');
+  await fit(320);await fit(1366);
+  assert.deepEqual(await page.evaluate(()=>shop.contacts),[]);
+  for(const type of ['proposal','artist']){
+   if(type==='artist')await q('[aria-controls=part-artist]').click();
+   await q('#part-'+type+' button').evaluate(el=>{el.click();el.click()});
+   await q('#part-'+type+' [role=status]').waitFor();
+  }
+  const contacts=await page.evaluate(()=>shop.contacts);
+  assert.deepEqual(contacts.map(c=>c.p_context.kind),['proposal','artist']);
+  assert.match(contacts[1].p_message,/Ilustro aves.*\nhttps:\/\/example.org\/arte/);
+  await q('.ea-return').click();await q('.ea-hub-mais').waitFor();
   assert.equal(await q('.fs-gear').count(),0);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
   await go('pacotes');await q('.wl-shop-header').waitFor();

@@ -177,8 +177,8 @@ async function load(p) {
           await fit(view + ' ' + width + ' ' + lang);
           if (view === 'shop') {
             assert.deepEqual(await categories(), lang === 'en'
-              ? ['Sets', 'Scenes', 'All', 'Clothes', 'Headwear', 'Eyewear', 'Hands']
-              : ['Conjuntos', 'Cenários', 'Tudo', 'Roupas', 'Cabeça', 'Óculos', 'Mãos']);
+              ? ['All','Sets','Scenes','Clothes','Headwear','Eyewear','Hands','Cameras','Frames','Covers','Effects','More items']
+              : ['Tudo','Conjuntos','Cenários','Roupas','Cabeça','Óculos','Mãos','Câmeras','Molduras','Capas','Efeitos','Mais itens']);
             assert.equal(await loc('.fs-look').count(), 6);
             await click('.fs-look');
             await fit('preview ' + width);
@@ -360,6 +360,8 @@ async function load(p) {
     await click('[data-hair=violeta]');
     await fit('hair palette');
     await click('.ea-bridge');
+    assert.equal(await button('Tudo').getAttribute('aria-pressed'), 'true');
+    await button('Conjuntos').click();
     await click('[data-look=sertao]');
     assert.equal(await button('Conjuntos').getAttribute('aria-pressed'), 'true');
     assert.equal(await loc('[data-hair]').count(), 0);

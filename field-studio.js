@@ -10,7 +10,11 @@ const FieldStudio = (() => {
     cabeca: ['Cabeça', 'Headwear'],
     olhos: ['Óculos', 'Eyewear'],
     mao: ['Mãos', 'Hands'],
-    gear: ['Expedição', 'Expedition'],
+    frame: ['Molduras','Frames'],
+    cover: ['Capas','Covers'],
+    effect: ['Efeitos','Effects'],
+    camera: ['Câmeras','Cameras'],
+    more: ['Mais itens','More items'],
     looks: ['Conjuntos', 'Sets'],
     scene: ['Cenários', 'Scenes'],
     hair: ['Cabelo', 'Hair'],
@@ -134,7 +138,8 @@ const FieldStudio = (() => {
   const free = ['shape','stance','hair','skin','details'];
   const sharedCategories = [...slots, 'scene'];
   const personalCategories = [...free, ...sharedCategories];
-  const shopCategories = ['looks', 'scene', 'all', ...slots];
+  const accents = ['camera','frame','cover','effect','more'];
+  const shopCategories = ['all','looks','scene',...slots,...accents];
   // Preview-only fallback during rollout. The server supplies the purchasable sets.
   const looks = [
     ['Safari fotográfico', 'Photo safari', 0, 'colete', 'chapeu', 'none', 'camera'],
@@ -694,6 +699,18 @@ const FieldStudio = (() => {
       t = tr(en),
       { busy, run } = useLock();
     const previewRef = useRef(null);
+    const [decoration,tryOn] = useState(null);
+    function revealPreview(){
+      requestAnimationFrame(()=>{
+        const panel=previewRef.current;
+        if(!panel)return;
+        const r=panel.getBoundingClientRect();
+        if(r.top<76||r.bottom>innerHeight-74){
+          panel.focus({preventScroll:true});
+          panel.scrollIntoView({block:'start',inline:'nearest'});
+        }
+      });
+    }
     const rewards = globalThis.FieldRewards?.current();
     const equippedCamera = rewards?.wear?.camera;
     const nav = globalThis.EmaeMobile?.useNavigation();
@@ -764,6 +781,10 @@ const FieldStudio = (() => {
       bySlot = (slot, key) => all.find((i) => i.slot === slot && i.key === key);
     const absent = missing(list, draft);
     const picked = focus && bySlot(focus.slot, focus.key);
+    const extrasOnly=accents.includes(filter);
+    const extras=canSee && (extrasOnly||filter==='all') ? (globalThis.FieldRewards?.stock?.(rewards?.data)||[]).filter(item=>
+      filter==='all'||(filter==='more'?!accents.includes(item.slot):item.slot===filter)) : [];
+    const detail=extras.find(item=>item.id===decoration)||(extrasOnly?extras[0]:null);
     const looksInStock = canSee && data
       ? (Array.isArray(data.looks) ? data.looks : looks).map((l) => quoteLook(data, l)).filter(Boolean)
           .sort((a, b) => Number(b.scene >= 3) - Number(a.scene >= 3))
@@ -785,6 +806,7 @@ const FieldStudio = (() => {
       refresh(epoch + 1);
     }
     function preview(i) {
+      if(shop){tryOn(null);revealPreview()}
       compare(false);
       inspect(i);
       tell('');
@@ -796,6 +818,7 @@ const FieldStudio = (() => {
       preview(scenery[(n + step + scenery.length) % scenery.length]);
     }
     function filterBy(id) {
+      tryOn(null);
       compare(false);
       choose(id);
       inspect(null);
@@ -961,8 +984,30 @@ const FieldStudio = (() => {
           'aria-label': t('Estilo de cabelo', 'Hairstyle') },
           FieldSprites.styles.map((key) => portrait('hairstyle', key, cuts[key][+en]))));
     }
-    function catalogue() {
+    function decorations(){
+      if(!extras.length){
+        if(rewards?.fault||extrasOnly)return h('div',{className:'fs-empty',role:'status'},
+          t('Não há itens disponíveis nesta categoria agora.','No items are available in this category right now.'),
+          rewards?.call&&btn(t('Atualizar','Refresh'),()=>rewards.call(),{},'plain'));
+        return null;
+      }
+      const wallet=rewards.data;
+      return [...new Set(extras.map(i=>i.slot))].map(slot=>h('section',{className:'fs-extras',key:slot},
+        h('h3',null,(labels[slot]||FieldRewards.fields[slot])[+en]),
+        h('div',{className:'fs-catalog'},extras.filter(i=>i.slot===slot).map(i=>
+          btn(h(React.Fragment,null,
+            h('span',{className:'fs-art'},h(FieldRewardArt.Icon,{item:i.id,stage:1})),
+            h('b',null,i.name[+en]),
+            h('small',null,wallet.wear[slot]===i.id?t('Em uso','Equipped'):
+              wallet.owned[i.id]?ownedLabel(t):fmt(wallet.prices[i.id],en))),
+            ()=>{tryOn(i.id);revealPreview()},
+            {key:i.id,'data-cosmetic':i.id,'aria-pressed':detail?.id===i.id},'item')))));
+    }
+    const categoryInView=filter;
+    function catalogue(filter=categoryInView) {
       if (free.includes(filter)) return appearance();
+      if (filter==='looks' && canSee && !looksInStock.length)
+        return h('p',{className:'fs-note'},t('Nenhum conjunto disponível agora.','No sets available right now.'));
       if (filter === 'looks' && canSee && looksInStock.length)
         return h(
           'div',
@@ -982,7 +1027,9 @@ const FieldStudio = (() => {
                   l.keys.length ? fmt(l.price, en) : ownedLabel(t)),
               ),
               () => {
+                tryOn(null);
                 wear({ ...draft, ...l.parts, scene: l.scene });
+                revealPreview();
                 inspect(null);
                 tell('');
                 fail('');
@@ -996,7 +1043,7 @@ const FieldStudio = (() => {
       const stock = filter === 'scene' ? scenery : list.filter(
         (i) => slots.includes(i.slot) && (!slot || i.slot === slot) && (i.owned || canSee),
       );
-      if (filter === 'all' && canSee) stock.push(...scenery);
+
       if (slot && slot !== 'outfit') stock.unshift({ slot, key: 'none', owned: true });
       return h(
         React.Fragment,
@@ -1195,11 +1242,13 @@ const FieldStudio = (() => {
       const render = original ? base : draft;
       return h(
         'fieldset',
-        { className: 'fs-layout', disabled: busy },
+        { className: 'fs-layout', disabled: busy || (shop && !!rewards?.busy) },
         h(
           'div',
-          { className: 'fs-preview', ref: previewRef, tabIndex: -1,
+          { className: 'fs-preview'+(detail?' fs-decoration':''), ref: previewRef, tabIndex: -1,
             role: 'group', 'aria-label': t('Prévia', 'Preview') },
+          detail ? h(FieldRewards.ShopPreview,{key:detail.id,initial:detail.id,inline:true,outfit:render,allowed:canBuy}) :
+          h(React.Fragment,null,
           h(Postcard, { scene: render.scene, cfg: render, change: backdrop, en, locked: absent.includes('scene') }),
           !shop && h(Enlarge,{en,changed,className:'fs-outfit-zoom',render:saved=>{
             const cfg = saved ? base : draft;
@@ -1209,7 +1258,7 @@ const FieldStudio = (() => {
               h(Postcard,{scene:cfg.scene,cfg,en}));
           }}),
           !shop && changed && h('span',{className:'fs-mode'},original ? t('Salvo','Saved') : t('Prévia','Preview')),
-          controls(),
+          controls()),
         ),
         h(
           'div',
@@ -1228,6 +1277,9 @@ const FieldStudio = (() => {
               null,
               t('As compras precisam de autorização do responsável.', 'Purchases require guardian approval.'),
             ),
+          !extrasOnly&&h(React.Fragment,null,
+          filter==='all'&&looksInStock.length>0&&h(React.Fragment,null,
+            h('h3',{className:'fs-group-title'},labels.looks[+en]),catalogue('looks')),
           h(
             'div',
             { className: 'fs-between fs-caption' },
@@ -1261,6 +1313,9 @@ const FieldStudio = (() => {
                 'Each set includes its scene. If you need two or more items, save ') +
               data.look_discount_pct + t('% sobre o que falta.', '% on the missing items.')),
           catalogue(),
+          filter==='all'&&scenery.length>0&&h(React.Fragment,null,
+            h('h3',{className:'fs-group-title'},labels.scene[+en]),catalogue('scene'))),
+          (extrasOnly||filter==='all')&&decorations(),
           btn(t('Voltar à prévia', 'Back to preview'), () => {
             previewRef.current?.focus({ preventScroll: true });
             previewRef.current?.scrollIntoView({ block: 'start', inline: 'nearest' });
@@ -1269,7 +1324,7 @@ const FieldStudio = (() => {
       );
     }
     function switchScreen() {
-      if (!nav?.shop || busy || confirm) return;
+      if (!nav?.shop || busy || rewards?.busy || confirm) return;
       const snapshot = data && { base, draft, category: filter };
       if (shop) {
         bridge.next = snapshot && !absent.length && changed
@@ -1334,7 +1389,7 @@ const FieldStudio = (() => {
       null,
       header,
       shop && nav?.shop && h('button', {
-        type: 'button', className: 'ea-bridge', disabled: busy || !!confirm,
+        type: 'button', className: 'ea-bridge', disabled: busy || !!rewards?.busy || !!confirm,
         onClick: switchScreen, 'aria-haspopup': shop ? 'dialog' : undefined,
       }, t('Personalizar', 'Customize'),
         h('span', { 'aria-hidden': true }, ' →')),
