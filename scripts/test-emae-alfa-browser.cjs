@@ -165,8 +165,15 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    const writes=[],errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await routeApp(page,writes,function(){
+    // Já jogou, mesmo sem cartas no inventário atual. Mantém o guia anterior.
     fixture.empty=true;
     const client=window.supabase.createClient(),rpc=client.rpc;
+    const from=client.from;
+    client.from=table=>{
+     const query=from(table);
+     if(table==='pack_openings')query.limit=async()=>({data:[{id:'previous'}]});
+     return query;
+    };
     window.saved=[];window.claims=0;
     client.rpc=async(n,a)=>{
      if(n==='app_my_character')return {data:{character:{outfit:'colete',cabeca:'none',mao:'none',olhos:'none'},items:[{key:'colete',slot:'outfit',owned:true,name:'Colete'}]}};
