@@ -11,7 +11,7 @@ function service(){
   if(name==='profiles')q.then=(ok,bad)=>then(res=>ok({...res,data:{...res.data,cards_public:false}}),bad);return q};
  fixture.name='Naturalista';
  const character={hair:'cafe',hairstyle:'topete',cabeca:'bone',olhos:'protecao',shape:'b',skin:4,stance:'lean',outfit:'jaleco',mao:'camera',scene:8};
- const wear={visitor:'capivara',effect:'folhas',frame:'mata',stage:4};
+ const wear={display:'museu',visitor:'capivara',effect:'folhas',frame:'mata',stage:4};
  const plants=Object.fromEntries(['ipe','araucaria','vitoria','mandacaru','bromelia','buriti','quaresmeira'].map(id=>[id,{stage:5,value:50,goals:[5,10,20,30,40]}]));
  const place={level:42,night:false,plant:'ipe',habitat:'pantanal',stage:5,photos:2,books:2,mast:2};
  const cards=['Zorrilho','Jaguarundi'].map((common_name,n)=>({card_id:'c'+n,common_name,scientific_name:n?'Herpailurus yagouaroundi':'Conepatus chinga',
@@ -139,6 +139,7 @@ function service(){
   await q('.ep-card-choices .ep-pick').click();await shot('picker');
   await page.evaluate(()=>showcaseQA.fault='offline');
   await double(q('.ep-save .ep-gold'));await q('.ep-warning').waitFor();
+  assert.equal(await q('.ep-case').first().getAttribute('data-display'),'museu');
   assert.equal((await saves()).length,2);assert.match(await q('.ep-photo').innerText(),/Zorrilho/);
   await page.evaluate(()=>showcaseQA.fault=false);await save();
   assert.equal((await saves()).length,3);

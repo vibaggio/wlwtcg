@@ -45,7 +45,7 @@ window.FieldRewards=(()=>{
  effect:['Uma camada animada sobre seu cenário de perfil.','Adds motion to your profile scenery.'],
  camera:['Acabamento da câmera de mão do personagem. Requer a peça Câmera equipada. Em Trilhas, só muda a aparência.','Finish for the handheld Camera item. Equip the camera on your character. No gameplay effects.'],
  cover:['Decora a capa do álbum, inclusive para visitantes autorizados.','Decorates the album for you and permitted visitors.'],
- display:['Fundo das suas cartas em destaque no perfil público.','Backdrop for showcased cards in your public profile.'],
+ display:['Decora a vitrine do perfil e o fundo das cartas em destaque.','Decorates your profile showcase and featured cards.'],
  opening:['Animação ao romper o lacre. Não altera cartas nem probabilidades.','An animation when breaking the seal. Cards and odds are unchanged.'],
  mat:['Decora a mesa do Supertrunfo na sua tela.','Decorates the Top Trumps table on your screen.'],
  reaction:['Envie esta reação em um duelo de quiz. Intervalo de oito segundos.','Send this reaction in a quiz duel. Eight seconds between reactions.']};
@@ -200,6 +200,23 @@ window.FieldRewards=(()=>{
   return Object.keys(shop).flatMap(slot=>shop[slot].map(([id])=>entries[id]))
    .filter(({id})=>data.owned[id]||(Number.isSafeInteger(data.prices[id])&&data.prices[id]>0));
  }
+ // Use the real local art. These samples have no checkout, inventory or reveal handlers.
+ function FinishSample({slot,id,t,still}){
+  const [turn,replay]=useState(0);
+  const opening=slot==='opening';
+  if(!opening&&slot!=='display'&&slot!=='mat')
+    return h('div',{className:'fr-trim',['data-'+slot]:id},small(id));
+  const backs=['agua-quieta','entre-manchas','voo-solar'];
+  return h(React.Fragment,null,
+   h('div',{key:turn,className:'fr-trim',['data-'+slot]:id,'aria-hidden':true,'data-quiet':still||undefined},
+    opening?h(React.Fragment,null,
+      h('img',{className:'fr-seal',alt:'',src:'brand/packs/arara-fechado-v1.webp',draggable:false}),
+      h(Art.Burst,{item:id})):
+     h('div',{className:'fr-specimens'},backs.map(name=>h('img',{key:name,alt:'',draggable:false,src:'emae/versos/artes/mini/'+name+'.webp'})))),
+   opening&&!still&&h('button',{type:'button',className:'fr-again',onClick:()=>replay(n=>n+1)},
+    h('svg',{width:17,height:17,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,'aria-hidden':true},h('path',{d:'M3 3V10H10M3 10A9 9 0 1 1 4 17'})),
+    t('Rever animação','Replay animation')));
+ }
  function Gallery({initial,close,inline=false,allowed=true,outfit}){
   const {t,en,data:d,wear,profile,navigate,call,still,motion,busy,fault}=current();
   const [id,select]=useState(initial),[step,preview]=useState(0),[ask,confirm]=useState(false),[info,say]=useState('');
@@ -261,9 +278,9 @@ window.FieldRewards=(()=>{
    ['trilhas','Borboleta · Fotografe uma espécie','Butterfly · Photograph a species']].map(([to,pt,eg],i)=>button(h(React.Fragment,null,h(Bug,{i}),t(pt,eg),d.insects[i]?' ✓':' ›'),()=>route(to),{key:to,disabled:ask||busy,'data-done':d.insects[i]}))):null;
   const panel=h('div',{className:'fr-main'},
       h('div',{className:'fr-preview'},
-       trim?h('div',{className:'fr-trim',key:id,['data-'+slot]:id},small(id)):h(Scene,{cfg,wear:pic,still}),
+       trim?h(FinishSample,{slot,id,t,still,key:id}):h(Scene,{cfg,wear:pic,still}),
        (!inline||slot==='frame')&&h(Identity,{wear:pic,name:profile.username,en}),
-       !trim&&!inline&&h('div',{className:'fr-scene-tools'},
+       !trim&&(!inline||slot==='effect')&&h('div',{className:'fr-scene-tools'},
         button(cfg.scene===2?t('Ver de dia','Daytime'):t('Ver à noite','Nighttime'),()=>change(cfg.scene===2?0:2),{disabled:ask||busy}),
         button(still?t('Ativar movimento','Play'):t('Pausar movimento','Pause'),motion,{disabled:ask||busy}))),
       h('div',{className:'fr-story'},h('small',null,fields[slot][+en]+' · '+(price?(own?t('Já obtido','Owned'):t('Loja','Shop')):t('Conquista gratuita','Free reward'))),

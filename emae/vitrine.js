@@ -86,7 +86,7 @@ function Progress({stats,open,guest,t}){
 function ChoiceIcon({entry,kind}){
  return kind==='seals'?h(FieldSeal,{code:entry[0]}):h(Medal,{entry})
 }
-function Case({data,guest,open,t,awards,seals}){
+function Case({data,guest,open,t,awards,seals,display}){
  const {featured}=data;
  if(guest&&!featured.card&&!featured.medals.length&&!featured.seals.length)return null;
  function row(kind,title,all){
@@ -102,7 +102,7 @@ function Case({data,guest,open,t,awards,seals}){
     }),
     !guest&&ids.length<(kind==='medals'?5:3)&&tool('plus',t('Adicionar ','Add ')+title.toLowerCase(),()=>open('manage',kind),'ep-more',popup)))
  }
- return h('section',{className:'ep-case ep-panel'},
+ return h('section',{className:'ep-case ep-panel','data-display':display},
   h('header',null,h('h2',null,guest?t('Vitrine','Showcase'):t('Minha vitrine','My showcase')),
     !guest&&button('ep-link',word('edit',t('Organizar','Arrange')),()=>open('manage','medals'),popup)),
   featured.card?button('ep-photo',h(Photo,{card:featured.card,t}),()=>open('photo',featured.card),popup):
@@ -520,7 +520,7 @@ function Profile({record,lang,account,decor,guardian}){
       h(F,null,t('Estação indisponível.','Station unavailable.'),button('ep-link',t('Tentar novamente','Retry'),station.reload)):
       h('p',{role:'status'},t('Preparando a estação…','Preparing the station…'))),
      h(Progress,{stats:data.stats,open,guest,t}),
-     h(Case,ctx),
+     h(Case,{...ctx,display:wear.display}),
      !guest&&h('section',{className:'ep-journey'},
       h('div',{className:'ep-heading'},h('h2',null,t('Minha trajetória','My journey')),
        button('ep-link',word('trophy',t('Conquistas','Achievements')),()=>account.onNavigate('conquistas'))),

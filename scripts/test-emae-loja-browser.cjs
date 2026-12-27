@@ -17,7 +17,7 @@ function storeService(){
  api.rpc=async(name,args)=>{
    if(name==='app_field_rewards'&&['view','today'].includes(args.p_action))
      return {data:{currency:'petals',balance:145,showShop:shop.rights.show_purchases,canBuy:shop.rights.allow_purchases,
-       wear:{},owned:{},progress:{},prices:{penas:60,chuva:40,couro:50,'cam-musgo':80,cortica:70,plumas:40,madeira:35,uau:55}}};
+       wear:{},owned:{},progress:{},prices:{penas:60,chuva:40,couro:50,'cam-musgo':80,cortica:70,museu:70,lab:70,rastro:40,revelacao:40,plumas:40,madeira:35,uau:55}}};
    if(name==='app_photo_desk')return {data:{items:[],canLicense:false}};
    if(name==='app_send_feedback'){shop.contacts.push(args);return {data:'fixture-message'}}
    if(name==='app_timed_expedition'&&!args?.p_action){
@@ -113,12 +113,28 @@ async function test(){
     })),'Equal filters at '+w);
   }
   assert.equal(await q('.fr-entry[data-place=shop]').count(),0);
-  assert.equal(await q('[data-cosmetic]').count(),8);
-  for(const [tab,id] of [['Molduras','penas'],['Capas','couro'],['Efeitos','chuva'],['Mais itens','plumas'],['Câmeras','cam-musgo']]){
+  assert.equal(await q('[data-cosmetic]').count(),12);
+  for(const [tab,id] of [['Molduras','penas'],['Capas','couro'],['Efeitos','chuva'],['Mais itens','plumas'],['Mais itens','rastro'],['Mais itens','revelacao'],['Mais itens','cortica'],['Mais itens','museu'],['Mais itens','lab'],['Câmeras','cam-musgo']]){
     await button(tab).click();await q('[data-cosmetic="'+id+'"]').click();
     await q('.fr-shop[data-preview="'+id+'"]').waitFor();
     assert.equal(await q('dialog.fr-dialog[open]').count(),0);
     await fit(320);await fit(390);await fit(1366);
+    if(['plumas','rastro','revelacao'].includes(id)){
+      const art=q('.fr-shop .fr-burst');
+      assert.equal(await art.count(),1);
+      assert.equal(await q('.fr-shop .fr-again').isVisible(),false);
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      const initial=await art.elementHandle();
+      await q('.fr-shop .fr-again').click();
+      assert.ok(await initial.evaluate(el=>!el.isConnected));
+      await page.emulateMedia({reducedMotion:'reduce'});
+      assert.deepEqual(await events(),[]);
+    }
+    if(['cortica','museu','lab'].includes(id)){
+      const samples=q('.fr-shop .fr-specimens img');
+      assert.equal(await samples.count(),3);
+      await samples.evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+    }
     if(id==='chuva'){
       await q('.fr-shop .fr-primary').click();await q('.fr-check').waitFor();
       assert.match(await q('.fr-check').innerText(),/105 Pétalas/);
