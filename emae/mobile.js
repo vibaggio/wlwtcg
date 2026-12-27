@@ -189,7 +189,7 @@
         h('path',{d:'M5 3h14v18l-4-2-3 2-3-2-4 2ZM9 8h6m-6 4h6m-6 4h3'})));
     if(key==='calendar')return h('span',{className:'ea-art','aria-hidden':true},h(EmaeCalendar.Icon,{}));
     if(key==='profile')return h('span',{className:'ea-art','aria-hidden':true},icon('conta'));
-    if(key==='personal'||key==='loja')return h('span',{className:'ea-art ea-look','aria-hidden':true},h(PersonalLook,{character:profile?.character}));
+    if(key==='loja')return h('span',{className:'ea-art ea-look','aria-hidden':true},h(PersonalLook,{character:profile?.character}));
     if(key==='versos'||key==='mine')return h('span',{className:'ea-art ea-fan','aria-hidden':true},
       ...['guara','legado','nascente'].map(id=>thumb('emae/versos/artes/mini/'+id+'.webp')));
     if(key==='pacotes')return h('span',{className:'ea-art ea-pack-art'},thumb('brand/packs/arara-fechado-v1.webp'));
@@ -214,7 +214,7 @@
   }
   function Destinations({items,showMarketNotice=false,current,pick,label,badges,en,profile,account,diary}){
     const calendar=window.EmaeCalendar?.useCalendar();
-    const {personal,backs,back,previous}=useNavigation();
+    const {backs,back,previous}=useNavigation();
     if(current==='hoje')return null;
     const hub=current.startsWith('menu-')?current.slice(5):null;
     const collection=['colecao','especies','albuns'].includes(current);
@@ -227,7 +227,8 @@
     const heading=h('div',{className:'ea-route'},
       h('button',{type:'button',className:'ea-return',onClick:back,'aria-label':t('Voltar para ','Back to ')+from},
         h('span',{className:'ea-nav-circle','aria-hidden':true},'‹'),!hub&&t('Voltar','Back')),
-      title&&h('h1',null,title));
+      title&&h('h1',null,title),
+      hub==='mais'&&h('emae-instalar',{lang:en?'en':'pt-BR',hidden:true}));
     if(collection)return h(React.Fragment,null,heading,h('nav',{className:'atlas-flyout ea-destinations ea-segments','aria-label':label('nav_colecao')},
       group.items.map(({key,disabled})=>h('button',{type:'button',key,disabled,'data-to':key,'aria-current':key===current?'page':undefined,
         onClick:()=>pick(key)},name(key)))));
@@ -239,12 +240,12 @@
       pacotes:t('Abrir e descobrir cartas','Open and discover cards'),loja:t('Experimentar conjuntos','Try on sets'),
       versos:t('Testar nas suas cartas','Try on your cards'),
       apoiador:t('Apoiar o projeto','Support the project'),
-      conta:t('Perfil, acesso e família','Profile, sign-in and family')
+      conta:t('Acesso e família','Sign-in and family')
     };
     function row(key,title,action,sub){
       const count=badges[key]||0;
       return h('button',{key,type:'button',className:'ea-destination','data-to':key,disabled:options.get(key)?.disabled,
-        'aria-haspopup':['personal','mine','calendar','accounts'].includes(key)?'dialog':undefined,
+        'aria-haspopup':['mine','calendar','accounts'].includes(key)?'dialog':undefined,
         'aria-label':title+(count?' ('+count+')':''),onClick:action},art(key,profile),
         h('span',{className:'ea-dest-copy'},h('strong',null,title),sub&&h('small',null,sub)),
         h('span',{'aria-hidden':true,className:'ea-arrow'},count||'›'));
@@ -256,8 +257,7 @@
       const extras=group.items.filter(x=>!['conquistas','ranking','conta','instrucoes'].includes(x.key));
       body=h(React.Fragment,null,
         section(t('Perfil e visual','Profile and appearance'),
-          row('profile',t('Meu perfil','My profile'),()=>pick('conta'),profile.username),
-          row('personal',t('Personalizar','Customize'),personal,t('Personagem, avatares e estação','Character, avatars and station')),
+          row('profile',t('Meu perfil','My profile'),()=>pick('conta'),t('Personagem, avatares e estação','Character, avatars and station')),
           window.EmaeVersos&&row('mine',t('Meus versos','My card backs'),()=>backs(),t('Padrão e escolhas por carta','Default and individual choices'))),
         section(t('Progresso','Progress'),item('conquistas'),item('ranking'),
           row('jornada',name('jornada'),()=>pick('jornada'),t('Última carta, estúdio e objetivo','Latest card, studio and goal')),
