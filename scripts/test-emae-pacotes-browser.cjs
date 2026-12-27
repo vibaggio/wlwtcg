@@ -77,10 +77,9 @@ async function test(){
    await arrival.getByText('Receber 1.000 moedas',{exact:true}).click();
    await q('[data-arrival=packs] .ea-pack-stock').waitFor();
    await arrival.reload();
-   console.log(edition,await arrival.evaluate(()=>[location.search,localStorage.gift,localStorage.getItem("emae_first_packs_00000000-0000-4000-8000-000000000001")]));
-   await arrival.waitForTimeout(450);
-   console.log(await arrival.evaluate(()=>document.body.innerText.slice(0,180)));
-   await q('[data-arrival=packs] .ea-pack-stock').waitFor();
+   await q('[data-arrival=packs] .ea-pack-stock').waitFor().catch(async err=>{
+    console.log(edition,errors,await arrival.evaluate(()=>document.body.innerText.slice(0,180)));throw err;
+   });
    assert.equal(await arrival.evaluate(()=>localStorage.gift),'1');
    assert.equal(await q('.wl-pack-locked,input[type=number]').count(),0);
    await q('.wl-pack-details>button').click();
