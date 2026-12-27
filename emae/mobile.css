@@ -20,6 +20,8 @@
 #root .wl-book .ea-route {
   display:flex; align-items:center; gap:14px; margin:0 auto 8px; padding-top:4px; max-width:780px; min-height:44px;
 }
+#root .wl-book .ea-route:has(> emae-instalar) {flex-wrap:wrap; gap:8px 12px}
+#root .wl-book .ea-route > emae-instalar {margin-inline-start:auto}
 #root .wl-book .ea-route h1 {font:700 2rem/1.1 var(--ea-serif); margin:0; letter-spacing:-.035em; color:inherit}
 #root .wl-book main>.ea-route button.ea-return {
   display:flex; align-items:center; gap:9px; min-height:44px; border:0; box-shadow:none; background:none;
