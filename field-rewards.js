@@ -201,19 +201,21 @@ window.FieldRewards=(()=>{
    .filter(({id})=>data.owned[id]||(Number.isSafeInteger(data.prices[id])&&data.prices[id]>0));
  }
  // Use the real local art. These samples have no checkout, inventory or reveal handlers.
- function FinishSample({slot,id,t,still}){
+ function FinishSample({slot,id,t,still,mini=false}){
   const [turn,replay]=useState(0);
   const opening=slot==='opening';
   if(!opening&&slot!=='display'&&slot!=='mat')
     return h('div',{className:'fr-trim',['data-'+slot]:id},small(id));
   const backs=['agua-quieta','entre-manchas','voo-solar'];
   return h(React.Fragment,null,
-   h('div',{key:turn,className:'fr-trim',['data-'+slot]:id,'aria-hidden':true,'data-quiet':still||undefined},
+   h('span',{key:turn,className:'fr-trim',['data-'+slot]:id,'aria-hidden':true,'data-quiet':still||undefined},
     opening?h(React.Fragment,null,
-      h('img',{className:'fr-seal',alt:'',src:'brand/packs/arara-fechado-v1.webp',draggable:false}),
+      h('span',{className:'fr-seal'},
+       h('img',{alt:'',src:'brand/packs/arara-fechado-v1.webp',draggable:false}),
+       typeof JournalMark==='function'&&h(JournalMark,{className:'ea-pack-band'})),
       h(Art.Burst,{item:id})):
-     h('div',{className:'fr-specimens'},backs.map(name=>h('img',{key:name,alt:'',draggable:false,src:'emae/versos/artes/mini/'+name+'.webp'})))),
-   opening&&!still&&h('button',{type:'button',className:'fr-again',onClick:()=>replay(n=>n+1)},
+     h('span',{className:'fr-specimens'},backs.map(name=>h('img',{key:name,alt:'',draggable:false,src:'emae/versos/artes/mini/'+name+'.webp'})))),
+   opening&&!still&&!mini&&h('button',{type:'button',className:'fr-again',onClick:()=>replay(n=>n+1)},
     h('svg',{width:17,height:17,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,'aria-hidden':true},h('path',{d:'M3 3V10H10M3 10A9 9 0 1 1 4 17'})),
     t('Rever animação','Replay animation')));
  }
@@ -338,5 +340,5 @@ window.FieldRewards=(()=>{
     error?c.t('Tente novamente','Try again'):waiting?c.t('Enviado','Sent'):entries[mine].name[+c.en]),
    rival&&h('span',{role:'status'},small(rival),c.t('Rival','Opponent')+' · '+entries[rival]?.name[+c.en]));
  }
- return {Provider,Entry,Wallet,stock,fields,ShopPreview:Gallery,validWallet,Hint,Details,Scene,Identity,Signal,useWear,useDisplays,current,notify,entries};
+ return {FinishSample,Provider,Entry,Wallet,stock,fields,ShopPreview:Gallery,validWallet,Hint,Details,Scene,Identity,Signal,useWear,useDisplays,current,notify,entries};
 })();

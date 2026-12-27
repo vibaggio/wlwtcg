@@ -984,6 +984,17 @@ const FieldStudio = (() => {
           'aria-label': t('Estilo de cabelo', 'Hairstyle') },
           FieldSprites.styles.map((key) => portrait('hairstyle', key, cuts[key][+en]))));
     }
+    function finishTile(i){
+      if(i.slot==='effect'){
+        const scene=({chuva:3,neblina:7,folhas:5,'vaga-lumes':2})[i.id]??0;
+        return h('span',{className:'fs-weather-tile'},
+          h(Pixel,{className:'fs-weather-land',token:scene,draw:()=>fieldPostcard(scene)}),
+          h(FieldRewardArt.Layer,{effect:i.id,scene,still:true}));
+      }
+      if(FieldRewards.FinishSample&&['display','opening','mat'].includes(i.slot))
+        return h(FieldRewards.FinishSample,{id:i.id,slot:i.slot,still:true,mini:true});
+      return h(FieldRewardArt.Icon,{item:i.id,stage:1});
+    }
     function decorations(){
       if(!extras.length){
         if(rewards?.fault||extrasOnly)return h('div',{className:'fs-empty',role:'status'},
@@ -996,7 +1007,7 @@ const FieldStudio = (() => {
         h('h3',null,(labels[slot]||FieldRewards.fields[slot])[+en]),
         h('div',{className:'fs-catalog'},extras.filter(i=>i.slot===slot).map(i=>
           btn(h(React.Fragment,null,
-            h('span',{className:'fs-art'},h(FieldRewardArt.Icon,{item:i.id,stage:1})),
+            h('span',{className:'fs-art'},finishTile(i)),
             h('b',null,i.name[+en]),
             h('small',null,wallet.wear[slot]===i.id?t('Em uso','Equipped'):
               wallet.owned[i.id]?ownedLabel(t):fmt(wallet.prices[i.id],en))),

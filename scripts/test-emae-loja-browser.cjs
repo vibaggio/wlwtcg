@@ -107,6 +107,12 @@ async function test(){
   assert.equal(await filters.first().getAttribute('aria-pressed'),'true');
   for(const w of widths){
     await fit(w);
+    assert.ok(await q('[data-cosmetic]').evaluateAll(items=>items.every(item=>{
+      const art=item.querySelector('.fs-art'),name=item.querySelector('b');
+      const box=art.getBoundingClientRect();
+      return box.height>0 && box.bottom<=name.getBoundingClientRect().top+1 &&
+        [...art.children].every(el=>el.getBoundingClientRect().bottom<=box.bottom+1);
+    })),'Cosmetic label clearance at '+w);
     assert.ok(await filters.evaluateAll(tabs=>['width','height'].every(dim=>{
       const sizes=tabs.map(el=>el.getBoundingClientRect()[dim]);
       return Math.max(...sizes)-Math.min(...sizes)<1;
@@ -122,6 +128,8 @@ async function test(){
     if(['plumas','rastro','revelacao'].includes(id)){
       const art=q('.fr-shop .fr-burst');
       assert.equal(await art.count(),1);
+      assert.equal(await q('.fr-shop .fr-seal .ea-pack-band').count(),1);
+      assert.equal(await q('.fs-art .fr-again').count(),0);
       assert.equal(await q('.fr-shop .fr-again').isVisible(),false);
       await page.emulateMedia({reducedMotion:'no-preference'});
       const initial=await art.elementHandle();
@@ -136,6 +144,8 @@ async function test(){
       await samples.evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
     }
     if(id==='chuva'){
+      assert.ok(await q('.fs-weather-tile').evaluateAll(items=>items.length>0&&items.every(item=>
+        item.children.length===2 && [...item.children].every(el=>Math.abs(el.getBoundingClientRect().width-item.getBoundingClientRect().width)<1))));
       await q('.fr-shop .fr-primary').click();await q('.fr-check').waitFor();
       assert.match(await q('.fr-check').innerText(),/105 Pétalas/);
       await q('.fr-check').getByText('Cancelar').click();
