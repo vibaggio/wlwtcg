@@ -58,6 +58,15 @@ async function check(browser,flags={}){
   const overlay=()=>page.waitForFunction(()=>!!history.state?.emae?.sheet);
   const closed=()=>page.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.emae?.sheet);
   const en=flags.lang==='en';
+  async function personalize(){
+    await view('menu-mais');
+    assert.equal(await q('.ea-hub [data-to=profile]').count(),1);
+    assert.equal(await q('.ea-hub :is([data-to=personal],[data-to=avatar])').count(),0);
+    await q('.ea-route emae-instalar').getByRole('button',{name:en?'Install app':'Instalar app',exact:true}).waitFor();
+    await action('profile');await view('conta');
+    const edit=q('.ea-my-profile').getByRole('button',{name:en?'Customize':'Personalizar',exact:true});
+    if(desktop)await edit.click();else await edit.tap();
+  }
   await view('hoje');
   await q('.today-activity').first().waitFor();
   const packMission=q('.today-activity').filter({hasText:en?'Free pack':'Pacote grátis'});
@@ -223,7 +232,7 @@ async function check(browser,flags={}){
     await q('.ea-hub [data-to=instrucoes]:focus').waitFor();
     assert.ok(await page.evaluate(()=>window.scrollY>0));
     await logo();await view('hoje');
-    await tab('mais');await action('personal');await overlay();
+    await tab('mais');await personalize();await overlay();
     assert.deepEqual(await q('dialog.fs-edit .fs-inner > .fs-tabs button').allTextContents(),['Personagem','Avatares','Estação']);
     await tap('dialog [data-shape=d]');
     await q('dialog .fs-pane:not([hidden]) .fs-category select').selectOption({label:'Cabelo'});
@@ -280,9 +289,10 @@ async function check(browser,flags={}){
   assert.equal(await q('.ea-hub :is([data-to=trocas],[data-to=mercado],[data-to=personal],[data-to=mine])').count(),0);
   await tab('mais');await view('menu-mais');
   assert.equal(await q('.ea-hub [data-to=mine]').count(),1);
-  await action('personal');await q('dialog .fs-item').first().waitFor();await overlay();
+  await personalize();await q('dialog .fs-item').first().waitFor();await overlay();
   assert.equal(await q('dialog .ea-bridge').count(),flags.shop===false?0:1);
-  await page.goBack();await closed();await view('menu-mais');
+  await page.goBack();await closed();await view('conta');
+  await page.goBack();await view('menu-mais');
   if(flags.shop===false){
     await tap('.ea-hub [data-to=mine]');
     await q('.vb-picker').waitFor();assert.equal(await q('.vb-picker .ea-bridge').count(),0);
