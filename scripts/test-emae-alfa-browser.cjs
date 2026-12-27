@@ -228,6 +228,11 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
     const mode=location.search.slice(1),client=window.supabase.createClient();
     const rpc=client.rpc,from=client.from;
     fixture.empty=mode==='new';
+    if(fixture.empty){
+     const user={id:'00000000-0000-4000-8000-000000000001'};
+     client.auth.getSession=async()=>({data:{session:{user,access_token:'fixture'}}});
+     client.auth.getUser=async()=>({data:{user}});
+    }
     if(!fixture.empty&&!sessionStorage.seeded){
      localStorage.setItem('wl_app_welcome_v1_fixture','seen');
      sessionStorage.seeded='yes';
