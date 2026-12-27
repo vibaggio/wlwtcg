@@ -48,7 +48,7 @@ function packs(){
  window.orders=[];
  window.supabase.createClient=(_url,_key,opts)=>!opts?.accessToken?client:{
   async rpc(name,args){
-   if(name==='app_shop_checkout'){if(location.search.includes('arrival')&&opts.global?.headers?.['X-Client-Info']!=='emae/'+EmaeOpenLegal.digest)throw Error('missing edition');orders.push(args);if(args.p_free)used.add(args.p_request);return {data:samples().map(c=>c.card_id)}}
+   if(name==='app_shop_checkout'){if(location.search.includes('arrival')&&document.documentElement.dataset.alfa==='aberto'&&opts.global?.headers?.['X-Client-Info']!=='emae/'+EmaeOpenLegal.digest)throw Error('missing edition');orders.push(args);if(args.p_free)used.add(args.p_request);return {data:samples().map(c=>c.card_id)}}
    if(name==='app_pack_discoveries')return {data:[samples()[0].card_id]};
    throw Error(name);
   },
@@ -62,11 +62,12 @@ async function test(){
  const browser=await chromium.launch({headless:true});
  try{
   const writes=[],errors=[],scenes=[];
+  for(const edition of ["fechado","aberto"]){
   const arrival=await browser.newPage({viewport:{width:360,height:780}});
   try{
    arrival.setDefaultTimeout(9000);
    arrival.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
-   const html=require('node:fs').readFileSync('index.html','utf8').replace('data-alfa="fechado"','data-alfa="aberto"');
+   const html=require('node:fs').readFileSync('index.html','utf8').replace('data-alfa="fechado"','data-alfa="'+edition+'"');
    await routeApp(arrival,writes,packs,html);
    await arrival.goto(origin+'?login&arrival');
    const q=s=>arrival.locator(s);
@@ -93,6 +94,7 @@ async function test(){
    await q('main[data-view=hoje]').waitFor();
    assert.equal(await arrival.evaluate(()=>localStorage.gift),'1');
   }finally{await arrival.close()}
+  }
   for(const login of [false,true]){
    const page=await browser.newPage({viewport:{width:1366,height:850},hasTouch:true});
    page.setDefaultTimeout(7000);
