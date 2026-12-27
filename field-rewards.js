@@ -319,26 +319,74 @@ window.FieldRewards=(()=>{
    path(i===0?'M10 16H26M18 16V31':i===1?'M12 17H24M12 21H24M13 25H23':'M4 14L15 20M32 14L21 20','none'),
    h('circle',{cx:18,cy:11,r:3,fill:'#284a40'}));
  }
- function Signal({game,client,beat}){
-  const c=current(),mine=c?.wear.reaction;
+ // The wire format contains preset IDs only. Visitor art here grants no inventory.
+ const greetings=new Map([
+  ['boa',['beija-flor','Mandou bem!','Nice one!']],
+  ['ufa',['capivara','Ufa, por pouco!','That was close!']],
+  ['dificil',['quati','Essa foi difícil!','That was tough!']],
+  ['aprendi',['coruja','Essa eu não sabia!','I learned something!']],
+  ['valeu',['borboletas','Valeu!','Thanks!']],
+  ['jogo',['onca','Bom jogo!','Good game!']],
+  ['viva',['viva','Aê!','Hooray!']],
+  ['uau',['uau','Uau!','Wow!']]
+ ]);
+ function Signal({game,client,beat,en}){
+  const c=current(),mine=c?.wear?.reaction;
+  const t=(a,b)=>en?b:a;
+  const [mode,setMode]=useState('off'),[open,expand]=useState(false);
   const [rival,receive]=useState(null),[waiting,wait]=useState(false),[error,fail]=useState(false);
-  useEffect(()=>{
-    if(!game||!c?.data)return;
-    let live=true;
-    if(!document.hidden)client.rpc('app_field_signal',{p_game:game}).then(({data})=>{if(live)receive(data?.rival)}).catch(()=>{});
-    const timer=setTimeout(()=>receive(null),8000);
-    return ()=>{live=false;clearTimeout(timer)};
-  },[game,beat,!!c?.data]);
-  useEffect(()=>{if(waiting){const id=setTimeout(()=>wait(false),8100);return()=>clearTimeout(id)}},[waiting]);
-  if(!game||!c||(!mine&&!rival))return null;
-  async function send(){
-   if(waiting)return;
-   wait(true);fail(false);
-   try{const res=await client.rpc('app_field_signal',{p_game:game,p_send:true});if(res.error)throw res.error}catch{fail(true)}
+  const [busy,lock]=useState(false),writing=useRef(false),seq=useRef(0),muted=useRef(false);
+  const active=mode!=='off', ready=mode==='ready';
+  async function sync(item){
+   const action=!!item;
+   if(writing.current||(!action&&(document.hidden||muted.current)))return;
+   if(action){
+    writing.current=true;lock(true);fail(false);
+    muted.current=item==='mute';
+    if(muted.current){receive(null);expand(false);setMode('off')}
+   }
+   const id=++seq.current;
+   try{
+    const {data,error}=await client.rpc('app_quiz_react',{p_game:game,p_item:item||null});
+    if(id!==seq.current)return;
+    if(error||typeof data?.enabled!=='boolean')throw Error();
+    setMode(data.enabled?(data.ready?'ready':'waiting'):'off');
+    if(!data.ready)expand(false);
+    receive(!muted.current&&data.ready&&greetings.has(data.rival)?data.rival:null);
+    if(data.sent){wait(true);expand(false)}
+    if(action&&data.wait)fail('wait');
+   }catch{
+    if(id===seq.current){
+     receive(null);
+     if(action)fail(item==='mute'?'mute':'retry');
+    }
+   }finally{if(action){writing.current=false;lock(false)}}
   }
-  return h('div',{className:'fr-signals'},mine&&h('button',{type:'button',disabled:waiting,onClick:send},small(mine),
-    error?c.t('Tente novamente','Try again'):waiting?c.t('Enviado','Sent'):entries[mine].name[+c.en]),
-   rival&&h('span',{role:'status'},small(rival),c.t('Rival','Opponent')+' · '+entries[rival]?.name[+c.en]));
+  useEffect(()=>()=>{seq.current++},[]);
+  useEffect(()=>{if(game&&(active||seq.current===0))sync()},[game,beat]);
+  useEffect(()=>{if(waiting){const id=setTimeout(()=>wait(false),8100);return()=>clearTimeout(id)}},[waiting]);
+  useEffect(()=>{if(rival){const id=setTimeout(()=>receive(null),8000);return()=>clearTimeout(id)}},[rival]);
+  if(!game)return null;
+  function bubble(key){
+   const [art,pt,english]=greetings.get(key);
+   return h(React.Fragment,null,small(art),t(pt,english));
+  }
+  const choices=['boa','ufa','dificil','aprendi','valeu','jogo'];
+  if(mine==='uau'||mine==='viva')choices.unshift(mine);
+  return h('section',{className:'fr-signals','aria-label':t('Reações da dupla','Duel reactions')},
+   ready&&h('button',{type:'button',disabled:busy||waiting,'aria-expanded':open,onClick:()=>expand(!open)},
+    small('beija-flor'),waiting?t('Enviada!','Sent!'):open?t('Fechar reações','Close reactions'):t('Reagir','React')),
+   mode==='waiting'&&h('small',null,t('Aguardando a outra pessoa ativar.','Waiting for the other player to opt in.')),
+   h('button',{type:'button',disabled:busy,onClick:()=>sync(active||error==='mute'?'mute':'enable')},
+    active?t('Silenciar','Mute'):error==='mute'?t('Confirmar silêncio','Retry mute'):t('Ativar reações neste duelo','Enable reactions for this duel')),
+   h('span',{role:'status','aria-live':'polite','aria-atomic':true},
+    error==='mute'?t('Silenciado aqui. Confirme ao reconectar.','Muted here. Retry when online.'):
+    error==='wait'?t('Espere alguns segundos.','Wait a few seconds.'):
+    error?t('Não foi possível concluir. Tente de novo.','Could not complete. Try again.'):
+    rival&&h(React.Fragment,null,t('Do outro lado','Opponent'),bubble(rival))),
+   ready&&open&&h('div',{className:'fr-choices'},
+    choices.map(k=>h('button',{key:k,type:'button',disabled:busy||waiting,onClick:()=>sync(k)},bubble(k))),
+    h('small',null,t('Uma reação a cada 8 segundos.','One reaction every 8 seconds.'))));
  }
  return {FinishSample,Provider,Entry,Wallet,stock,fields,ShopPreview:Gallery,validWallet,Hint,Details,Scene,Identity,Signal,useWear,useDisplays,current,notify,entries};
 })();

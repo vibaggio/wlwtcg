@@ -83,6 +83,32 @@ function mock(){
  await page.keyboard.press('Escape');
  await page.evaluate(()=>{garden.showShop=false;garden.canBuy=false;garden.prices={};FieldRewards.notify()});
  await click('.crh-actions button:text-is("Recompensas")');assert.equal(await q('.fr-dialog nav button').count(),5);
+ await page.keyboard.press('Escape');
+ await page.setViewportSize({width:320,height:700});
+ await page.evaluate(()=>{
+  const root=ReactDOM.createRoot(document.body.appendChild(document.createElement('div')));
+  window.signals=[];
+  const client={rpc:async(name,{p_game,p_item})=>{
+   if(name!=='app_quiz_react'||p_game!=='duo')throw Error();
+   signals.push(p_item);
+   const enabled=!!p_item&&p_item!=='mute';
+   return {data:{enabled,ready:enabled,rival:enabled?'boa':null,sent:p_item==='valeu'}};
+  }};
+  root.render(React.createElement(FieldRewards.Signal,{client,game:'duo'}));
+ });
+ const buttons=q('.fr-signals');
+ await page.waitForFunction(()=>signals.length===1);
+ assert.equal(await buttons.locator('button').count(),1);
+ await buttons.getByText('Ativar reações neste duelo').click();
+ await buttons.getByText('Reagir',{exact:true}).click();
+ assert.equal(await buttons.locator('.fr-choices button').count(),6);
+ assert.ok(await buttons.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await buttons.getByText('Valeu!',{exact:true}).click();
+ await buttons.getByText('Enviada!').waitFor();
+ await buttons.getByText('Silenciar').click();
+ await buttons.getByText('Ativar reações neste duelo').waitFor();
+ assert.equal(await buttons.locator('[role=status]').innerText(),'');
+ assert.deepEqual(await page.evaluate(()=>signals),[null,'enable','valeu','mute']);
  assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
  console.log('PASS 43 original + 13 earned previews, 8 widths, unlock, permissions, purchase and duplicate guard, own/public appearance');
  }finally{await b.close()}

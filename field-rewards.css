@@ -139,3 +139,15 @@ body:has(.fr-dialog[open]){overflow:hidden}
 .ea-result .ea-receipt {justify-content:center}
 .wl-game-status {flex-wrap:wrap}
 .wl-game-status .ea-receipt {flex-basis:100%}
+
+.fr-signals{margin-block:12px;container-type:inline-size;justify-content:center}
+.fr-signals button{display:flex;align-items:center;justify-content:center;gap:.35rem;min-height:44px;min-width:0;padding:6px 12px;background:var(--panel);color:inherit;white-space:normal;overflow-wrap:anywhere;border:1px solid currentColor;border-radius:1.4rem;font:inherit;font-weight:600}
+.fr-signals>span:empty{display:none}
+.fr-signals>span:not(:empty){justify-content:center;background:#f8e6b5;color:#173b32;padding:.35rem .85rem;border-radius:1rem}
+.fr-signals .fr-icon{flex:none}
+.fr-signals .fr-choices{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.25rem),1fr));gap:6px}
+.fr-signals .fr-choices button{border-radius:14px;flex-direction:column;background:#183e34;color:#fff3d9;border-color:#638678;font-size:.93rem}
+.fr-signals .fr-choices button:hover,.fr-signals .fr-choices button:focus-visible{background:#2b5546;border-color:#ffcb75}
+.fr-signals .fr-choices small{grid-column:1/-1;text-align:center}
+@media(prefers-reduced-motion:no-preference){.fr-signals>span:not(:empty) .fr-icon{animation:fr-greet .45s ease-out}}
+@keyframes fr-greet{40%{transform:translateY(-4px) rotate(-9deg)}}
