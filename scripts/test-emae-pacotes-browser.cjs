@@ -73,9 +73,14 @@ async function test(){
    await routeApp(arrival,writes,packs,html);
    await arrival.goto(origin+'?login&arrival');
    const q=s=>arrival.locator(s);
+   await q('[data-arrival-stage="1"]').waitFor();
+   await q('[data-arrival] figcaption').getByText(/Felipe Peters/).waitFor();
+   assert.ok(await arrival.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await arrival.getByText('Manter meu visual',{exact:true}).click();
+   await q('[data-arrival-stage="2"]').waitFor();
    await arrival.getByText('Receber 1.000 moedas',{exact:true}).click();
    await q('[data-arrival=packs] .ea-pack-stock').waitFor();
+   await q('[data-arrival-stage="3"]').waitFor();
    await arrival.reload();
    await q('[data-arrival=packs] .ea-pack-stock').waitFor().catch(async err=>{
     console.log(edition,errors,await arrival.evaluate(()=>document.body.innerText.slice(0,180)));throw err;
