@@ -177,8 +177,8 @@ async function load(p) {
           await fit(view + ' ' + width + ' ' + lang);
           if (view === 'shop') {
             assert.deepEqual(await categories(), lang === 'en'
-              ? ['Sets', 'Scenes', 'All', 'Clothes', 'Headwear', 'Eyewear', 'Hands', 'Expedition']
-              : ['Conjuntos', 'Cenários', 'Tudo', 'Roupas', 'Cabeça', 'Óculos', 'Mãos', 'Expedição']);
+              ? ['Sets', 'Scenes', 'All', 'Clothes', 'Headwear', 'Eyewear', 'Hands']
+              : ['Conjuntos', 'Cenários', 'Tudo', 'Roupas', 'Cabeça', 'Óculos', 'Mãos']);
             assert.equal(await loc('.fs-look').count(), 6);
             await click('.fs-look');
             await fit('preview ' + width);
@@ -192,10 +192,7 @@ async function load(p) {
             await click('[data-piece=capacete]');
             assert.equal(await loc('[data-piece=capacete] small').innerText(), lang === 'en' ? '320 Petals' : '320 Pétalas');
             await fit('catalogue ' + width);
-            await button(lang === 'en' ? 'Expedition' : 'Expedição').click();
-            await click('.fs-gear');
-            assert.equal(await loc('.fs-gear strong').getByText(owned, {exact:true}).count(), 1);
-            await fit('kit ' + width);
+            assert.equal(await loc('.fs-gear').count(),0);
           } else if (view === 'profile') {
             assert.deepEqual(await categories(), lang === 'en'
               ? ['Body', 'Stance', 'Hair', 'Skin', 'Details', 'Clothes', 'Headwear', 'Eyewear', 'Hands', 'Scenes']
@@ -267,23 +264,15 @@ async function load(p) {
     await p.getByText('Visual salvo.').waitFor();
     assert.equal(await p.evaluate(() => api.character.cabeca), 'chapeu');
     assert.equal(await p.evaluate(() => api.character.scene), 1);
-    await button('Expedição').click();
-    await loc('.fs-gear').last().click();
-    await button('Comprar por 5 moedas').click();
-    await button('Confirmar compra').click();
-    await p.getByText('Compra concluída.').waitFor();
-    assert.deepEqual(await p.evaluate(() => api.writes.at(-1)), [
-      'app_timed_expedition',
-      { p_action: 'buy', p_tactic: 'binoculars' },
-    ]);
+    assert.equal(await button('Expedição').count(),0);
     await mount('gear');
     await loc('.fs-gear').nth(2).click();
     await button('Cancelar').click();
-    assert.equal(await count(), 5);
+    assert.equal(await count(), 4);
     await loc('.fs-gear').nth(2).click();
     await button('Confirmar compra').click();
     await loc('dialog').waitFor({ state: 'detached' });
-    assert.equal(await count(), 6);
+    assert.equal(await count(), 5);
     await p.evaluate(() => {
       api.rights = { show_purchases: false, allow_purchases: false };
       mount('shop');
@@ -316,7 +305,7 @@ async function load(p) {
     await button('Comprar por 320 Pétalas').click();
     await button('Confirmar compra').click();
     await p.getByText(/Compra não confirmada/).waitFor();
-    assert.equal(await count(), 7);
+    assert.equal(await count(), 6);
     assert.ok(await button('Comprar por 320 Pétalas').isDisabled());
     await mount('profile');
     assert.equal(await loc('.fs-scene-name').innerText(), 'Mata');

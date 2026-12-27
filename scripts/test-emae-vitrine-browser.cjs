@@ -29,7 +29,7 @@ function service(){
  api.rpc=async(name,args={})=>{
   player.asks.push(name);
   const me=player.profile;
-  if(name==='app_public_profile')return {data:structuredClone(me)};
+  if(name==='app_public_profile'){await player.hold;return {data:structuredClone(me)}}
   if(name==='app_my_character')return {data:{character,items:[]}};
   if(name==='app_my_avatars')return {data:[{key:'av2',selected:true,category:'base',owned:true,name:'Mata'}]};
   if(name==='app_field_rewards')return {data:{currency:'petals',balance:0,wear,owned:{mata:4,capivara:1,folhas:1},prices:{},progress:{}}};
@@ -94,7 +94,12 @@ function service(){
   const settings=()=>click('.ep-tools .ep-tool:last-child');
   const visit=()=>click('.ep-actions .ep-neutral');
   await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await esc();
+  await page.evaluate(()=>{showcaseQA.hold=new Promise(r=>showcaseQA.release=r)});
   await click('.ea-player .fs-avatar');
+  await q('.ea-profile-loading').waitFor();
+  assert.equal(await q('.ea-account>.ea-sections:visible').count(),0);
+  assert.ok(await q('.ea-account>header').evaluate(el=>el.offsetHeight<=1));
+  await page.evaluate(()=>showcaseQA.release());
   await q('.ep-frame .ep-land').waitFor();await page.evaluate(()=>document.fonts.ready);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
   const widths=[1366,1280,1024,960,921,850,768,576,412,390,360,320];

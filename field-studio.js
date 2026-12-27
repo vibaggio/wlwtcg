@@ -134,7 +134,7 @@ const FieldStudio = (() => {
   const free = ['shape','stance','hair','skin','details'];
   const sharedCategories = [...slots, 'scene'];
   const personalCategories = [...free, ...sharedCategories];
-  const shopCategories = ['looks', 'scene', 'all', ...slots, 'gear'];
+  const shopCategories = ['looks', 'scene', 'all', ...slots];
   // Preview-only fallback during rollout. The server supplies the purchasable sets.
   const looks = [
     ['Safari fotográfico', 'Photo safari', 0, 'colete', 'chapeu', 'none', 'camera'],
@@ -689,7 +689,7 @@ const FieldStudio = (() => {
       ref.current?.closest('.fs-pane')?.querySelector('.fs-enlarge')?.click();
     },{ref,'aria-haspopup':'dialog',disabled:locked},'plain fs-recall');
   }
-  function Studio({ lang, profileData, coins: gameCoins, onChanged, onClose, shop = false, initial = 'character' }) {
+  function Studio({ lang, profileData, onChanged, onClose, shop = false, initial = 'character' }) {
     const en = lang === 'en',
       t = tr(en),
       { busy, run } = useLock();
@@ -703,7 +703,6 @@ const FieldStudio = (() => {
     const [resume] = useState(() => bridge?.next);
     const [view, show] = useState(initial),
       [data, set] = useState(null),
-      [kit, setKit] = useState(null),
       [access, allow] = useState(null);
     const [epoch, refresh] = useState(0),
       [draft, wear] = useState(normalize);
@@ -749,14 +748,6 @@ const FieldStudio = (() => {
           .catch(() => {
             if (live) allow(false);
           });
-        rpc('app_timed_expedition', {})
-          .then((x) => {
-            if (!Array.isArray(x.owned) || !costOk(x)) throw Error();
-            if (live) setKit(x);
-          })
-          .catch(() => {
-            if (live) setKit(false);
-          });
       }
       return () => {
         live = false;
@@ -765,13 +756,11 @@ const FieldStudio = (() => {
     const list = data?.items || [],
       base = normalize(data?.character),
       changed = !same(base, draft);
-    const gear = kit ? equipmentRows(kit, en) : [];
     const canSee = shop && access?.show_purchases === true,
       categories = !shop ? personalCategories : canSee ? shopCategories : sharedCategories,
-      filter = categories.includes(category) ? category : categories[0],
-      isGear = canSee && filter === 'gear';
+      filter = categories.includes(category) ? category : categories[0];
     const scenery = scenes.map((_, id) => sceneItem(list, id)).filter((i) => i && (i.owned || canSee));
-    const all = [...list.filter((i) => slots.includes(i.slot)), ...scenery, ...gear],
+    const all = [...list.filter((i) => slots.includes(i.slot)), ...scenery],
       bySlot = (slot, key) => all.find((i) => i.slot === slot && i.key === key);
     const absent = missing(list, draft);
     const picked = focus && bySlot(focus.slot, focus.key);
@@ -780,16 +769,14 @@ const FieldStudio = (() => {
           .sort((a, b) => Number(b.scene >= 3) - Number(a.scene >= 3))
       : [];
     const selected = looksInStock.find((l) => draft.scene === l.scene && same(draft, l.parts));
-    // Expedition gear changes play and must always use the game balance.
     const wallet = rewards?.data;
     const petals = globalThis.FieldRewards?.validWallet?.(wallet) ? wallet.balance : data?.balance;
-    const coins = isGear ? gameCoins : petals;
+    const coins = petals;
     const canBuy = canSee && access?.allow_purchases === true && Number.isFinite(coins) && !unverified;
-    const available = (i) => !!i && (i.slot === 'gear') === isGear && !i.owned && costOk(i) && canBuy && coins >= i.price;
+    const available = (i) => !!i && i.slot !== 'gear' && !i.owned && costOk(i) && canBuy && coins >= i.price;
     function retry() {
       if (shop) rewards?.call();
       set(null);
-      setKit(null);
       allow(null);
       block(false);
       tell('');
@@ -802,7 +789,7 @@ const FieldStudio = (() => {
       inspect(i);
       tell('');
       fail('');
-      if (i.slot !== 'gear') wear({ ...draft, [i.slot]: i.slot === 'scene' ? i.id : i.key });
+      wear({ ...draft, [i.slot]: i.slot === 'scene' ? i.id : i.key });
     }
     function backdrop(step) {
       const n = scenery.findIndex((i) => i.id === (original ? base : draft).scene);
@@ -879,22 +866,16 @@ const FieldStudio = (() => {
         fail('');
         tell('');
         try {
-          if (i.slot === 'gear') {
-            const result = await rpc('app_timed_expedition', { p_action: 'buy', p_tactic: i.key });
-            if (!result.owned?.includes(i.key)) throw Error();
-            setKit(result);
-          } else {
-            const keys = bundle ? i.keys : [i.key];
-            const result = await rpc('app_buy_visual', {
-              p_player: rewards.account, p_kind: bundle ? 'look' : 'item', p_key: i.key,
-              p_expected_price: i.price, p_expected_items: bundle ? keys : null,
-            });
-            if (result.ok !== true || result.key !== i.key || result.price !== i.price ||
-                !FieldRewards.validWallet(result) || !sameKeys(result.items, keys)) throw Error();
-            set({ ...data, balance: result.balance, items: list.map((row) =>
-              keys.includes(row.key) ? { ...row, owned: true } : row) });
-            await rewards.reconcile(result);
-          }
+          const keys = bundle ? i.keys : [i.key];
+          const result = await rpc('app_buy_visual', {
+            p_player: rewards.account, p_kind: bundle ? 'look' : 'item', p_key: i.key,
+            p_expected_price: i.price, p_expected_items: bundle ? keys : null,
+          });
+          if (result.ok !== true || result.key !== i.key || result.price !== i.price ||
+              !FieldRewards.validWallet(result) || !sameKeys(result.items, keys)) throw Error();
+          set({ ...data, balance: result.balance, items: list.map((row) =>
+            keys.includes(row.key) ? { ...row, owned: true } : row) });
+          await rewards.reconcile(result);
         } catch {
           ask(null);
           block(true);
@@ -982,12 +963,6 @@ const FieldStudio = (() => {
     }
     function catalogue() {
       if (free.includes(filter)) return appearance();
-      if (isGear && canSee)
-        return kit
-          ? h(Equipment, { items: gear, en, onPick: preview, selected: picked?.key })
-          : kit === false
-            ? h(Failure, { en, retry })
-            : h('p', null, t('Carregando…', 'Loading…'));
       if (filter === 'looks' && canSee && looksInStock.length)
         return h(
           'div',
@@ -1076,11 +1051,11 @@ const FieldStudio = (() => {
     }
     function controls() {
       const individual = picked && !picked.owned && filter !== 'looks';
-      const bundle = !isGear && !individual && selected?.bundle ? selected : null;
+      const bundle = !individual && selected?.bundle ? selected : null;
       const buyItem = bundle ? null :
         picked && !picked.owned
           ? picked
-          : !isGear && absent.length === 1
+          : absent.length === 1
             ? absent[0] === 'scene' ? sceneItem(list, draft.scene) : bySlot(absent[0], draft[absent[0]])
             : null;
       const warning =
@@ -1091,13 +1066,12 @@ const FieldStudio = (() => {
             ? t('Compra indisponível.', 'Purchases unavailable.')
             : coins < buyItem.price
               ? t(buyItem.price - coins === 1 ? 'Falta ' : 'Faltam ', 'You need ') +
-                fmt(buyItem.price - coins, en, isGear) +
+                fmt(buyItem.price - coins, en) +
                 (en ? ' more.' : '.')
               : '');
       return h(
         'div',
         { className: 'fs-controls' },
-        !isGear &&
           h(
             'div',
             { className: 'fs-slots' },
@@ -1126,29 +1100,12 @@ const FieldStudio = (() => {
               );
             }),
           ),
-        isGear &&
-          picked &&
-          h(
-            'div',
-            { className: 'fs-gear-focus' },
-            h('b', null, picked.name),
-            h('small', null, expeditionGearNotes[picked.key][+en]),
-          ),
-        isGear &&
-          h(
-            'small',
-            null,
-            t(
-              'Uso exclusivo das antigas expedições. Sem efeito em Trilhas.',
-              'For the original expeditions only. No effect in Trilhas.',
-            ),
-          ),
         bundle && h(React.Fragment, null,
           h('small', null, t('Economize ', 'Save ') + fmt(bundle.savings, en)),
           btn(t('Ver conjunto · ', 'Review set · ') + fmt(bundle.price, en), () => {
             fail(''); ask(bundle);
           }, { disabled: !canBuy, 'data-review-look': bundle.key }, 'primary')),
-        !isGear && !bundle &&
+        !bundle &&
           absent.length > 0 &&
           !buyItem &&
           h(
@@ -1164,11 +1121,10 @@ const FieldStudio = (() => {
           h(
             React.Fragment,
             null,
-            !isGear &&
               h('p', null, h('b', null, textOf(buyItem, en)), t(' · Apenas visual', ' · Cosmetic only')),
             costOk(buyItem) &&
               btn(
-                t('Comprar por ', 'Buy for ') + fmt(buyItem.price, en, isGear),
+                t('Comprar por ', 'Buy for ') + fmt(buyItem.price, en),
                 () => {
                   fail('');
                   ask(buyItem);
@@ -1178,7 +1134,6 @@ const FieldStudio = (() => {
               ),
             warning && h('small', null, warning),
           ),
-        !isGear &&
           h(
             'div',
             { className: 'fs-actions' },
@@ -1245,15 +1200,7 @@ const FieldStudio = (() => {
           'div',
           { className: 'fs-preview', ref: previewRef, tabIndex: -1,
             role: 'group', 'aria-label': t('Prévia', 'Preview') },
-          isGear && kit
-            ? h(
-                'div',
-                { className: 'fs-postcard fs-kit' },
-                h(Pixel, { className: 'fs-land', token: draft.scene, draw: () => fieldPostcard(draft.scene) }),
-                h('span', { className: 'fs-shadow' }),
-                h(Item, { item: picked || gear[0] }),
-              )
-            : h(Postcard, { scene: render.scene, cfg: render, change: backdrop, en, locked: absent.includes('scene') }),
+          h(Postcard, { scene: render.scene, cfg: render, change: backdrop, en, locked: absent.includes('scene') }),
           !shop && h(Enlarge,{en,changed,className:'fs-outfit-zoom',render:saved=>{
             const cfg = saved ? base : draft;
             return h('div',{role:'img','aria-label':[scenes[cfg.scene][+en],shapes[cfg.shape][+en],stances[cfg.stance][+en],
@@ -1287,9 +1234,7 @@ const FieldStudio = (() => {
             h(
               'span',
               null,
-              isGear
-                ? t('Equipamentos permanentes', 'Permanent equipment')
-                : filter === 'hair' ? t('Cor do cabelo · ', 'Hair color · ') + hairs[draft.hair][+en]
+              filter === 'hair' ? t('Cor do cabelo · ', 'Hair color · ') + hairs[draft.hair][+en]
                 : filter === 'skin' ? t('Tom de pele · ', 'Skin tone · ') + draft.skin
                 : filter === 'shape' ? shapes[draft.shape][+en]
                 : filter === 'stance' ? stances[draft.stance][+en]
@@ -1300,7 +1245,7 @@ const FieldStudio = (() => {
                   : t('Peças de personagem', 'Character items'),
             ),
             free.includes(filter) && h('small', null, t('Grátis', 'Free')),
-            !isGear && !free.includes(filter) &&
+            !free.includes(filter) &&
               h(
                 'small',
                 null,
@@ -1356,13 +1301,13 @@ const FieldStudio = (() => {
               'p',
               null,
               t(
-                isGear ? 'Equipamentos usam moedas de jogo.' : 'Experimente à vontade. Seu saldo de moedas fica guardado para jogar.',
-                isGear ? 'Gear uses game coins.' : 'Try everything on. Your game coins stay in your pocket.',
+                'Experimente à vontade. Seu saldo de moedas fica guardado para jogar.',
+                'Try everything on. Your game coins stay in your pocket.',
               ),
             ),
           ),
-          Number.isSafeInteger(coins) && h('div', { className: 'fs-balance', 'data-currency': isGear ? 'game' : 'petals' },
-            isGear && h(Icon, { id: 'coin' }), fmt(coins, en, isGear)),
+          Number.isSafeInteger(coins) && h('div', { className: 'fs-balance', 'data-currency': 'petals' },
+            fmt(coins, en)),
         )
       : h(Tabs, {
           value: shownView,

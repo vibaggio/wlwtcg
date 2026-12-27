@@ -101,8 +101,8 @@ async function test(){
   await button('Comprar por 120 Pétalas').click();
   await fit(320);await shot('cosmetic-confirm');await page.keyboard.press('Escape');
   assert.deepEqual(await events(),[]);
-  await fit(1366);await button('Expedição').click();await q('.fs-gear').last().click();
-  await page.getByText(/Sem efeito em Trilhas/).first().waitFor();
+  await fit(1366);assert.equal(await button('Expedição').count(),0);
+  assert.equal(await q('.fs-gear').count(),0);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
   await go('pacotes');await q('.wl-shop-header').waitFor();
   await fit(1366);await switchLanguage(page,'EN');await checkNotice(true);

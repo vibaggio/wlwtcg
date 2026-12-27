@@ -510,7 +510,8 @@ dialog.ep-dialog {
 }
 /* Account controls stay accessible under the gear. Preserve the page heading
    for assistive technology, and the original tabs on every settings page. */
-#root .wl-book main .ea-account:has(>.ea-my-profile .ep-host){
+#root .wl-book main .ea-profile-loading{padding:2rem 1rem;text-align:center;color:var(--ea-soft)}
+#root .wl-book main .ea-account:has(>.ea-profile-loading,>.ea-my-profile .ep-host){
  gap:0;
  & >header {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  & >header emae-instalar,& >.ea-sections{display:none}

@@ -143,8 +143,9 @@ async function test(){
     await q('.wl-pack-details input').fill('2');
     assert.match(await q('.wl-pack-details>button').textContent(),/100 coins/);
     for(const w of [320,390,850,851,1366]){await fit(w);await shot('paid-en'+w)}
-    page.once('dialog',d=>d.dismiss());
     await q('.wl-pack-details>button').click();
+    await q('.wl-order-review:modal .wl-order-ok').filter({hasText:'100 coins'}).waitFor();
+    await page.keyboard.press('Escape');
     assert.deepEqual(await page.evaluate(()=>window.orders),[]);
     await language('PT');
     await page.evaluate(()=>fixture.paid=false);
@@ -193,7 +194,7 @@ async function test(){
     await q('.wl-opening-stage .pack-extra').waitFor();
     assert.equal(await q('.wl-opening-stage .pack-new').count(),0);
     await q('.pack-opening').getByRole('button',{name:'Revelar todas'}).click();
-    await q('.pack-reward-counts').waitFor();
+    await q('.wl-pack-pause').filter({hasText:'Concluir'}).waitFor();
     await q('.eq-receipt .eq-support[data-kind="estrutura"]').waitFor();
     assert.equal(await q('.eq-receipt .eq-support[data-style=holographic] .cs-foil').count(),1);
     const foilCards=q('.pack-grid .eq-print[data-style=holographic]');
@@ -208,14 +209,15 @@ async function test(){
      })));
     }
     assert.equal(await q('.pack-grid .pack-slot').count(),5);
-    assert.deepEqual(await q('.pack-reward-counts strong').allTextContents(),['1','4']);
+    assert.equal(await q('.pack-grid .pack-discovery').count(),1);
+    assert.equal(await q('.pack-reward-counts,.pack-play-next,.pack-discovery-notes,.pack-context-progress,.eq-pack-view').count(),0);
     await page.waitForTimeout(500);
     for(const w of [1366,390,320]){await fit(w);await shot('summary'+w)}
     const orders=await page.evaluate(()=>window.orders);
     assert.equal(orders.length,2);
     assert.deepEqual(orders[0],orders[1]);
     assert.ok(orders[0].p_free);
-    await q('.pack-opening').getByRole('button',{name:'Abrir outro grátis'}).waitFor();
+    assert.equal(await q('.pack-opening').getByRole('button',{name:/Abrir outro/}).count(),0);
     await q('.ea-view-pack').tap();
     await q('main[data-view=colecao] button[data-filter=pack][aria-pressed=true]').waitFor();
     assert.equal(await q('.wl-collection-cards .tcard').count(),5);
@@ -259,7 +261,8 @@ async function test(){
    await q('.wl-pack-details>button').click();
    await q('.wl-envelope-trigger').click();
    await q('.pack-opening').getByRole('button',{name:'Revelar todas'}).click();
-   await q('.pack-opening').getByRole('button',{name:'Abrir outro grátis'}).click();
+   await q('.wl-pack-pause').filter({hasText:'Concluir'}).click();
+   await q('.wl-pack-details>button').filter({hasText:'Abrir grátis'}).click();
    await free.waitForFunction(()=>window.orders.length===2);
    assert.deepEqual(await free.evaluate(()=>orders.map(o=>[o.p_free,o.p_quantity,o.p_price])),[[true,1,0],[true,1,0]]);
    assert.equal(await free.evaluate(()=>new Set(orders.map(o=>o.p_request)).size),2);
@@ -281,8 +284,9 @@ async function test(){
    await group.click();
    await q('.ea-hub-loja').getByRole('button',{name:'Pacotes',exact:true}).click();
    await q('.eq-offer').filter({hasText:'2 apoios'}).waitFor();
-   paid.once('dialog',d=>d.accept());
+   await paid.setViewportSize({width:320,height:700});
    await q('.wl-pack-details>button').click();
+   await q('.wl-order-review:modal .wl-order-ok').filter({hasText:'50 moedas'}).tap();
    await q('.wl-envelope-trigger').click();
    const next=q('.wl-reveal-next'),stage=q('.wl-opening-stage');
    await paid.setViewportSize({width:360,height:780});
@@ -326,8 +330,8 @@ async function test(){
    assert.equal(await q('.eq-receipt .eq-support[data-kind=estrutura]').count(),1);
    assert.equal(await q('.pack-grid .pack-rarity-label').count(),0);
    assert.doesNotMatch(await q('.pack-grid').innerText(),/Raridade da carta:|Card rarity:/);
-   assert.equal(await q('.pack-grid .cs-pack-label').count(),5);
-   assert.equal(await q('.pack-grid .pack-new,.pack-grid .pack-extra').count(),5);
+   assert.equal(await q('.pack-grid .cs-pack-label').count(),0);
+   assert.equal(await q('.pack-grid .pack-new,.pack-grid .pack-extra').count(),0);
    const fronts=q('.pack-grid .eq-print');
    assert.equal(await fronts.count(),5);
    const effects=await fronts.locator('.eq-effect').allTextContents();
@@ -344,15 +348,9 @@ async function test(){
     copy.querySelector('.ea-series-mark')?.remove();
     return [copy.outerHTML,symbol];
    }));
-   const originals=await shapes();
-   await q('.eq-pack-view').click();
-   assert.equal(await fronts.locator('.ea-trump').count(),5);
-   assert.equal(await fronts.locator('.eq-effect').count(),0);
-   assert.deepEqual(await shapes(),originals);
+   assert.equal((await shapes()).length,5);
+   assert.equal(await q('.eq-pack-view,.pack-reward-summary,.pack-additional-guide').count(),0);
    assert.equal(await q('.pack-grid .tcard').count(),5);
-   await q('.eq-pack-view').click();
-   assert.deepEqual(await fronts.locator('.eq-effect').allTextContents(),effects);
-   assert.deepEqual(await shapes(),originals);
    for(const width of [320,390,851,1366]){
     await paid.setViewportSize({width,height:850});
     const standard=await q('.pack-grid .pack-turn').first().boundingBox();
@@ -362,6 +360,8 @@ async function test(){
      assert.ok(Math.abs(size.width-standard.width)<1,'Largura no pacote '+width+' • '+size.width+' / '+standard.width);
     }
    }
+   await paid.keyboard.press('Escape');
+   await q('.wl-pack-details>button').filter({hasText:'Comprar'}).waitFor();
    assert.deepEqual(await paid.evaluate(()=>orders.map(o=>[o.p_free,o.p_quantity,o.p_price])),[[false,1,50]]);
   }finally{await paid.close()}
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);

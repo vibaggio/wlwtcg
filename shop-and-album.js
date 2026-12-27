@@ -104,7 +104,22 @@ function PackLockedPreviews({lang}){
          h('span',{className:'wl-pack-locked-state'},h('svg',{viewBox:'0 0 20 20',width:16,height:16,fill:'none',stroke:'currentColor',strokeWidth:1.7,'aria-hidden':true},h('rect',{x:4,y:9,width:12,height:8,rx:2}),h('path',{d:'M7 9V6a3 3 0 0 1 6 0v3'})),h('span',{className:'wl-pack-sr-only'},l?'Locked: ':'Bloqueado: '),l?'Coming soon':'Em breve')),
        h('div',{className:'wl-pack-locked-details'},h('h4',null,model.title),h('p',null,model.kind[l]))))));
 }
-function PackOpeningDialog({lang,busy,onPause,sourceRef,returnRef,panelRef,children}){
+function OrderReview({question,answer,en}){
+ const h=shopH,ref=React.useRef(null),title=React.useId(),body=React.useId();
+ React.useLayoutEffect(()=>{
+   const el=ref.current;
+   el.showModal();
+   return()=>{if(el.open)el.close()};
+ },[]);
+ return h('dialog',{ref,className:'wl-order-review','aria-labelledby':title,'aria-describedby':body,
+   onCancel:e=>{e.preventDefault();answer(false)}},
+   h('h2',{id:title},question.title),
+   h('p',{id:body},question.body),
+   h('div',null,
+     h('button',{type:'button',className:'ghost',onClick:()=>answer(false)},en?'Cancel':'Cancelar'),
+     h('button',{type:'button',className:'wl-order-ok',onClick:()=>answer(true)},question.action)));
+}
+function PackOpeningDialog({lang,busy,done,onPause,sourceRef,returnRef,panelRef,children}){
  const h=shopH,en=lang==='en',dialogRef=React.useRef(null),titleId=React.useId();
  // A cena pode abrir enquanto a loja ainda atualiza as ofertas. Lembre o
  // Escape só nesta janela, sem interromper a operação ou descartar o recibo.
@@ -165,7 +180,7 @@ function PackOpeningDialog({lang,busy,onPause,sourceRef,returnRef,panelRef,child
  return h('dialog',{ref:dialogRef,className:'wl-pack-opening-dialog','aria-labelledby':titleId,onCancel:cancel},
    h('div',{className:'wl-pack-dialog-content'},
      h('header',{className:'wl-pack-dialog-top'},h('span',{id:titleId,className:'wl-pack-dialog-title'},en?'Pack opening':'Abertura de pacote'),
-       h('button',{type:'button',className:'wl-pack-pause',disabled:busy,onClick:onPause},en?'Resume later':'Retomar depois')),
+       h('button',{type:'button',className:'wl-pack-pause',disabled:busy,onClick:onPause},done?(en?'Done':'Concluir'):(en?'Pause':'Pausar'))),
      h('div',{className:'wl-envelope-receipt',ref:panelRef},children)));
 }
 function PackShop(props){return React.createElement(PackShopAccount,{...props,key:props.userId})}
@@ -173,6 +188,22 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
  const h=shopH,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const [offer,setOffer]=React.useState(null),[qty,setQty]=React.useState(1),[error,fail]=React.useState(''),[busy,lock]=React.useState(false),[reveal,setReveal]=React.useState(null),[now,tick]=React.useState(Date.now);
  const [pending,setPending]=React.useState(null),[storageReady,setStorageReady]=React.useState(false),guard=React.useRef(false);
+ const [question,ask]=React.useState(null),resolveReview=React.useRef(null),mounted=React.useRef(false);
+ const [seen,markSeen]=React.useState(null),done=!!reveal&&seen===reveal.requestId;
+ const onRevealed=React.useCallback(()=>markSeen(reveal.requestId),[reveal]);
+ React.useLayoutEffect(()=>{
+   mounted.current=true;
+   return()=>{mounted.current=false;resolveReview.current?.(false);resolveReview.current=null};
+ },[]);
+ function review(details){
+   if(!mounted.current)return Promise.resolve(false);
+   return new Promise(resolve=>{resolveReview.current=resolve;ask(details)});
+ }
+ function answer(ok){
+   const resolve=resolveReview.current;
+   resolveReview.current=null;ask(null);resolve?.(ok);
+   if(!ok)requestAnimationFrame(()=>buyButton.current?.focus());
+ }
  const offerRevision=React.useRef(0);
  const buyButton=React.useRef(null), revealPanel=React.useRef(null), shelfArt=React.useRef(null);
  async function load(){
@@ -243,7 +274,7 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
  if(guard.current||!storageReady)return;
  guard.current=true;lock(true);fail('');
  const work=async()=>{
- const checkoutClient=await shopCheckoutClient(userId);
+ let checkoutClient=await shopCheckoutClient(userId);
  let request=await shopPendingOrder(userId);
  if(intro&&request&&!request.p_free)throw Error(t('Confira o pedido pendente na loja.','Review your pending order in the shop.'));
  setPending(request);
@@ -256,7 +287,17 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
    const isFree=!!free,quantity=another||isFree?1:count;
    const selected=isFree?offer.basic:offer.paid;
    if(!selected?.eligible||(!isFree&&(!allowBuy||max<quantity||quantity<1)))return;
-   if(!isFree&&!window.confirm(t('Confirmar compra por ','Confirm purchase for ')+(quantity*selected.price)+t(' moedas de jogo?',' game coins?')))return;
+   if(!isFree){
+     const total=quantity*selected.price;
+     if(!await review({
+       title:t('Comprar '+quantity+(quantity===1?' pacote?':' pacotes?'),'Buy '+quantity+(quantity===1?' pack?':' packs?')),
+       body:t('Saldo em moedas de jogo','Game coin balance')+' · '+coins+' → '+(coins-total),
+       action:t('Comprar por ','Buy for ')+total+t(' moedas',' coins')
+     }))return;
+     // Consent is tied to this offer and this signed-in account.
+     checkoutClient=await shopCheckoutClient(userId);
+     if(!mounted.current)return;
+   }
    request=await shopPendingOrder(userId,'save',request?.p_request??null,{p_request:crypto.randomUUID(),p_product:selected.product,p_version:selected.version,p_price:selected.price,p_quantity:quantity,p_free:isFree});
    shopNotifyOrder(userId);setPending(request);
  }
@@ -291,7 +332,7 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
    // Only acknowledge a partial reveal after explicit consent. A failed read above
    // retains the request; an acknowledged receipt can never charge again.
    const message=t('Este pacote já foi adquirido. '+missing.length+' carta(s) não estão mais disponíveis para a abertura. Encerrar esta abertura sem nova cobrança? Confira sua coleção e seu álbum.','This pack was already acquired. '+missing.length+' card(s) are no longer available for reveal. Close this opening without another charge? Check your collection and album.');
-   if(window.confirm(message)){
+   if(await review({title:t('Encerrar abertura?','Close opening?'),body:message,action:t('Encerrar','Close opening')})){
      setPending(await shopPendingOrder(userId,'clear',request.p_request));shopNotifyOrder(userId);setReveal(null);
      fail(t('Abertura encerrada. Nenhuma nova cobrança foi realizada. Confira sua coleção e seu álbum.','Opening closed. No additional charge was made. Check your collection and album.'));
      window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);return;
@@ -299,7 +340,7 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
    throw Error('shop_receipt_incomplete');
  }
  const ordered=shopReceiptCards(ids,cards,userId),discoveries=discoveriesKnown?found:[],fresh=ordered.filter(c=>discoveries.includes(c.card_id));
- setReveal({requestId:request.p_request,cards:ordered,summary:{discoveries,discoveriesKnown,eqPack:{free:request.p_free},newIds:fresh.map(c=>c.species_id),names:fresh.map(c=>c.common_name),alts:[]}});
+ markSeen(null);setReveal({requestId:request.p_request,cards:ordered,summary:{discoveries,discoveriesKnown,eqPack:{free:request.p_free},newIds:fresh.map(c=>c.species_id),names:fresh.map(c=>c.common_name),alts:[]}});
  window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);
  };
  try{
@@ -329,7 +370,11 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
  const goTrail=typeof trail==='function'?id=>leave(()=>trail(id)):undefined;
  const onOpenDiary=typeof diary==='function'?()=>leave(diary):undefined;
  // Closing the scene early is presentation-only; the same pending order remains recoverable.
- function pauseReveal(){if(!guard.current&&!busy)setReveal(null)}
+ function pauseReveal(){
+   if(guard.current||busy)return;
+   if(done)return leave(()=>setReveal(null));
+   setReveal(null);
+ }
  // A retomada de um pedido salvo sempre tem prioridade sobre a próxima oferta.
  const waiting=offer&&!pending&&!free&&!allowBuy;
  const nextTime=waiting&&Number.isFinite(offer.next)?new Date(offer.next):null;
@@ -365,7 +410,8 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
    onNavigate&&h('button',{ref:buyButton,type:'button',disabled:busy,onClick:()=>onNavigate('colecao')},t('Ver coleção','View collection'))):
  h('button',{ref:buyButton,disabled:busy||!storageReady||(!pending&&(!offer||(free?!offer.basic.eligible:(!offer.paid.eligible||!allowBuy||max<1)))),onClick:()=>open()},buyLabel),error&&h('p',{role:'alert',className:'wl-shop-error'},error)))),
  intro?h('button',{className:'ghost',type:'button',disabled:busy,onClick:()=>onNavigate('menu-jogar')},t('Conhecer os jogos','Explore the games')):h(PackLockedPreviews,{lang}))),
- reveal&&h(PackOpeningDialog,{lang,busy,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{lang,coins,onNavigate,userId,target,goTrail,onOpenDiary,onViewPack,key:intro?reveal.requestId:undefined,intro,extraPrice:free?0:offer?.price??0,freeNext:!!free,onOpenAnother:(free?offer.basic.eligible:allowBuy&&offer?.paid.eligible)?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
+ question&&h(OrderReview,{en,question,answer}),
+ reveal&&h(PackOpeningDialog,{lang,busy,done,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{lang,coins,onRevealed,onNavigate,userId,target,goTrail,onOpenDiary,onViewPack,key:intro?reveal.requestId:undefined,intro,extraPrice:free?0:offer?.price??0,freeNext:!!free,onOpenAnother:(free?offer.basic.eligible:allowBuy&&offer?.paid.eligible)?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
 }
 
 function DepositedCard({card,lang}){

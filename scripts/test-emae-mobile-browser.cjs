@@ -21,6 +21,7 @@ function service(){
       return {data:{currency:'petals',balance,wear:{},owned:{},prices:{},progress:{},showShop:flags.shop!==false,canBuy:!!flags.buy}};
     }
     if(name==='app_missions_status')return {data:[{mission_key:'pack',progress:1,target:1,reward:5,claimed:false}]};
+    if(name==='app_achievements_to_claim')return {data:window.readyAwards??4};
     if(name==='app_is_admin')return {data:!!flags.admin};
     if(name==='app_my_access')return {data:{show_purchases:flags.shop!==false,allow_purchases:!!flags.buy}};
     if(name==='app_my_character')return {data:{currency:'petals',balance,character,items}};
@@ -242,7 +243,7 @@ async function check(browser,flags={}){
     const shopTabs=q('main .wl-cosmetics-shop .fs-rack > .fs-tabs');
     await shopTabs.getByRole('button',{name:'Conjuntos',pressed:true}).waitFor();
     assert.deepEqual(await shopTabs.locator('button').allTextContents(),
-      ['Conjuntos','Cenários','Tudo','Roupas','Cabeça','Óculos','Mãos','Expedição']);
+      ['Conjuntos','Cenários','Tudo','Roupas','Cabeça','Óculos','Mãos']);
     assert.equal(await q('main [data-hair]').count(),0);
     await tap('main .ea-bridge');await overlay();
     await q('dialog [data-hair=violeta][aria-pressed=true]').waitFor();
@@ -280,11 +281,15 @@ async function check(browser,flags={}){
   }
   await logo();await view('hoje');
   assert.deepEqual(await q('.ea-tabs button').allTextContents(),en?['Home','Collection','Play','Shop','More']:['Início','Coleção','Jogar','Loja','Mais']);
+  await page.evaluate(()=>window.readyAwards=6);
   await tab('mais');await view('menu-mais');
+  await q('.ea-claimable .ea-arrow').filter({hasText:'6'}).waitFor();
   assert.equal(await q('.ea-hub [data-to=admin]').count(),flags.admin?1:0);
   assert.equal(await q('.ea-hub .wl-prefs button:visible').count(),3);
   await tab('jogar');await view('menu-jogar');
   assert.deepEqual(await q('.ea-hub button').evaluateAll(list=>list.map(b=>b.dataset.to)),['trilhas','quiz','jogar','caderno']);
+  assert.equal(await q('.ea-hub-jogar .ea-art img').count(),0);
+  assert.equal(await q('.ea-hub-jogar .ea-game-mark svg').count(),4);
   await tab('loja');await view('menu-loja');
   assert.equal(await q('.ea-store-tiles button').count(),flags.shop===false?1:3);
   assert.equal(await q('.ea-hub :is([data-to=trocas],[data-to=mercado],[data-to=personal],[data-to=mine])').count(),0);
