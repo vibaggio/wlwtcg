@@ -79,7 +79,8 @@ window.EmaeInicio=(()=>{
  }
  function Recent({en,lang,onNavigate}){
   const [cards,set]=useState(null),[selected,select]=useState(null),[failed,fail]=useState(false);
-  const t=copy(en);
+  const t=copy(en),[attempt,retry]=useState(0);
+  const empty=!failed&&cards?.length===0;
   useEffect(()=>{
    let active=true,ticket=0;
    async function refresh(){
@@ -93,10 +94,14 @@ window.EmaeInicio=(()=>{
    }
    refresh();window.addEventListener('wl-packs-updated',refresh);
    return ()=>{active=false;window.removeEventListener('wl-packs-updated',refresh)}
-  },[]);
+  },[attempt]);
   return h('section',{className:'nh-recent'},h('div',{className:'nh-row'},h('h2',null,t('Últimas cartas','Latest cards')),
+    empty?button('nh-link nh-empty-packs',()=>onNavigate('pacotes'),t('Ver pacotes','See packs')):
     button('nh-link',()=>onNavigate('colecao'),t('Ver coleção','View collection'))),
-    failed||!cards?.length?h('p',null,failed?t('Abra a coleção para consultar suas cartas.','Open your collection to see your cards.'):cards?t('Abra seu primeiro pacote para começar.','Open your first pack to get started.'):t('Buscando suas cartas…','Loading your cards…')):
+    failed?h('div',{className:'nh-row'},
+     h('p',{role:'status'},t('Não foi possível carregar suas cartas.','Your cards couldn’t load.')),
+     button('nh-link nh-retry',()=>{set(null);fail(false);retry(n=>n+1)},t('Tentar novamente','Try again'))):
+    !cards?.length?h('p',{role:'status'},cards?t('Sua coleção está vazia. Abra um pacote para encontrar novas espécies.','Your collection is empty. Open a pack to discover new species.'):t('Buscando suas cartas…','Loading your cards…')):
     h('div',{className:'nh-cards'},cards.map(c=>button('nh-card',()=>select(c),h(CardFace,{c,lang}),{key:c.card_id,'aria-label':t('Ver carta de ','View card: ')+c.common_name,'aria-haspopup':'dialog'}))),
     h('div',{className:'nh-row'},button('nh-link nh-species',()=>onNavigate('especies'),t('Conhecer as espécies','Explore species')),
      button('nh-link nh-trails',()=>onNavigate('trilhas'),t('Jogar Trilhas','Play Trails'))),

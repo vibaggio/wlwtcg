@@ -23,6 +23,10 @@ function journey(){
  const cards=()=>flow.full?Array.from({length:35},(_,k)=>card([0,5,2,1,7][k%5],k)):flow.opened?pack():[];
  client.from=table=>{
   const q=from(table);
+  if(table==='v_card_full'&&flow.readError){
+   q.then=(resolve,reject)=>Promise.resolve({data:null,error:{message:'offline'}}).then(resolve,reject);
+   return q;
+  }
   if(['v_card_full','pack_openings','v_species_catalog','ranked_teams'].includes(table))
    q.then=(resolve,reject)=>Promise.resolve({data:{
     v_card_full:cards(),pack_openings:flow.opened?[{id:'starter'}]:[],
@@ -127,6 +131,16 @@ async function first(browser,width){
   await q('dialog [data-act=login]').click();await q('#ea-email').waitFor();await step('login');
   await login();await q('.wl-welcome-dialog').waitFor();await step('intro');await page.keyboard.press('Escape');
   await q('main[data-view=hoje]').waitFor();await step('home');
+  await q('.nh-empty-packs').waitFor();
+  await page.evaluate(()=>{flow.readError=true;window.dispatchEvent(new Event('wl-packs-updated'))});
+  await q('.nh-retry').waitFor();
+  assert.equal(await q('.nh-empty-packs').count(),0);
+  await page.evaluate(()=>{flow.readError=false});
+  await q('.nh-retry').click();
+  await q('.nh-empty-packs').click();
+  await q('main[data-view=pacotes]').waitFor();
+  await packButton.filter({hasText:'Abrir grátis'}).waitFor();
+  assert.deepEqual((await events()).map(e=>e[0]),['login']);
   await go('colecao','Coleção','colecao');await start.waitFor();await atTop('empty');
   await start.focus();await page.keyboard.press('Enter');await q('.wl-pack-details>button:enabled').waitFor();
   assert.equal(await packButton.textContent(),'Abrir grátis');
