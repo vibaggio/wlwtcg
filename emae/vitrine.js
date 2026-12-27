@@ -260,12 +260,12 @@ function Config({account,data,close,save,busy,lang,settings,live}){
    toggle('show_card',t('Mostrar minha carta favorita','Show my favorite card'))),
   h('p',null,t('Os rankings e as cartas em destaque da Coleção mantêm sua própria visibilidade.','Rankings and cards showcased in Collection keep their own visibility.')),
   button('ep-neutral',word('lock',t('Privacidade da coleção','Collection privacy')),()=>inspect(true),{disabled:busy}),
-  live&&toggle('animate',t('Animações neste dispositivo','Animation on this device')),
+  live?.reduced?h('p',null,t('Movimento reduzido pelo sistema','Reduced motion by system setting')):live&&toggle('animate',t('Animações neste dispositivo','Animation on this device')),
   !account.section&&button('ep-neutral',word('gear',t('Editar conta','Edit account')),()=>{close();account.edit()},{disabled:busy}),
   account.navigation&&window.EmaeVersos&&button('ep-neutral',t('Meus versos','My card backs'),()=>{close();account.navigation.backs()},{disabled:busy})),
   h(ActionBar,{t,busy,close,label:t('Salvar preferências','Save preferences'),save:()=>{
    const {animate,...prefs}=draft;
-   save(prefs,()=>{if(live&&animate===live.still)live.motion()})
+   save(prefs,()=>{if(live&&!live.reduced&&animate===live.still)live.motion()})
   }}))
 }
 function serialOf(card){
@@ -511,7 +511,7 @@ function Profile({record,lang,account,decor,guardian}){
  const ctx={t,account,data,open,close,guest,settings,mode,live,lang,awards,seals,save,busy,error};
  return h(F,null,
   h('div',{className:'ep-host'},
-   h('div',{className:'ep-screen'},
+   h('div',{className:'ep-screen','data-rest':live?.still||undefined},
     h('div',{className:'ep-grid'+(!hasCase?' ep-solo':'')},
      h('div',{className:'ep-person'},h(Nameplate,ctx),tools),actions,
      station.data?h(Frame,{...ctx,set:view,changeTime:()=>{
