@@ -121,9 +121,17 @@ async function test(){
   const logo=async selector=>{
    const mark=q(selector);
    assert.equal(await mark.textContent(),"Ema'ẽ");
-   assert.equal(await mark.locator('svg path').getAttribute('d'),leaf);
+   const image=mark.locator('svg image');
+   assert.equal(await image.getAttribute('href'),seed);
+   assert.ok(await image.evaluate(node=>node.getBoundingClientRect().width>0));
   };
-  const leaf=fs.readFileSync(path.join(root,'emae/acesso.js'),'utf8').match(/leaf: '([^']+)'/)[1];
+  const seed='emae/semente.svg';
+  assert.ok(fs.readFileSync(path.join(root,'emae/acesso.js'),'utf8').includes("src:'"+seed+"'"));
+  assert.ok(fs.readFileSync(path.join(root,'emae/entrada.js'),'utf8').includes('src="'+seed+'"'));
+  assert.equal(await page.evaluate(async src=>{
+   const img=new Image(); img.src=src; await img.decode();
+   return img.naturalWidth>0 && img.naturalHeight>0;
+  },seed),true);
   await logo('.ea-welcome-word');
   await shot('welcome');
   await page.keyboard.press('Escape');

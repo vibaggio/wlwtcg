@@ -4,7 +4,6 @@
   if (!window.React) return;
   const h = React.createElement;
   const paths = {
-    leaf: 'M10 48Q4 7 53 6Q55 51 10 48ZM3 56Q24 29 47 12M21 35L22 21M21 35L40 33M33 23L44 22',
     back: 'M20 12H4m7-7-7 7 7 7',
     next: 'M4 12h16m-7-7 7 7-7 7',
     mail: 'M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7',
@@ -19,9 +18,8 @@
     book: 'M12 6C8 3 5 3 2 4v15c3-1 6-1 10 2 4-3 7-3 10-2V4c-3-1-6-1-10 2Zm0 0v15'
   };
   function icon(name) {
-    const leaf = name === 'leaf';
-    return h('svg',{'aria-hidden':true,viewBox:leaf?'0 0 60 60':'0 0 24 24',width:22,height:22,
-      stroke:'currentColor',strokeWidth:leaf?3.2:1.75,strokeLinecap:'round',strokeLinejoin:'round',fill:'none'},
+    return h('svg',{'aria-hidden':true,viewBox:'0 0 24 24',width:22,height:22,
+      stroke:'currentColor',strokeWidth:1.75,strokeLinecap:'round',strokeLinejoin:'round',fill:'none'},
       h('path',{d:paths[name]}));
   }
   function link(text,action,props={}) {
@@ -36,7 +34,7 @@
       setDark(!dark);
       try { localStorage.setItem('wildlens.theme',theme) } catch {}
     }
-    const name = h('span',{className:'ea-word'},icon('leaf'),"Ema'ẽ");
+    const name = h('span',{className:'ea-word'},h('img',{src:'emae/semente.svg',alt:''}),"Ema'ẽ");
     const hint = dark?(en?'Use light mode':'Ativar modo claro'):(en?'Use dark mode':'Ativar modo escuro');
     return h('header',null,
       onBack ? link(name,onBack,{'aria-label':en?"Ema'ẽ, home":"Ema'ẽ, início",className:'ea-home'}) : name,

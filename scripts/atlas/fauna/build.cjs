@@ -1,5 +1,5 @@
 'use strict';
-// Reproduz v9 a partir da v6 preservada. Rode com --check para não gravar.
+// Reproduz v11 a partir da v6 preservada. Rode com --check para não gravar.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
@@ -30,7 +30,25 @@ edit('}else if(toco)y=tocoFrame',`}else if(gesture){
  }else if(toco)y=tocoFrame`);
 edit("if(toco&&t>=q.errorUntil){",`if(gesture?.cue&&t>=q.errorUntil&&q.quality&&LIMIT-elapsedTime()>3)signal='Em foco. '+gesture.cue;
  if(toco&&t>=q.errorUntil){`);
-edit('if(focus.animal.band||focus.animal.margem)focus.medirBando=',"if(focus.animal.band||focus.animal.margem||focus.animal.casual||WLCenasFauna.has(focus.sp.id))focus.medirBando=");
+const captura=read('scripts/atlas/fauna/captura.js');
+if(/<\/script/i.test(captura))throw Error('Fechamento de script na captura');
+function substituirAte(inicio,fim,novo){
+ const a=doc.indexOf(inicio),b=doc.indexOf(fim,a);
+ if(a<0||b<=a)throw Error('Rever trecho: '+inicio);
+ edit(doc.slice(a,b),novo);
+}
+substituirAte(' let bk=canvas(emaReady',' let eq=session.active',` const sementeFoto=151+session.sightings*8;
+ const largura=emaReady&&remaining>=14?620:sp.id===TOCO?480:(animal.nectar||sp.id==='beija-flor-cinza')?400:350;
+ const bk=fundoFoto(zone,largura,animal.margem,sementeFoto);
+`);
+edit('frame:canvas(240,132),errorUntil:0','sementeFoto,frame:telaFoto(240,132),errorUntil:0');
+edit('q.frame=canvas(240,132);','q.frame=telaFoto(240,132);');
+substituirAte('function shutter(){',' if(!running())return;\n const instanteCampo=',captura);
+edit('url:still.toDataURL(),bio','url,bio');
+edit('function resultado(q, leitura, escondido, momentos)', 'function resultado(q, leitura, escondido, momentos, medicao)');
+edit('const sinal = leitura.ler(recorte, q.seguimentoR20.alvo);','const sinal = medicao ?? leitura.ler(recorte, q.seguimentoR20.alvo);');
+edit('hero.hide,globalThis.WLMomentos);','hero.hide,globalThis.WLMomentos,sinal);');
+edit("if($('signal').textContent!==signal)", "if(t<q.falhaFotoAte)signal='Foto não salva. Tente fotografar de novo.';\n if($('signal').textContent!==signal)");
 edit("if(sp.id===OTTER||sp.id===TOCO||focus.emaPlan)$('action')","if(sp.id===OTTER||sp.id===TOCO||focus.emaPlan||WLCenasFauna.has(sp.id))$('action')");
 edit("const acoes = new Set([","const acoes = new Set([\n    ...WLCenasFauna.actions,");
 
@@ -93,17 +111,18 @@ edit('    // A arte não avança sobre a estrada',`
     // A arte não avança sobre a estrada`);
 
 require('../terrain/integrar.cjs')(edit,read);
+require('../passaporte/build.cjs')(edit,read);
 const scripts=s=>[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const before=scripts(data.document),after=scripts(doc);
 if(before.length!==after.length)throw Error('Número inesperado de scripts');
 after.forEach((m,i)=>{if(before[i]!==m)edit(hash(before[i]),hash(m))});
 edit("script-src 'sha256-", "script-src 'sha256-"+hash(src)+"' 'sha256-");
 edit("<script>'use strict';\n// Os roteiros fixos", "<script>"+src+"</script>\n<script>'use strict';\n// Os roteiros fixos");
-const output=JSON.stringify({version:9,document:doc})+'\n';
-const target='trilhas/campo-v9.json',digest=hash(output,'hex');
+const output=JSON.stringify({version:11,document:doc})+'\n';
+const target='trilhas/campo-v11.json',digest=hash(output,'hex');
 if(process.argv.includes('--check')){
- if(read(target)!==output||!read('trilhas/play.js').includes(digest))throw Error('Regenerar a v9 e conferir o lançador');
+ if(read(target)!==output||!read('trilhas/play.js').includes(digest))throw Error('Regenerar a v11 e conferir o lançador');
 }else{
  fs.writeFileSync(path.join(root,target),output);
 }
-console.log('Trilhas v9',Buffer.byteLength(output),'bytes',digest);
+console.log('Trilhas v11',Buffer.byteLength(output),'bytes',digest);

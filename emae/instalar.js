@@ -127,7 +127,7 @@
         </button>
         <dialog aria-labelledby="install-title">
           <button class="close" type="button" aria-label="${t('Fechar','Close')}" autofocus>×</button>
-          <img src="emae/folha.svg" width="52" height="52" alt="">
+          <img src="emae/folha.svg?v=semente1" width="52" height="52" alt="">
           <h2 id="install-title">${t("Instalar o Ema'ẽ","Install Ema'ẽ")}</h2>
           ${ios || android ? '<ol>'+(ios?apple:chrome)+'</ol>' :
             '<p>'+t('Se o navegador oferecer a opção de instalar na barra de endereço, selecione-a. Para instalar no celular, siga os passos abaixo.','If your browser offers installation in the address bar, select it. To install on your phone, follow these steps.')+'</p><h3>Android</h3><ol>'+chrome+'</ol><h3>iPhone / iPad</h3><ol>'+apple+'</ol>'}

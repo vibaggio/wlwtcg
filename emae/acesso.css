@@ -38,7 +38,8 @@
 #emae-acesso header { justify-content:space-between; flex-wrap:wrap; gap:.5rem 1rem; min-height:100px }
 #emae-acesso :is(.ea-home,.ea-back) { color:inherit; text-decoration:none }
 #emae-acesso .ea-word { font:700 2.85rem/1 var(--serif); letter-spacing:-.065em; gap:.18em }
-#emae-acesso .ea-word svg { width:1em; height:1em }
+#emae-acesso .ea-word img { flex:none; width:1em; height:1.39em; margin:-.195em 0; filter:brightness(.63) saturate(1.3) }
+[data-theme=dark] #emae-acesso .ea-word img { filter:none }
 #emae-acesso .ea-tools { gap:1rem }
 #emae-acesso .ea-langs { gap:.23rem }
 #emae-acesso .ea-langs button { min-height:44px; font-size:.89rem; color:var(--soft); padding:.5rem .38rem; letter-spacing:.025em; position:relative }
