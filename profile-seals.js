@@ -15,13 +15,13 @@ function ProfileSeals({data,en,editable=true}) {
  const h=React.createElement;
  const names=en?{founder:'Founding Naturalist',pioneer:'Pioneer Naturalist',alpha:'Alpha participation',photo:'Photography partner',field:'Field notebook',quiz:'Quiz highlight'}:{founder:'Naturalista Fundador',pioneer:'Naturalista Pioneiro',alpha:'Participação no alfa',photo:'Fotografia parceira',field:'Caderno de Campo',quiz:'Destaque do Quiz'};
  const messages=en?{
-   founder:'Earned the participation seal during closed alpha.',pioneer:'Completed an expedition during open alpha.',
+   founder:'Played at least three modes in closed alpha, discovered 30 species and added at least 10 to the album.',pioneer:'Explored at least three modes over seven or more days of open alpha and met the collection goals.',
    alpha:'Helped bring Ema\'ẽ to life from its very first days.',
    photo:'Shared a glimpse of wildlife through the lens and turned a real encounter into a card others can discover.',
    field:'Shared observations that helped the Ema\'ẽ team improve the game.',
    quiz:'Won the quiz tournament and earned a place in the history of Ema\'ẽ.'
  }:{
-   founder:'Conquistou o selo de participação durante o Alfa Fechado.',pioneer:'Concluiu uma expedição durante o Alfa Aberto.',
+   founder:'Jogou em três ou mais modos no Alfa Fechado, descobriu 30 espécies e colou pelo menos 10 no álbum.',pioneer:'Explorou pelo menos três modos em sete ou mais dias do Alfa Aberto e completou as metas de coleção.',
    alpha:'Ajudou a tirar este projeto do papel, desde os primeiros dias.',
    photo:'Compartilhou seu olhar sobre a fauna e transformou um encontro na natureza em uma carta que outras pessoas podem descobrir.',
    field:'Compartilhou observações que ajudaram a equipe a melhorar o Ema\'ẽ.',

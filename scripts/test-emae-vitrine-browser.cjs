@@ -40,6 +40,7 @@ function service(){
    if(args.p_plant)Object.assign(place,{plant:args.p_plant,night:args.p_night});
    return {data:args.p_username?{...place}:{...place,plants}}
   }
+  if(name==='app_naturalist_progress')return {data:{seal:'pioneer',days:6,activities:24,modes:3,species:34,album:10,breakdown:{quiz:8,arena:7,outing:9}}};
   if(name==='app_vitrine_cards')return {data:{cards:cards.filter(c=>c.common_name.includes(args.p_search)),more:false}};
   if(name==='app_save_vitrine'){
    player.saves.push(args);
@@ -124,6 +125,9 @@ function service(){
   await organize();assert.equal(await q('.ep-choice:disabled').count(),1);
   await choose(1);await choose(6);
   await option(2);await choose(2);await choose(4);
+  await q('.ep-naturalist summary').filter({hasText:'Naturalista Pioneiro'}).click();
+  assert.match(await q('.ep-naturalist').innerText(),/6 \/ 7/);
+  await fit(320,670,200);await fit(390);
   await option(3);await q('.ep-card-choices button').last().waitFor();
   await q('.ep-find input').fill('Jaguarundi');
   await page.waitForFunction(()=>document.querySelectorAll('.ep-card-choices button').length===1);
