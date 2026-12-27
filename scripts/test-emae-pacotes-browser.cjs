@@ -90,6 +90,9 @@ async function test(){
    await q('.wl-pack-details>button').click();
    await q('.wl-envelope-trigger').click();
    const receipt=q('.pack-opening');
+   const skip=receipt.locator('.pack-motion-choice input');
+   await skip.check();
+   assert.ok(await receipt.locator('.pack-motion-choice').evaluate(el=>el.getBoundingClientRect().height>=44));
    await receipt.getByText('Revelar todas',{exact:true}).click();
    const highlight=receipt.locator('[data-arrival-discovery]');
    await highlight.waitFor();
@@ -97,6 +100,9 @@ async function test(){
    assert.equal(await receipt.getByText('Ver coleção',{exact:true}).count(),0);
    await receipt.getByText('Abrir outro grátis',{exact:true}).click();
    await arrival.waitForFunction(()=>orders.length===2);
+   await skip.waitFor();
+   assert.ok(await skip.isChecked());
+   await skip.uncheck();
    await q('.wl-envelope-trigger').click();
    await receipt.getByText('Revelar todas',{exact:true}).click();
    assert.deepEqual(await arrival.evaluate(()=>orders.map(o=>[o.p_free,o.p_price])),[[true,0],[true,0]]);

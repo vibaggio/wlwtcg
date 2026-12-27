@@ -89,3 +89,25 @@ dialog.wl-order-review::backdrop{background:#071b16bf}
  .revista-shell .wl-pack-opening-dialog .pack-opening .pack-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 9px}
  .revista-shell .wl-pack-opening-dialog .pack-grid>.pack-slot:last-child:nth-child(odd){grid-column:1/-1;width:calc(50% - 4.5px)}
 }
+
+/* A41 • Abertura guiada e loja */
+.wl-pack-opening-dialog .pack-opening .pack-motion-choice {
+ display:inline-flex;align-items:center;justify-content:center;gap:.55rem;
+ min-height:44px;padding:0 .8rem;border:1px solid #789887;border-radius:22px;
+ background:#12352b;color:#fff7df;cursor:pointer;box-sizing:border-box;
+}
+.wl-pack-opening-dialog .pack-motion-choice input {width:19px;height:19px;accent-color:#ffcf78;margin:0}
+.wl-pack-opening-dialog .pack-opening .wl-opening-stage .wl-single.pack-discovery {
+ outline:2px solid #ffcf78;outline-offset:3px;
+ box-shadow:0 0 0 6px #234c3d,0 10px 24px #061d1766;
+}
+.wl-pack-opening-dialog [data-arrival-discovery] small {color:#ffda91;letter-spacing:.04em;line-height:1.5}
+.wl-pack-opening-dialog .pack-opening :is(button,.pack-motion-choice):focus-visible,
+.wl-pack-opening-dialog .pack-motion-choice:focus-within {
+ outline:3px solid #ffda91;outline-offset:3px;box-shadow:0 0 0 3px #102a22;
+}
+.wl-pack-opening-dialog .pack-opening .section-title {scroll-margin-top:5.5rem}
+.wl-pack-opening-dialog .pack-opening .wl-reveal-next {min-height:46px;scroll-margin-block:6rem 1rem}
+@media(prefers-reduced-motion:reduce){
+ .wl-pack-opening-dialog .pack-opening,.wl-pack-opening-dialog .pack-opening * {scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
