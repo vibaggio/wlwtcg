@@ -46,3 +46,21 @@ body:has(dialog[open],.trails-player) .ep-alert {display:none}
   & .ep-proof {gap:4px}
   & .ep-proof p {font-size:.875rem}
 }
+
+#root .wl-book main .ea-partners {
+ max-width:55rem;margin-inline:auto;gap:14px;overflow-wrap:anywhere;
+ & .part-choice {background:var(--ea-panel);border:1px solid var(--ea-line);border-radius:18px;min-width:0}
+ & .part-choice:has([aria-expanded=true]) {border-color:var(--ea-soft)}
+ & .part-choice>h2 {margin:0}
+ & .part-choice>h2>button {display:grid;grid-template-columns:auto 1fr auto;align-items:center;text-align:left;width:100%;border:0;border-radius:18px;padding:clamp(12px,3vw,20px);gap:12px;background:transparent;color:var(--ea-ink);font:700 1.1rem/1.25 var(--ea-sans);text-transform:none;white-space:normal;box-shadow:none}
+ & .part-choice>h2>button svg {box-sizing:border-box;width:44px;height:44px;border-radius:50%;background:var(--ea-tint);padding:10px}
+ & .part-choice>h2>button[aria-expanded=true] svg {color:#133b2f;background:#ffcf78}
+ & .part-choice small {display:block;margin-top:4px;font:400 .94rem/1.45 var(--ea-sans);color:var(--ea-soft)}
+ & .part-choice>div:not([hidden]) {border-top:1px solid var(--ea-line);padding:clamp(12px,3vw,20px)}
+ & .part-form,& .part-form label {display:grid;gap:10px;grid-template-columns:minmax(0,1fr);font-weight:700}
+ & .part-form {gap:16px}
+ & .part-form :is(input,textarea) {color:var(--ea-ink);background:var(--ea-paper);min-height:48px;padding:12px;border-radius:12px;border:1px solid var(--ea-line);width:100%;box-sizing:border-box;font:400 1rem/1.5 var(--ea-sans);resize:vertical}
+ & .part-form button {justify-self:start;min-height:46px}
+ & .part-form button:disabled {opacity:.65}
+ & :is(button,input,textarea):focus-visible {outline:3px solid var(--ea-focus);outline-offset:2px}
+}

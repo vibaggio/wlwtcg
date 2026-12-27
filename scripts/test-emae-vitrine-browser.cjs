@@ -11,7 +11,7 @@ function service(){
   if(name==='profiles')q.then=(ok,bad)=>then(res=>ok({...res,data:{...res.data,cards_public:false}}),bad);return q};
  fixture.name='Naturalista';
  const character={hair:'cafe',hairstyle:'topete',cabeca:'bone',olhos:'protecao',shape:'b',skin:4,stance:'lean',outfit:'jaleco',mao:'camera',scene:8};
- const wear={visitor:'capivara',effect:'folhas',frame:'mata',stage:4};
+ const wear={display:'museu',visitor:'capivara',effect:'folhas',frame:'mata',stage:4};
  const plants=Object.fromEntries(['ipe','araucaria','vitoria','mandacaru','bromelia','buriti','quaresmeira'].map(id=>[id,{stage:5,value:50,goals:[5,10,20,30,40]}]));
  const place={level:42,night:false,plant:'ipe',habitat:'pantanal',stage:5,photos:2,books:2,mast:2};
  const cards=['Zorrilho','Jaguarundi'].map((common_name,n)=>({card_id:'c'+n,common_name,scientific_name:n?'Herpailurus yagouaroundi':'Conepatus chinga',
@@ -29,7 +29,7 @@ function service(){
  api.rpc=async(name,args={})=>{
   player.asks.push(name);
   const me=player.profile;
-  if(name==='app_public_profile')return {data:structuredClone(me)};
+  if(name==='app_public_profile'){await player.hold;return {data:structuredClone(me)}}
   if(name==='app_my_character')return {data:{character,items:[]}};
   if(name==='app_my_avatars')return {data:[{key:'av2',selected:true,category:'base',owned:true,name:'Mata'}]};
   if(name==='app_field_rewards')return {data:{currency:'petals',balance:0,wear,owned:{mata:4,capivara:1,folhas:1},prices:{},progress:{}}};
@@ -40,6 +40,7 @@ function service(){
    if(args.p_plant)Object.assign(place,{plant:args.p_plant,night:args.p_night});
    return {data:args.p_username?{...place}:{...place,plants}}
   }
+  if(name==='app_naturalist_progress')return {data:{seal:'pioneer',days:6,activities:24,modes:3,species:34,album:10,breakdown:{quiz:8,arena:7,outing:9}}};
   if(name==='app_vitrine_cards')return {data:{cards:cards.filter(c=>c.common_name.includes(args.p_search)),more:false}};
   if(name==='app_save_vitrine'){
    player.saves.push(args);
@@ -93,7 +94,12 @@ function service(){
   const settings=()=>click('.ep-tools .ep-tool:last-child');
   const visit=()=>click('.ep-actions .ep-neutral');
   await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await esc();
+  await page.evaluate(()=>{showcaseQA.hold=new Promise(r=>showcaseQA.release=r)});
   await click('.ea-player .fs-avatar');
+  await q('.ea-profile-loading').waitFor();
+  assert.equal(await q('.ea-account>.ea-sections:visible').count(),0);
+  assert.ok(await q('.ea-account>header').evaluate(el=>getComputedStyle(el).clipPath==='inset(50%)'));
+  await page.evaluate(()=>showcaseQA.release());
   await q('.ep-frame .ep-land').waitFor();await page.evaluate(()=>document.fonts.ready);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
   const widths=[1366,1280,1024,960,921,850,768,576,412,390,360,320];
@@ -124,12 +130,16 @@ function service(){
   await organize();assert.equal(await q('.ep-choice:disabled').count(),1);
   await choose(1);await choose(6);
   await option(2);await choose(2);await choose(4);
+  await q('.ep-naturalist summary').filter({hasText:'Naturalista Pioneiro'}).click();
+  assert.match(await q('.ep-naturalist').innerText(),/6 \/ 7/);
+  await fit(320,670,200);await fit(390);
   await option(3);await q('.ep-card-choices button').last().waitFor();
   await q('.ep-find input').fill('Jaguarundi');
   await page.waitForFunction(()=>document.querySelectorAll('.ep-card-choices button').length===1);
   await q('.ep-card-choices .ep-pick').click();await shot('picker');
   await page.evaluate(()=>showcaseQA.fault='offline');
   await double(q('.ep-save .ep-gold'));await q('.ep-warning').waitFor();
+  assert.equal(await q('.ep-case').first().getAttribute('data-display'),'museu');
   assert.equal((await saves()).length,2);assert.match(await q('.ep-photo').innerText(),/Zorrilho/);
   await page.evaluate(()=>showcaseQA.fault=false);await save();
   assert.equal((await saves()).length,3);

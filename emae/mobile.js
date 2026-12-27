@@ -188,13 +188,23 @@
       h('svg',{width:24,height:24,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.65,strokeLinecap:'round',strokeLinejoin:'round'},
         h('path',{d:'M5 3h14v18l-4-2-3 2-3-2-4 2ZM9 8h6m-6 4h6m-6 4h3'})));
     if(key==='calendar')return h('span',{className:'ea-art','aria-hidden':true},h(EmaeCalendar.Icon,{}));
+    if(key==='photographer')return h('span',{className:'ea-art','aria-hidden':true},
+      h('svg',{viewBox:'0 0 24 24',stroke:'currentColor',strokeWidth:1.7,fill:'none',strokeLinecap:'round'},
+        h('path',{d:'M12 21v-7C12 7 16 4 22 4c0 6-3 10-10 10Zm0 3C5 17 2 13 2 7c6 0 10 4 10 10ZM8 21h8'})));
     if(key==='profile')return h('span',{className:'ea-art','aria-hidden':true},icon('conta'));
     if(key==='loja')return h('span',{className:'ea-art ea-look','aria-hidden':true},h(PersonalLook,{character:profile?.character}));
     if(key==='versos'||key==='mine')return h('span',{className:'ea-art ea-fan','aria-hidden':true},
       ...['guara','legado','nascente'].map(id=>thumb('emae/versos/artes/mini/'+id+'.webp')));
     if(key==='pacotes')return h('span',{className:'ea-art ea-pack-art'},thumb('brand/packs/arara-fechado-v1.webp'));
-    const scene={trilhas:'atlantic',quiz:'river',jogar:'savanna',caderno:'canopy'}[key];
-    return h('span',{className:'ea-art'+(scene?' ea-land':'')},scene&&thumb('brand/trilhas/'+scene+'.webp'),icon(key));
+    // Small field symbols stay legible without landscape thumbnails.
+    const mark={
+      trilhas:'M4 10h6l3-4h10l3 4h6v19H4Z M25 19a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M28 14h.3',
+      quiz:'M8 27a13 13 0 1 1 6 3L6 32Z M14 14a4 4 0 1 1 6 3.5Q18 19 18 21 M18 25v.3',
+      jogar:'M11 10l-6 2 5 19 5-1 M16 6h15v22H16Z M23.5 12l4 5-4 5-4-5Z',
+      caderno:'M18 30V19 M11 30h14 M18 22C7 22 5 17 4 10q14 0 14 12Z M18 18C18 8 24 6 32 5q0 13-14 13Z'
+    }[key];
+    return h('span',{className:'ea-art'+(mark?' ea-game-mark':''),'aria-hidden':true},mark?
+      h('svg',{viewBox:'0 0 36 36',fill:'none',stroke:'currentColor',strokeWidth:2.1,strokeLinejoin:'round',strokeLinecap:'round'},h('path',{d:mark})):icon(key));
   }
   function NewsLink({en}){
     return h(React.Fragment,null,window.EmaeCalendar&&h(EmaeCalendar.Trigger,{en}),h(Bell,{en}));
@@ -235,6 +245,7 @@
     if(!hub||!group)return heading;
     const options=new Map(group.items.map(item=>[item.key,item]));
     const subtitles={
+      photographer:t('Fotografia, arte e propostas','Photography, art and proposals'),
       jogar:t('Super Trunfo · 5 cartas','Super Trump · 5 cards'),trilhas:t('Fotografia de natureza','Wildlife photography'),
       quiz:t('Individual ou em duelo','Solo or head-to-head'),caderno:t('Conservação','Conservation · PT'),
       pacotes:t('Abrir e descobrir cartas','Open and discover cards'),loja:t('Experimentar conjuntos','Try on sets'),
@@ -243,10 +254,11 @@
       conta:t('Acesso e família','Sign-in and family')
     };
     function row(key,title,action,sub){
-      const count=badges[key]||0;
-      return h('button',{key,type:'button',className:'ea-destination','data-to':key,disabled:options.get(key)?.disabled,
+      const count=badges[key]||0,ready=key==='conquistas'&&count>0;
+      if(ready)sub=t('Para resgatar','Ready to claim');
+      return h('button',{key,type:'button',className:'ea-destination'+(ready?' ea-claimable':''),'data-to':key,disabled:options.get(key)?.disabled,
         'aria-haspopup':['mine','calendar','accounts'].includes(key)?'dialog':undefined,
-        'aria-label':title+(count?' ('+count+')':''),onClick:action},art(key,profile),
+        'aria-label':title+(count?' ('+count+')':'')+(ready?' · '+sub:''),onClick:action},art(key,profile),
         h('span',{className:'ea-dest-copy'},h('strong',null,title),sub&&h('small',null,sub)),
         h('span',{'aria-hidden':true,className:'ea-arrow'},count||'›'));
     }

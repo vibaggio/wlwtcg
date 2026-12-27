@@ -430,3 +430,64 @@ const EmaePhotography=(()=>{
  }
  return Panel;
 })();
+
+// Separate proposals from photo applications. Each form keeps its own draft
+// while the player explores the other options on this page.
+function PartnerMessage({artist,lang,user}){
+ const h=React.createElement,t=(pt,en)=>lang==='en'?en:pt;
+ const [body,write]=React.useState(''),[link,setLink]=React.useState('');
+ const [status,setStatus]=React.useState(''),guard=React.useRef(false);
+ const busy=status==='busy';
+ async function submit(event){
+  event.preventDefault();
+  if(guard.current||!body.trim()||status==='sent')return;
+  let url=link.trim();
+  if(url){
+   try{
+    const parsed=new URL(url);
+    if(!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password)throw Error();
+   }catch{setStatus('link');return}
+  }
+  guard.current=true;setStatus('busy');
+  try{
+   const auth=await db.auth.getSession();
+   if(auth.error||auth.data?.session?.user?.id!==user)throw Error();
+   const area=artist?'Parceria artística':'Proposta de parceria';
+   const result=await db.rpc('app_send_feedback',{p_category:'outro',p_area:area,
+    p_message:area+' — '+body.trim()+(url?'\n'+url:''),p_context:{source:'partners',kind:artist?'artist':'proposal'}});
+   if(result.error||!result.data)throw Error();
+   write('');setLink('');setStatus('sent');
+  }catch{setStatus('error')}finally{guard.current=false}
+ }
+ if(status==='sent')return h('p',{role:'status',className:'ea-message'},t('Recebemos sua mensagem. Obrigado por compartilhar sua ideia com o Ema’ẽ!','We received your message. Thank you for sharing your idea with Ema’ẽ!'));
+ return h('form',{className:'part-form',onSubmit:submit},
+  h('label',null,artist?t('Que tipo de arte você faz?','What kind of art do you make?'):t('O que você gostaria de fazer com o Ema’ẽ?','What would you like to do with Ema’ẽ?'),
+   h('textarea',{value:body,required:true,maxLength:1200,rows:4,disabled:busy,onChange:e=>write(e.target.value),
+    placeholder:artist?t('Conte sobre o seu trabalho e como imagina vê-lo no jogo.','Tell us about your work and how you picture it in the game.'):
+     t('Apresente o projeto e conte quem participaria.','Tell us about the project and who would take part.')})),
+  h('label',null,artist?t('Link do portfólio (opcional)','Portfolio link (optional)'):t('Página do projeto (opcional)','Project page (optional)'),
+   h('input',{type:'url',value:link,placeholder:'https://',maxLength:400,disabled:busy,onChange:e=>{setLink(e.target.value);if(status==='link')setStatus('')}})),
+  h('small',null,t('Envie apenas links públicos. Não inclua documentos ou dados pessoais.','Only share public links. Leave out documents and personal information.')),
+  h('small',null,t('Essa conversa não autoriza o uso da sua obra nem garante contratação ou pagamento.','This message does not authorize use of your work or guarantee a contract or payment.')),
+  status==='link'&&h('p',{role:'alert'},t('Confira o link. Use um endereço público que comece com https:// ou http://.','Check your link. Use a public address starting with https:// or http://.')),
+  status==='error'&&h('p',{role:'alert'},t('Não conseguimos confirmar o envio. Confira o histórico em Feedback e contato antes de reenviar.','We couldn’t confirm delivery. Check Feedback and contact before sending again.')),
+  h('button',{className:'ea-primary',type:'submit',disabled:busy||body.trim().length<3},busy?t('Enviando…','Sending…'):artist?t('Enviar apresentação','Send introduction'):t('Enviar proposta','Send proposal')));
+}
+function EmaePartners({lang,user}){
+ const h=React.createElement,t=(pt,en)=>lang==='en'?en:pt,[opened,show]=React.useState(''),[visited,keep]=React.useState({});
+ const groups=[
+  ['photo',t('Sou fotógrafo','I’m a photographer'),t('Apresente suas fotos de natureza e acompanhe os envios.','Share your wildlife photos and track submissions.'),
+    'M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'],
+  ['artist',t('Sou artista','I’m an artist'),t('Mostre suas ilustrações, animações ou outras criações.','Show us your illustrations, animations or other work.'),
+    'M10 14 18 3q3-2 3 1L13 16Z M10 14C3 13 7 19 3 20q9 2 10-4'],
+  ['proposal',t('Proposta de parceria','Partnership proposal'),t('Vamos conversar sobre um projeto em conjunto.','Let’s talk about a project together.'),
+    'M3 4h18v13H10l-5 4v-4H3Z M7 9h10 M7 13h6']];
+ return h('section',{className:'ea-personal ea-partners'},
+  h('h1',null,t('Quero ser parceiro','Partner with us')),
+  groups.map(([id,title,note,path])=>h('section',{key:id,className:'part-choice'},
+   h('h2',null,h('button',{type:'button','aria-expanded':opened===id,'aria-controls':'part-'+id,
+    onClick:()=>{keep(prev=>({...prev,[id]:true}));show(opened===id?'':id)}},
+    h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.65,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:path})),
+    h('span',null,title,h('small',null,note)),h('span',{'aria-hidden':true},opened===id?'−':'+'))),
+   h('div',{id:'part-'+id,hidden:opened!==id},visited[id]&&(id==='photo'?h(EmaePhotography,{lang,user}):h(PartnerMessage,{artist:id==='artist',lang,user}))))));
+}

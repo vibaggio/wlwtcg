@@ -166,7 +166,7 @@ async function test(){
   assert.equal(await pass.inputValue(),'');assert.equal(await repeat.inputValue(),'');assert.equal(await pass.getAttribute('type'),'password');
   await q('input[name=email]').fill('novo@example.test');await double(button('Salvar e-mail'));
   await page.getByText(/Pedido enviado/).waitFor();
-  assert.deepEqual((await events()).slice(3),[['app_set_username',{p_username:'Ana da Mata'}],['password',null],['email','https://wildlens.com.br/']]);
+  assert.deepEqual((await events()).slice(3),[['app_set_username',{p_username:'Ana da Mata'}],['password',null],['email',origin+'/']]);
   await page.evaluate(()=>{document.documentElement.dataset.theme='dark';playerTest.failFamily=true});
   await button('Família').click();await q('.ea-family [role=alert]').waitFor();
   await page.evaluate(()=>playerTest.failFamily=false);await button('Tentar de novo').click();

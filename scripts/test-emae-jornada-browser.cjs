@@ -132,11 +132,14 @@ async function first(browser,width){
   await atTop('free');await packButton.click();await q('.wl-envelope-trigger').waitFor();await step('seal');
   await q('.wl-envelope-trigger').tap();await q('.wl-opening-stage .wl-single').waitFor();await step('first-card');
   await q('.pack-opening').getByRole('button',{name:'Revelar todas'}).click();
-  await q('.pack-play-next button').waitFor();await step('pack-done');
+  await q('.wl-pack-pause').filter({hasText:'Concluir'}).waitFor();await step('pack-done');
   assert.equal(await q('.pack-opening').getByRole('button',{name:/Abrir outro/}).count(),0);
   const order=(await events())[1][1];
   assert.deepEqual([order.p_price,order.p_quantity,order.p_free],[0,1,true]);
-  await q('.pack-play-next button').click();await q('.wl-candidate').first().waitFor();await step('team');
+  await q('.wl-pack-pause').click();await go('jogar','Desafios','jogar');
+  await q('.wl-candidate').first().waitFor();
+  for(let i=0;i<5;i++)await q('.wl-candidate').nth(i).click();
+  await step('team');
   await q('.wl-begin').first().click();await q('.ea-match .ea-hand-photo').first().waitFor();await step('hand');
   for(let i=0;i<5;i++){
    await q('.ea-hand-photo').first().tap();await q('.ea-question-dialog[open]').waitFor();
@@ -153,7 +156,7 @@ async function first(browser,width){
   const logs=await events();
   assert.deepEqual(logs.map(e=>e[0]),['login','app_shop_checkout','app_match_start',...Array(5).fill('app_match_play_receipt')]);
   assert.equal(new Set(logs[2][1]).size,5);
-  assert.deepEqual(logs.slice(3).map(e=>e[1]).sort(),logs[2][1].sort());
+  assert.deepEqual(logs.slice(3).map(e=>e[1]).sort(),[...logs[2][1]].sort());
   await go('loja','Pacotes','pacotes');await q('.ea-pack-wait time').waitFor();await atTop('used');
   assert.equal(await q('.wl-pack-details input,.wl-shop-route').count(),0);
   assert.equal(await packButton.textContent(),'Ver coleção');
@@ -216,10 +219,10 @@ async function access(browser,mode){
    const orders=await page.evaluate(()=>flow.events.filter(([event])=>event==='app_shop_checkout').map(e=>e[1]));
    assert.equal(orders.length,2);assert.deepEqual(orders[0],orders[1]);
    await q('.pack-opening').getByRole('button',{name:'Revelar todas'}).click();
-   await main.getByRole('button',{name:'Ver meu diário de descobertas'}).click();
-   await q('.discovery-diary-hub h3:focus').waitFor();
+   await q('.wl-pack-pause').filter({hasText:'Concluir'}).click();
+   await btn.filter({hasText:'Ver coleção'}).waitFor();
+   await go('mais','Diário de campo','diario');
    await q('main[data-view=diario] .diary-content').waitFor();
-   assert.ok(await page.evaluate(()=>document.activeElement.getBoundingClientRect().top<innerHeight));
    await go('loja','Pacotes','pacotes');await q('.ea-pack-wait').waitFor();await fit();
    await page.evaluate(()=>document.documentElement.dataset.theme='dark');
    await switchLanguage(page,'EN');

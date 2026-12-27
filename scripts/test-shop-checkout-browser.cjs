@@ -14,12 +14,16 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  await context.addInitScript(()=>{Object.defineProperty(navigator,'locks',{configurable:true,value:undefined})});
  const page=await context.newPage(),firstPage=page;
  const errors=[],calls=[],receipts=new Map(),users=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'],product='33333333-3333-4333-8333-333333333333',cards=['44444444-4444-4444-8444-444444444444','55555555-5555-4555-8555-555555555555'];
- let actor=users[0],balance=100,drop=true,missing=false,discoveryError=true,chargeCount=0,acceptMissing=false,missingConfirmations=0;
+ let actor=users[0],balance=100,drop=true,missing=false,discoveryError=true,chargeCount=0,missingConfirmations=0;
  page.on('pageerror',e=>errors.push(e.message));
- page.on('dialog',d=>{
-   if(d.message().startsWith('Este pacote já foi adquirido.')){missingConfirmations++;return acceptMissing?d.accept():d.dismiss()}
-   return d.accept();
- });
+ page.on('dialog',d=>{errors.push('Unexpected browser confirmation');return d.dismiss()});
+ const review=p=>p.locator('dialog.wl-order-review:modal');
+ const approve=p=>review(p).locator('.wl-order-ok');
+ async function partial(ok){
+   await review(page).getByText(/Este pacote já foi adquirido/).waitFor();
+   missingConfirmations++;
+   if(ok)await approve(page).click();else await page.keyboard.press('Escape');
+ }
  await context.route('http://localhost:4173/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="pt"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div></html>'}));
  await context.route('http://localhost:4173/brand/packs/**',r=>{
    const name=new URL(r.request().url()).pathname.split('/').pop();
@@ -112,6 +116,14 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  await page.setViewportSize({width:390,height:844});
  await boot(users[0],100);
  await page.getByRole('button',{name:'Comprar · 100 moedas'}).click();
+ assert.match(await review(page).innerText(),/100 → 0/);
+ assert.equal(await review(page).evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+ await page.screenshot({path:path.join(screenshotDir,'checkout-390.png')});
+ await review(page).getByText('Cancelar').click();
+ assert.equal(calls.length,0);
+ assert.equal(await page.evaluate(u=>shopPendingOrder(u),actor),null);
+ await page.getByRole('button',{name:'Comprar · 100 moedas'}).click();
+ await approve(page).evaluate(el=>{el.click();el.click()});
  await page.getByRole('alert').getByText('network lost').waitFor();
  assert.equal(chargeCount,1);assert.equal(balance,0);
  const stored=await page.evaluate(u=>shopPendingOrder(u),users[0]);
@@ -121,6 +133,7 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  assert.equal(await page.getByRole('button',{name:'Retomar abertura'}).count(),0);
  actor=users[0];missing=true;await boot(actor,0);
  await page.getByRole('button',{name:'Retomar abertura'}).click();
+ await partial(false);
  await page.getByRole('alert').getByText('Não foi possível recuperar todas as cartas do recibo. Retome a abertura.').waitFor();
  assert.equal(chargeCount,1);assert.deepEqual(calls[1].request,stored);
  assert.equal(missingConfirmations,1,'declining missing inventory acknowledgement retains the receipt');
@@ -134,11 +147,11 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  assert.equal(await page.locator('.wl-pack-catalog .wl-pack-locked').count(),2);
  assert.equal(await page.locator('.wl-pack-catalog').evaluate(el=>el.inert),true);
  assert.equal(await page.evaluate(()=>document.body.style.overflow),'hidden');
- await page.getByRole('button',{name:'Retomar depois'}).focus();
+ await page.getByRole('button',{name:'Pausar'}).focus();
  await page.keyboard.press('Shift+Tab');
  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Voltar');
  await page.keyboard.press('Tab');
- assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Retomar depois');
+ assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Pausar');
  await page.screenshot({path:path.join(screenshotDir,'overlay-receipt-390.png')});
  let receipt=JSON.parse(await page.locator('#receipt').textContent());
  assert.deepEqual(receipt.ids,cards);assert.equal(receipt.summary.discoveriesKnown,false);assert.deepEqual(receipt.summary.discoveries,[]);
@@ -155,7 +168,7 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  await page.waitForFunction(()=>document.activeElement?.textContent==='Retomar abertura');
  await resumeButton.click();
  await page.locator('#receipt').waitFor();
- await page.getByRole('button',{name:'Retomar depois'}).click();
+ await page.getByRole('button',{name:'Pausar'}).click();
  await page.locator('dialog.wl-pack-opening-dialog').waitFor({state:'detached'});
  assert.deepEqual(await page.evaluate(u=>shopPendingOrder(u),actor),stored);
  assert.equal(chargeCount,1);
@@ -180,15 +193,16 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  assert.equal(chargeCount,1);assert.equal(await page.evaluate(u=>shopPendingOrder(u),users[0]),null);
  // The updated base also permits explicitly acknowledging a confirmed receipt
  // after some of its cards have left inventory. It must never charge twice.
- actor=users[0];balance=100;chargeCount=0;receipts.clear();calls.length=0;missing=true;acceptMissing=true;
+ actor=users[0];balance=100;chargeCount=0;receipts.clear();calls.length=0;missing=true;
  await boot(actor,100);
  await page.getByRole('button',{name:'Comprar · 100 moedas'}).click();
+ await approve(page).click();await partial(true);
  await page.getByRole('alert').getByText('Abertura encerrada. Nenhuma nova cobrança foi realizada. Confira sua coleção e seu álbum.').waitFor();
  assert.equal(missingConfirmations,2);assert.equal(chargeCount,1);assert.equal(balance,0);
  assert.equal(calls.length,1);assert.equal(receipts.size,1);
  assert.equal(await page.evaluate(u=>shopPendingOrder(u),actor),null);
  assert.equal(await page.locator('#receipt').count(),0);
- missing=false;acceptMissing=false;
+ missing=false;
  actor=users[0];balance=100;chargeCount=0;receipts.clear();calls.length=0;
  const second=await context.newPage();second.on('pageerror',e=>errors.push(e.message));second.on('dialog',d=>d.accept());
  await Promise.all([boot(actor,100),boot(actor,100,second)]);
@@ -198,6 +212,8 @@ const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?
  // Both are legitimate concurrent attempts; wait for a settled receipt or error.
  const attempt=p=>p.getByRole('button',{name:/^(Comprar · 100 moedas|Retomar abertura)$/});
  await Promise.all([attempt(page).click(),attempt(second).click()]);
+ await Promise.all([approve(page).waitFor(),approve(second).waitFor()]);
+ await Promise.all([approve(page).click(),approve(second).click()]);
  await Promise.all([page,second].map(p=>p.locator('#receipt,[role=alert]').first().waitFor()));
  assert.equal(chargeCount,1);
  const shared=await page.evaluate(u=>shopPendingOrder(u),actor);

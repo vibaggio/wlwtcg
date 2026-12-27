@@ -223,7 +223,7 @@ function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit,
  if(!username)return null;
  // Both clients can roll out independently. While the server still uses the
  // original profile contract, keep its original editing and persistence paths.
- if(state.loading)return h(FieldStatus,{state,en});
+ if(state.loading)return h('div',{className:'ea-profile-loading',role:'status'},t('Carregando seu perfil…','Loading your profile…'));
  if(window.EmaeVitrine&&state.data?.vitrine&&state.data.is_me)
   return h('section',{className:'ea-personal ea-my-profile'},
    h(EmaeVitrine.Profile,{key:session.user.id+':'+username,record:state.data,lang,
@@ -252,7 +252,7 @@ function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit,
   dialog==='public'&&h(PublicProfileModal,{username,lang,onClose:close}));
 }
 
-function AchievementsTab({onClaimed,lang}){
+function AchievementsTab({onClaimed,onCount,lang}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const state=useFieldProfile(async()=>{
   const [all,progress]=await Promise.all([
@@ -261,7 +261,7 @@ function AchievementsTab({onClaimed,lang}){
   const byId=new Map(fieldRows(progress).map(row=>[row.achievement_id,row]));
   return fieldRows(all).map(row=>{
    const record=byId.get(row.id),unlocked=!!record?.unlocked_at,claimed=!!record?.claimed_at;
-   const hasPrize=row.reward_currency>0||row.reward_pack_id||row.reward_avatar_key;
+   const hasPrize=row.reward_currency>0||row.reward_pack_id!=null||row.reward_avatar_key!=null;
    const progress=Number(record?.progress)||0;
    const percent=unlocked?100:row.target_value>0?Math.max(0,Math.min(100,progress*100/row.target_value)):0;
    return {...row,progress,percent,claimed,unlocked,group:!unlocked?'next':hasPrize&&!claimed?'ready':'done'};
@@ -294,6 +294,7 @@ function AchievementsTab({onClaimed,lang}){
   }
  }
  const rows=state.data||[],ready=rows.filter(c=>c.group==='ready');
+ React.useEffect(()=>{if(state.data)onCount?.(ready.length)},[state.data,ready.length,onCount]);
  const next=rows.filter(c=>c.group==='next').sort((a,b)=>b.percent-a.percent);
  const done=rows.filter(c=>c.group==='done');
  const all=[...ready,...next,...done],visible=filter==='all'?all:all.filter(c=>c.group===filter);
@@ -457,7 +458,7 @@ function AccessFields({session,profile,lang,onChanged}){
      await fieldResult(db.auth.updateUser({password}));
      set('');confirm('');show(false);tell({area,text:t('Senha atualizada.','Password updated.')});
     }else{
-     await fieldResult(db.auth.updateUser({email:email.trim()},{emailRedirectTo:'https://wildlens.com.br/'}));
+     await fieldResult(db.auth.updateUser({email:email.trim()},{emailRedirectTo:window.location.origin+'/'}));
      update('');tell({area,text:t('Pedido enviado. Confirme pelo link no novo e-mail.','Request sent. Follow the link sent to the new email.')});
     }
    }catch(error){warn(error?.message||t('Não foi possível salvar a alteração.','Could not save this change.'))}
@@ -485,7 +486,7 @@ function AccessFields({session,profile,lang,onChanged}){
 function SettingsTab({session,profile,profileTab,onChanged,lang,onNavigate=fieldAccountNav.go,editInitially=fieldAccountNav.editing()}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const memo=globalThis.EmaeMobile?.useNavigation()?.memo;
- const [page,setPage]=React.useState(editInitially?'access':memo?.account||'profile');
+ const [page,setPage]=React.useState(editInitially?'access':['family','access'].includes(memo?.account)?memo.account:'profile');
  React.useLayoutEffect(()=>{if(memo)memo.account=page},[page,memo]);
  // O atalho do menu também volta ao perfil a partir das abas Acesso e Família.
  React.useImperativeHandle(profileTab,()=>()=>setPage('profile'),[]);
@@ -499,12 +500,10 @@ function SettingsTab({session,profile,profileTab,onChanged,lang,onNavigate=field
   h('header',null,h('h1',null,t('Minha conta','My account')),
    h('emae-instalar',{lang:en?'en':'pt-BR',hidden:true})),
   h('div',{className:'ea-sections',role:'group',ref:tabs,'aria-label':t('Conta','Account')},
-   [['profile',t('Perfil','Profile')],['access',t('Acesso','Sign-in')],['family',t('Família','Family')],
-    ...(typeof EmaePhotography==='function'?[['photo',t('Fotografia','Photography')]]:[])].map(([id,title])=>
+   [['profile',t('Perfil','Profile')],['access',t('Acesso','Sign-in')],['family',t('Família','Family')]].map(([id,title])=>
     h('button',{type:'button',key:id,'data-page':id,'aria-pressed':page===id,onClick:()=>setPage(id)},title))),
   page==='profile'&&(profile?.username?h(MyProfileHeader,{session,profile,onNavigate,onProfileChanged:onChanged,lang,edit,section}):
    h('button',{onClick:edit},t('Escolher nome no jogo','Choose an in-game name'))),
   page==='access'&&h(AccessFields,{session,profile,onChanged,lang}),
-  page==='family'&&h(FamilyPanel,{lang}),
-  page==='photo'&&h(EmaePhotography,{lang,user:session.user.id,key:session.user.id}));
+  page==='family'&&h(FamilyPanel,{lang}));
 }

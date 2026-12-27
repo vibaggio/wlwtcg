@@ -64,10 +64,8 @@
   position:relative; flex:none; border-radius:50%; isolation:isolate; overflow:hidden;
 }
 #root .wl-book .ea-hub-jogar .ea-destination {padding:10px; font-size:1.12rem}
-#root .wl-book .ea-hub-jogar .ea-art {width:clamp(70px,22vw,110px); height:78px; border-radius:12px}
+#root .wl-book .ea-hub-jogar .ea-art {width:clamp(52px,16vw,68px); aspect-ratio:1; height:auto; border-radius:16px}
 #root .wl-book :is(.ea-hub,.ea-quick) .ea-art svg {width:24px; height:24px; color:inherit}
-#root .wl-book .ea-art.ea-land img {position:absolute; inset:0; z-index:-1; width:100%; height:100%; object-fit:cover}
-#root .wl-book .ea-art.ea-land svg {color:white; filter:drop-shadow(0 1px 4px #12221c)}
 #root .wl-book .ea-art.ea-look {background:#f5dca7}
 #root .wl-book .ea-look canvas.fs-person {height:100%!important; width:auto!important; max-width:100%; object-fit:contain}
 #root .wl-book .ea-art.ea-fan {background:#cddfd4; overflow:visible}
@@ -363,3 +361,12 @@ html:has(.wl-book[data-handheld=true]) {
 
 /* Preserve o acesso às abas ao receber uma recompensa de campo. */
 #root .wl-book[data-handheld=true] .fr-notice {bottom:calc(var(--ea-foot) + 10px)}
+
+#root .wl-book .ea-hub-jogar .ea-game-mark {color:#183c32;background:#b8dfc7}
+#root .wl-book .ea-hub-jogar [data-to=quiz] .ea-game-mark {background:#f9d994}
+#root .wl-book .ea-hub-jogar [data-to=jogar] .ea-game-mark {background:#f4bf9d}
+#root .wl-book .ea-hub-jogar [data-to=caderno] .ea-game-mark {background:#d5e6a6}
+#root .wl-book .ea-hub-jogar .ea-art.ea-game-mark svg {width:60%;height:60%}
+#root .wl-book .ea-hub .ea-destination.ea-claimable {border-color:#d9a64b;box-shadow:inset 4px 0 #d9a64b}
+#root .wl-book .ea-hub .ea-claimable .ea-arrow {background:#ffd27c;color:#173b30;border-radius:2rem;min-width:2.2rem;padding:.52rem .65rem;text-align:center;font-size:1.1rem;font-weight:800}
+#root .wl-book .ea-hub .ea-claimable small {font-weight:700;color:inherit}

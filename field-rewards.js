@@ -45,7 +45,7 @@ window.FieldRewards=(()=>{
  effect:['Uma camada animada sobre seu cenário de perfil.','Adds motion to your profile scenery.'],
  camera:['Acabamento da câmera de mão do personagem. Requer a peça Câmera equipada. Em Trilhas, só muda a aparência.','Finish for the handheld Camera item. Equip the camera on your character. No gameplay effects.'],
  cover:['Decora a capa do álbum, inclusive para visitantes autorizados.','Decorates the album for you and permitted visitors.'],
- display:['Fundo das suas cartas em destaque no perfil público.','Backdrop for showcased cards in your public profile.'],
+ display:['Decora a vitrine do perfil e o fundo das cartas em destaque.','Decorates your profile showcase and featured cards.'],
  opening:['Animação ao romper o lacre. Não altera cartas nem probabilidades.','An animation when breaking the seal. Cards and odds are unchanged.'],
  mat:['Decora a mesa do Supertrunfo na sua tela.','Decorates the Top Trumps table on your screen.'],
  reaction:['Envie esta reação em um duelo de quiz. Intervalo de oito segundos.','Send this reaction in a quiz duel. Eight seconds between reactions.']};
@@ -194,7 +194,32 @@ window.FieldRewards=(()=>{
    ['insetos','borboletas'].includes(k)?(en?'Paste a species, finish a non-practice quiz and photograph a species.':'Cole uma espécie, conclua um quiz fora do treino e fotografe uma espécie.'):
    entries[k].go?entries[k].note[+en]:(en?'Cosmetics shop':'Loja de cosméticos')))));
  }
- function Gallery({initial,close}){
+ // The store lists only cosmetic stock. Achievement-only rewards stay in the gallery.
+ function stock(data){
+  if(!data?.showShop||!validWallet(data))return [];
+  return Object.keys(shop).flatMap(slot=>shop[slot].map(([id])=>entries[id]))
+   .filter(({id})=>data.owned[id]||(Number.isSafeInteger(data.prices[id])&&data.prices[id]>0));
+ }
+ // Use the real local art. These samples have no checkout, inventory or reveal handlers.
+ function FinishSample({slot,id,t,still,mini=false}){
+  const [turn,replay]=useState(0);
+  const opening=slot==='opening';
+  if(!opening&&slot!=='display'&&slot!=='mat')
+    return h('div',{className:'fr-trim',['data-'+slot]:id},small(id));
+  const backs=['agua-quieta','entre-manchas','voo-solar'];
+  return h(React.Fragment,null,
+   h('span',{key:turn,className:'fr-trim',['data-'+slot]:id,'aria-hidden':true,'data-quiet':still||undefined},
+    opening?h(React.Fragment,null,
+      h('span',{className:'fr-seal'},
+       h('img',{alt:'',src:'brand/packs/arara-fechado-v1.webp',draggable:false}),
+       typeof JournalMark==='function'&&h(JournalMark,{className:'ea-pack-band'})),
+      h(Art.Burst,{item:id})):
+     h('span',{className:'fr-specimens'},backs.map(name=>h('img',{key:name,alt:'',draggable:false,src:'emae/versos/artes/mini/'+name+'.webp'})))),
+   opening&&!still&&!mini&&h('button',{type:'button',className:'fr-again',onClick:()=>replay(n=>n+1)},
+    h('svg',{width:17,height:17,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,'aria-hidden':true},h('path',{d:'M3 3V10H10M3 10A9 9 0 1 1 4 17'})),
+    t('Rever animação','Replay animation')));
+ }
+ function Gallery({initial,close,inline=false,allowed=true,outfit}){
   const {t,en,data:d,wear,profile,navigate,call,still,motion,busy,fault}=current();
   const [id,select]=useState(initial),[step,preview]=useState(0),[ask,confirm]=useState(false),[info,say]=useState('');
   const [scene,change]=useState(null),dialog=useRef(),scroller=useRef(),confirmButton=useRef();
@@ -205,13 +230,13 @@ window.FieldRewards=(()=>{
   const choices=keys.filter(k=>entries[k].slot===slot&&available(k));
   const pic={...wear,[slot]:id,stage:plant||id==='g27frame'?stage:wear.stage};
   const base=FieldStudio.sceneOf(profile.character);
-  const cfg={...profile.character,scene:scene??(pic.effect==='vaga-lumes'&&![2,8].includes(base)?2:base)};
+  const cfg={...(outfit||profile.character),scene:scene??outfit?.scene??(pic.effect==='vaga-lumes'&&![2,8].includes(base)?2:base)};
   if(slot==='camera')cfg.mao='camera';
   const trim=['mat','cover','display','opening','reaction'].includes(slot);
-  const blocked=!validWallet(d)||!d.canBuy||price>d.balance||(slot==='camera'&&!d.camera);
-  useEffect(()=>{const el=dialog.current;el.showModal();return ()=>el.close()},[]);
+  const blocked=!allowed||!validWallet(d)||!d.canBuy||price>d.balance||(slot==='camera'&&!d.camera);
+  useEffect(()=>{if(inline)return;const el=dialog.current;el.showModal();return ()=>el.close()},[inline]);
   useEffect(()=>{if(ask)confirmButton.current?.focus()},[ask]);
-  React.useLayoutEffect(()=>{const tab=dialog.current.querySelector('nav [aria-pressed=true]');tab?.scrollIntoView({block:'nearest',inline:'nearest'})},[slot]);
+  React.useLayoutEffect(()=>{if(inline)return;const tab=dialog.current.querySelector('nav [aria-pressed=true]');tab?.scrollIntoView({block:'nearest',inline:'nearest'})},[slot]);
   function pick(k){
    if(busy||ask)return;
    select(k);preview(0);say('');change(null);
@@ -248,23 +273,16 @@ window.FieldRewards=(()=>{
     own?button(using?t('Remover','Remove'):plant?t('Equipar · ','Equip · ')+phase[own-1][+en]:t('Equipar','Equip'),()=>act(using?'remove':'equip'),{className:'fr-primary'}):
     price?button(t('Comprar por ','Buy for ')+price+t(' Pétalas',' Petals'),()=>{say('');confirm(true)},{className:'fr-primary',disabled:busy||blocked}):
     goal(go)?button(goal(go),()=>route(go),{className:'fr-primary'}):null,
-    price&&!own&&blocked&&h('small',null,!d.canBuy?t('Compras indisponíveis nesta conta.','Purchases are unavailable on this account.'):
+    price&&!own&&blocked&&h('small',null,(!allowed||!d.canBuy)?t('Compras indisponíveis nesta conta.','Purchases are unavailable on this account.'):
      slot==='camera'&&!d.camera?t('Adquira a Câmera antes de comprar um acabamento.','Get the Camera before buying a finish.'):t('Faltam '+(price-d.balance)+' Pétalas.','You need '+(price-d.balance)+' more Petals.')));
   const challenge=id==='insetos'?h('div',{className:'fr-bugs'},[
    ['albuns','Besouro · Cole uma espécie','Beetle · Paste a species'],['quiz','Abelha · Complete um quiz fora do treino','Bee · Complete a non-practice quiz'],
    ['trilhas','Borboleta · Fotografe uma espécie','Butterfly · Photograph a species']].map(([to,pt,eg],i)=>button(h(React.Fragment,null,h(Bug,{i}),t(pt,eg),d.insects[i]?' ✓':' ›'),()=>route(to),{key:to,disabled:ask||busy,'data-done':d.insects[i]}))):null;
-  return h('dialog',{ref:dialog,className:'fr-dialog','aria-label':t('Coleções de campo','Field collections'),
-    onCancel:e=>{e.preventDefault();if(!busy)ask?confirm(false):close()}},
-    h('header',null,h('h2',null,t('Coleções de campo','Field collections')),
-     d.showShop&&validWallet(d)&&h('b',null,d.balance+t(' Pétalas',' Petals')),button('×',close,{'aria-label':t('Fechar','Close')})),
-    h('nav',{'aria-label':t('Categorias','Categories')},tabs.map(group=>button(fields[group][+en],
-     ()=>pick(keys.find(k=>entries[k].slot===group&&available(k))),{key:group,'aria-pressed':slot===group,disabled:ask||busy}))),
-    h('div',{className:'fr-scroll',ref:scroller},
-     h('div',{className:'fr-main'},
+  const panel=h('div',{className:'fr-main'},
       h('div',{className:'fr-preview'},
-       trim?h('div',{className:'fr-trim',key:id,['data-'+slot]:id},small(id)):h(Scene,{cfg,wear:pic,still}),
-       h(Identity,{wear:pic,name:profile.username,en}),
-       !trim&&h('div',{className:'fr-scene-tools'},
+       trim?h(FinishSample,{slot,id,t,still,key:id}):h(Scene,{cfg,wear:pic,still}),
+       (!inline||slot==='frame')&&h(Identity,{wear:pic,name:profile.username,en}),
+       !trim&&(!inline||slot==='effect')&&h('div',{className:'fr-scene-tools'},
         button(cfg.scene===2?t('Ver de dia','Daytime'):t('Ver à noite','Nighttime'),()=>change(cfg.scene===2?0:2),{disabled:ask||busy}),
         button(still?t('Ativar movimento','Play'):t('Pausar movimento','Pause'),motion,{disabled:ask||busy}))),
       h('div',{className:'fr-story'},h('small',null,fields[slot][+en]+' · '+(price?(own?t('Já obtido','Owned'):t('Loja','Shop')):t('Conquista gratuita','Free reward'))),
@@ -276,7 +294,16 @@ window.FieldRewards=(()=>{
        prompt,
        h('span',{role:'status'},busy?t('Aguarde…','Working…'):info),
        fault&&h('div',{role:'alert'},t('Confira seus itens antes de tentar de novo.','Check your items before trying again.'),
-        button(t('Atualizar','Refresh'),()=>call())))),
+        button(t('Atualizar','Refresh'),()=>call()))));
+  if(inline)return h('div',{className:'fr-shop','data-preview':id},panel);
+  return h('dialog',{ref:dialog,className:'fr-dialog','aria-label':t('Coleções de campo','Field collections'),
+    onCancel:e=>{e.preventDefault();if(!busy)ask?confirm(false):close()}},
+    h('header',null,h('h2',null,t('Coleções de campo','Field collections')),
+     d.showShop&&validWallet(d)&&h('b',null,d.balance+t(' Pétalas',' Petals')),button('×',close,{'aria-label':t('Fechar','Close')})),
+    h('nav',{'aria-label':t('Categorias','Categories')},tabs.map(group=>button(fields[group][+en],
+     ()=>pick(keys.find(k=>entries[k].slot===group&&available(k))),{key:group,'aria-pressed':slot===group,disabled:ask||busy}))),
+    h('div',{className:'fr-scroll',ref:scroller},
+     panel,
      h('div',{className:'fr-grid'},choices.map(bead)),
      themes[id]&&h('section',{className:'fr-theme'},h('h3',null,t('Combine com','Pairs with')),
       h('p',null,t('O desafio libera o selo. As peças da loja são opcionais.','The challenge unlocks a stamp. Shop items are optional.')),
@@ -292,26 +319,86 @@ window.FieldRewards=(()=>{
    path(i===0?'M10 16H26M18 16V31':i===1?'M12 17H24M12 21H24M13 25H23':'M4 14L15 20M32 14L21 20','none'),
    h('circle',{cx:18,cy:11,r:3,fill:'#284a40'}));
  }
- function Signal({game,client,beat}){
-  const c=current(),mine=c?.wear.reaction;
+ // The wire format contains preset IDs only. Visitor art here grants no inventory.
+ const greetings=new Map([
+  ['boa',['beija-flor','Mandou bem!','Nice one!']],
+  ['ufa',['capivara','Ufa, por pouco!','That was close!']],
+  ['dificil',['quati','Essa foi difícil!','That was tough!']],
+  ['aprendi',['coruja','Essa eu não sabia!','I learned something!']],
+  ['valeu',['borboletas','Valeu!','Thanks!']],
+  ['jogo',['onca','Bom jogo!','Good game!']],
+  ['viva',['viva','Aê!','Hooray!']],
+  ['uau',['uau','Uau!','Wow!']]
+ ]);
+ function Signal({game,client,beat,en}){
+  const c=current(),mine=c?.wear?.reaction;
+  const t=(a,b)=>en?b:a;
+  const [available,offer]=useState(false);
+  const [mode,setMode]=useState('off'),[open,expand]=useState(false);
   const [rival,receive]=useState(null),[waiting,wait]=useState(false),[error,fail]=useState(false);
-  useEffect(()=>{
-    if(!game||!c?.data)return;
-    let live=true;
-    if(!document.hidden)client.rpc('app_field_signal',{p_game:game}).then(({data})=>{if(live)receive(data?.rival)}).catch(()=>{});
-    const timer=setTimeout(()=>receive(null),8000);
-    return ()=>{live=false;clearTimeout(timer)};
-  },[game,beat,!!c?.data]);
-  useEffect(()=>{if(waiting){const id=setTimeout(()=>wait(false),8100);return()=>clearTimeout(id)}},[waiting]);
-  if(!game||!c||(!mine&&!rival))return null;
-  async function send(){
-   if(waiting)return;
-   wait(true);fail(false);
-   try{const res=await client.rpc('app_field_signal',{p_game:game,p_send:true});if(res.error)throw res.error}catch{fail(true)}
+  const [busy,lock]=useState(false),writing=useRef(false),seq=useRef(0),muted=useRef(false);
+  const active=mode!=='off', ready=mode==='ready', done=beat?.phase==='done';
+  const expires=useRef(null);
+  async function sync(item){
+   const action=!!item;
+   if(writing.current||(!action&&(document.hidden||muted.current)))return;
+   if(action){
+    writing.current=true;lock(true);fail(false);
+    muted.current=item==='mute';
+    if(muted.current){receive(null);expand(false);setMode('off')}
+   }
+   const id=++seq.current;
+   try{
+    const {data,error}=await client.rpc('app_quiz_react',{p_game:game,p_item:item||null});
+    if(id!==seq.current)return;
+    if(error||typeof data?.enabled!=='boolean')throw Error();
+    offer(data.available!==false);
+    setMode(data.enabled?(data.ready?'ready':'waiting'):'off');
+    if(!data.ready)expand(false);
+    clearTimeout(expires.current);
+    const show=!muted.current&&data.ready&&greetings.has(data.rival);
+    receive(show?data.rival:null);
+    if(show)expires.current=setTimeout(()=>receive(null),Math.min(8000,data.ttl??8000));
+    if(data.sent){wait(true);expand(false)}
+    if(action&&data.wait)fail('wait');
+   }catch{
+    if(id===seq.current){
+     receive(null);
+     if(action)fail(item==='mute'?'mute':'retry');
+    }
+   }finally{if(action){writing.current=false;lock(false)}}
   }
-  return h('div',{className:'fr-signals'},mine&&h('button',{type:'button',disabled:waiting,onClick:send},small(mine),
-    error?c.t('Tente novamente','Try again'):waiting?c.t('Enviado','Sent'):entries[mine].name[+c.en]),
-   rival&&h('span',{role:'status'},small(rival),c.t('Rival','Opponent')+' · '+entries[rival]?.name[+c.en]));
+  useEffect(()=>()=>{seq.current++;clearTimeout(expires.current)},[]);
+  useEffect(()=>{if(game&&(active||seq.current===0||(!available&&seq.current<3)))sync()},[game,beat]);
+  useEffect(()=>{if(waiting){const id=setTimeout(()=>wait(false),8100);return()=>clearTimeout(id)}},[waiting]);
+  // The normal room heartbeat slows to 15 s after the score. Catch goodbyes briefly.
+  useEffect(()=>{
+   if(!active||!done)return;
+   const pulse=setInterval(()=>sync(),3800);
+   const stop=setTimeout(()=>clearInterval(pulse),60000);
+   return ()=>{clearInterval(pulse);clearTimeout(stop)};
+  },[active,done]);
+  if(!game||!available)return null;
+  function bubble(key){
+   const [art,pt,english]=greetings.get(key);
+   return h(React.Fragment,null,small(art),t(pt,english));
+  }
+  const choices=['boa','ufa','dificil','aprendi','valeu','jogo'];
+  if(mine==='uau'||mine==='viva')choices.unshift(mine);
+  return h('section',{className:'fr-signals','aria-label':t('Reações da dupla','Duel reactions')},
+   ready&&h('button',{type:'button',disabled:busy||waiting,'aria-expanded':open,onClick:()=>expand(!open)},
+    small('beija-flor'),waiting?t('Enviada!','Sent!'):open?t('Fechar reações','Close reactions'):t('Reagir','React')),
+   mode==='waiting'&&h('small',null,t('Aguardando a outra pessoa ativar.','Waiting for the other player to opt in.')),
+   h('button',{type:'button',disabled:busy,onClick:()=>sync(active||error==='mute'?'mute':'enable')},
+    active?t('Silenciar','Mute'):error==='mute'?t('Confirmar silêncio','Retry mute'):t('Ativar reações neste duelo','Enable reactions for this duel')),
+   h('span',{role:'status','aria-live':'polite','aria-atomic':true},
+    error==='mute'?t('Silenciado aqui. Confirme ao reconectar.','Muted here. Retry when online.'):
+    error==='wait'?t('Espere alguns segundos.','Wait a few seconds.'):
+    error?t('Não foi possível concluir. Tente de novo.','Could not complete. Try again.'):
+    rival&&h(React.Fragment,null,t('Do outro lado','Opponent'),bubble(rival))),
+   ready&&open&&h('div',{className:'fr-choices'},
+    choices.map(k=>h('button',{key:k,type:'button',disabled:busy||waiting,onClick:()=>sync(k)},bubble(k))),
+    h('small',null,t('Uma reação a cada 8 segundos.','One reaction every 8 seconds.'))));
  }
- return {Provider,Entry,Wallet,validWallet,Hint,Details,Scene,Identity,Signal,useWear,useDisplays,current,notify,entries};
+ return {FinishSample,Provider,Entry,Wallet,stock,fields,ShopPreview:Gallery,validWallet,Hint,Details,Scene,Identity,Signal,useWear,useDisplays,current,notify,entries};
 })();

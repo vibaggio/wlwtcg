@@ -510,7 +510,8 @@ dialog.ep-dialog {
 }
 /* Account controls stay accessible under the gear. Preserve the page heading
    for assistive technology, and the original tabs on every settings page. */
-#root .wl-book main .ea-account:has(>.ea-my-profile .ep-host){
+#root .wl-book main .ea-profile-loading{padding:2rem 1rem;text-align:center;color:var(--ea-soft)}
+#root .wl-book main .ea-account:has(>.ea-profile-loading,>.ea-my-profile .ep-host){
  gap:0;
  & >header {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  & >header emae-instalar,& >.ea-sections{display:none}
@@ -522,3 +523,14 @@ body>.ep-layer .ep-shortcuts button.ep-neutral{font-size:.86rem;padding:7px 4px}
  #root .wl-book main dialog.ea-field-dialog:has(.ep-host){width:100vw;max-height:100dvh;border-radius:12px}
  #root .wl-book main dialog.ea-field-dialog:has(.ep-host)>.ea-dialog-body{padding:9px}
 }
+
+.ep-layer .ep-naturalist {margin-block:1rem;background:var(--soft);border-radius:16px;padding:.75rem 1rem;overflow-wrap:anywhere}
+.ep-layer .ep-naturalist summary {display:flex;gap:.65rem;align-items:center;cursor:pointer;min-height:46px;font-weight:700;color:var(--bright)}
+.ep-layer .ep-naturalist summary::after {content:'+';margin-left:auto;font-size:1.3em}
+.ep-layer .ep-naturalist[open] summary::after {content:'−'}
+.ep-layer .ep-naturalist summary span {flex:0 0 2.6rem}
+.ep-layer .ep-naturalist summary svg {width:100%;height:auto;display:block}
+.ep-layer .ep-naturalist p {font-size:.94rem;line-height:1.55;margin:.7rem 0;color:var(--mid)}
+.ep-layer .ep-naturalist ul {margin:0;padding:0;list-style:none}
+.ep-layer .ep-naturalist li {display:flex;flex-wrap:wrap;gap:.3rem .75rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--edge)}
+.ep-layer .ep-naturalist li strong {margin-left:auto;color:var(--mint);font-variant-numeric:tabular-nums}

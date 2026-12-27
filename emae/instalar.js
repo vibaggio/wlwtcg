@@ -81,11 +81,11 @@
       const t = (pt,en) => this.lang === 'en' ? en : pt;
       const label = t('Instalar app','Install app');
       const apple = t(
-        '<li>Abra <b>wildlens.com.br</b> no Safari e toque em <b>Compartilhar</b>.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li><li>Se aparecer, ative <b>Abrir como App da Web</b>. Toque em <b>Adicionar</b>.</li>',
-        '<li>Open <b>wildlens.com.br</b> in Safari and tap <b>Share</b>.</li><li>Choose <b>Add to Home Screen</b>.</li><li>If available, turn on <b>Open as Web App</b>. Tap <b>Add</b>.</li>');
+        '<li>Abra esta página no Safari e toque em <b>Compartilhar</b>.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li><li>Se aparecer, ative <b>Abrir como App da Web</b>. Toque em <b>Adicionar</b>.</li>',
+        '<li>Open this page in Safari and tap <b>Share</b>.</li><li>Choose <b>Add to Home Screen</b>.</li><li>If available, turn on <b>Open as Web App</b>. Tap <b>Add</b>.</li>');
       const chrome = t(
-        '<li>Abra <b>wildlens.com.br</b> no Chrome e toque no menu <b>⋮</b>.</li><li>Escolha <b>Instalar e criar atalho</b> ou <b>Adicionar à tela inicial</b>.</li><li>Toque em <b>Instalar</b> e confirme.</li>',
-        '<li>Open <b>wildlens.com.br</b> in Chrome and tap the <b>⋮</b> menu.</li><li>Choose <b>Install and create shortcut</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b> and confirm.</li>');
+        '<li>Abra esta página no Chrome e toque no menu <b>⋮</b>.</li><li>Escolha <b>Instalar e criar atalho</b> ou <b>Adicionar à tela inicial</b>.</li><li>Toque em <b>Instalar</b> e confirme.</li>',
+        '<li>Open this page in Chrome and tap the <b>⋮</b> menu.</li><li>Choose <b>Install and create shortcut</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b> and confirm.</li>');
       this.shadowRoot.innerHTML = `
         <style>
           :host([hidden]), [hidden] {display:none}
@@ -104,6 +104,13 @@
             padding:1.5rem;border:0;border-radius:22px;overscroll-behavior:contain;
             font:400 1rem/1.5 EmaeSans,Arial,sans-serif;text-align:left;overflow-wrap:anywhere;
             background:var(--ea-paper,var(--paper,#f7f5ed));color:var(--ea-ink,var(--ink,#153f34))}
+          @media(max-width:420px), (max-height:460px) {
+            dialog {width:calc(100% - 24px);max-width:calc(100% - 24px);padding:16px;overflow:auto}
+            .close {top:12px;right:12px}
+            h2 {font-size:1.25rem}
+            ol {padding-left:1.15em}
+            button {max-width:100%;overflow-wrap:anywhere}
+          }
           dialog::backdrop {background:#061c17af}
           .close {position:absolute;top:1rem;right:1rem;width:46px;padding:0;background:none;color:inherit;font-size:1.55rem}
           h2 {font:700 1.75rem/1.15 EmaeSerif,Georgia,serif;letter-spacing:-.04em;margin:.7rem 0 0}

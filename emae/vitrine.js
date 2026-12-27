@@ -86,7 +86,7 @@ function Progress({stats,open,guest,t}){
 function ChoiceIcon({entry,kind}){
  return kind==='seals'?h(FieldSeal,{code:entry[0]}):h(Medal,{entry})
 }
-function Case({data,guest,open,t,awards,seals}){
+function Case({data,guest,open,t,awards,seals,display}){
  const {featured}=data;
  if(guest&&!featured.card&&!featured.medals.length&&!featured.seals.length)return null;
  function row(kind,title,all){
@@ -102,7 +102,7 @@ function Case({data,guest,open,t,awards,seals}){
     }),
     !guest&&ids.length<(kind==='medals'?5:3)&&tool('plus',t('Adicionar ','Add ')+title.toLowerCase(),()=>open('manage',kind),'ep-more',popup)))
  }
- return h('section',{className:'ep-case ep-panel'},
+ return h('section',{className:'ep-case ep-panel','data-display':display},
   h('header',null,h('h2',null,guest?t('Vitrine','Showcase'):t('Minha vitrine','My showcase')),
     !guest&&button('ep-link',word('edit',t('Organizar','Arrange')),()=>open('manage','medals'),popup)),
   featured.card?button('ep-photo',h(Photo,{card:featured.card,t}),()=>open('photo',featured.card),popup):
@@ -125,6 +125,8 @@ function Segments({name,entries,choice,onPick}){
     ['Manguezal ao luar', 'Moonlit mangrove'],
   ];
 const sealText={
+ founder:['Naturalista Fundador','Founding Naturalist','Jogou em três ou mais modos no Alfa Fechado, descobriu 30 espécies e colou pelo menos 10 no álbum. A onça-pintada marca os primeiros passos da comunidade.','Played at least three modes in closed alpha, discovered 30 species and added at least 10 to the album. The jaguar marks the community’s first steps.'],
+ pioneer:['Naturalista Pioneiro','Pioneer Naturalist','Explorou pelo menos três modos em sete ou mais dias do Alfa Aberto e completou as metas de coleção.','Explored at least three modes over seven or more days of open alpha and met the collection goals.'],
  alpha:['Participação no alfa','Alpha participation','Ajudou a dar vida ao jogo desde os primeiros dias.','Helped bring the game to life in its first days.'],
  photo:['Fotografia parceira','Photography partner','Compartilhou uma fotografia com a comunidade.','Shared a photograph with the community.'],
  field:['Caderno de Campo','Field notebook','Contribuiu com observações para melhorar o jogo.','Contributed observations to improve the game.'],
@@ -249,8 +251,7 @@ function Config({account,data,close,save,busy,lang,settings,live}){
   h('input',{type:'checkbox',checked:draft[key],disabled:busy,onChange:e=>change({...draft,[key]:e.target.checked})}));
  return h(F,null,h(ScrollForm,{busy},
   account.section&&h('div',{className:'ep-shortcuts'},
-   [['access',t('Acesso','Sign-in')],['family',t('Família','Family')],
-    ...(typeof EmaePhotography==='function'?[['photo',t('Fotografia','Photography')]]:[])].map(([id,title])=>
+   [['access',t('Acesso','Sign-in')],['family',t('Família','Family')]].map(([id,title])=>
     button('ep-neutral',title,()=>{close();account.section(id)},{key:id,disabled:busy}))),
   h('h3',null,t('Capa do perfil público','Public profile cover')),
   switcher(draft.cover,cover=>change({...draft,cover}),t),
@@ -309,6 +310,43 @@ function Inventory({t,en,selected,choose}){
    button('ep-neutral',t('Anterior','Previous'),()=>go(page-1),{disabled:page===0||result.loading}),
    h('span',null,page+1),button('ep-neutral',t('Próxima','Next'),()=>go(page+1),{disabled:!result.data?.more})))
 }
+function NaturalistProgress({t,en}){
+ const [progress,set]=state(null);
+ React.useEffect(()=>{
+  let active=true;
+  (async()=>{
+   try{
+    const {data,error}=await db.rpc('app_naturalist_progress');
+    if(active)set(error||!data?false:data)
+   }catch{if(active)set(false)}
+  })();
+  return ()=>{active=false}
+ },[]);
+ const phase=progress?.seal;
+ const current=['founder','pioneer'].includes(phase);
+ const goals=[
+  ['days',t('Dias de jogo','Days played'),7],
+  ['activities',t('Atividades','Activities'),24],
+  ['modes',t('Modos com 3 atividades','Modes with 3 activities'),3],
+  ['species',t('Espécies descobertas','Species discovered'),30],
+  ['album',t('Espécies coladas no álbum','Species in your album'),10]
+ ];
+ const modes=[['quiz','Quiz'],['match',t('Desafios de Campo','Field Challenges')],['arena','Arena'],
+  ['outing',t('Expedições','Expeditions')],['trail',t('Trilhas','Trails')]];
+ return h('details',{className:'ep-naturalist'},
+  h('summary',null,current&&h('span',{'aria-hidden':true},h(FieldSeal,{code:phase})),
+   current?sealText[phase][+en]:t('Selos de naturalista','Naturalist seals')),
+  h('p',null,t('A onça marca o Alfa Fechado e o tucano, o Alfa Aberto. Suas espécies e seu álbum acompanham você. Os dias e as atividades contam separadamente em cada fase.',
+   'The jaguar marks closed alpha and the toucan marks open alpha. Your species and album carry over. Days and activities count separately in each phase.')),
+  h('ul',null,goals.map(([key,label,target])=>h('li',{key},
+   h('span',null,label),h('strong',null,(current?progress[key]+' / ':'')+target)))),
+  h('p',null,t('Jogue em 7 dias diferentes, sem precisar de sequência. Das 24 atividades, faça pelo menos 3 em cada um de 3 modos à sua escolha.',
+    'Play on 7 different days. No streak needed. Of the 24 activities, complete at least 3 in each of 3 modes you choose.')),
+  current&&h('ul',null,modes.map(([key,label])=>h('li',{key},label,h('strong',null,progress.breakdown?.[key]||0)))),
+  h('p',null,t('Vale terminar um Quiz normal com algum acerto, concluir um Desafio de Campo, jogar na Arena por iniciativa sua, revelar uma expedição ou fotografar uma espécie nova naquela trilha. Não precisa vencer nem comprar nada.',
+    'Finish a regular quiz with a correct answer, complete a Field Challenge, initiate an Arena match, reveal an expedition or photograph a new species on that trail. No wins or purchases required.')),
+  !current&&h('p',{role:'status'},progress===null?t('Conferindo seu progresso…','Checking progress…'):progress===false?t('Não foi possível consultar o progresso. Reabra esta aba para tentar de novo.','Progress unavailable. Reopen this tab to try again.'):t('Nenhuma fase em andamento.','No active phase.')))
+}
 function Manage({data,awards,seals,initial,busy,close,save,open,settings}){
  const {t,en}=data;
  const [kind,select]=state(initial),[draft,edit]=state(data.featured);
@@ -340,6 +378,7 @@ function Manage({data,awards,seals,initial,busy,close,save,open,settings}){
       active&&h('span',{className:'ep-count'},h('span',{className:'ep-sr'},t('Posição ','Position ')),index+1)),
       ()=>toggle(id),{key:id,'aria-pressed':active,disabled:!active&&full})
     })),
+    kind==='seals'&&h(NaturalistProgress,{t,en}),
     kind==='medals'&&button('ep-link',word('trophy',t('Ver todas as insígnias','View all insignias')),()=>open('ladder'),popup))),
   h(ActionBar,{t,busy,close,label:t('Salvar vitrine','Save showcase'),save:submit}))
 }
@@ -481,7 +520,7 @@ function Profile({record,lang,account,decor,guardian}){
       h(F,null,t('Estação indisponível.','Station unavailable.'),button('ep-link',t('Tentar novamente','Retry'),station.reload)):
       h('p',{role:'status'},t('Preparando a estação…','Preparing the station…'))),
      h(Progress,{stats:data.stats,open,guest,t}),
-     h(Case,ctx),
+     h(Case,{...ctx,display:wear.display}),
      !guest&&h('section',{className:'ep-journey'},
       h('div',{className:'ep-heading'},h('h2',null,t('Minha trajetória','My journey')),
        button('ep-link',word('trophy',t('Conquistas','Achievements')),()=>account.onNavigate('conquistas'))),
