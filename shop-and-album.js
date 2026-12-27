@@ -411,7 +411,7 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
  h('button',{ref:buyButton,disabled:busy||!storageReady||(!pending&&(!offer||(free?!offer.basic.eligible:(!offer.paid.eligible||!allowBuy||max<1)))),onClick:()=>open()},buyLabel),error&&h('p',{role:'alert',className:'wl-shop-error'},error)))),
  intro?h('button',{className:'ghost',type:'button',disabled:busy,onClick:()=>onNavigate('menu-jogar')},t('Conhecer os jogos','Explore the games')):h(PackLockedPreviews,{lang}))),
  question&&h(OrderReview,{en,question,answer}),
- reveal&&h(PackOpeningDialog,{lang,busy,done,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{lang,coins,onRevealed,onNavigate,userId,target,goTrail,onOpenDiary,onViewPack,key:intro?reveal.requestId:undefined,intro,extraPrice:free?0:offer?.price??0,freeNext:!!free,onOpenAnother:(free?offer.basic.eligible:allowBuy&&offer?.paid.eligible)?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
+ reveal&&h(PackOpeningDialog,{lang,busy,done,onPause:pauseReveal,sourceRef:shelfArt,returnRef:buyButton,panelRef:revealPanel},h(PackReveal,{lang,coins,onNavigate,userId,target,goTrail,onOpenDiary,onViewPack,onRevealed,key:intro?reveal.requestId:undefined,intro,extraPrice:free?0:offer?.price??0,freeNext:!!free,onOpenAnother:(free?offer.basic.eligible:allowBuy&&offer?.paid.eligible)?()=>open(true):null,openingAnother:busy,err:error,cards:reveal.cards,summary:reveal.summary,visitAlbum:()=>onNavigate('albuns'),onClose:()=>leave(()=>setReveal(null))})));
 }
 
 function DepositedCard({card,lang}){

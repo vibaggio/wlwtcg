@@ -280,6 +280,7 @@ async function test(){
    await paid.goto(origin+'?login&paid');
    const q=s=>paid.locator(s);
    await q('.wl-welcome-dialog').waitFor();await paid.keyboard.press('Escape');
+   await q('.wl-pack-opening-dialog').waitFor({state:'detached'});
    const group=q('.ea-tabs [data-group=loja]');
    await group.click();
    await q('.ea-hub-loja').getByRole('button',{name:'Pacotes',exact:true}).click();
@@ -361,6 +362,7 @@ async function test(){
     }
    }
    await paid.keyboard.press('Escape');
+   await q('.wl-pack-opening-dialog').waitFor({state:'detached'});
    await q('.wl-pack-details>button').filter({hasText:'Comprar'}).waitFor();
    assert.deepEqual(await paid.evaluate(()=>orders.map(o=>[o.p_free,o.p_quantity,o.p_price])),[[false,1,50]]);
   }finally{await paid.close()}

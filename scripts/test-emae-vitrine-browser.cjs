@@ -98,7 +98,7 @@ function service(){
   await click('.ea-player .fs-avatar');
   await q('.ea-profile-loading').waitFor();
   assert.equal(await q('.ea-account>.ea-sections:visible').count(),0);
-  assert.ok(await q('.ea-account>header').evaluate(el=>el.offsetHeight<=1));
+  assert.ok(await q('.ea-account>header').evaluate(el=>getComputedStyle(el).clipPath==='inset(50%)'));
   await page.evaluate(()=>showcaseQA.release());
   await q('.ep-frame .ep-land').waitFor();await page.evaluate(()=>document.fonts.ready);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');

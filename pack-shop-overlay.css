@@ -82,3 +82,10 @@ dialog.wl-order-review::backdrop{background:#071b16bf}
 .revista-shell .wl-pack-opening-dialog:has(.pack-grid) .wl-pack-dialog-top{position:sticky;top:0;z-index:6;background:#102a22;border-radius:14px;padding:6px 10px}
 .revista-shell .wl-pack-opening-dialog:has(.pack-grid) .wl-pack-pause{background:#ffcf78;color:#13372d;font-weight:800;font-size:1rem;padding-inline:1.1rem}
 .revista-shell .wl-pack-opening-dialog .section-title{scroll-margin-top:76px}
+/* A mesma largura para fauna e apoios, mesmo sem a barra de ferramentas. */
+.revista-shell .wl-pack-opening-dialog .pack-opening .pack-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(150px,calc((100% - 41px)/5))),1fr));gap:14px 10px}
+.revista-shell .wl-pack-opening-dialog .pack-grid>.pack-slot:nth-child(n){grid-column:auto;width:100%;max-width:246px;justify-self:center}
+@media(max-width:660px){
+ .revista-shell .wl-pack-opening-dialog .pack-opening .pack-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 9px}
+ .revista-shell .wl-pack-opening-dialog .pack-grid>.pack-slot:last-child:nth-child(odd){grid-column:1/-1;width:calc(50% - 4.5px)}
+}
