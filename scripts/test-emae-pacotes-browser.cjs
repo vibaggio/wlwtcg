@@ -91,12 +91,17 @@ async function test(){
    await q('.wl-envelope-trigger').click();
    const receipt=q('.pack-opening');
    await receipt.getByText('Revelar todas',{exact:true}).click();
+   const highlight=receipt.locator('[data-arrival-discovery]');
+   await highlight.waitFor();
+   assert.ok((await highlight.textContent()).includes(await arrival.evaluate(()=>landingGalleryCards[0].common_name)));
+   assert.equal(await receipt.getByText('Ver coleção',{exact:true}).count(),0);
    await receipt.getByText('Abrir outro grátis',{exact:true}).click();
    await arrival.waitForFunction(()=>orders.length===2);
    await q('.wl-envelope-trigger').click();
    await receipt.getByText('Revelar todas',{exact:true}).click();
    assert.deepEqual(await arrival.evaluate(()=>orders.map(o=>[o.p_free,o.p_price])),[[true,0],[true,0]]);
    assert.equal(await receipt.getByText(/Abrir outro/).count(),0);
+   await receipt.getByText('Ver coleção',{exact:true}).waitFor();
    await receipt.getByText('Conhecer os jogos',{exact:true}).click();
    await q('.ea-hub-jogar').waitFor();
    await arrival.reload();
