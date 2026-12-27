@@ -93,6 +93,9 @@ function mock(){
   window.scrollTo(0,0);
   const root=ReactDOM.createRoot(host);
   window.signals=[];
+  window.disableReactions=()=>root.render(React.createElement(FieldRewards.Signal,{
+   key:'restricted',game:'limited',client:{rpc:async()=>{window.checked=true;return {data:{enabled:false,ready:false,available:false}}}}
+  }));
   const client={rpc:async(name,{p_game,p_item})=>{
    if(name!=='app_quiz_react'||p_game!=='duo')throw Error();
    signals.push(p_item);
@@ -103,6 +106,7 @@ function mock(){
  });
  const buttons=q('.fr-signals');
  await page.waitForFunction(()=>signals.length===1);
+ await buttons.locator('button').first().waitFor();
  assert.equal(await buttons.locator('button').count(),1);
  await buttons.getByText('Ativar reações neste duelo').click();
  await buttons.getByText('Reagir',{exact:true}).click();
@@ -119,6 +123,10 @@ function mock(){
  await buttons.getByText('Ativar reações neste duelo').waitFor();
  assert.equal(await buttons.locator('[role=status]').innerText(),'');
  assert.deepEqual(await page.evaluate(()=>signals),[null,'enable','valeu','mute']);
+ await page.evaluate(()=>disableReactions());
+ await page.waitForFunction(()=>window.checked===true);
+ await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
+ assert.equal(await buttons.count(),0);
  assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
  console.log('PASS 43 original + 13 earned previews, 8 widths, unlock, permissions, purchase and duplicate guard, own/public appearance');
  }finally{await b.close()}

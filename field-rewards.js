@@ -333,6 +333,7 @@ window.FieldRewards=(()=>{
  function Signal({game,client,beat,en}){
   const c=current(),mine=c?.wear?.reaction;
   const t=(a,b)=>en?b:a;
+  const [available,offer]=useState(false);
   const [mode,setMode]=useState('off'),[open,expand]=useState(false);
   const [rival,receive]=useState(null),[waiting,wait]=useState(false),[error,fail]=useState(false);
   const [busy,lock]=useState(false),writing=useRef(false),seq=useRef(0),muted=useRef(false);
@@ -351,6 +352,7 @@ window.FieldRewards=(()=>{
     const {data,error}=await client.rpc('app_quiz_react',{p_game:game,p_item:item||null});
     if(id!==seq.current)return;
     if(error||typeof data?.enabled!=='boolean')throw Error();
+    offer(data.available!==false);
     setMode(data.enabled?(data.ready?'ready':'waiting'):'off');
     if(!data.ready)expand(false);
     clearTimeout(expires.current);
@@ -367,7 +369,7 @@ window.FieldRewards=(()=>{
    }finally{if(action){writing.current=false;lock(false)}}
   }
   useEffect(()=>()=>{seq.current++;clearTimeout(expires.current)},[]);
-  useEffect(()=>{if(game&&(active||seq.current===0))sync()},[game,beat]);
+  useEffect(()=>{if(game&&(active||seq.current===0||(!available&&seq.current<3)))sync()},[game,beat]);
   useEffect(()=>{if(waiting){const id=setTimeout(()=>wait(false),8100);return()=>clearTimeout(id)}},[waiting]);
   // The normal room heartbeat slows to 15 s after the score. Catch goodbyes briefly.
   useEffect(()=>{
@@ -376,7 +378,7 @@ window.FieldRewards=(()=>{
    const stop=setTimeout(()=>clearInterval(pulse),60000);
    return ()=>{clearInterval(pulse);clearTimeout(stop)};
   },[active,done]);
-  if(!game)return null;
+  if(!game||!available)return null;
   function bubble(key){
    const [art,pt,english]=greetings.get(key);
    return h(React.Fragment,null,small(art),t(pt,english));
