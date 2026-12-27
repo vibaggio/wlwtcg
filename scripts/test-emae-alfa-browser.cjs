@@ -165,8 +165,15 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
    const writes=[],errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await routeApp(page,writes,function(){
+    // Já jogou, mesmo sem cartas no inventário atual. Mantém o guia anterior.
     fixture.empty=true;
     const client=window.supabase.createClient(),rpc=client.rpc;
+    const from=client.from;
+    client.from=table=>{
+     const query=from(table);
+     if(table==='pack_openings')query.limit=async()=>({data:[{id:'previous'}]});
+     return query;
+    };
     window.saved=[];window.claims=0;
     client.rpc=async(n,a)=>{
      if(n==='app_my_character')return {data:{character:{outfit:'colete',cabeca:'none',mao:'none',olhos:'none'},items:[{key:'colete',slot:'outfit',owned:true,name:'Colete'}]}};
@@ -221,6 +228,11 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
     const mode=location.search.slice(1),client=window.supabase.createClient();
     const rpc=client.rpc,from=client.from;
     fixture.empty=mode==='new';
+    if(fixture.empty){
+     const user={id:'00000000-0000-4000-8000-000000000001'};
+     client.auth.getSession=async()=>({data:{session:{user,access_token:'fixture'}}});
+     client.auth.getUser=async()=>({data:{user}});
+    }
     if(!fixture.empty&&!sessionStorage.seeded){
      localStorage.setItem('wl_app_welcome_v1_fixture','seen');
      sessionStorage.seeded='yes';
@@ -228,6 +240,7 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
     client.rpc=async(n,a)=>{
      if(n==='app_legal_status_v2')return {data:{accepted:!!sessionStorage.terms||['nda','current'].includes(mode),version:'2026-12-02',has_birth_date:!fixture.empty}};
      if(n==='app_accept_terms_v2'){sessionStorage.terms='yes';return {data:{ok:true}}}
+     if(n==='app_alpha_status'&&fixture.empty)return {data:{claimed:false,reward_coins:1000}};
      if(n==='app_accept_nda'){sessionStorage.nda='yes';return {data:null}}
      return rpc(n,a);
     };
@@ -272,7 +285,20 @@ function guest(){window.supabase.createClient().auth.getSession=async()=>({data:
     await enter.click();
    }
    const guide=page.locator('.wl-welcome-dialog');
-   if(scenario==='new')await guide.locator('.wl-welcome-close').tap();
+   if(scenario==='new'){
+    await btn('Manter meu visual').waitFor();await fit();
+    assert.equal(await guide.count(),0);
+    await btn('Manter meu visual').click();
+    await btn('Receber 1.000 moedas').waitFor();
+    await page.reload();
+    await btn('Receber 1.000 moedas').waitFor().catch(async err=>{
+     console.log(errors,await page.evaluate(()=>[location.search,document.body.innerText.slice(0,240),Object.keys(localStorage),calls.map(c=>c[0]).slice(-12)]));throw err;
+    });await fit();
+    assert.deepEqual([writes,errors],[[],[]]);
+    await page.close();
+    console.log('A37 acesso e retomada OK');
+    continue;
+   }
    await page.locator('.today-activity').first().waitFor();
    assert.equal(await guide.count(),0);
    await page.reload();

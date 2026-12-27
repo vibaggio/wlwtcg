@@ -3,6 +3,8 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
 const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
 function journey(){
  const client=window.supabase.createClient(),from=client.from,rpc=client.rpc;
+ // Percurso livre de quem já saiu da introdução, inclusive sem abrir pacotes.
+ localStorage.setItem('emae_first_packs_00000000-0000-4000-8000-000000000001','done');
  const id='00000000-0000-4000-8000-000000000001',session={user:{id},access_token:'synthetic'};
  const flow=window.flow={events:[],played:0,opened:false,shop:false,buy:false,full:false,logged:false};
  let emit;
