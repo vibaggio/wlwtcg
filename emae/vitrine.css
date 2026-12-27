@@ -534,3 +534,8 @@ body>.ep-layer .ep-shortcuts button.ep-neutral{font-size:.86rem;padding:7px 4px}
 .ep-layer .ep-naturalist ul {margin:0;padding:0;list-style:none}
 .ep-layer .ep-naturalist li {display:flex;flex-wrap:wrap;gap:.3rem .75rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--edge)}
 .ep-layer .ep-naturalist li strong {margin-left:auto;color:var(--mint);font-variant-numeric:tabular-nums}
+
+.ep-case .ep-icons{flex-wrap:wrap}
+.ep-case .ep-icons .ep-prize,.ep-case .ep-icons .ep-more{min-width:44px;min-height:44px;border-radius:12px}
+.ep-case .ep-icons .ep-prize{flex:0 1 clamp(44px,16%,56px)}
+.ep-case .ep-prize:is(:hover,:focus-visible){background:var(--soft)}

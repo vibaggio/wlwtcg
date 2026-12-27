@@ -268,9 +268,14 @@ window.FieldRewards=(()=>{
   const goal=to=>({conquistas:t('Abrir Conquistas','Open Achievements'),trilhas:t('Abrir Trilhas','Open trails'),albuns:t('Abrir álbum','Open album'),quiz:t('Jogar quiz','Play quiz'),insetos:t('Ver insetos','See insects')})[to];
   const levels=plant&&h('div',{className:'fr-grow'},
     h('div',{className:'fr-steps'},steps.map((pct,i)=>button(h(React.Fragment,null,small(id,i+1),h('b',null,pct+'%')),()=>preview(i+1),
-      {key:pct,'aria-pressed':stage===i+1,'data-has':own>=i+1,'aria-label':phase[i][+en]+' '+pct+'%',disabled:ask||busy}))),
-    h('p',null,phase[stage-1][+en],stage>own?t(' · Prévia',' · Preview'):'', ' · ',plant.pasted+'/'+plant.total,t(' coladas',' pasted'),
-     own===5?t(' · Etapa final',' · Final stage'):t(' · Próxima etapa com ',' · Next stage at ')+next));
+      {key:pct,'aria-pressed':stage===i+1,'data-has':own>=i+1,'aria-label':phase[i][+en]+' '+pct+'%'+(own>=i+1?t(', obtida',', unlocked'):t(', prévia',', preview')),disabled:ask||busy}))),
+    h('div',{className:'fr-stage-info','aria-live':'polite','aria-atomic':true},
+     h('strong',null,phase[stage-1][+en],stage>own?t(' · Prévia',' · Preview'):''),
+     h('span',null,plant.pasted+' / '+plant.total,t(' coladas',' pasted')),
+     plant.total>0&&h('progress',{value:Math.min(plant.pasted,plant.total),max:plant.total,'aria-label':t('Cartas coladas','Cards pasted')}),
+     h('span',null,own===5?t('Etapa final','Final stage'):next>plant.pasted?
+      (next-plant.pasted===1?t('Falta 1 carta para ','1 card left for '):t('Faltam '+(next-plant.pasted)+' cartas para ',(next-plant.pasted)+' cards left for '))+phase[own][+en]:
+      t('Próxima etapa com ','Next stage at ')+next)));
   function bead(k){
    const [a,b]=d.progress[k]||[],n=d.owned[k];
    return button(h(React.Fragment,null,small(k,n||1),h('span',null,entries[k].name[+en],
