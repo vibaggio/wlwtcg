@@ -115,6 +115,7 @@ async function check(browser,flags={}){
       assert.equal(await q('.ea-tabs').evaluate(el=>el.getBoundingClientRect().top>500),width<=850);
     }
     await tab('mais');await view('menu-mais');
+    assert.equal(await q('.ea-hub [data-to=avatar]').count(),0);
     const feedback=q('.ea-hub [data-to=feedback]');
     assert.ok(await feedback.evaluate(b=>{
       const r=b.getBoundingClientRect();

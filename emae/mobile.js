@@ -214,7 +214,7 @@
   }
   function Destinations({items,showMarketNotice=false,current,pick,label,badges,en,profile,account,diary}){
     const calendar=window.EmaeCalendar?.useCalendar();
-    const {personal,avatar,backs,back,previous}=useNavigation();
+    const {personal,backs,back,previous}=useNavigation();
     if(current==='hoje')return null;
     const hub=current.startsWith('menu-')?current.slice(5):null;
     const collection=['colecao','especies','albuns'].includes(current);
@@ -244,7 +244,7 @@
     function row(key,title,action,sub){
       const count=badges[key]||0;
       return h('button',{key,type:'button',className:'ea-destination','data-to':key,disabled:options.get(key)?.disabled,
-        'aria-haspopup':['personal','avatar','mine','calendar','accounts'].includes(key)?'dialog':undefined,
+        'aria-haspopup':['personal','mine','calendar','accounts'].includes(key)?'dialog':undefined,
         'aria-label':title+(count?' ('+count+')':''),onClick:action},art(key,profile),
         h('span',{className:'ea-dest-copy'},h('strong',null,title),sub&&h('small',null,sub)),
         h('span',{'aria-hidden':true,className:'ea-arrow'},count||'›'));
@@ -258,7 +258,6 @@
         section(t('Perfil e visual','Profile and appearance'),
           row('profile',t('Meu perfil','My profile'),()=>pick('conta'),profile.username),
           row('personal',t('Personalizar','Customize'),personal,t('Personagem, avatares e estação','Character, avatars and station')),
-          row('avatar',t('Avatares','Avatars'),avatar),
           window.EmaeVersos&&row('mine',t('Meus versos','My card backs'),()=>backs(),t('Padrão e escolhas por carta','Default and individual choices'))),
         section(t('Progresso','Progress'),item('conquistas'),item('ranking'),
           row('jornada',name('jornada'),()=>pick('jornada'),t('Última carta, estúdio e objetivo','Latest card, studio and goal')),

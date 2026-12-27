@@ -57,8 +57,9 @@ async function test(){
   assert.equal(await page.locator('#bylines figure').count(),3);
   assert.equal(await page.locator('#conservacao article a[href^="https://"]').count(),2);
   assert.equal(await page.locator('#modes details').count(),5);
-  assert.equal(await page.locator('#places button').count(),7);
-  await one('#seal .fra-frame').waitFor();
+  assert.equal(await page.locator('#emae-entrada #trilhas,#emae-entrada #perfil,#places,#bylines p,nav a[href="#trilhas"]').count(),0);
+  assert.deepEqual(await page.locator('#bylines h3').allTextContents(),['Alan da Costa','Felipe Peters','Joares May']);
+  assert.deepEqual(await page.locator('#bylines a').evaluateAll(els=>els.map(a=>a.href)),['https://www.instagram.com/peters.felipe/','https://www.instagram.com/mayjoares/']);
   assert.equal(await page.locator('.wl-field').count(),0);
   assert.equal(await page.locator('#startup').isVisible(),false);
   assert.equal(await page.locator('input:not([type=range])').count(),0);
@@ -67,7 +68,7 @@ async function test(){
    await settle();
    const bad=await one('#emae-entrada').evaluate(host=>{
     const q=host.shadowRoot;
-    return [...q.querySelectorAll('header,.bar,h1,h2,.cover,.actions,.landscape,.entry-actions,#ticks,.projects')].filter(el=>el.offsetWidth&&(el.getBoundingClientRect().right>innerWidth+1||el.scrollWidth>el.clientWidth+2)).map(el=>el.tagName+'.'+el.className);
+    return [...q.querySelectorAll('header,.bar,h1,h2,.cover,.actions,#bylines,.entry-actions,#bylines figure,.projects')].filter(el=>el.offsetWidth&&(el.getBoundingClientRect().right>innerWidth+1||el.scrollWidth>el.clientWidth+2)).map(el=>el.tagName+'.'+el.className);
    });
    assert.deepEqual(bad,[],w+' '+JSON.stringify(bad));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -158,24 +159,8 @@ async function test(){
   assert.deepEqual(names,authors);
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.querySelector('#emae-entrada').shadowRoot.activeElement?.id==='gallery');
-  await click('nav a[href="#trilhas"]');
+  await click('nav a[href="#fotografos"]');
   assert.equal(page.url(),origin+'/');
-  const trails=new Set();
-  for(let i=0;i<7;i++){
-   trails.add(await one('#trilhas h3').textContent());
-   await click('#places [data-idx="'+((i+1)%7)+'"]');
-  }
-  assert.equal(trails.size,7);
-  for(let i=0;i<5;i++){
-   await click('#ticks button[data-i="'+i+'"]');
-   assert.equal(await one('#level').inputValue(),String(i));
-  }
-  assert.match(await one('#step').textContent(),/Visitante · 100%/);
-  const visitors=new Set();
-  for(let i=0;i<3;i++){
-   visitors.add(await one('#postTitle').textContent());await click('#change');
-  }
-  assert.equal(visitors.size,3);
   await click('#bylines .print');await click('.nextphoto');
   assert.match(await one('#reader h2').textContent(),/Rabo-branco/);
   await page.keyboard.press('Escape');
@@ -192,7 +177,7 @@ async function test(){
   assert.deepEqual(await page.evaluate(()=>window.calls),[]);
   assert.deepEqual(writes,[]);
   assert.deepEqual(games,[]);
-  console.log('PASS sample pack, gallery, focus, 7 trails, no wallet operations or game preload');
+  console.log('PASS sample pack, gallery, focus, photo credits, no wallet operations or game preload');
   await click('[data-act=pack]');
   await page.evaluate(()=>window.changeSession('SIGNED_IN',{user:{id:'fixture'}}));
   await page.waitForFunction(()=>window.calls.includes('app_legal_status_v2'));
