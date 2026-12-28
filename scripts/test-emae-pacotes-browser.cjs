@@ -91,14 +91,19 @@ async function test(){
    await routeApp(arrival,writes,packs,html);
    await arrival.goto(origin+'?login&arrival');
    const q=s=>arrival.locator(s);
-   await q('[data-arrival-stage="1"]').waitFor();
+   const stage=async n=>{
+    await q('[data-arrival-stage="'+n+'"]').waitFor();
+    await q('[data-arrival] h2[aria-describedby="ea-arrival-progress"]:focus').waitFor();
+    assert.match(await q('#ea-arrival-progress').innerText(),new RegExp('Passo '+n+' de 3'));
+   };
+   await stage(1);
    await q('[data-arrival] figcaption').getByText(/Felipe Peters/).waitFor();
    assert.ok(await arrival.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await arrival.getByText('Manter meu visual',{exact:true}).click();
-   await q('[data-arrival-stage="2"]').waitFor();
+   await stage(2);
    await arrival.getByText('Receber 1.000 moedas',{exact:true}).click();
    await q('[data-arrival=packs] .ea-pack-stock').waitFor();
-   await q('[data-arrival-stage="3"]').waitFor();
+   await stage(3);
    // Hold the shop script until the restored session starts its checks.
    const shop=/\/shop-and-album\.js\?/;
    let release;

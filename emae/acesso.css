@@ -195,3 +195,22 @@ html[data-alfa="aberto"] main.wrap > .panel:has(> [data-legal-version]) {
     margin:0 0 .65em;
   }
 }
+
+/* Entrada e leitura de termos em telas estreitas e com fonte ampliada. */
+#emae-acesso .ea-document { min-width:0; overflow-wrap:anywhere; flex:1 1 auto }
+#emae-acesso .ea-dialog-head { flex:none }
+#emae-acesso .ea-dialog-head h2 { min-width:0; overflow-wrap:anywhere }
+#emae-acesso .ea-tools { flex-wrap:wrap; max-width:100% }
+#emae-acesso :is(.ea-circle,.ea-back,.ea-langs button) { min-width:44px; min-height:44px }
+#emae-acesso .ea-panel :is(button,a) { white-space:normal; overflow-wrap:anywhere }
+@media(max-width:480px), (max-height:480px) {
+ #emae-acesso .ea-dialog-head { padding:10px 5%; gap:10px }
+ #emae-acesso .ea-dialog-head h2 { font-size:1rem; line-height:1.2 }
+ #emae-acesso .ea-document { padding:14px 5% }
+ #emae-acesso .ea-document>.small:first-child { padding:12px }
+ #emae-acesso .ea-control { padding-inline:12px; gap:8px }
+ #emae-acesso .ea-eye { margin-right:0 }
+ #emae-acesso .ea-panel .ea-submit { padding-inline:14px }
+ #emae-acesso .ea-tools { gap:6px }
+ #emae-acesso figcaption { overflow-wrap:anywhere }
+}
