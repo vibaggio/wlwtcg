@@ -254,9 +254,11 @@ function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit,
 
 function AchievementsTab({onClaimed,onCount,lang}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
+ const garden=window.FieldRewards?.current?.(),edition=window.EmaeLuz;
+ const [section,choose]=React.useState('all');
  const state=useFieldProfile(async()=>{
   const [all,progress]=await Promise.all([
-   fieldResult(db.from('achievements').select('id, category, title, description, target_value, reward_currency, reward_pack_id, reward_avatar_key, is_insignia, insignia_icon, insignia_tier')),
+   fieldResult(db.from('achievements').select('id, category, condition_type, condition_param, title, description, target_value, reward_currency, reward_pack_id, reward_avatar_key, is_insignia, insignia_icon, insignia_tier')),
    fieldResult(db.from('user_achievements').select('achievement_id, progress, unlocked_at, claimed_at'))]);
   const byId=new Map(fieldRows(progress).map(row=>[row.achievement_id,row]));
   return fieldRows(all).map(row=>{
@@ -298,47 +300,106 @@ function AchievementsTab({onClaimed,onCount,lang}){
    state.reload();lock.current=false;wait(false);
   }
  }
- const rows=state.data||[],ready=rows.filter(c=>c.group==='ready');
+ const field=garden?.data;
+ const types={all:t('Todos os temas','Every topic'),visual:t('Luz de campo','Field light'),colecao:t('Coleção','Collection'),
+   educacao:t('Conhecimento','Knowledge'),arena:t('Arena','Arena'),marco:t('Jornada','Journey')};
+ const base=(state.data||[]).map(row=>{
+  const target=row.target_value??(row.condition_type==='family_complete'&&row.condition_param!=='Felidae'?null:field?.fieldTargets?.[row.condition_type]);
+  const topic=row.condition_type==='ranked_rating'?'arena':row.category==='educacao'?'educacao':
+    ['colecao','descoberta'].includes(row.category)?'colecao':'marco';
+  return {...row,topic,target_value:target,percent:row.unlocked?100:target?Math.min(100,100*row.progress/target):0};
+ });
+ const looks=field&&edition?edition.ids.flatMap((id,i)=>{
+   const owned=!!field.owned[id],entry=FieldRewards.entries[id],measure=field.progress[id];
+   if(!entry||!owned&&(!measure||field.fieldEdition!==1))return [];
+   const hidden=id===edition.event&&!owned;
+   const [progress,target]=measure||[1,1];
+   return [{id,topic:'visual',group:owned?'done':'next',unlocked:owned,hidden,progress,target_value:target,
+    percent:owned?100:Math.min(100,progress*100/target),slot:entry.slot,
+    level:id===edition.event?t('Evento','Event'):i<3?t('Fácil','Easy'):i<6?t('Intermediária','Intermediate'):t('Difícil','Hard'),
+    title:hidden?t('Abertura surpresa','Mystery opening'):entry.name[+en],description:entry.note[+en]}];
+ }):[];
+ const rows=[...looks,...base],ready=base.filter(c=>c.group==='ready');
  React.useEffect(()=>{if(state.data)onCount?.(ready.length)},[state.data,ready.length,onCount]);
  const next=rows.filter(c=>c.group==='next').sort((a,b)=>b.percent-a.percent);
  const done=rows.filter(c=>c.group==='done');
- const all=[...ready,...next,...done],visible=filter==='all'?all:all.filter(c=>c.group===filter);
+ const all=[...ready,...next,...done],topics=all.filter(c=>section==='all'||c.topic===section);
+ const visible=topics.filter(c=>filter==='all'||c.group===filter);
+ const closest=next.find(c=>c.slot&&!c.hidden);
+ const news=window.FieldRewards?.useNews?.();
+ const earned=looks.find(c=>c.id===news&&c.unlocked);
+ const featured=earned||closest||looks.find(c=>!c.hidden);
+ function nextHint(c){
+  const left=c.target_value-c.progress;
+  if(left<=0||left===c.target_value)return c.description;
+  const unit=FieldRewards.entries[c.id].go;
+  if(unit==='quiz')return t(left===1?'Falta só mais um dia de quiz fora do treino.':'Conclua um quiz fora do treino em mais '+left+' dias diferentes.',
+    left===1?'One more day of non-practice quiz play.':'Finish a non-practice quiz on '+left+' more days.');
+  return unit==='trilhas'?t(left===1?'Fotografe mais uma espécie em Trilhas.':'Fotografe mais '+left+' espécies diferentes em Trilhas.',
+    'Photograph '+left+' more distinct species on the trails.'):t(left===1?'Cole mais uma espécie no álbum.':'Cole mais '+left+' espécies diferentes no álbum.',
+    'Paste '+left+' more distinct species into your album.');
+ }
+ const count=list=>section==='all'?list.length:list.filter(c=>c.topic===section).length;
+ function showLooks(){choose('visual');select('all')}
+ function reset(){choose('all');select('all')}
  const labels={ready:t('Para resgatar','Ready to claim'),next:t('Em progresso','In progress'),done:t('Concluídas','Completed')};
  function entry(c){
-  const prizes=[];
+  const prizes=[],title=c.slot?c.title:FieldStudio.awardTitle(c.title,en);
+  const pct=c.condition_type==='species_percent'?'%':'';
+  if(c.slot)prizes.push(({display:t('Vitrine','Display'),opening:t('Abertura','Opening'),reaction:t('Reação','Reaction')})[c.slot]+
+   (c.unlocked?(garden.wear[c.slot]===c.id?t(' · Em uso',' · Equipped'):t(' · Já obtido',' · Owned')):t(' · Liberação automática',' · Unlocks automatically')));
   if(c.reward_currency>0)prizes.push(c.reward_currency+(+c.reward_currency===1?t(' moeda',' coin'):t(' moedas',' coins')));
   if(c.reward_pack_id)prizes.push(t('1 pacote','1 pack'));
   if(c.reward_avatar_key)prizes.push('1 avatar');
-  const name=c.group==='done'?(c.claimed?t('Resgatada','Claimed'):t('Concluída','Completed')):labels[c.group];
+  const name=c.slot?c.level:c.group==='done'?(c.claimed?t('Resgatada','Claimed'):t('Concluída','Completed')):labels[c.group];
   return h('article',{key:c.id,className:'ea-award','data-group':c.group},
    h('div',{className:'ea-award-id'},
     h('span',{className:'ea-prize-icon','aria-hidden':true},
+     c.hidden?h('strong',null,'?'):c.slot?h(FieldRewardArt.Icon,{item:c.id}):
      c.is_insignia?h(InsigniaEmblem,{icon:c.insignia_icon,tier:c.insignia_tier,unlocked:c.unlocked,size:48}):
       c.reward_avatar_key?h(Avatar,{akey:c.reward_avatar_key,size:46,lang}):h(CleanNavIcon,{name:c.reward_pack_id?'pacotes':'conquistas'})),
-    h('div',null,h('small',null,name),h('h2',null,FieldStudio.awardTitle(c.title,en)))),
+    h('div',null,h('small',null,c.slot?name:types[c.topic]+' · '+name),h('h2',null,title))),
    h('p',null,c.description),
-   h('div',{className:'ea-progress'},h('progress',{'aria-label':FieldStudio.awardTitle(c.title,en),max:100,value:c.percent}),
-    c.target_value>0&&h('span',null,c.progress,' / ',c.target_value)),
+   c.target_value>0&&h('div',{className:'ea-progress'},h('progress',{'aria-label':title,max:100,value:c.percent}),
+    h('span',null,c.unlocked?c.target_value:Math.min(c.progress,c.target_value),pct,' / ',c.target_value,pct)),
+   c.slot&&!c.hidden&&h('button',{type:'button',className:'sol-try',onClick:()=>garden.open(c.id)},
+    c.unlocked?t('Ver no meu visual','View in wardrobe'):t('Experimentar','Preview')),
    prizes.length>0&&h('strong',{className:'ea-prize'},prizes.join(' + ')),
    c.group==='ready'&&h('button',{className:'ea-primary',disabled:busy,onClick:()=>claim(c.id)},t('Resgatar recompensa','Claim reward')));
  }
  return h('section',{className:'ea-personal ea-awards'},
   h('header',null,h('h1',null,t('Conquistas','Achievements')),
+   field?.fieldEdition===1&&edition&&window.FieldRewards?.useNews&&h('button',{type:'button',className:'sol-all',onClick:()=>garden.open('mata')},t('Coleções de campo','Field collections')),
    window.EmaeDiscoveries&&h(EmaeDiscoveries,{mode:'awards',lang}),
    window.EmaeHorizons&&h(EmaeHorizons,{mode:'awards',lang}),
    ready.length>0&&h('button',{className:'ea-gold',onClick:()=>claim(),disabled:busy},t('Resgatar tudo','Claim all'),' (',ready.length,')')),
+
+  state.data&&featured&&h('section',{className:'sol-field'},
+   h('div',null,h('small',null,t('Luz de campo','Field light'),'  ·  ',looks.filter(c=>c.unlocked).length,' / ',looks.length,closest&&!earned&&t('  ·  Próxima recompensa','  ·  Next reward')),
+    h('h2',null,earned?t('Você ganhou ','You earned ')+earned.title:closest?closest.title:t('Sua coleção de campo','Your field collection')),
+    h('p',null,earned?t('Já está no seu acervo.','It’s in your collection.'):closest?nextHint(closest):t('Suas recompensas ficam em Coleções de campo.','Find your rewards in Field collections.')),
+    earned&&h('button',{type:'button',onClick:()=>garden.open(earned.id)},t('Ver recompensa','View reward')),
+    h('button',{type:'button',onClick:()=>{showLooks();document.getElementById('sol-topics')?.focus()}},t('Ver cosméticos','See cosmetics')))),
+  h('details',{className:'sol-events',open:true},h('summary',null,t('Eventos e ciclos da natureza','Events and nature cycles')),
   window.EmaeCycles&&h(EmaeCycles,{lang,mode:'hub'}),
-  window.EmaeDates&&h(EmaeDates.Trigger,{place:'hub'}),
+  window.EmaeDates&&h(EmaeDates.Trigger,{place:'hub'})),
   window.EmaeGuardians&&h(EmaeGuardians.Entry,{lang,place:'hub'}),
   notice&&h('p',{className:'ea-message',ref:feedback,role:notice.error?'alert':'status','aria-atomic':true,style:{overflowWrap:'anywhere'}},notice.text),
   h(FieldStatus,{state,en}),
   state.data&&(all.length?h(React.Fragment,null,
+   h('div',{className:'sol-topics'},
+    h('label',null,t('Tema','Topic'),h('select',{id:'sol-topics',value:section,onChange:e=>{choose(e.target.value);select('all')}},
+     Object.entries(types).filter(([k])=>k==='all'||k===section||all.some(c=>c.topic===k)).map(([k,v])=>h('option',{key:k,value:k},v)))),
+    h('strong',null,count(done)+count(ready),' / ',topics.length,t(' alcançadas',' earned'))),
    h('div',{className:'ea-sections',role:'group','aria-label':t('Filtrar conquistas','Filter achievements')},
     [['all',t('Todas','All'),all],['ready',labels.ready,ready],['next',labels.next,next],['done',labels.done,done]].map(([key,label,list])=>
-     h('button',{key,'aria-pressed':key===filter,onClick:()=>select(key)},label,h('span',null,list.length)))),
-   visible.length?h('div',{className:'ea-award-grid'},visible.map(entry)):h('p',null,t('Nenhuma conquista nesta seção.','No achievements in this section.'))):
+     h('button',{key,'aria-pressed':key===filter,onClick:()=>select(key)},label,h('span',null,count(list))))),
+   visible.length?h('div',{className:'ea-award-grid'},visible.map(entry)):h('div',null,h('p',null,t('Nenhuma conquista nesta seção.','No achievements in this section.')),
+    h('button',{type:'button',onClick:reset},t('Ver todas','Show all')))):
    h('p',null,t('Ainda não há conquistas disponíveis.','No achievements available yet.'))));
 }
+
+AchievementsTab.fieldLight=true;
 
 function FamilyPanel({lang}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;

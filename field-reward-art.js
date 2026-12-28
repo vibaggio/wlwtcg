@@ -586,6 +586,7 @@ window.FieldRewardArt = (() => {
 
   // One vector drawing for the store sample and the actual seal. No card data.
   function Burst({item}) {
+    if(item?.startsWith('sol-')&&window.EmaeLuz)return h(EmaeLuz.Burst,{item});
     const path=(d,fill,props)=>h('path',{d,fill,...props});
     const line=(d,stroke,width=1)=>path(d,'none',{stroke,strokeWidth:width});
     const colors=[['#136b86','#54cecb','#193d63'],['#cb572e','#ffc962','#8b3431'],['#216951','#a7cb69','#143d38']];
@@ -812,6 +813,7 @@ window.FieldRewardArt = (() => {
       strokeLinecap:'round',strokeLinejoin:'round'},draw(item,type));
   }
   function Icon({item,stage=1}){
+    if(item?.startsWith("sol-")&&window.EmaeLuz)return h(EmaeLuz.Icon,{item});
     if(window.EmaeCyclePrizes?.has(item))return h(EmaeCyclePrizes.Icon,{item});
     if(/^g27(?:frame|(?:title|pin)[1-5]|cup[12])$/.test(item)&&window.EmaeGuardianArt)return h(EmaeGuardianArt.Icon,{item,stage});
     const frame=Object.hasOwn(themes,item),extra=Object.hasOwn(extras,item);

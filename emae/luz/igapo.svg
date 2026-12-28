@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 270" preserveAspectRatio="none">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#136466"/><stop offset=".49" stop-color="#9de0b7"/><stop offset=".5" stop-color="#428d87"/><stop offset="1" stop-color="#052f3c"/></linearGradient>
+<g id="tree"><path fill="#113c38" d="M-2-2H91L59 13 50 37 103 8 72 36 50 65 53 131 85 181 60 167 42 145 30 195 28 149 0 174 18 135 29 58 0 32Z"/><path fill="none" stroke="#428063" stroke-width="4" d="M2 157L31 127 40 43 57 4M44 74L48 139 65 167"/><path fill="none" stroke="#153e31" stroke-width="3" d="M66 3q14 110 52 3M93 0Q120 140 163-5"/><path fill="#0a332f" d="M0 64L55 36Q86 58 109 26Q153 35 172 0H0Z"/><path fill="#398356" d="M21 30Q-5 39 4 79Q27 52 21 30M105 35Q104 67 135 71Q125 39 105 35M59 16Q76 17 83 35Q63 33 59 16M147 6Q154 35 185 34Q172 8 147 6"/></g>
+<g id="pad"><path fill="#174036" d="M-45 2Q-46-15 0-15T45 2Q45 15 0 15T-45 2"/><path fill="#8aba65" stroke="#d2dd84" stroke-width="2" d="M-45-2C-44-22 50-20 45-2Q45 8 7 10L0 0-11 10Q-44 9-45-2Z"/><path fill="none" stroke="#527c46" d="M-33-6L0 0 32-7M0-12V0L30 5M0 0L-32 5"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H480V270H0Z"/><path fill="#387560" d="M0 139V0H480V139L386 135 356 72 329 134 266 135 315 125 322 50Q270 77 247 21Q199 65 136 57L149 122 204 136 130 134 118 58 90 136Z"/>
+<use xlink:href="#tree"/><use xlink:href="#tree" transform="translate(480 0) scale(-1.2 .91)"/>
+<path stroke="#85d7c9" stroke-linecap="round" stroke-width="2.5" fill="none" d="M12 181h14m14-6h20m-21 20h40m33-33h65m20-15h15m16 3h42m36 13h20m68-1h41m-10 13h48m-103 35h24m-148 37h72M83 246h80m205 8h55"/>
+<use xlink:href="#pad" transform="translate(34 231) scale(1.52)"/><use xlink:href="#pad" x="113" y="215"/><use xlink:href="#pad" transform="translate(446 226) scale(1.33)"/>
+<path fill="#ffeec9" d="M411 199Q433 199 440 213Q432 191 442 178Q458 192 451 212Q462 197 478 198Q467 222 445 222Q422 222 411 199Z"/><path fill="#ffaf71" d="M429 204Q445 209 445 219Q448 207 461 204Q456 220 445 222Q434 221 429 204"/>
+</svg>
