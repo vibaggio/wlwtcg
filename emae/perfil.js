@@ -301,7 +301,7 @@ function AchievementsTab({onClaimed,onCount,lang}){
   }
  }
  const field=garden?.data;
- const types={all:t('Todos os temas','Every topic'),visual:t('Luz de campo','Field light'),colecao:t('Coleção','Collection'),
+ const types={river:t('Rios de Dentro','Inland waters'),all:t('Todos os temas','Every topic'),visual:t('Luz de campo','Field light'),colecao:t('Coleção','Collection'),
    educacao:t('Conhecimento','Knowledge'),arena:t('Arena','Arena'),marco:t('Jornada','Journey')};
  const base=(state.data||[]).map(row=>{
   const target=row.target_value??(row.condition_type==='family_complete'&&row.condition_param!=='Felidae'?null:field?.fieldTargets?.[row.condition_type]);
@@ -319,13 +319,24 @@ function AchievementsTab({onClaimed,onCount,lang}){
     level:id===edition.event?t('Evento','Event'):i<3?t('Fácil','Easy'):i<6?t('Intermediária','Intermediate'):t('Difícil','Hard'),
     title:hidden?t('Abertura surpresa','Mystery opening'):entry.name[+en],description:entry.note[+en]}];
  }):[];
- const rows=[...looks,...base],ready=base.filter(c=>c.group==='ready');
+ const river=window.EmaeRios&&field?.riverEdition===1?EmaeRios.ids.flatMap((id,i)=>{
+   const entry=FieldRewards.entries[id],measure=field.progress[id];
+   if(!entry||!Array.isArray(measure)||!(measure[1]>0))return [];
+   const unlocked=!!field.owned[id],[progress,target_value]=measure;
+   const frog=id==='rio-ra'&&progress===1&&field.riverSteps;
+   const description=frog?(field.riverSteps[0]?t('Só falta fotografar uma espécie em Trilhas.','Take one trail photo to finish.'):
+    t('Só falta concluir um quiz fora do treino.','Finish a non-practice quiz to complete the pair.')):entry.note[+en];
+   return [{id,topic:'river',slot:entry.slot,title:entry.name[+en],description,progress,target_value,unlocked,
+    level:i<3?t('Fácil','Easy'):i<7?t('Intermediária','Intermediate'):t('Difícil','Hard'),
+    group:unlocked?'done':'next',percent:unlocked?100:Math.min(100,100*progress/target_value)}];
+  }):[];
+ const rows=[...looks,...river,...base],ready=base.filter(c=>c.group==='ready');
  React.useEffect(()=>{if(state.data)onCount?.(ready.length)},[state.data,ready.length,onCount]);
  const next=rows.filter(c=>c.group==='next').sort((a,b)=>b.percent-a.percent);
  const done=rows.filter(c=>c.group==='done');
  const all=[...ready,...next,...done],topics=all.filter(c=>section==='all'||c.topic===section);
  const visible=topics.filter(c=>filter==='all'||c.group===filter);
- const closest=next.find(c=>c.slot&&!c.hidden);
+ const closest=next.find(c=>c.topic==='visual'&&!c.hidden);
  const news=window.FieldRewards?.useNews?.();
  const earned=looks.find(c=>c.id===news&&c.unlocked);
  const featured=earned||closest||looks.find(c=>!c.hidden);
@@ -346,7 +357,9 @@ function AchievementsTab({onClaimed,onCount,lang}){
  function entry(c){
   const prizes=[],title=c.slot?c.title:FieldStudio.awardTitle(c.title,en);
   const pct=c.condition_type==='species_percent'?'%':'';
-  if(c.slot)prizes.push(({display:t('Vitrine','Display'),opening:t('Abertura','Opening'),reaction:t('Reação','Reaction')})[c.slot]+
+  if(c.slot)prizes.push(({signature:t('Assinatura','Signature'),visitor:t('Visitante','Visitor'),effect:t('Ambiente','Weather'),
+   mat:t('Mesa','Table'),cover:t('Capa','Cover'),stamp:t('Selo','Stamp'),title:t('Título','Title'),frame:t('Moldura','Frame'),
+   display:t('Vitrine','Display'),opening:t('Abertura','Opening'),reaction:t('Reação','Reaction')})[c.slot]+
    (c.unlocked?(garden.wear[c.slot]===c.id?t(' · Em uso',' · Equipped'):t(' · Já obtido',' · Owned')):t(' · Liberação automática',' · Unlocks automatically')));
   if(c.reward_currency>0)prizes.push(c.reward_currency+(+c.reward_currency===1?t(' moeda',' coin'):t(' moedas',' coins')));
   if(c.reward_pack_id)prizes.push(t('1 pacote','1 pack'));
@@ -358,7 +371,7 @@ function AchievementsTab({onClaimed,onCount,lang}){
      c.hidden?h('strong',null,'?'):c.slot?h(FieldRewardArt.Icon,{item:c.id}):
      c.is_insignia?h(InsigniaEmblem,{icon:c.insignia_icon,tier:c.insignia_tier,unlocked:c.unlocked,size:48}):
       c.reward_avatar_key?h(Avatar,{akey:c.reward_avatar_key,size:46,lang}):h(CleanNavIcon,{name:c.reward_pack_id?'pacotes':'conquistas'})),
-    h('div',null,h('small',null,c.slot?name:types[c.topic]+' · '+name),h('h2',null,title))),
+    h('div',null,h('small',null,c.slot?(c.topic==='river'?types.river+' · ':'')+name:types[c.topic]+' · '+name),h('h2',null,title))),
    h('p',null,c.description),
    c.target_value>0&&h('div',{className:'ea-progress'},h('progress',{'aria-label':title,max:100,value:c.percent}),
     h('span',null,c.unlocked?c.target_value:Math.min(c.progress,c.target_value),pct,' / ',c.target_value,pct)),
@@ -380,6 +393,10 @@ function AchievementsTab({onClaimed,onCount,lang}){
     h('p',null,earned?t('Já está no seu acervo.','It’s in your collection.'):closest?nextHint(closest):t('Suas recompensas ficam em Coleções de campo.','Find your rewards in Field collections.')),
     earned&&h('button',{type:'button',onClick:()=>garden.open(earned.id)},t('Ver recompensa','View reward')),
     h('button',{type:'button',onClick:()=>{showLooks();document.getElementById('sol-topics')?.focus()}},t('Ver cosméticos','See cosmetics')))),
+  state.data&&river.length>0&&h('section',{className:'rio-strip'},
+   h(FieldRewardArt.Icon,{item:'rio-ra'}),
+   h('div',null,h('h2',null,types.river),h('p',null,river.filter(c=>c.unlocked).length+' / '+river.length+t(' · Exclusivos de conquista',' · Achievement exclusives'))),
+   h('button',{type:'button',onClick:()=>{choose('river');select('all');document.getElementById('sol-topics')?.focus()}},t('Ver metas','View goals'))),
   h('details',{className:'sol-events',open:true},h('summary',null,t('Eventos e ciclos da natureza','Events and nature cycles')),
   window.EmaeCycles&&h(EmaeCycles,{lang,mode:'hub'}),
   window.EmaeDates&&h(EmaeDates.Trigger,{place:'hub'})),

@@ -7,7 +7,7 @@ window.FieldRewards=(()=>{
  const fields={
  visitor:['Visitantes','Visitors'],frame:['Molduras','Frames'],effect:['Ambiente','Weather'],title:['Títulos','Titles'],
  stamp:['Selos','Stamps'],camera:['Câmeras','Cameras'],cover:['Capas','Covers'],display:['Vitrines','Displays'],
- opening:['Aberturas','Openings'],mat:['Mesas','Tables'],reaction:['Reações','Reactions']};
+ opening:['Aberturas','Openings'],mat:['Mesas','Tables'],reaction:['Reações','Reactions'],signature:['Assinaturas','Signatures']};
  const entries={};
  function add(slot,id,pt,en,go,a,b){entries[id]={id,slot,go,name:[pt,en],note:[a,b]}}
  add('visitor','capivara','Capivara na margem','Capybara on the bank','trilhas','Fotografe uma capivara em Margens do rio, no Pantanal. Use a saída livre. Não precisa publicar.','Photograph a capybara on Margens do rio in the Pantanal. Choose free play. No publication needed.');
@@ -42,7 +42,11 @@ window.FieldRewards=(()=>{
  reaction:[['viva','Capivara comemora','Cheering capybara'],['uau','Coruja surpresa','Surprised owl']]};
  const edition=window.EmaeLuz;
  edition?.register(add,shop);
- const offered=(k,d)=>k===edition?.event?!!d.owned[k]:!k.startsWith('sol-')||!!d.owned[k]||
+ const rivers=window.EmaeRios;
+ rivers?.register(add,shop);
+ const retail=new Set(Object.values(shop).flat().map(([id])=>id));
+ const quote=(d,k)=>retail.has(k)&&!entries[k]?.go&&Number.isSafeInteger(d.prices[k])&&d.prices[k]>0?d.prices[k]:null;
+ const offered=(k,d)=>k.startsWith('rio-')?!!d.owned[k]||(d.riverEdition===1&&Array.isArray(d.progress[k])):k===edition?.event?!!d.owned[k]:!k.startsWith('sol-')||!!d.owned[k]||
    (d.fieldEdition===1&&Array.isArray(d.progress[k]));
  const descriptions={
  frame:['Emoldura seu avatar no menu e no perfil.','Decorates your menu and profile avatar.'],
@@ -82,7 +86,7 @@ window.FieldRewards=(()=>{
   const t=(a,b)=>en?b:a;
   async function call(action='view',item=null,price=null){
    const write=['equip','remove','buy'].includes(action);
-   if(writing.current)return false;
+   if(writing.current||action==='buy'&&(!retail.has(item)||entries[item]?.go))return false;
    if(write){writing.current=true;lock(true)}
    const id=++version.current;
    try{
@@ -200,12 +204,13 @@ window.FieldRewards=(()=>{
   const c=current();
   return h('div',{className:'fr-identity'},
    h(FieldSprites.Portrait,{akey:wear.avatar,size:60,frame:wear.frame,stage:wear.stage,still:c?.still}),
-   h('span',null,h('b',null,name),wear.title&&h('em',null,entries[wear.title]?.name[+en])),
+   h('span',null,h('b',null,name),wear.title&&h('em',null,entries[wear.title]?.name[+en]),
+    rivers&&wear.signature&&h(rivers.Signature,{item:wear.signature,still:c?.still})),
    wear.stamp&&small(wear.stamp));
  }
  function Details({wear,en,cfg}){
   const c=current();
-  const ids=['visitor','frame','effect','stamp','title','camera','display'].map(k=>wear[k]).filter(k=>Object.hasOwn(entries,k));
+  const ids=['visitor','frame','effect','stamp','title','signature','camera','display'].map(k=>wear[k]).filter(k=>Object.hasOwn(entries,k));
   if(!ids.length)return null;
   return h('details',{className:'fr-details'},h('summary',null,en?'How to earn these items':'Como conseguir estes itens'),
    cfg&&h('section',{className:'fr-zoom'},h(Scene,{wear,still:c?.still,cfg})),
@@ -242,9 +247,9 @@ window.FieldRewards=(()=>{
   const {t,en,data:d,wear,profile,navigate,call,still,reduced,motion,busy,fault}=current();
   const [id,select]=useState(initial),[step,preview]=useState(0),[ask,confirm]=useState(false),[info,say]=useState('');
   const [scene,change]=useState(null),dialog=useRef(),scroller=useRef(),confirmButton=useRef();
-  const {slot,name,note,go}=entries[id],own=d.owned[id]||0,using=wear[slot]===id,price=d.prices[id];
+  const {slot,name,note,go}=entries[id],own=d.owned[id]||0,using=wear[slot]===id,price=quote(d,id);
   const stage=step||own||1,plant=d.biomes?.[id],progress=d.progress[id],next=plant&&own<5?Math.ceil(plant.total*steps[own]/100):0;
-  const available=k=>k.startsWith('cy-')?d.owned[k]:(entries[k].go&&offered(k,d))||d.prices[k]||d.owned[k];
+  const available=k=>k.startsWith('cy-')?d.owned[k]:(entries[k].go&&offered(k,d))||quote(d,k)||d.owned[k];
   const tabs=Object.keys(fields).filter(group=>keys.some(k=>entries[k].slot===group&&available(k)));
   const choices=keys.filter(k=>entries[k].slot===slot&&available(k));
   const pic={...wear,[slot]:id,stage:plant||id==='g27frame'?stage:wear.stage};
@@ -270,6 +275,7 @@ window.FieldRewards=(()=>{
   }
   function route(to){if(to==='insetos'){pick(to);return}if(busy)return;close();navigate(to,id)}
   const button=(label,fn,extra={})=>h('button',{type:'button',disabled:busy,onClick:fn,...extra},label);
+  const destination=id==='rio-ra'&&d.riverSteps?.[1]&&!d.riverSteps[0]?'quiz':go;
   const goal=to=>({conquistas:t('Abrir Conquistas','Open Achievements'),trilhas:t('Abrir Trilhas','Open trails'),albuns:t('Abrir álbum','Open album'),quiz:t('Jogar quiz','Play quiz'),insetos:t('Ver insetos','See insects')})[to];
   const levels=plant&&h('div',{className:'fr-grow'},
     h('div',{className:'fr-steps'},steps.map((pct,i)=>button(h(React.Fragment,null,small(id,i+1),h('b',null,pct+'%')),()=>preview(i+1),
@@ -282,10 +288,10 @@ window.FieldRewards=(()=>{
       (next-plant.pasted===1?t('Falta 1 carta para ','1 card left for '):t('Faltam '+(next-plant.pasted)+' cartas para ',(next-plant.pasted)+' cards left for '))+phase[own][+en]:
       t('Próxima etapa com ','Next stage at ')+next)));
   function bead(k){
-   const [a,b]=d.progress[k]||[],n=d.owned[k];
+   const [a,b]=d.progress[k]||[],n=d.owned[k],cost=quote(d,k);
    return button(h(React.Fragment,null,small(k,n||1),h('span',null,entries[k].name[+en],
-    h('small',null,wear[entries[k].slot]===k?t('Em uso','Equipped'):n?(biome[k]?phase[n-1][+en]:d.prices[k]?t('Já obtido','Owned'):t('Disponível','Owned')):
-    d.prices[k]?d.prices[k]+t(' Pétalas',' Petals'):b?a+' / '+b:k.startsWith('g27')?t('Guardiões de 2027','Guardians of 2027'):t('Broto · 10%','Sprout · 10%')))),
+    h('small',null,wear[entries[k].slot]===k?t('Em uso','Equipped'):n?(biome[k]?phase[n-1][+en]:cost?t('Já obtido','Owned'):t('Disponível','Owned')):
+    cost?cost+t(' Pétalas',' Petals'):b?Math.min(a,b)+' / '+b:k.startsWith('g27')?t('Guardiões de 2027','Guardians of 2027'):t('Broto · 10%','Sprout · 10%')))),
     ()=>pick(k),{key:k,'data-item':k,'aria-pressed':id===k,disabled:ask||busy});
   }
   const prompt=ask?h('div',{className:'fr-check',role:'alertdialog','aria-label':t('Confirmar compra','Confirm purchase')},
@@ -296,7 +302,7 @@ window.FieldRewards=(()=>{
    :h('div',{className:'fr-actions'},
     own?button(using?t('Remover','Remove'):plant?t('Equipar · ','Equip · ')+phase[own-1][+en]:t('Equipar','Equip'),()=>act(using?'remove':'equip'),{className:'fr-primary'}):
     price?button(t('Comprar por ','Buy for ')+price+t(' Pétalas',' Petals'),()=>{say('');confirm(true)},{className:'fr-primary',disabled:busy||blocked}):
-    goal(go)?button(goal(go),()=>route(go),{className:'fr-primary'}):null,
+    goal(destination)?button(goal(destination),()=>route(destination),{className:'fr-primary'}):null,
     price&&!own&&blocked&&h('small',null,(!allowed||!d.canBuy)?t('Compras indisponíveis nesta conta.','Purchases are unavailable on this account.'):
      slot==='camera'&&!d.camera?t('Adquira a Câmera antes de comprar um acabamento.','Get the Camera before buying a finish.'):t('Faltam '+(price-d.balance)+' Pétalas.','You need '+(price-d.balance)+' more Petals.')));
   const challenge=id==='insetos'?h('div',{className:'fr-bugs'},[
@@ -313,6 +319,12 @@ window.FieldRewards=(()=>{
        h('h3',null,name[+en]),
        edition?.phrases[id]&&h('strong',null,'“',edition.phrases[id][+en],'”'),
        h('p',null,note[+en]),levels,
+       id==='rio-ra'&&d.riverSteps&&h('p',{className:'rio-steps'},...d.riverSteps.map((ok,i)=>h('span',null,(ok?'✓ ':'○ ')+(i?t('Foto em Trilhas','Trail photo'):t('Quiz','Quiz'))))),
+       (id==='rio-mirim'||id==='rio-seis')&&d.riverBiomes&&h('ul',{className:'rio-biomes'},...['Amazônia','Caatinga','Cerrado','Mata Atlântica','Pampa','Pantanal'].map(label=>{
+        const target=id==='rio-seis'?1:3,n=Math.min(target,d.riverBiomes[label]||0);
+        return h('li',{'data-ready':n===target},t(label,label==='Mata Atlântica'?'Atlantic Forest':label==='Amazônia'?'Amazon':label),h('b',null,(n===target?'✓ ':'')+n+'/'+target))
+       })),
+       id.startsWith('rio-')&&go&&h('strong',{className:'rio-earned'},t('Exclusivo de conquista','Achievement exclusive')),
        progress&&h('div',{className:'fr-tally'},h('progress',{value:Math.min(...progress),max:progress[1],'aria-label':name[+en]}),h('b',null,Math.min(...progress)+' / '+progress[1])),
        id==='onca'&&h('p',null,(d.jaguar?'✓ ':'○ ')+t('Onça fotografada','Jaguar photo')+' · '+d.prints+t(' na Revista',' published')),
        challenge,

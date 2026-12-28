@@ -181,7 +181,8 @@ function Nameplate({data,guest,open}){
    h('div',{className:'ep-name'},h('h2',null,h('bdi',null,data.name)),
     h('span',{className:'ep-level'},t('Nível ','Level ')+data.level),
     stamp&&h('span',{className:'ep-stamp',title:stamp,role:'img','aria-label':stamp},h(FieldRewardArt.Icon,{item:wear.stamp}))),
-   (title||biome)&&h('div',{className:'ep-sub'},icon('leaf',17),title?[title,biome].filter(Boolean).join(' · '):subtitle)))
+   (title||biome)&&h('div',{className:'ep-sub'},icon('leaf',17),title?[title,biome].filter(Boolean).join(' · '):subtitle),
+   window.EmaeRios&&wear.signature&&h(EmaeRios.Signature,{item:wear.signature,still:data.still})))
 }
 function Frame({data,mode,set,open,guest,changeTime,pin,busy}){
  const {t,station,cover}=data,portrait=mode==='portrait',chosen=cover===mode;

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 240" width="560" height="240">
+<defs>
+ <linearGradient id="t" x2="1" y2="1"><stop stop-color="#214653"/><stop offset="1" stop-color="#0e615d"/></linearGradient>
+ <pattern id="g" width="33" height="33" patternUnits="userSpaceOnUse"><path d="M0 33V0H33" fill="none" stroke="#d7daad" opacity=".26"/></pattern>
+ <path id="river" d="M431-20C475 61 299 8 295 81S482 127 413 209Q398 226 337 260"/>
+ <g id="land" fill="none" stroke="#bfe1a9" opacity=".6">
+ <path d="M-40 86C24 23 67 92 91 41S178 10 204 8S258-19 270-54M-40 97C23 37 69 100 98 47S179 26 209 15S277-17 283-52M-40 107C31 51 73 111 107 53S168 44 218 22S288-11 300-45"/>
+ <path d="M-30 161C56 158 63 101 121 140S233 78 242 151S172 179 182 217S161 238 122 254M-30 173C66 161 66 118 116 152S236 94 232 151S158 173 169 215S159 222 102 256M-30 191C74 181 66 132 111 164S227 115 222 151S147 173 155 207S111 217 76 255"/>
+ </g>
+</defs>
+<rect width="560" height="240" fill="url(#t)"/><rect width="560" height="240" fill="url(#g)"/>
+<use href="#land"/><use href="#land" transform="translate(660 213) rotate(159) scale(.9)"/>
+<g fill="none">
+<path stroke="#62c9b9" stroke-width="3" d="M300 103C201 75 191 145 121 139S119 206-9 202M391 47Q451 8 567 56M426 173Q495 123 580 232M305 61Q273 55 258-8"/>
+<use href="#river" stroke="#114e50" stroke-width="25"/><use href="#river" stroke="#57bea3" stroke-width="19"/><use href="#river" stroke="#a5e0c6" stroke-width="3"/>
+<path d="M18 50Q130 2 254 56T383 144Q385 183 343 196T217 234" stroke="#ffd381" stroke-dasharray="3 6" stroke-linecap="round" stroke-width="2"/>
+</g>
+<g fill="#ffd58b" stroke="#17423d" stroke-width="2"><circle cx="300" cy="103" r="6"/><circle cx="391" cy="47" r="5"/><circle cx="426" cy="173" r="5"/><circle cx="343" cy="196" r="7"/></g>
+<g transform="translate(476 91)" stroke="#ffd98d" fill="none">
+ <circle r="32" stroke-dasharray="1 4"/><circle r="26"/><circle r="17"/>
+ <path d="M0-38L6-6L31 0L6 6L0 37L-6 6L-31 0L-6-6Z" fill="#14484b"/>
+ <path d="M0-38L6-6L0 0L-6 6L0 37ZM-31 0L-6-6L0 0L6 6L31 0Z" fill="#ffdb8f"/>
+ <circle r="4" fill="#f6a64f"/>
+</g>
+<g fill="#fcdb94" stroke="#12363a" stroke-width="1.4" transform="translate(376 137) rotate(18)"><path d="M-20 0Q0-11 20 0Q0 11-20 0Z"/><path d="M4-10L-5 10" stroke-width="3"/></g>
+</svg>

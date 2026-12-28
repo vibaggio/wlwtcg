@@ -1,0 +1,98 @@
+/* Rios de Dentro • somente as superfícies de cada peça equipada. */
+.rio-sign{display:block;width:min(154px,100%);height:auto;max-height:24px;margin-top:1px;pointer-events:none}
+.ep-nameplate:has(.rio-sign) .ep-who{min-width:0}
+.rio-icon{display:block;width:100%;height:100%}
+.rio-steps{display:flex;flex-wrap:wrap;gap:12px}
+#root .wl-book main .ea-awards .rio-strip{
+ display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:14px;
+ padding:14px 20px;border-radius:18px;color:#f7f9e6;
+ background:radial-gradient(ellipse at 15% 140%,#1c786c,transparent 64%),linear-gradient(120deg,#173c4d,#144c55)
+}
+#root .wl-book main .ea-awards .rio-strip h2{font:700 1.42rem/1.1 Georgia,serif;color:#fff7d8;margin:0}
+#root .wl-book main .ea-awards .rio-strip p{font-size:.9rem;color:#d2f3e7;margin:5px 0 0}
+#root .wl-book main .ea-awards .rio-strip button{background:#fff0bf;color:#133e41;border:0;border-radius:12px;min-height:44px;padding:9px 16px;font-weight:700}
+@media(max-width:550px){
+ #root .wl-book main .ea-awards .rio-strip{grid-template-columns:48px 1fr;padding:14px}
+ .rio-strip button{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:no-preference){
+ .rio-sign:not(.rio-still)>g{animation:rio-rise 4s ease-in-out infinite}
+}
+@keyframes rio-rise{50%{translate:0 -1.6px}}
+[data-rest] .rio-sign>g{animation:none}
+:is(.revista-shell,.fr-trim)[data-mat=rio-seis]{
+ --fr-table-edge:#e7c589;
+ --fr-table:linear-gradient(105deg,#11353866,#0d395200 65%,#27120d66),url("rios/encontro.svg") center / cover,#134650;
+}
+:is(.revista-shell,.fr-trim)[data-mat=rio-ladrilho]{
+ --fr-table-edge:#8bd7e9;
+ --fr-table:radial-gradient(ellipse,#132642c9,#07334c45),url("rios/cais.svg") center / 96px 96px,#19335b;
+}
+:is(.wl-album-hero,.fr-trim)[data-cover=rio-mapa]{
+ --fr-cover:linear-gradient(90deg,#082937d9,#0f334635),url("rios/mapa.svg") center / cover,#11455a;
+}
+:is(.wl-album-hero,.fr-trim)[data-cover=rio-linho]{
+ --fr-cover:linear-gradient(90deg,#542316bd,#622f1b18),url("rios/linho.svg") right center / auto 100% no-repeat,
+ repeating-linear-gradient(90deg,#ffe3aa10 0 1px,transparent 1px 4px),repeating-linear-gradient(0deg,#290e1226 0 1px,transparent 1px 4px),linear-gradient(116deg,#6b302a,#b75a39);
+}
+:is(#root .wl-book .wl-album-page .wl-album-hero,.fr-trim)[data-cover^="rio-"]{
+ isolation:isolate;position:relative;overflow:hidden;background:var(--fr-cover);color:#fffbea;
+ box-shadow:inset 0 0 0 4px #130d1944,inset 0 0 0 5px #f1cf8d99,inset 0 -5px 12px #170b1140;
+}
+.fr-story .rio-biomes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));list-style:none;gap:4px 12px;padding:0;margin:0;font-size:.85rem}
+.rio-biomes li{display:flex;justify-content:space-between;align-items:center;gap:5px;min-height:29px;border-bottom:1px solid #70897c55}
+.rio-biomes li[data-ready=true] b{font-weight:800}
+.rio-biomes b{white-space:nowrap}
+/* Mesa */
+#root .revista-shell.wl-book[data-mat^="rio-"]
+  main[data-view=jogar] .btable,
+.fr-trim[data-mat^="rio-"] {
+  box-sizing: border-box;
+  background: var(--fr-table);
+  border: 1px solid #100b0659;
+  box-shadow: inset 0 0 0 3px #1c181380, inset 0 0 0 4px var(--fr-table-edge),
+    inset 0 0 16px #14151480;
+  color: #fffbea;
+}
+#root .revista-shell.wl-book[data-mat^="rio-"]
+  main[data-view=jogar] .btable {
+  padding: clamp(10px, 1.6vw, 20px);
+  min-width: 0;
+  & .bfield {
+    color: var(--ea-ink);
+    box-shadow: 0 3px 10px #1222232e;
+  }
+  & .bopp > .muted, & .bhand-hint {
+    display: inline-block;
+    color: #fff8e3;
+    background: #081c19cc;
+    padding: 4px 10px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  & > div:has(.bhand-hint) { text-align:center }
+  & > div:has(.bhand-hint) > div:first-child {
+    background: var(--ea-panel);
+    color: var(--ea-ink);
+    border-radius: 12px;
+    padding: 6px;
+  }
+}
+
+/* Concentrate the illustration beside the credited photograph without changing its crop. */
+#root .wl-book .wl-album-page .wl-album-hero[data-cover=rio-mapa]{
+ background:linear-gradient(90deg,#072c39ab,transparent 58%),url("rios/mapa.svg") left center / 68% auto no-repeat,#114351
+}
+#root .wl-book .wl-album-page .wl-album-hero[data-cover=rio-linho]{
+ background:linear-gradient(90deg,#53231dc2,transparent 58%),url("rios/linho.svg") 34% 50% / auto 117% no-repeat,
+ repeating-linear-gradient(90deg,#ffe3aa10 0 1px,transparent 1px 4px),repeating-linear-gradient(0deg,#290e1226 0 1px,transparent 1px 4px),linear-gradient(116deg,#6b302a,#b75a39)
+}
+#root .wl-book .wl-album-page .wl-album-hero[data-cover^="rio-"]::before,
+.fr-trim[data-cover^="rio-"]::before{
+ content:"";position:absolute;pointer-events:none;inset:8px;border:1px dashed #ffdf9499;border-radius:12px;mask-image:linear-gradient(90deg,black,transparent 60%)
+}
+.fr-trim[data-cover^="rio-"]::before{mask-image:none}
+@media(max-width:600px){
+ #root .wl-book .wl-album-page .wl-album-hero[data-cover^="rio-"]{background-size:auto,auto 112%;background-position:center,36% center}
+ #root .wl-book .wl-album-page .wl-album-hero[data-cover^="rio-"] .ea-album-title{background:#091a216b;border-radius:12px;padding:10px}
+}
