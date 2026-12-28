@@ -33,6 +33,7 @@ function packs(){
     delete sessionStorage.loss;
     if(loss==='before')throw Error('not delivered');
     localStorage.gift=String(Number(localStorage.gift||0)+1);
+    if(loss==='already')return {data:{ok:false,error:'ja_resgatado'}};
     if(loss==='offline')sessionStorage.statusDown='1';
     if(loss)return {data:null,error:{message:'lost response'}};
     return {data:{ok:true,coins:1000}};
@@ -51,6 +52,13 @@ function packs(){
  const when='2026-12-22T12:00:00+00:00',from=client.from;
  client.from=table=>{
   const q=from(table);
+  if(table==='profiles'&&firstVisit){
+   const then=q.then;
+   q.then=(ok,fail)=>then(result=>{
+    if(result.data&&localStorage.gift)result.data={...result.data,soft_currency:1145};
+    return ok(result);
+   },fail);
+  }
   if(table==='v_card_full')q.then=(ok,fail)=>Promise.resolve({data:[...samples(),{...samples()[0],card_id:'older'}]}).then(ok,fail);
   if(table==='pack_openings')q.range=async()=>({data:[{id:fixture.paid?'f1234567-9999-4000-8000-f90000ffffff':'41234567-9999-4000-8000-f00000000002',user_id:id,source:fixture.paid?'purchased':'free',opened_at:when}]});
   return q;
@@ -142,7 +150,7 @@ async function test(){
    assert.equal(await arrival.evaluate(()=>localStorage.gift),'1');
   }finally{await arrival.close()}
   }
-  for(const loss of ['after','offline','before']){
+  for(const loss of ['after','offline','before','already']){
    const page=await browser.newPage({viewport:{width:360,height:780}});
    try{
     page.setDefaultTimeout(9000);
@@ -171,6 +179,50 @@ async function test(){
     assert.deepEqual(await counts(),[loss==='before'?'2':'1','1',0]);
    }finally{await page.close()}
   }
+  // Two real tabs share the profile marker and IndexedDB, but no player data.
+  const context=await browser.newContext({viewport:{width:375,height:812}});
+  try{
+   const tabs=await Promise.all([context.newPage(),context.newPage()]);
+   const [a,b]=tabs;
+   for(const tab of tabs){
+    tab.setDefaultTimeout(9000);
+    tab.on('pageerror',e=>errors.push(e.message));
+    await routeApp(tab,writes,packs);
+    await tab.goto(origin+'?login&arrival');
+    await tab.getByText('Manter meu visual',{exact:true}).click();
+    await tab.locator('[data-arrival-stage="2"]').waitFor();
+   }
+   await a.getByText('Receber 1.000 moedas',{exact:true}).click();
+   for(const tab of tabs){
+    await tab.locator('[data-arrival=packs] .ea-pack-stock').waitFor();
+    await tab.locator('.wl-shop-balance strong').filter({hasText:'1145'}).waitFor({state:'attached'});
+    assert.equal(await tab.evaluate(()=>localStorage.gift),'1');
+   }
+   assert.equal(await b.evaluate(()=>sessionStorage.attempts),undefined);
+   const id='00000000-0000-4000-8000-000000000001';
+   // Pause after the click so the other tab can save a different order.
+   await b.evaluate(()=>{
+    const original=window.shopCheckoutClient;
+    window.shopCheckoutClient=async owner=>{
+     await new Promise(resolve=>{window.releaseCheckout=resolve});
+     return original(owner);
+    };
+   });
+   await b.locator('.wl-pack-details>button').click();
+   await b.waitForFunction(()=>!!window.releaseCheckout);
+   const request=await a.evaluate(async owner=>{
+    const order=await shopPendingOrder(owner,'save',null,{p_request:crypto.randomUUID(),p_product:owner,p_version:'test',p_free:true,p_quantity:1,p_price:0});
+    shopNotifyOrder(owner);
+    return order;
+   },id);
+   await b.evaluate(()=>releaseCheckout());
+   await b.getByText(/O pedido mudou em outra aba/).waitFor();
+   assert.deepEqual(await b.evaluate(()=>orders),[]);
+   await b.reload();
+   await b.locator('.wl-pack-details>button').filter({hasText:'Retomar abertura'}).click();
+   await b.locator('.wl-envelope-trigger').waitFor();
+   assert.deepEqual(await b.evaluate(()=>orders),[request]);
+  }finally{await context.close()}
   for(const login of [false,true]){
    const page=await browser.newPage({viewport:{width:1366,height:850},hasTouch:true});
    page.setDefaultTimeout(7000);

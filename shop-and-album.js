@@ -278,6 +278,9 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
  let request=await shopPendingOrder(userId);
  if(intro&&request&&!request.p_free)throw Error(t('Confira o pedido pendente na loja.','Review your pending order in the shop.'));
  setPending(request);
+ // The request must still be the one displayed when the player clicked.
+ if(request&&request.p_request!==(another===true?reveal?.requestId:pending?.p_request))
+   throw Error('shop_order_changed');
  // A stale resume button is never interpreted as consent for a new purchase.
  if(pending&&!request&&!another){await load();return}
  // A revealed receipt remains recoverable until the player leaves it or confirms a new order.
