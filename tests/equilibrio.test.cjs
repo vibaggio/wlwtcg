@@ -32,7 +32,7 @@ for(const area of json('Object.keys(book.sets)')){
   })()`);
   assert.deepEqual(data.slice(0,4),[3,3,5,6]);
   for(const [version,result,replayed,ok] of data[4]){
-   assert.equal(version,'0.9');assert.deepEqual(result,replayed);assert.ok(ok);
+   assert.equal(version,'0.9.1');assert.deepEqual(result,replayed);assert.ok(ok);
   }
  });
 }

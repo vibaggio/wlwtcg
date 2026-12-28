@@ -114,6 +114,16 @@ function flowerBook(extension=flowers.cards){
  return catalog(raw.concat(extension,care,rehabCards),areas)
 }
 const book=flowerBook()
+// Só três espécies mudaram de condição. Preservar inclusive os identificadores
+// não enumeráveis das cópias de apoio ao reproduzir partidas antigas.
+const currentVersion='0.9.1'
+const previousBook=(()=>{
+ const dict=Object.create(book.dict)
+ for(const [id,rule] of [[40,'O xC2 +R'],[48,'F A xC +C'],[55,'F C2 +C']]){
+  Object.defineProperty(dict,id,{value:{...book.dict[id],rules:[rule],ops:[compile(rule)]},enumerable:true})
+ }
+ return freeze({...book,dict})
+})()
 freeze(goals);freeze(events);freeze(names);freeze(seasons)
 const zero=()=>[0,0,0,0]
 function skill(card,d){
@@ -439,13 +449,13 @@ function ledger(p,amount){
  return {energy:p.energy-amount}
 }
 const canPay=(p,m,lib=book)=>p.energy===undefined||charge(m,lib,p)<=p.energy
-const versionOf=cfg=>cfg?.rehab===true?'0.9':cfg?.energy===true?'0.8':cfg?.area==='flores'?'0.7.1':'0.7'
+const versionOf=cfg=>cfg?.rehab===true?currentVersion:cfg?.energy===true?'0.8':cfg?.area==='flores'?'0.7.1':'0.7'
 
 // rescue
 const moveIds=m=>[m.id,...(m.plus||[]).map(c=>c.id)]
 function supports(first,last,lib=book){
  if(!first?.plus&&!last?.plus)return []
- return [first,last].flatMap((m,slot)=>(m?.plus||[]).map(b=>({...lib.dict[b.id],boostAxis:b.axis,slot})))
+ return [first,last].flatMap((m,slot)=>(m?.plus||[]).map(b=>({...lib.dict[b.id],boostAxis:b.axis,slot,choice:b.choice})))
 }
 const environmentalLoss=['seca','poluicao','fogo','corte','invasao']
 function targets(discard,id,lib=book){
@@ -474,7 +484,7 @@ function validatePlan(p,m,lib=book){
   check(m.field===undefined&&Array.isArray(m.plus)&&m.plus.length>0&&m.plus.length<p.hand.length,'Reforços inválidos')
   const seen=new Set([m.id])
   for(const b of m.plus){
-   check(b&&Object.getPrototypeOf(b)===Object.prototype&&Object.keys(b).every(k=>['id','axis','target'].includes(k))&&Object.hasOwn(b,'id')&&Object.hasOwn(b,'axis'),'Reforço inválido')
+   check(b&&Object.getPrototypeOf(b)===Object.prototype&&Object.keys(b).every(k=>['id','axis','target','choice'].includes(k))&&Object.hasOwn(b,'id')&&Object.hasOwn(b,'axis'),'Reforço inválido')
    check(p.hand.includes(b.id)&&!seen.has(b.id),'Carta repetida ou fora da mão')
    check(Number.isInteger(b.axis)&&b.axis>=0&&b.axis<4&&lib.dict[b.id].v[b.axis]>0,'Fator de reforço inválido')
    seen.add(b.id)
@@ -568,9 +578,14 @@ function validateMove(g,i,m,lib){
  check(m&&Object.getPrototypeOf(m)===Object.prototype&&Object.keys(m).every(k=>['id','field','choice','manage','reserve','plus','target'].includes(k)),'Ação inválida')
  check(Object.hasOwn(m,'id')&&g.players[i].hand.includes(m.id),'Carta indisponível ou usada')
  check(m.field===undefined||goals[g.k].includes(m.field),'Ação fora da meta')
- check(m.choice===undefined||(lib.dict[m.id].ops.some(r=>r.op==='?')&&m.field===undefined&&g.phase==='close'&&Number.isInteger(m.choice)&&played(g.first[i],lib).v[m.choice]===2),'Escolha inválida')
- check(m.reserve===undefined||m.reserve===true&&g.players[i].reserve===1&&!revealed(g).at(-1).gate,'Reserva indisponível')
  validatePlan(g.players[i],m,lib)
+ for(const card of [m,...(m.plus||[])]){
+  if(card.choice===undefined)continue
+  check((card===m||g.version===currentVersion)&&lib.dict[card.id].ops.some(r=>r.op==='?')&&
+   m.field===undefined&&g.phase==='close'&&Number.isInteger(card.choice)&&
+   played(g.first[i],lib).v[card.choice]===2,'Escolha inválida')
+ }
+ check(m.reserve===undefined||m.reserve===true&&g.players[i].reserve===1&&!revealed(g).at(-1).gate,'Reserva indisponível')
  check(m.manage===undefined||(typeof m.manage==='boolean'&&g.phase==='close'),'Manejo fora de hora')
 }
 const plus=(a,b)=>a.map((v,i)=>v+b[i])
@@ -734,10 +749,11 @@ function deal(g){
  })}
 }
 function step(g,moves,lib=book){
+ if(lib===book&&g.version!==currentVersion)lib=previousBook
  if(g.phase==='exchange')return prepareHands(g,moves)
  if(g.phase==='nursery'){
   const x=nursery(g,moves)
-  if(g.version==="0.9")x.state.players=x.state.players.map(p=>({...p,network:{...p.network,passes:p.network.passes.filter(t=>p.hand.includes(t.id))}}))
+  if(g.players[0].network)x.state.players=x.state.players.map(p=>({...p,network:{...p.network,passes:p.network.passes.filter(t=>p.hand.includes(t.id))}}))
   return {state:deal(x.state),audit:x.audit}
  }
  check(['open','close','repair'].includes(g.phase)&&Array.isArray(moves)&&moves.length===2,'Turno inválido')
@@ -788,8 +804,10 @@ function outcome(g){
  return {seals,progress,managed,winner,rounds:g.round}
 }
 function replay({config,turns,version},lib=book){
- check(version===versionOf(config),"Versão de replay incompatível")
+ const compatible=version==='0.9'&&config?.rehab===true
+ check(compatible||version===versionOf(config),"Versão de replay incompatível")
  let s=start(config,lib)
+ if(compatible)s={...s,version}
  const log=[]
  for(const m of turns){const r=step(s,m,lib);log.push(r.audit);s=r.state}
  return {log,result:outcome(s)}
@@ -1090,6 +1108,8 @@ function match(config,styles,seeds,trace=false,lib=book,limits=[]){
 
 // decks
 const plans=freeze({
+ Rastros:{name:'Rastros',tip:'Abra com o Macaco-prego e feche com o Maracajá na Fragmentação. Ou abra com o Sagui-de-tufos-pretos e feche com o Punaré.'},
+ Abrigos:{name:'Abrigos',tip:'Combine Água com Rato-do-mato na Estiagem. Guarde uma abertura com Refúgio para fechar com o Gato-do-mato-grande.'},
  Rede:{name:'Rede de cuidados',tip:'Monte o Hospital até a 4ª rodada. Escolha entre a volta imediata e a alta sem debilidade. O Rádio deixa uma resposta disponível mesmo sem energia.'},
  Economico:{name:'Econômico',tip:'Use a flexibilidade dos custos baixos para cobrir duas metas. Guarde suas equipes para perdas que ainda possam ser revertidas.'},
  Equilibrado:{name:'Equilibrado',tip:'Alterne fauna com formações vegetais para manter opções em cada crise.'},
@@ -1119,7 +1139,7 @@ function tableLists(area,powered,rehab=false){
  const standard=decksFor(area)
  if(!powered)return standard
  const key=area==='cerrado'?'cerrado':'pantanal'
- if(rehab)return {...rehabLists[key],Posto:station[key],...standard}
+ if(rehab)return {...rehabLists[key],Posto:station[key],...standard,...EmaeDadosEQ.regionalDecks[area]}
  const {Equilibrado,Arrancada}=rehabLists[key]
  return {Posto:station[key],Equilibrado,Arrancada,...standard}
 }
