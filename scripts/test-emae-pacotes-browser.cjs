@@ -25,9 +25,16 @@ function packs(){
     if(sessionStorage.failSummary)return {data:null,error:{message:'offline'}};
     return {data:[{total_cards:0}]};
    }
+   if(name==='app_alpha_status'&&sessionStorage.statusDown)return {error:{message:'offline'}};
    if(name==='app_alpha_status')return {data:{claimed:!!localStorage.gift,reward_coins:1000}};
    if(name==='app_claim_alpha_welcome'){
+    sessionStorage.attempts=String(Number(sessionStorage.attempts||0)+1);
+    const loss=sessionStorage.loss;
+    delete sessionStorage.loss;
+    if(loss==='before')throw Error('not delivered');
     localStorage.gift=String(Number(localStorage.gift||0)+1);
+    if(loss==='offline')sessionStorage.statusDown='1';
+    if(loss)return {data:null,error:{message:'lost response'}};
     return {data:{ok:true,coins:1000}};
    }
   }
@@ -134,6 +141,35 @@ async function test(){
    await q('main[data-view=hoje]').waitFor();
    assert.equal(await arrival.evaluate(()=>localStorage.gift),'1');
   }finally{await arrival.close()}
+  }
+  for(const loss of ['after','offline','before']){
+   const page=await browser.newPage({viewport:{width:360,height:780}});
+   try{
+    page.setDefaultTimeout(9000);
+    page.on('pageerror',e=>errors.push(e.message));
+    await routeApp(page,writes,packs);
+    await page.goto(origin+'?login&arrival');
+    await page.getByText('Manter meu visual',{exact:true}).click();
+    await page.evaluate(mode=>{sessionStorage.loss=mode},loss);
+    const claim=page.getByRole('button',{name:'Receber 1.000 moedas',exact:true});
+    await claim.evaluate(el=>{el.click();el.click()});
+    const counts=()=>page.evaluate(()=>[sessionStorage.attempts,localStorage.gift||'0',orders.length]);
+    if(loss==='offline'){
+     const retry=page.locator('[data-arrival=retry] button').first();
+     await retry.click();
+     await retry.waitFor();
+     assert.deepEqual(await counts(),['1','1',0]);
+     await page.evaluate(()=>{delete sessionStorage.statusDown});
+     await page.reload();
+    }
+    if(loss==='before'){
+     await page.getByText(/Seu presente ainda está disponível/).waitFor();
+     assert.deepEqual(await counts(),['1','0',0]);
+     await claim.click();
+    }
+    await page.locator('[data-arrival=packs] .ea-pack-stock').waitFor();
+    assert.deepEqual(await counts(),[loss==='before'?'2':'1','1',0]);
+   }finally{await page.close()}
   }
   for(const login of [false,true]){
    const page=await browser.newPage({viewport:{width:1366,height:850},hasTouch:true});
