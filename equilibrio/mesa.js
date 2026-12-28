@@ -234,17 +234,25 @@ const tag=x=>'<span class="tag">'+x+'</span>'
 // do catálogo local, sem fazer downloads durante a montagem do baralho.
 const inert=document.createElement('template').content.ownerDocument
 function element(tag,props,...children){
- const svg=['svg','path','circle','image'].includes(tag)
+ const svg=['svg','path','circle','image','defs','symbol','use','g','rect'].includes(tag)
  const node=svg?inert.createElementNS('http://www.w3.org/2000/svg',tag):inert.createElement(tag)
  for(const [name,value] of Object.entries(props||{})){
   if(value==null||name==='key')continue
-  if(name==='style'){Object.assign(node.style,value);continue}
+  if(name==='style'){
+   for(const [key,v] of Object.entries(value)){
+    if(key.startsWith('--'))node.style.setProperty(key,v)
+    else node.style[key]=v
+   }
+   continue
+  }
   const attr=name==='className'?'class':name==='referrerPolicy'?'referrerpolicy':name.replace(/^stroke([A-Z])/,(_,letter)=>'stroke-'+letter.toLowerCase())
   node.setAttribute(attr,value)
  }
- for(const child of children.flat())if(child!=null&&child!==false)node.append(child)
+ for(const child of children.flat(Infinity))if(child!=null&&child!==false)node.append(child)
  return node
 }
+const engravings=globalThis.EmaeGravuras?.(element)
+if(engravings)document.body.append(engravings.definitions())
 const prints=new Map()
 const ownedDesigns=new Map()
 let useOwnedDesigns=false
@@ -255,7 +263,10 @@ function printTile(id,cost,signal,editing=false){
  if(!prints.has(key)){
   const species=EmaeFaunaEQ[id]
   const meta=species?{...species,format:design?.format,src:species.credit?'fauna/'+id+'.webp':null}:{format:design?.format}
-  const front=EmaeFrenteEQ.print(element,EmaeFrenteEQ.get(id),{board:true,frame:design?.frame,original:design?.original,meta,cost,signal})
+  const theme=EmaeFrenteEQ.frameIndex(design?.frame)-1
+  const front=EmaeFrenteEQ.print(element,EmaeFrenteEQ.get(id),{board:true,frame:design?.frame,original:design?.original,meta,cost,signal,
+   engraving:theme>0&&engravings?.symbol('engrave','art',theme),
+   emblem:theme>0&&engravings?.symbol('seal','seal',theme)})
   prints.set(key,front.outerHTML)
  }
  return prints.get(key)

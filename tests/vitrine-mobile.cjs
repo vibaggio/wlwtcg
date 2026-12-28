@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const read=file=>fs.readFileSync(file,'utf8');
 const source=read('index.html');
 const scripts=['assets/runtime/react-18.3.1/react.production.min.js','assets/runtime/react-dom-18.3.1/react-dom.production.min.js',
- 'field-notebook.js','emae/midia.js','card-studio.js','emae/equilibrio.js','equilibrio/cartas.js','equilibrio/ambientes.js','equilibrio/frente.js',
+ 'field-notebook.js','emae/midia.js','equilibrio/gravuras.js','card-studio.js','emae/equilibrio.js','equilibrio/cartas.js','equilibrio/ambientes.js','equilibrio/frente.js',
  'emae/acervo-equilibrio.js','app.min.js','equilibrio/fauna.js','emae/vitrine.js','emae/perfil.js'];
 const fixture=()=>{
 const ids=[44,50,5,13,1,6,4,2,10,12,14,17,44,13];

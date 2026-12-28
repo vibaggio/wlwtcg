@@ -37,7 +37,7 @@ const styles = [...index.matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/styl
     for (const pkg of ["react", "react-dom"])
       await p.addScriptTag({ path: path.join(base, "node_modules", pkg, "umd", pkg + ".production.min.js") });
     await p.addScriptTag({ content: "const supabase={createClient(){return {}}}" });
-    for (const f of ["field-notebook.js", "card-studio.js", "app.min.js", "shop-and-album.js"])
+    for (const f of ["field-notebook.js", "equilibrio/gravuras.js", "card-studio.js", "app.min.js", "shop-and-album.js"])
       await p.addScriptTag({ content: f === "app.min.js" ? app.slice(0, boot) : read(f) });
     assert.deepEqual(errors, []);
     await p.evaluate(() => {
