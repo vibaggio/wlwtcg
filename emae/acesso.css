@@ -232,3 +232,9 @@ main[data-arrival]:not([data-arrival=packs]) > .panel > button:focus-visible {
 @media(prefers-reduced-motion:reduce){
  main[data-arrival]:not([data-arrival=packs]) > .panel > button {transition:none;transform:none}
 }
+
+/* A assinatura é indivisível. Preserve a escala do texto de leitura. */
+#root main[data-arrival] .ea-welcome-word.emae-word {
+  font-size:min(2.85rem,14vw,64px);
+  min-width:0;
+}
