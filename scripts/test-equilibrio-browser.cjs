@@ -33,6 +33,10 @@ module.exports=async function testEquilibrio(browser){
   assert.equal(await q('footer').count(),0);
   await page.locator('.ea-equilibrio [role=status]').waitFor({state:'detached'});
   const full=page.locator('.eq-tools [aria-pressed]');
+  await q("#readGuide").tap();
+  await q("#help[open]").waitFor();
+  await q("#backToBoard").tap();
+  assert.equal(await q("#help[open]").count(),0);
   await full.click();
   await page.setViewportSize({width:390,height:844});
   assert.equal(await full.getAttribute('aria-pressed'),'true');
@@ -85,12 +89,12 @@ module.exports=async function testEquilibrio(browser){
   await q('#area').selectOption('cerrado');
   assert.equal(await q('#pool [data-id="84"]').count(),0);
   assert.equal(await q('#pool [data-id="91"] .card-factors .coin').count(),1);
-  assert.match(await q('#pool [data-id="91"]').innerText(),/Uma internação por partida/);
+  assert.match(await q('#pool [data-id="91"]').innerText(),/Uma vaga por cópia/);
   assert.equal(await q('#pool button.card').count(),await q('#pool .eq-have').count());
   assert.equal(await q('#pool button.eq-read').count(),await q('#pool .eq-have').count());
   const selection=await q('#load').innerText();
   await q('#pool button[aria-label="Ampliar Hospital veterinário"]').tap();
-  assert.match(await q('.eq-lens[open] .eq-effect').innerText(),/Uma internação por partida/);
+  assert.match(await q('.eq-lens[open] .eq-effect').innerText(),/Uma vaga por cópia/);
   await q('.eq-lens button').tap();
   assert.equal(await q('#load').innerText(),selection);
   await q('#shortDeck').tap();
@@ -113,7 +117,7 @@ module.exports=async function testEquilibrio(browser){
   await q('#restart').waitFor();
   const href=await q('#saveLog').getAttribute('href');
   const saved=JSON.parse(decodeURIComponent(href.split(',')[1]));
-  assert.equal(saved.version,'0.9');
+  assert.equal(saved.version,'0.9.1');
   assert.deepEqual(saved.result.seals,[5,4]);
   await full.tap();
   await page.locator('.eq-tools').getByRole('button',{name:'Sair',exact:true}).tap();

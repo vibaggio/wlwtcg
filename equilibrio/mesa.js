@@ -1,6 +1,6 @@
 'use strict'
 const modern=()=>true
-const networkGame=()=>g?.version==='0.9'
+const networkGame=()=>g?.version===currentVersion
 function networkState(p){
  const n=p.network
  if(!n)return ''
@@ -39,9 +39,9 @@ function watchCare(p,m){
  if(!p.network)return ''
  const ids=moveIds(m).map(id=>printedId(art[id])),n=p.network,notices=[]
  if(ids.includes(91))notices.push(n.day>=4?'Sem tempo para internar. O Hospital ainda oferece atributos.':'Vaga automática até R4. Após a internação, jogue mais uma rodada para a alta.')
- if(ids.includes(90))notices.push('Centro ativo a partir desta jogada, inclusive para retornos simultâneos.')
+ if(ids.includes(90))notices.push(n.center?'O Centro já está ativo. Outra cópia só fornece os pontos da carta.':'Centro ativo a partir desta jogada, inclusive para retornos simultâneos.')
  if(ids.includes(93))notices.push(n.day===5?'Última rodada. Aproveite apenas os atributos.':'Na próxima rodada use uma fauna como principal por até 1 a menos.')
- if(ids.includes(92))notices.push('A próxima resposta válida fica gratuita.')
+ if(ids.includes(92))notices.push('Respostas gratuitas disponíveis após a jogada · '+(n.radio+ids.filter(id=>id===92).length)+'. No máximo uma por crise.')
  for(const id of ids){
   if(weakNow(p,id))notices.push(art[id].name+' mantém a base, as penalidades e a presença ecológica. O bônus individual volta se você esperar.')
  }
@@ -63,6 +63,7 @@ function readDeck(ids){
  if(ids.includes(90)&&!ids.some(id=>[87,88,89,91].includes(id)))tips.push('O Centro precisa de alguém que traga animais de volta.')
  if(ids.includes(89)&&ids.includes(92))tips.push('Rádio em jogo e Socorrista na mão permitem responder mesmo com saldo zero.')
  if(ids.includes(91)&&ids.includes(88))tips.push('O Hospital retira o primeiro alvo disponível. Confira o descarte antes de usar Resgate.')
+ if(nFauna&&nFauna<6)tips.push('Para aprender, experimente ao menos seis espécies. O modo livre aceita menos.')
  if(ids.filter(id=>price(id)===1).length<2)tips.push('Poucas cartas de custo 1 para formar duplas.')
  const scarce=cc.slice().sort((x,y)=>x.n-y.n)[0]
  if(scarce.n<4)tips.push('Cobertura baixa de '+scarce.name+'. A ação de campo custa 2.')
@@ -145,9 +146,14 @@ function showPower(){
  if(pool.length>1)controls+='<label>Animal a recuperar<select id="careTarget">'+pool.map(x=>'<option value="'+x.id+'" '+(x.id===(m.target||pool[0].id)?'selected':'')+'>'+art[x.id].name+'</option>').join('')+'</select></label>'
  if(returned.length)controls+='<p class="return">Retorna à mão ao confirmar · '+returned.map(id=>art[id].name).join(' e ')+'</p>'
  else if(['vet','rescue'].includes(card.aid))controls+='<p class="small">Nenhum animal elegível agora. Você ainda pode jogar a base ou guardar a carta.</p>'
- if(choice===9&&prev){
-  const axes=prev.v.map((n,j)=>n===2?'<option value="'+j+'" '+(draft.axis===j?'selected':'')+'>'+names[j]+'</option>':'').join('')
-  if(axes)controls+='<label>Bônus da Catita<select id="pickAxis">'+axes+'</select></label>'
+ // O ponto de habilidade da Catita é independente do fator de reforço.
+ const catita=draft.plus.find(x=>x.id===9)
+ if((choice===9||catita)&&prev&&!weakNow(p,9)){
+  const eligible=[...new Set([...goals[g.k],0,1,2,3])].filter(j=>prev.v[j]===2)
+  const selected=(catita?catita.choice:draft.axis)??eligible[0]
+  const options=eligible.map(j=>'<option value="'+j+'" '+(selected===j?'selected':'')+'>'+names[j]+'</option>').join('')
+  controls+=options?'<label>Bônus da Catita · +1<select id="pickAxis">'+options+'</select></label>':
+   '<p class="small">Sem bônus da Catita. Nenhum fator da principal de abertura tem exatamente 2.</p>'
  }
  if(!cue.gate&&p.reserve)controls+='<label><input id="reserve" type="checkbox" '+(draft.reserve?'checked':free<1?'disabled':'')+'> Reserva · +1 energia para proteger contra '+cue.title+' nesta rodada</label>'
  if(close&&p.move)controls+='<label><input id="use" type="checkbox" '+(draft.manage?'checked':'')+'> Usar manejo se completar uma meta</label>'
@@ -161,13 +167,16 @@ function showPower(){
   if(cue.gate)forecast+='<p class="small">'+(qualifies(cue,card)?'A principal ativa +1 de '+names[cue.axis]+'.':'A principal não ativa a oportunidade.')+'</p>'
   if(close){
    const r=resolveSide({...g,_last:[m]},0,a,{pair:other},m.manage,book)
+   const activated=a.triggers.filter(t=>extra.includes(t.id)&&t.add.some(v=>v>0))
+   for(const t of activated)forecast+='<p class="small">'+art[t.id].ability+' · '+t.add.map((v,j)=>v>0?'+'+v+' '+names[j]:'').filter(Boolean).join(' · ')+'</p>'
+   if(extra.includes(39)&&!activated.some(t=>t.id===39)&&!weakNow(p,39))forecast+='<p class="small">Onça sem bônus. Precisa de uma presa ainda no setor ou jogada na abertura.</p>'
    forecast+='<div class="estimate"><small>Estimativa antes da escolha rival</small><div>'+goals[g.k].map(j=>pill(j,r.score[j]+' / 3')).join('')+'</div><small>Demanda '+a.ecology.demand+' de '+a.ecology.capacity+(a.crowd?' · Sobrecarga':'')+'</small>'+
     (r.gap?'<p>Teia incompleta · −1 sem fauna no fechamento final.</p>':'')+networkInfo(a.ecology,g.k)+
     (r.diverted?'<p>Corredor ativo · '+art[r.diverted.id].name+' pode ficar no setor.</p>':'')+
     (r.incident?'<p>Em risco · '+art[r.incident.id].name+' por '+events[r.incident.cause].toLowerCase()+'. '+(free||!replyPrice(p,a.pair)?'':'Sem energia para responder.')+'</p>':'')+
     (r.options.some(x=>x.urgent)?'<p>Socorrista disponível na resposta.</p>':'')+'</div>'
   }
-  if(extra.includes(86)&&g.k===0)forecast+='<p class="notice">A Ruélia sai antes da Teia final. Considere plantar a partir da Fragmentação.</p>'
+  if(extra.some(id=>printedId(art[id])===86)&&g.k===0)forecast+='<p class="notice">A Ruélia sai antes da Teia final. Considere plantar a partir da Fragmentação.</p>'
   if(extra.some(n=>art[n].visitors||[82,83,4,5,44].includes(n)))forecast+='<p class="small">'+(a.ecology.links.some(l=>art[l.source].pollination&&!p.matured.includes(l.source))&&g.k<2?'Polinização · troca após o fechamento.':'A visita só pontua na última crise, com a planta ativa.')+'</p>'
  }
  const usable=free>=0
@@ -187,7 +196,7 @@ function showPower(){
  }
  if(el('reserve'))el('reserve').onchange=()=>{draft.reserve=el('reserve').checked;showPower()}
  if(el('use'))el('use').onchange=()=>{draft.manage=el('use').checked;showPower()}
- if(el('pickAxis'))el('pickAxis').onchange=()=>{draft.axis=+el('pickAxis').value;showPower()}
+ if(el('pickAxis'))el('pickAxis').onchange=()=>{if(catita)catita.choice=+el('pickAxis').value;else draft.axis=+el('pickAxis').value;showPower()}
  if(el('careTarget'))el('careTarget').onchange=()=>{draft.target=+el('careTarget').value;showPower()}
 }
 function powerPress(b){
@@ -563,13 +572,14 @@ function guide(){
 function scoreLine(i){
  const p=g.players[i]
  const label=sideId===i?'Você':'Robô'
- const growing=p.board.map(b=>art[b.id].name+' +1 '+names[axes.indexOf(art[b.id].growth[b.age])]).join(', ')
+ const first=p.board[0]
+ const growing=first?art[first.id].name+' +1 '+names[axes.indexOf(art[first.id].growth[first.age])] : ''
  const residents=p.population.map(x=>art[x.id].name+' ×'+x.level).join(', ')
  const total=p.population.reduce((n,x)=>n+x.level,0)
  return '<div class="wrap"><small>'+label+'</small><br><b>'+p.flags.length+'/6 selos</b> · '+p.progress+'/18<br>'+(gamePower()?'<small>Energia '+p.energy+' / 3</small>'+hospital(p)+networkState(p)+'<br>':'')+'<small>Eventos bem manejados · '+p.managed+'/6</small><br><small>Manejo '+(p.move?'disponível':'usado')+' · Reserva '+(p.reserve?'disponível':'usada')+' · Família '+(p.family?'disponível':'usada')+'</small>'+
  '<details class="stock"><summary>População · '+total+'</summary><small>'+(residents||'Nenhuma espécie estabelecida')+(p.stress?' · Pressão herdada':'')+'</small></details>'+
  p.board.filter(b=>art[b.id].visitors).map(b=>'<div class="plant">'+blossomIcon()+'<div><b>'+art[b.id].name+'</b><small>'+(p.matured.includes(b.id)?'Troca já oferecida':g.k===2||art[b.id].growth.length===1?'Última floração':'Floração ativa')+'</small></div></div>').join('')+
- garden(p)+(growing?'<small>Próxima contribuição de '+growing.split(', ')[0]+'.</small>':'')+'</div>'
+ garden(p)+(growing?'<small>Próxima contribuição de '+growing+'.'+(p.board.length>1?' Só a primeira carta persistente pontua. As demais mantêm seus outros efeitos.':'')+'</small>':'')+'</div>'
 }
 const playName=m=>m.field===undefined?art[m.id].name+(m.plus||[]).map(t=>' + '+art[t.id].name+' ('+names[t.axis]+')').join(''):art[m.id].name+' como ação de '+names[m.field]
 function chainText(link){
@@ -583,7 +593,7 @@ function summary(r){
  const issues=r.hazards.map(h=>(events[h.type]||'Habilidade')+' ('+h.origin+')'+(h.reserved?' · reserva usada':!h.applies?' · sem alvo':h.guarded?' · protegido':h.lost?' −'+h.lost+' em '+names[h.axis]:' sem perda')).join(' · ')
  const e=r.ecology
  const story=[...r.accelerated.map(t=>(t.by==='agua'?'Selo de Água':art[t.by].name)+' acelerou '+art[t.id].name),
-  ...r.cycle.matured.map(id=>art[id].pollination?'Polinização de '+art[id].name+' · troca oferecida':art[id].name+(id===58?' estabelecida com '+r.cycle.families+' família(s)':' adulta')),
+  ...r.cycle.matured.map(id=>art[id].pollination?'Polinização de '+art[id].name+' · troca oferecida':art[id].name+(printedId(art[id])===58?' estabelecida com '+r.cycle.families+' família(s)':' adulta')),
   r.cycle.draw?'Compra extra pela '+art[r.cycle.draw].name:'',
   r.cycle.short?'Pilha curta, troca disponível no lugar da compra':'',
   r.cycle.blocked?'Corrupção suspendeu a troca do Banco de sementes':'',
@@ -592,7 +602,7 @@ function summary(r){
   e.cover?'Vegetação madura amplia a capacidade em 1':'',e.pulse?'Capacidade extra pelo pulso de cheia':'',e.mosaic?'Mosaico preservado':'',
   e.excess?'Excesso de demanda':'',r.competition?'Disputa de recurso':'',
   r.setback?'Crescimento atrasado de '+art[r.setback].name:''].filter(Boolean).join(' · ')
- const eff=r.triggers.map(t=>art[t.id].ability).join(', ')
+ const eff=r.triggers.map(t=>art[t.id].name+' · '+t.add.map((v,i)=>v?(v>0?'+':'')+v+' '+names[i]:'').filter(Boolean).join(', ')).join(' · ')
  return '<div>'+points(r.score)+'</div>'+(r.gap?'<small>Teia incompleta · −1 sem fauna</small>':'')+(e.webPoint?networkInfo(e,2):'')+'<p class="flow">'+story+'</p><small>'+(eff||'Sem habilidade de fauna ativada')+(r.growth.length?' · Persistência de '+r.growth.map(x=>art[x.id].name).join(', '):'')+(issues?' · '+issues:'')+(r.aid!==null?' · Apoio do corredor':'')+(r.transfer?' · '+(r.transfer.source==='familia'?'Família':'Manejo')+' de '+names[r.transfer.from]+' para '+names[r.transfer.to]:'')+'</small>'
 }
 function commit(m){
@@ -682,7 +692,7 @@ function exchangePanel(){
   missingNote(p)+
   (gamePower()?'<p class="powerIntro"><b>3 de energia · até 3 cartas</b><br>Escolha uma principal e adicione reforços. Guarde 1 para responder no fechamento, salvo se houver Rádio em jogo.</p>':'')+
   (guided==='hospital'?'<div class="guide"><b>Hospital · Duelo</b><p>Escolha Manter a mão. Jogue com o manejo ativo e sem Reserva. Siga o Quati do afastamento à volta ao setor.</p></div>':
-   '<div class="tutorials"><button type="button" id="demoHospital" class="demo">'+clinicMark+'Aprender a jogar <span>Resgate do Quati</span></button></div>')+
+   '<div class="tutorials"><button type="button" id="readGuide" class="demo">Manual de jogo</button><button type="button" id="demoHospital" class="demo">'+clinicMark+'Aprender a jogar <span>Resgate do Quati</span></button></div>')+
   '<div class="grid startHand" id="hand">'+p.hand.map(id=>tile(id)).join('')+'</div>'+
   '<div class="box swapBar"><div><b id="swapCount" role="status"></b><small id="swapTip"></small></div>'+
   '<div class="swapButtons"><button id="clearSwap">Limpar</button><button id="lockHand" class="go"></button></div></div>'
@@ -713,7 +723,7 @@ function render(){
  if(!done&&k===0&&g.phase==='open')top+='<p class="small">'+({pantanal:'Garanta Água nesta crise para ampliar a capacidade na última.',cerrado:'Combine Campo nativo com Arbusto nativo ou Mata ciliar para resistir ao corte.',flores:'Priorize Água e Refúgio. Você pode jogar a planta e o visitante em crises diferentes, desde que a flor continue ativa.',laboratorio:'O acervo misto permite combinações livres de todas as regiões.'})[config.area]+'</p>'
  if(g.mode==='cooperacao')top+='<p class="small">Vocês precisam de pelo menos 5 selos em cada setor.</p>'
  top+='<div class="score">'+scoreLine(sideId)+scoreLine(1-sideId)+'</div>'
- if(close)top+='<div class="small">Na abertura, você jogou <b>'+playName(g.first[sideId])+'</b> '+points(played(g.first[sideId]).v)+' · Robô jogou <b>'+playName(g.first[1-sideId])+'</b>.</div>'
+ if(close)top+='<div class="small">Na abertura, você jogou <b>'+playName(g.first[sideId])+'</b> '+points(played(g.first[sideId]).v)+' · Robô jogou <b>'+playName(g.first[1-sideId])+'</b> '+points(played(g.first[1-sideId]).v)+'</div>'
  if(last)top+='<details class="tall" '+(done||extra?'open':'')+'><summary>Última resolução</summary>'+last+'</details>'
  top+='</div>'
  if(done)top+='<div class="box"><p>Confira o histórico para rever as escolhas. No duelo, conte selos, depois progresso e por fim os eventos bem manejados.</p><div class="actions"><button id="restart" class="go">Repetir cenário</button><button id="other">Outra partida</button></div><a id="saveLog" download="equilibrio-'+g.version+'-partida.json" href="data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({version:g.version,config,turns:turnLog,result:outcome(g),person:sideId}))+'">Salvar partida para revisão</a></div>'
@@ -725,12 +735,25 @@ function render(){
  }
  el('mesa').innerHTML=top
 }
+el('backToBoard').onclick=()=>{
+ el('help').open=false
+ const back=el('readGuide')||el('setup')
+ back.focus({preventScroll:true})
+ el('mesa').scrollIntoView({block:'start'})
+}
 el('mesa').onclick=e=>{
  const b=e.target.closest('button');if(!b)return
  if(g.phase==='exchange'&&b.id==='suggest'){
   marked=new Set(openingChoice(g.players[0].hand).swap)
   showSelection()
   el('swapTip').textContent='Sugestão marcada. Confira as cartas antes de confirmar.'
+  return
+ }
+ if(g.phase==='exchange'&&b.id==='readGuide'){
+  const help=el('help')
+  help.open=true
+  help.querySelector('summary').focus()
+  help.scrollIntoView({block:'start'})
   return
  }
  if(g.phase==='exchange'&&b.id==='demoHospital'){

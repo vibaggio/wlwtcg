@@ -200,6 +200,8 @@
    return info.n>=5&&h('div',{className:'ep-odds'},
     h('p',null,t('Nas 5 cartas iniciais, qual a chance de sair ao menos uma deste custo? Cada custo é calculado separadamente, antes de trocas.','Chance of at least one card at each cost, calculated separately for the first 5 before exchanges.')),
     h('p',null,info.curve.map((n,i)=>h('span',{key:i},t('Energia ','Energy ')+(i+1),h('b',null,f(n))))),
+    h('p',null,t('Água e Refúgio na mão inicial, juntos ou em cartas diferentes','Water and Shelter in your opening hand, on one or more cards')+' · ',
+     h('b',null,L.openingCoverage(draft.cards).toLocaleString(en?'en-US':'pt-BR',{style:'percent',maximumFractionDigits:1}))),
     !info.legal&&h('p',null,t('Estimativa para as cartas já escolhidas.','Estimate for the current selection.')));
   }
   function results(d){
@@ -397,7 +399,8 @@
      t('Escolha cinco exemplares. Toque no nome para comparar os atributos.','Choose five cards. Tap a name to compare traits.')),
     !info.n&&eq&&h('div',{className:'ep-starters'},
      suggestion.length>0&&btn(t('Usar minhas cartas','Use my cards')+' ('+suggestion.length+')',()=>replace(suggestion),{disabled:busy}),
-     btn(t('Experimentar um modelo','Try a preset'),()=>replace(EmaeDadosEQ.rehabLists[draft.area==='cerrado'?'cerrado':'pantanal'].Equilibrado.slice()),{disabled:busy})),
+     btn(t('Experimentar um modelo','Try a preset'),()=>replace(D.preset(draft.area)),{disabled:busy}),
+     draft.area==='laboratorio'&&btn(t('Usar Abrigos','Try Shelters'),()=>replace(EmaeDadosEQ.regionalDecks.laboratorio.Abrigos.slice()),{disabled:busy})),
     goal!==null&&h('p',{className:'ep-challenge',role:'status'},themes[goal][0]+' · '+themes[goal][2].map(id=>book.get(id).name).join(' + '),
      info.legal&&draft.area===themes[goal][1]&&themes[goal][2].every(id=>info.counts.has(id))?t(' · Desafio concluído!',' · Challenge complete!'):t(' · Complete o deck em ',' · Finish the deck in ')+labels[themes[goal][1]]),
     !!info.n&&metrics(),

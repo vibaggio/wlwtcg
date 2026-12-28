@@ -41,6 +41,14 @@
   for(let i=0;i<5;i++)none*=Math.max(0,n-k-i)/(n-i);
   return 1-none;
  }
+ // Inclusão e exclusão. Uma única carta pode trazer os dois fatores.
+ function openingCoverage(ids){
+  if(ids.length<5||!ids.every(id=>book.has(id)))return null;
+  const withFactor=axis=>ids.filter(id=>book.get(id).points[axis]).length;
+  const either=ids.filter(id=>book.get(id).points.slice(0,2).some(Boolean)).length;
+  const p=chance(ids.length,withFactor(0))+chance(ids.length,withFactor(1))-chance(ids.length,either);
+  return Math.max(0,Math.min(1,p));
+ }
  const nature=new Map();
  function note(action,partners,pt,en,url){
   for(const id of partners)nature.set(action+'/'+id,{pt,en,url});
@@ -145,5 +153,5 @@
    return !names.length||await confirmImpact(names,en,false);
   }catch{return confirmImpact([],en,true)}
  }
- return Object.freeze({diff,same,snapshot,revise,chance,matches,parse,encode,resolve,affected,protect});
+ return Object.freeze({diff,same,snapshot,revise,chance,openingCoverage,matches,parse,encode,resolve,affected,protect});
 });

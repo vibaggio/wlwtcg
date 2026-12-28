@@ -42,8 +42,12 @@
   const legal=n>=min&&n<=max&&!outside.length;
   return {min,max,n,counts,needs,missing,outside,curve,factors,legal,ready:legal&&!missing};
  }
+ function preset(area){
+  const local=data.regionalDecks?.[area];
+  return (local?.Pomar||local?.Rastros||data.rehabLists[area==='cerrado'?'cerrado':'pantanal'].Equilibrado).slice();
+ }
  function suggestion(area,stock){
-  const ideal=data.rehabLists[area==='cerrado'?'cerrado':'pantanal'].Equilibrado;
+  const ideal=preset(area);
   const legal=data.cards.filter(c=>c.areas.includes(area));
   const ids=[];
   // Uma primeira passagem privilegia diversidade. Só os apoios se repetem.
@@ -76,5 +80,5 @@
   return content.decks.every(d=>okDeck(d)&&(d.versions===undefined||
    Array.isArray(d.versions)&&d.versions.length<=5&&d.versions.every(v=>okDeck(v)&&v.mode===d.mode&&v.versions===undefined)));
  }
- return Object.freeze({catalog,areas,norm,inventory,inspect,suggestion,draw,valid});
+ return Object.freeze({catalog,areas,norm,inventory,inspect,preset,suggestion,draw,valid});
 });
