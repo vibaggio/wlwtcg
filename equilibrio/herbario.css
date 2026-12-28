@@ -1,11 +1,12 @@
 /* Herbário. The light is a coating of the photo, never of the text panel.
    cs-foil = Studio and collection, eq-glint = standalone board, holo = ClassicFace. */
 @media screen {
- :is(#root,body) :is(.cs-foil,.eq-glint,.tcard .holo) {
+ :is(#root,body) :is(.cs-foil,.eq-glint,.tcard .holo),
+ :is(#root,body) .eq-print :is(.cs-foil,.eq-glint) {
   --angle:122deg;
   --grain:repeating-linear-gradient(54deg,#fff4 0 .14cqw,transparent .19cqw 2cqw);
   --prism:linear-gradient(var(--angle),#45f6dd,#3866ff 18%,#9d21ff 32%,#ff50c4 48%,#ffd595 62%,#c4ff7e 80%,#16e8cc);
-  --veil:radial-gradient(ellipse 57% 68% at 50% 49%,transparent 31%,#0001 54%,#0009 80%,#000);
+  --veil:radial-gradient(ellipse 57% 68% at var(--focus-x,50%) var(--focus-y,49%),transparent 31%,#0001 54%,#0009 80%,#000);
   position:absolute;inset:0;isolation:isolate;pointer-events:none;overflow:hidden;
   mix-blend-mode:screen;background:none;opacity:1;animation:none;
   -webkit-mask-image:var(--veil);mask-image:var(--veil)
@@ -54,7 +55,8 @@
  :is(#root,body) [data-tier=lendaria] .cs-foil {--angle:116deg}
  :is(#root,body) [data-tier=lendaria_reversa] .cs-foil {--angle:65deg}
  :is(#root,body) :is(.eq-photo,.cs-photograph,.artwin):has(img[hidden]) :is(.cs-foil,.eq-glint,.holo),
- :is(#root,body) .eq-photo:not(:has(img)) :is(.cs-foil,.eq-glint) {display:none}
+ :is(#root,body) :is(.eq-photo,.cs-photograph,.artwin):not(:has(img)) :is(.cs-foil,.eq-glint,.holo),
+ :is(#root,body) .tcard.fullart:not(:has(> img:not([hidden]))) > .holo {display:none}
 }
 @keyframes herbarium-light {
  from {transform:translate3d(-37%,0,0)}
@@ -63,7 +65,7 @@
 @media screen and (prefers-reduced-motion:no-preference) {
  /* Only the focused copy moves. cs-beam keeps the native pointer + pack sweep. */
  :root:not(.cs-reduced) :is(.eq-print,.tcard):is(:hover,:focus-within,:active):not(.cs-static,.pack-no-motion *) :is(.eq-glint,.holo)::after,
- :root:not(.cs-reduced) :is(.scene,.pack-discovery,.eq-lens):not(.pack-no-motion *) :is(.holo,.eq-glint)::after {
+ :root:not(.cs-reduced) :is(.scene,.pack-discovery,.eq-lens) :is(.holo,.eq-glint):not(.pack-no-motion *,.cs-static *)::after {
   animation:herbarium-light 1.65s ease-in-out
  }
 }

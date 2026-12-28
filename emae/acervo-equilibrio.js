@@ -195,7 +195,7 @@
   const c=animal(card);
   if(!c)return null;
   const en=lang==='en';
-  const original=frame==='legacy'&&EmaeFrenteEQ.original(card.minted_at)&&typeof ClassicFace==='function';
+  const original=EmaeFrenteEQ.visualModel(card,frame)==='legacy'&&typeof ClassicFace==='function';
   const rank=typeof packRarityPresentation==='function'?packRarityPresentation(card,lang):null;
   const {marks,meter}=placeRank(rank,(original||!equilibrio)?meterFor(card,en,rank,original):null);
   const panel=equilibrio?EmaeFrenteEQ.face(h,c,en):trump(card,en,original?null:meter);

@@ -72,6 +72,8 @@
       h('details',{className:'ea-spec-edition'},
         h('summary',null,t('Detalhes da carta','Card details')),
         h('dl',{className:'ea-spec-data'},
+          globalThis.EmaeAcervo?.animal(card)&&row(t('Modelo visual','Visual design'),
+            EmaeFrenteEQ.visualModel(card)==='legacy'?t('Legado original','Original Legacy'):'Herbário'),
           row(t('Moldura','Frame'),globalThis.WildLensCards?.modelName?.(card.frame_key||'legacy',en)),
           row(t('Acabamento','Finish'),finish),
           row(t('Número de série','Serial number'),card.serial_number?'#'+card.serial_number+(card.max_supply?' / '+card.max_supply:''):null),

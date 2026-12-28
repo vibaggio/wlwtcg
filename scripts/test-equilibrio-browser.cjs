@@ -79,6 +79,13 @@ module.exports=async function testEquilibrio(browser){
   assert.equal(await q('#pool [data-id="43"]').count(),1);
   const owned='#pool [data-id="43"] .eq-print[data-frame=jade][data-style=holo_full_art]';
   assert.equal(await q(owned+' .eq-glint').count(),1);
+  assert.equal(await q(owned).getAttribute('data-model'),'herbario');
+  for(const part of ['.cs-engrave','.eq-emblem']){
+   assert.ok(await q(owned+' '+part+' use').evaluate(use=>{
+    const target=use.ownerDocument.querySelector(use.getAttribute('href'));
+    return target?.localName==='symbol'&&use.getBBox().width>0;
+   }),part);
+  }
   assert.equal(await q(owned+' .eq-bleed').count(),1);
   await q('#mineOnly').uncheck();
   assert.equal(await q('#pool .eq-print[data-edition=original]').count(),0);

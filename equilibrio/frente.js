@@ -3,6 +3,8 @@
 // O construtor h é React.createElement no site e um criador de nós inertes na mesa.
 const EmaeFrenteEQ=(()=>{
  // No iframe, apenas índices validados. A posição zero é o modelo legado.
+ // Herbário é o modelo de apresentação. Nunca faz parte dos índices de emissão.
+ const defaultModel='herbario'
  const frames=Object.freeze(['legacy','atlas','kraft','jade','film','water','sun'])
  const formats=Object.freeze(['common_frame','holographic','full_art','holo_full_art'])
  const frameIndex=key=>Math.max(0,frames.indexOf(key))
@@ -13,6 +15,12 @@ const EmaeFrenteEQ=(()=>{
  function original(minted){
   const time=typeof minted==='string'&&/(Z|[+-]\d\d:?\d\d)$/i.test(minted)?Date.parse(minted):NaN
   return !Number.isFinite(time)||time<legacyCutoff
+ }
+ // Não deduzir a idade de uma cópia a partir da conta ou do relógio local.
+ function visualModel(card,frame=card.frame_key){
+  if(frameIndex(frame)!==0)return defaultModel
+  const sample=!card.card_id&&!card.owner_id&&card.serial_number==null&&!card.frame_key&&!('minted_at' in card)
+  return !sample&&original(card.minted_at)?'legacy':defaultModel
  }
  function issuedIndex(card){
   const frame=frameIndex(card.frame_key)
@@ -80,6 +88,8 @@ const EmaeFrenteEQ=(()=>{
   const full=skin==='full_art'||skin==='holo_full_art'
   const foil=skin==='holographic'||skin==='holo_full_art'
   const src=fauna?meta.src:(board?'':'equilibrio/')+'pixel/'+c.id+'.webp'
+  const focus=/^(\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%$/.exec(meta.position||'')
+  const mask=foil&&focus?{'--focus-x':focus[1]+'%','--focus-y':focus[2]+'%'}:undefined
   const credit=fauna?(meta.credit||''):'Apoio · Pixel art (IA)'
   const code=(fauna?'Nº ':'EQ ')+String(c.id).padStart(3,'0')
   const serial=meta.serial?'#'+meta.serial+(meta.supply?'/'+meta.supply:''):copy>1?'× '+copy:''
@@ -90,12 +100,12 @@ const EmaeFrenteEQ=(()=>{
   ]:h('span',{className:'eq-type'},h('b',null,kinds[c.kind]),en?' · Support':' · Apoio')
   return h(board?'span':fauna?'div':'article',{...props,
    className:['eq-print',fauna&&!board?'tcard cs-'+frame:fauna?'eq-wild':'eq-support',props.className].filter(Boolean).join(' '),
-   'data-frame':frame,'data-style':skin,'data-edition':opt.original?'original':undefined,
+   'data-model':opt.original?'legacy':defaultModel,'data-frame':frame,'data-style':skin,'data-edition':opt.original?'original':undefined,
    'data-biome':opt.original?biome(meta.biome):undefined,'data-kind':c.kind,'data-eq':c.id,
    'data-short':String(c.effect.length<75),'aria-label':board||fauna?undefined:kinds[c.kind]+' · '+name},
    full&&src&&h(globalThis.EmaeMedia?.Card||'img',{className:'eq-bleed',src,alt:'','aria-hidden':true,loading:'lazy',
     decoding:'async',referrerPolicy:'no-referrer',onError:opt.imageError,style:{objectPosition:meta.position||'50% 50%'}}),
-   h('span',{className:'eq-photo'},
+   h('span',{className:'eq-photo',style:mask},
     h('span',{className:'eq-placeholder','aria-hidden':true},icon(h,'leaf'),fauna?(en?'Wildlife record':'Registro de fauna'):kinds[c.kind]),
     src&&h(globalThis.EmaeMedia?.Card||'img',{key:src,src,alt,loading:'lazy',decoding:'async',referrerPolicy:'no-referrer',
      style:{objectPosition:meta.position||'50% 50%'},onError:opt.imageError}),
@@ -118,5 +128,5 @@ const EmaeFrenteEQ=(()=>{
    enlarge&&h('button',{className:'eq-enlarge',type:'button',onClick:enlarge,'aria-haspopup':'dialog',
     'aria-label':(en?'Enlarge card ':'Ampliar carta ')+name}))
  }
- return Object.freeze({print,face,kinds,areas,frameIndex,formatIndex,original,issuedIndex,design,get:id=>byId.get(id)})
+ return Object.freeze({defaultModel,visualModel,print,face,kinds,areas,frameIndex,formatIndex,original,issuedIndex,design,get:id=>byId.get(id)})
 })()

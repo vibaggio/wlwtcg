@@ -95,3 +95,32 @@ test('browser checks photo clipping and print geometry with and without coating'
     assert.ok(result.status===0 && result.stdout.includes('<body>checked=32</body>'),(result.stderr||'').slice(-1300));
   } finally {rmSync(folder,{force:true,recursive:true});}
 });
+
+test('Herbário is the presentation default, never an issued frame or a change of finish',()=>{
+  const face=vm.runInNewContext(src+'\n;EmaeFrenteEQ');
+  const h=(tag,props,...children)=>({tag,props,children});
+  assert.equal(face.visualModel({}),'herbario');
+  assert.equal(face.print(h,face.get(44)).props['data-model'],'herbario');
+  assert.equal(face.visualModel({card_id:'snapshot'}),'legacy');
+  assert.equal(face.visualModel({frame_key:'legacy',minted_at:null}),'legacy');
+  for(const file of ['index.html','equilibrio/index.html']){
+    const page=read(file);
+    assert.match(page,/gravuras\.js\?v=herbario2/);
+    assert.match(page,/herbario\.css\?v=[^"]*herbario2/);
+  }
+  for(let f=0;f<=7;f++)for(let k=0;k<4;k++){
+    const {frame,format,original}=face.design(f,k);
+    const card=Object.freeze({card_id:'c',owner_id:'o',frame_key:frame,art_style_key:format,
+      minted_at:original?'2026-12-21T19:03:59Z':'2026-12-21T19:04:00Z',
+      rarity_tier:'lendaria_reversa',float_score:0.000127,serial_number:349});
+    const el=face.print(h,face.get(44),{frame,original,meta:{format,position:'28% 61%',src:'test'}});
+    assert.equal(face.issuedIndex(card),f);
+    assert.equal(face.visualModel(card),original?'legacy':'herbario');
+    assert.equal(el.props['data-model'],face.visualModel(card));
+    assert.equal(el.props['data-frame'],frame);
+    assert.equal(el.props['data-style'],format);
+    const photo=el.children.find(c=>c?.props?.className==='eq-photo');
+    assert.equal(photo.props.style?.['--focus-x'],k%2?'28%':undefined);
+    assert.equal(photo.props.style?.['--focus-y'],k%2?'61%':undefined);
+  }
+});
