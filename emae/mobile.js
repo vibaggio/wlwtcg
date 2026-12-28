@@ -222,6 +222,40 @@
       h('svg',{width:23,height:23,viewBox:'0 0 24 24',stroke:'currentColor',fill:'none',strokeWidth:1.8,strokeLinecap:'round','aria-hidden':true},
         h('path',{d:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4Zm6 3q2 3 4 0M12 2v1'})));
   }
+  // Informational only. No checkout, payment SDK, offer selection or network calls.
+  function PetalPreview({en}){
+    const dialog=useRef(null),t=(pt,eng)=>en?eng:pt;
+    const soon=t('Em breve','Coming soon'),title=t('Comprar Pétalas','Buy Petals');
+    const flower=(x,y,k,angle)=>h('g',{transform:'translate('+x+' '+y+') rotate('+angle+') scale('+k+')'},
+      [0,72,144,216,288].map((a,i)=>h('g',{key:a,transform:'rotate('+a+')'},
+        h('path',{d:'M0 3C-22 -7 -20 -35 -5 -30Q0 -26 5 -30C20 -35 22 -7 0 3',fill:i%2?'#f58f9d':'#ffb5b0',stroke:'#af465e',strokeWidth:.85}),
+        h('path',{d:'M0 1Q-8 -10 -6 -20L0 -9L5 -22Q9 -9 0 1',fill:'#d45272'}))),
+      h('circle',{r:8,fill:'#843447'}),
+      [0,60,120,180,240,300].map(a=>h('circle',{key:a,cx:5,cy:0,r:2.3,fill:'#ffd778',transform:'rotate('+a+')'})),
+      h('circle',{r:3,fill:'#fff2bd'}));
+    const art=small=>h('svg',{'aria-hidden':true,viewBox:small?'0 0 80 80':'0 0 200 130'},
+      small?flower(40,41,1.1,16):h('g',null,
+        h('path',{fill:'#599378',d:'M192 140Q119 118 75 36Q143 44 192 140M138 101Q112 52 166 3Q176 64 138 101M122 105Q75 66 7 99Q70 136 122 105'}),
+        h('path',{fill:'none',stroke:'#b4cf97',strokeWidth:2,d:'M190 134Q105 90 33 101M138 101Q140 67 160 24M184 132L90 52'}),
+        flower(78,70,1.48,-18),flower(145,76,.92,27),flower(121,23,.52,8)));
+    return h(React.Fragment,null,
+      h('button',{type:'button',className:'ea-petal-entry','aria-haspopup':'dialog',onClick:()=>{
+        dialog.current.showModal();dialog.current.scrollTop=0;
+      }},art(true),h('strong',null,title),h('span',null,soon),h('i',{'aria-hidden':true},'›')),
+      h('dialog',{className:'ea-petal-preview',ref:dialog,'aria-labelledby':'ea-petal-title',
+        onClick:e=>{if(e.target===dialog.current)dialog.current.close()}},
+        h('div',{className:'ea-petal-banner'},art(false),
+          h('button',{type:'button','aria-label':t('Fechar','Close'),onClick:()=>dialog.current.close()},'×'),
+          h('span',null,soon),h('h2',{id:'ea-petal-title'},title)),
+        h('div',{className:'ea-petal-copy'},
+          h('p',null,t('Use Pétalas para escolher molduras, versos de cartas e efeitos de abertura.','Use Petals to choose frames, card backs and pack opening effects.')),
+          h('ul',{'aria-label':t('Quantidades previstas de Pétalas','Planned Petal amounts')},
+            [100,200,400,1000].map(n=>h('li',{key:n},h('strong',null,n.toLocaleString(en?'en-US':'pt-BR')),t('Pétalas','Petals')))),
+          h('p',null,t('A compra por Pix ou cartão ainda não está disponível.','Purchases by Pix or card aren’t available yet.')),
+          h('aside',null,h('strong',null,t('Você já pode ganhar Pétalas','You can already earn Petals')),
+            t('Faça o check-in e participe das atividades do dia. Seus ganhos gratuitos continuam.','Check in and take part in daily activities. Free rewards will continue.')))));
+  }
+
   function Destinations({items,showMarketNotice=false,current,pick,label,badges,en,profile,account,diary}){
     const calendar=window.EmaeCalendar?.useCalendar();
     const {backs,back,previous}=useNavigation();
@@ -283,6 +317,7 @@
         account(()=>{},true));
     }else if(hub==='loja'){
       body=h(React.Fragment,null,window.FieldRewards?.Wallet&&h(FieldRewards.Wallet),
+        showMarketNotice&&h(PetalPreview,{en}),
         h('div',{className:'ea-store-tiles'},
         ['pacotes','loja','versos'].map(item)),
         showMarketNotice&&h('div',{className:'ea-market-notice',role:'note'},

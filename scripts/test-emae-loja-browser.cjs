@@ -80,6 +80,22 @@ async function test(){
       (x.scrollWidth<=x.clientWidth+1&&x.scrollHeight<=x.clientHeight+1))));
     if(w===1366||w===390)await shot('notice-'+(en?'en':'pt')+'-'+w);
    }
+   const entry=q('.ea-petal-entry'),preview=q('.ea-petal-preview[open]');
+   const before=await page.evaluate(()=>JSON.stringify(shop.events));
+   for(const w of [320,390,1366]){
+    await fit(w);
+    await entry.focus();await page.keyboard.press('Enter');await preview.waitFor();
+    assert.equal(await preview.locator('li').count(),4);
+    assert.equal(await preview.locator('button').count(),1);
+    assert.equal(await preview.locator('input,iframe,form,a,[data-to]').count(),0);
+    assert.match(await preview.innerText(),en?/Coming soon/:/Em breve/);
+    assert.ok(await preview.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await shot('petals-'+(en?'en':'pt')+'-'+w);
+    if(w===390)await preview.locator('button').click();else await page.keyboard.press('Escape');
+    await preview.waitFor({state:'hidden'});
+    await q('.ea-petal-entry:focus').waitFor();
+   }
+   assert.equal(await page.evaluate(()=>JSON.stringify(shop.events)),before);
    await fit(1366);await q('.ea-return').click();
   };
   const go=async view=>{
@@ -190,12 +206,12 @@ async function test(){
   assert.deepEqual(await page.evaluate(()=>shop.retired),[]);
   await fit(1366);await go('loja');await button('Clothes').waitFor();await fit(320);
   await fit(1366);await page.evaluate(()=>localStorage.lock='yes');await page.reload();
-  await group.click();await q('.ea-hub-loja').waitFor();assert.equal(await notice.count(),0);
+  await group.click();await q('.ea-hub-loja').waitFor();assert.equal(await notice.count(),0);assert.equal(await q('.ea-petal-entry').count(),0);
   assert.equal(await q('[data-to=mercado]').count(),0);
   await go('loja');await q('.fs-look').first().click();assert.ok(await q('.fs-controls .fs-primary').first().isDisabled());
   await page.evaluate(()=>localStorage.hide='yes');await page.reload();
   await group.click();await q('.ea-hub-loja').waitFor();
-  assert.equal(await notice.count(),0);
+  assert.equal(await notice.count(),0);assert.equal(await q('.ea-petal-entry').count(),0);
   assert.deepEqual(await q('.ea-hub-loja [data-to]').evaluateAll(items=>items.map(el=>el.dataset.to)),['pacotes','apoiador']);
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   console.log('PASS Loja sem mercado em moedas · PT/EN, temas, 8 larguras, pacotes, cosméticos e permissões');
