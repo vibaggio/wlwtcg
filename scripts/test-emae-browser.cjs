@@ -88,6 +88,29 @@ async function test(){
    await page.keyboard.press('Escape');await one('#reader[open]').waitFor({state:'hidden'});
    await one(mobile?'#menu:focus':'[data-act=contact]:focus').waitFor();
   };
+  async function rivers(en=false){
+   await click('#rivers');
+   assert.equal(await one('#reader h2').textContent(),'Rios de Dentro');
+   assert.equal(await page.locator('.river-goals li').count(),10);
+   assert.equal(await page.locator('.river-shop li').count(),4);
+   assert.equal(await page.locator('.river-picks button').count(),4);
+   for(const choice of await page.locator('.river-picks button').all()){
+    await choice.click();
+    assert.equal(await choice.getAttribute('aria-pressed'),'true');
+    assert.equal(await one('.river-label strong').textContent(),await choice.getAttribute('aria-label'));
+    await one('.river-art').evaluate(async el=>{
+     const bg=getComputedStyle(el).backgroundImage;
+     const image=new Image();image.src=bg.slice(5,-2);await image.decode();
+    });
+   }
+   assert.match(await one('.river-label p').textContent(),en?/Petals/:/Pétalas/);
+   await click('.river-goals summary');await click('.river-shop summary');
+   assert.ok(await one('#reader').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await page.keyboard.press('Escape');await one('#rivers:focus').waitFor();
+  }
+  await page.setViewportSize({width:320,height:640});
+  await rivers();
+  await page.setViewportSize({width:390,height:844});
   await contact();
   await login('.play-now');
   await click('#menu');
@@ -133,6 +156,7 @@ async function test(){
   await start();
   await click('[data-act=en]');
   await click('#theme');
+  await rivers(true);
   await contact(true);
   await login('.play-now','Back');
   assert.equal(await one('.play-now').textContent(),'Play now');

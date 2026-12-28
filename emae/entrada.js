@@ -17,7 +17,7 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=a08-4-conservacao-2-contas1-semente1-creditos2';
+   css.href='emae/entrada.css?v=a08-4-conservacao-2-contas1-semente1-creditos2-rios1';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
@@ -134,6 +134,10 @@ const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44
       <div>
         <h3>${t("Quando as cartas vão pra mesa","When the cards hit the table")}</h3>
         <div id="modes"></div>
+        <button id="rivers" type="button" aria-haspopup="dialog" hidden>
+          <span><small>${t('Novidades do alfa','New in the alpha')}</small>Rios de Dentro</span>
+          <span aria-hidden="true">↗</span>
+        </button>
         <button class="under" id="gallery" aria-haspopup="dialog">${t('Folhear a galeria de cartas','Browse the card gallery')}</button>
       </div>
       <div class="playart" id="playart"></div>
@@ -308,10 +312,10 @@ function envelope(file,alt){
 $('#display').innerHTML=`<button data-packet class="fan" aria-haspopup="dialog" aria-label="${t('Espiar o pacote de demonstração','Preview the sample pack')}">${back('gato')}${card('carcara')}${envelope('arara',t('Envelope com uma arara-azul e um lacre dourado','Pack with a hyacinth macaw and a gold seal'))}</button>`;
 const modes=[
  [t("Super Trunfo","Top Trumps"),t("A anta parece uma aposta segura. Até a rodada pedir o animal mais leve. Aí, a carta que você queria na mão era a do beija-flor. Nos Desafios, dá pra testar suas escolhas em partidas com outras pessoas.","The tapir seems a safe bet. Until the round calls for the lightest animal. Suddenly you wish you had that hummingbird. In Challenges you can try your picks against other players."),card('anta')+card('ave'),t("Anta, de Joares May · Beija-flor, de Alan da Costa","Tapir by Joares May · Hummingbird by Alan da Costa")],
- ["Equilíbrio",t("Um quati precisa de resgate. É assim que começa o aprendizado de Equilíbrio. Você monta um baralho com espécies e cartas de apoio e decide como gastar a energia da rodada. Dá pra jogar contra o computador ou juntar forças com ele.","A coati needs rescuing. That’s where your first game of Equilíbrio starts. Build a deck with species and support cards, then choose how to spend your energy each round. Play against the computer or team up with it."),card('jiboia')+card('gato'),t("Jiboia, de Joares May · Gato-maracajá, de Felipe Peters","Boa by Joares May · Margay by Felipe Peters")],
+ ["Equilíbrio",t("Um quati precisa de resgate. Que cartas você usaria? Jogue contra o computador ou em dupla com ele. Os baralhos prontos agora incluem as 55 espécies. Experimente Rastros e Abrigos no Acervo misto e abra o manual na mesa para descobrir como combinar duas cartas.","A coati needs rescuing. Which cards would you play? Challenge the computer or team up with it. The starter decks now feature all 55 species. Try Rastros and Abrigos in Acervo misto and open the guide at the table to learn how to pair two cards."),card('jiboia')+card('gato'),t("Jiboia, de Joares May · Gato-maracajá, de Felipe Peters","Boa by Joares May · Margay by Felipe Peters")],
  ["Quiz",t("Um beija-flor pesa mais ou menos que uma moeda? Se já bateu a vontade de pesquisar, você vai gostar do Quiz. Cada rodada traz perguntas sobre a fauna e explica as respostas, inclusive as que você acertou no chute.","Does a hummingbird weigh more or less than a coin? If you’re already itching to look it up, try the Quiz. Each round explains the answers, even the ones you guessed right."),card('ave')+card('carcara'),t("Beija-flor, de Alan da Costa · Carcará, de Joares May","Hummingbird by Alan da Costa · Caracara by Joares May")],
  [t("Enciclopédia","Encyclopedia"),t("Uma carta difícil de conseguir no jogo pode trazer um bicho comum na natureza. Pra saber se a espécie corre risco de desaparecer, vale consultar a ficha dela na Enciclopédia. É ali que dá pra conhecer melhor o animal da sua foto.","A hard-to-find card might show an animal that’s common in the wild. Check the species entry in the Encyclopedia to see whether it’s threatened and learn more about the animal in your photo."),card('anta')+card('gato'),t("Anta, de Joares May · Gato-maracajá, de Felipe Peters","Tapir by Joares May · Margay by Felipe Peters")],
- [t("Coleção e visuais","Collection and styles"),t("Tem gente que guarda duas cartas da mesma espécie só porque gostou das fotos. Na coleção, dá até pra escolher a arte do verso.","Some players keep two cards of the same species just because they love both photos. You can even pick the artwork on the back of your cards."),back('anta')+back('gato'),t("Versos Entre copas e Guardiãs da mata","Entre copas and Guardiãs da mata card backs")]
+ [t("Coleção e visuais","Collection and styles"),t("Escolha um verso para sua carta favorita. Em Luz de Campo e Rios de Dentro, as fotos que você faz, os quizzes e os álbuns também rendem novos visuais para usar no jogo.","Choose a back for your favorite card. In Luz de Campo and Rios de Dentro, taking photos, playing quizzes and filling albums also earn you new ways to personalize the game."),back('anta')+back('gato'),t("Versos Entre copas e Guardiãs da mata","Entre copas and Guardiãs da mata card backs")]
 ];
 function pickMode(n){
  $('#playart').innerHTML='<figure><button class="spread" data-packet data-start="'+[1,3,2,1,0][n]+'" aria-haspopup="dialog" aria-label="'+t('Ver as cartas e experimentar os versos','See the cards and try the backs')+'">'+modes[n][2]+'</button><figcaption>'+modes[n][3]+'</figcaption></figure>'
@@ -376,6 +380,52 @@ function zoom(k,backToCard){
  ${backToCard?`<button class="under nextphoto" data-act="returnCard">${icon('deck')}${t('Voltar à carta','Back to card')}</button>`:
  `<button class="under nextphoto">${icon('cam')}${t('Outra foto de ','Another photo by ')}${who}</button>`}</figcaption></figure>`);
  $('.nextphoto').onclick=backToCard||(()=>{zoom(other[k]);$('.nextphoto').focus({preventScroll:true})});
+}
+// Só o catálogo editorial local. Não consultar conta, preços ou saldo na capa.
+const rivers=$('#rivers');
+if(window.EmaeRios?.register&&window.FieldRewards?.fields){
+ const goals=[],shop=Object.fromEntries(Object.keys(window.FieldRewards?.fields||{}).map(key=>[key,[]]));
+ window.EmaeRios.register((slot,id,pt,eng,to,a,b)=>goals.push({id,name:t(pt,eng),note:t(a,b)}),shop);
+ const offers=Object.values(shop).flat().map(([id,pt,eng])=>({id,name:t(pt,eng)}));
+ const art=[['rio-seis','encontro'],['rio-mapa','mapa'],['rio-linho','linho'],['rio-ladrilho','cais']];
+ rivers.hidden=false;
+ rivers.onclick=()=>{
+  display('river-book',`
+   <div class="river-head"><small>${t('Visuais do alfa','Alpha cosmetics')}</small><h2 id="modal-title">Rios de Dentro</h2></div>
+   <div class="river-art" aria-hidden="true"></div>
+   <div class="river-picks" role="group" aria-label="${t('Prévia das artes','Preview artwork')}"></div>
+   <div class="river-label" aria-live="polite" aria-atomic="true"><strong></strong><p></p></div>
+   <details class="river-goals"><summary>${t('Como ganhar os dez visuais','How to earn all ten cosmetics')}</summary><ul></ul></details>
+   <details class="river-shop"><summary>${t('Quatro opções na Loja','Four options in the shop')}</summary><p></p><ul></ul></details>`);
+  const buy=t('Disponível na Loja com Pétalas, para contas com acesso a compras.','Available for Petals in the shop for accounts with purchase access.');
+  $('.river-shop p').textContent=buy;
+  for(const item of [...goals,...offers]){
+   const li=document.createElement('li'),name=document.createElement('strong');
+   name.textContent=item.name;
+   li.append(name);
+   if(item.note)li.append(document.createTextNode(item.note));
+   $(item.note?'.river-goals ul':'.river-shop ul').append(li);
+  }
+  const picks=$('.river-picks');
+  for(const [id,pattern] of art){
+   const item=[...goals,...offers].find(x=>x.id===id);
+   if(!item)continue;
+   const b=document.createElement('button');
+   b.type='button';
+   b.setAttribute('aria-label',item.name);
+   b.setAttribute('aria-pressed','false');
+   b.style.setProperty('--pattern','url("'+new URL('emae/rios/'+pattern+'.svg',document.baseURI).href+'")');
+   b.onclick=()=>{
+    for(const other of picks.children)other.setAttribute('aria-pressed',String(b===other));
+    $('.river-art').style.setProperty('--pattern',b.style.getPropertyValue('--pattern'));
+    $('.river-art').classList.toggle('tiles',pattern==='cais');
+    $('.river-label strong').textContent=item.name;
+    $('.river-label p').textContent=item.note||buy;
+   };
+   picks.append(b);
+  }
+  picks.firstElementChild?.click();
+ };
 }
 function openPack(){
  display('packet',`<div class="pack-stage wl-opening-stage"></div>

@@ -462,3 +462,28 @@ nav a,nav button{white-space:nowrap}
  #bylines .round svg{width:.85rem;height:.85rem}
  #bylines h3{margin:0;font-size:clamp(1.3rem,5.7vw,1.65rem)}
 }
+
+/* Rios de Dentro · prévia pública */
+#rivers:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;text-align:left;margin-top:1.25rem;padding:1rem 1.25rem;background:linear-gradient(95deg,#082c32 6%,#082c32df 34%,#082c3222 90%),url(rios/encontro.svg) center / cover;border-radius:1rem;color:#fff6dc;font:1.55rem/1.2 var(--ser)}
+#rivers small,.river-head small{font:700 .81rem/1.4 var(--sans);letter-spacing:.06em;margin-bottom:.2rem}
+#rivers small{color:#ffdb95}
+#rivers span:last-child{display:grid;place-items:center;border:1px solid #ffedc9aa;border-radius:50%;background:#102d22c9;width:2.45rem;height:2.45rem;flex:none;font:1.35rem var(--sans)}
+#rivers:hover span:last-child{background:#ffdb95;color:#123d36}
+dialog.river-book{width:min(36rem,94vw);overflow-wrap:anywhere;--pad:clamp(1rem,4vw,1.8rem)}
+.river-book #sheet{padding:1.3rem var(--pad) 1.6rem}
+.river-head{padding-right:2.9rem}
+.river-head small{color:var(--ochre)}
+.river-art,.river-picks button{background:#155563 var(--pattern) center / cover;border-radius:.9rem}
+.river-art{height:clamp(6rem,23svh,14rem)}
+.river-art.tiles{background-size:6rem}
+.river-picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin:1rem .28rem}
+.river-picks button{width:100%;height:clamp(44px,8svh,4rem);border-radius:.55rem}
+.river-picks button[aria-pressed=true]{outline:2px solid var(--green);outline-offset:2px}
+.river-picks button:focus-visible{box-shadow:inset 0 0 0 4px #ffc661;outline:3px solid var(--green);outline-offset:2px}
+.river-label strong{display:block;font:1.5rem/1.2 var(--ser);margin-bottom:.35rem}
+.river-label{padding-bottom:1.15rem;border-bottom:1px solid var(--line)}
+.river-book ul{list-style:none;margin:0;padding:0}
+.river-book li{margin-bottom:1rem;color:var(--body);line-height:1.45}
+.river-book li strong{display:block;color:var(--green)}
+.river-shop p{padding-bottom:.7rem}
+.river-shop li{margin-bottom:.55rem}
