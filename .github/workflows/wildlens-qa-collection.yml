@@ -457,7 +457,9 @@ jobs:
               await shopTabs.first().waitFor();
               const categories=await shopTabs.allTextContents();
               console.log('QA store tabs',categories.length,'sets',categories.includes('Conjuntos'));
-              ensure(categories.join('|')==='Conjuntos|Cenários|Tudo|Roupas|Cabeça|Óculos|Mãos|Expedição','store-tabs');
+              // Keep testing the fitting room even if a category regresses.
+              const expected='Tudo|Conjuntos|Cenários|Roupas|Cabeça|Óculos|Mãos|Câmeras|Molduras|Capas|Efeitos|Mais itens';
+              if(categories.join('|')!==expected||await shopTabs.first().getAttribute('aria-pressed')!=='true')issue('store-tabs');
               await tap('main .ea-bridge');await q('dialog .ea-bridge').waitFor();await scan('personalizar','dialog.fs-modal[open]');
               const rack=q('dialog.fs-edit[open] .fs-pane:not([hidden]) .fs-category select');
               for(const name of ['Corpo','Postura','Pele','Detalhes','Cabelo'])await rack.selectOption({label:name});
@@ -473,8 +475,8 @@ jobs:
             await tap('.ea-nav-head .ea-player');await view('conta');
             await q('.ea-my-profile .ep-framebar').waitFor();
            };
-           const links={access:'Acesso',family:'Família',photo:'Fotografia'};
-           for(const key of ['profile','access','family','photo'])await test('account-'+key,async()=>{
+           const links={access:'Acesso',family:'Família'};
+           for(const key of ['profile','access','family'])await test('account-'+key,async()=>{
             await openProfile();
             if(key!=='profile'){
              await btn('Configurações do perfil').tap();
@@ -500,13 +502,31 @@ jobs:
              await scan('rewards','.fr-dialog[open]');await close()
             }
            });
+           await test('account-photo',async()=>{
+            await tab('mais');await row('photographer');await view('photographer');
+            await tap('.ea-partners [aria-controls=part-photo][aria-expanded=false]');
+            await q('.ea-partners [aria-controls=part-photo][aria-expanded=true]').waitFor();
+            await q('#part-photo .ep-panel > :is(.ep-box,.ep-grid,.ep-guide)').first().waitFor();
+            await scan('account-photo');
+           });
            await test('shortcuts',async()=>{
-            await tab('mais');await row('personal');await q('dialog.fs-modal[open] .ea-bridge').waitFor();
+            await tab('mais');await row('profile');await view('conta');
+            await q('.ep-framebar').getByRole('button',{name:'Retrato',exact:true}).tap();
+            await q('.ep-frame .fs-postcard').waitFor();
+            await q('.ep-actions').getByRole('button',{name:'Personalizar',exact:true}).tap();
+            await q('dialog.fs-edit[open] .fs-pane:not([hidden]) .fs-category select').waitFor();
             await tap('dialog .ea-bridge');await view('loja');await q('dialog[open]').waitFor({state:'hidden'});
             await tab('mais');await row('mine');await tap('.vb-picker .ea-bridge');await view('versos');await q('dialog[open]').waitFor({state:'hidden'});
             console.log('QA cross-links');
            });
-           await test('avatars',async()=>{await tab('mais');await row('avatar');await scan('avatars','dialog.fs-modal[open]');await close()});
+           await test('avatars',async()=>{
+            await openProfile();
+            await btn('Escolher avatar').tap();
+            const editor=q('dialog.fs-edit[open]');
+            await editor.getByRole('button',{name:'Avatares',pressed:true,exact:true}).waitFor();
+            await editor.locator('.fs-faces button').first().tap({trial:true});
+            await scan('avatars','dialog.fs-modal[open]');await close();
+           });
            await test('journey',async()=>{await tab('mais');await row('jornada');await view('jornada');await q('.cs-shortcut').waitFor();await scan('journey')});
            await test('diary',async()=>{await tab('mais');await row('especies');await view('diario');await q('.discovery-diary-hub .diary-content').waitFor();await scan('diary')});
            await test('logo',async()=>{await tab('mais');await tap('.ea-nav-head button.wl-signature');await view('hoje')});
