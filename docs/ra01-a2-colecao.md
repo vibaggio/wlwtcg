@@ -10,13 +10,13 @@ A posição foi medida no primeiro filho de `.wl-collection-cards`, em pixels CS
 
 | Janela | Antes | Proposta | Espaço recuperado |
 | --- | ---: | ---: | ---: |
-| 320 × 568 | 502 | 295 | 207 |
-| 360 × 800 | 502 | 295 | 207 |
-| 390 × 844 | 502 | 295 | 207 |
-| 432 × 960 | 502 | 295 | 207 |
-| 768 × 1024 | 450 | 299 | 151 |
-| 1024 × 768 | 423 | 284 | 139 |
-| 1366 × 768 | 423 | 284 | 139 |
+| 320 × 568 | 504 | 295 | 209 |
+| 360 × 800 | 504 | 295 | 209 |
+| 390 × 844 | 504 | 295 | 209 |
+| 432 × 960 | 504 | 295 | 209 |
+| 768 × 1024 | 452 | 299 | 153 |
+| 1024 × 768 | 425 | 284 | 141 |
+| 1366 × 768 | 425 | 284 | 141 |
 
 Busca, Repetidas, ações do pacote, modalidades e Decks e desejos ficam disponíveis na tela principal. **Organizar** expande no próprio fluxo o perfil, a meta, a legenda, os versos, a seleção e os filtros. Em Equilíbrio, também reúne Meus apoios. O número em Organizar conta os filtros recolhidos e a ordenação fora do padrão. A busca e Repetidas têm indicadores próprios. Durante a seleção, os comandos de lote e saída continuam disponíveis ao recolher o painel. Escape recolhe as ferramentas e devolve o foco ao botão, respeitando formulários e diálogos.
 
@@ -60,7 +60,7 @@ node scripts/ra01-a2-test.cjs
 
 O ensaio foi executado com Node 24, Playwright 1.62.1 e Chromium 149. A variável `CHROMIUM` aceita um executável local. `RA01_OUT` escolhe o destino das imagens e do JSON, por padrão `/tmp/ra01-a2`. Cada par usa o padrão `320-pt-light-antes.png` e `320-pt-light-depois.png`. O processo encerra com erro se uma asserção falhar.
 
-O teste intercepta todas as requisições do navegador, bloqueia origens externas e service workers e monta Main com um cliente fictício. O bootstrap de sessão fica fora do teste. A transformação dos textos ocorre na resposta virtual do navegador. As cinco fotos usam os enquadramentos definidos em emae/entrada.js sobre os arquivos locais da galeria. As fontes EmaeSans e EmaeSerif vêm do projeto.
+O teste intercepta todas as requisições do navegador, bloqueia origens externas e service workers e monta Main com um cliente fictício. O bootstrap de sessão fica fora do teste. A transformação dos textos ocorre na resposta virtual do navegador. As cinco fotos usam os enquadramentos definidos em emae/entrada.js sobre os arquivos locais da galeria. O teste requer as fontes de emae/ e brand/type/ e a folha de entrada. Na primeira leitura sem todos esses recursos, o valor de y na grade antiga foi 2 px menor. Os valores da proposta permaneceram iguais.
 
 - 28 pares em sete janelas, dois idiomas e dois temas. Conferência de dimensões da primeira carta, textos, atributos de moldura e acabamento das nove cartas antes e depois, altura dos controles, transbordamento horizontal, quatro acabamentos, sete molduras, emissão Legado antiga, arte alternativa, nome longo, números de série, apoios e créditos.
 - Retorno de Álbuns e Enciclopédia com 25 cartas nos dois idiomas. Busca, ordenação, Repetidas e estado de Organizar mantidos.

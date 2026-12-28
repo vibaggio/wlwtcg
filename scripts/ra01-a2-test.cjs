@@ -3,6 +3,12 @@ const integrate=require("./ra01-a2-integracao.cjs");
 const {chromium}=require('playwright');
 const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
 const read=file=>fs.readFileSync(file,'utf8');
+// document.fonts.ready também resolve quando uma fonte não foi encontrada.
+// Exigir os arquivos do frontend evita comparar a base com fontes substitutas.
+const fontPaths=['emae/fraunces-400.woff','emae/fraunces-700.woff','emae/dm-sans-400.woff','emae/dm-sans-700.woff',
+  ...Array.from(read('card-studio.css').matchAll(/url\(["']?(brand\/type\/[^"')]+\.woff)/g),m=>m[1])];
+assert(fontPaths.length>=11,'Verifique as fontes de card-studio.css');
+for(const file of [...fontPaths,'emae/entrada.css'])assert(fs.existsSync(file),'Falta o arquivo '+file);
 const out=process.env.RA01_OUT||'/tmp/ra01-a2';
 fs.mkdirSync(out,{recursive:true});
 const origin='https://ra01.invalid';
@@ -91,6 +97,10 @@ async function setup(browser,config){
     reducedMotion:'reduce',colorScheme:theme,locale:lang==='en'?'en-US':'pt-BR'});
   page.setDefaultTimeout(4500);
   const errors=[];
+  page.on('requestfailed',req=>{
+    const url=new URL(req.url());
+    if(url.origin===origin&&req.resourceType()==='font')errors.push('Fonte ausente '+url.pathname);
+  });
   page.on('pageerror',e=>{errors.push(e.message); console.error(e.stack?.slice(0,480))});
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
