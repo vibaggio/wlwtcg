@@ -103,6 +103,7 @@ module.exports=async function testEquilibrio(browser){
   assert.equal(await q('#hand [data-id]').count(),5);
   await q('#setup').tap();await q('#mineOnly').uncheck();await q('#cancel').tap();
   await q('#demoHospital').tap();
+  await q('#discardGame').tap();
   await q('#lockHand').tap();
   assert.equal(await q('#hand [data-id="43"] .eq-print[data-frame=atlas][data-style=common_frame]').count(),1);
   for(const [j,id] of [43,91,78,43,68,93].entries()){
