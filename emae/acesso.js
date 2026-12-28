@@ -79,9 +79,9 @@
       h('div',{className:'ea-control'},
         icon(secret?'lock':kind==='email'?'mail':'user'),
         h('input',{id:field,name:id,type:secret&&visible?'text':kind,value,onChange:e=>change(e.target.value),
-          autoComplete,autoCapitalize:'none',spellCheck:false,required:kind!=='text',placeholder}),
+          autoComplete,autoCapitalize:'none',spellCheck:false,required:true,placeholder}),
         secret && h('button',{type:'button',className:'ea-eye','aria-label':action+' '+target,
-          'aria-controls':field,onClick:()=>setVisible(!visible)},icon(visible?'hide':'eye'))));
+          'aria-controls':field,'aria-pressed':visible,onClick:()=>setVisible(!visible)},icon(visible?'hide':'eye'))));
   }
   function Terms({lang,LegalContent}) {
     const ref = React.useRef(null);
@@ -121,8 +121,8 @@
         : t('Para entrar pela primeira vez, abra o link de confirmação no seu e-mail. Se a mensagem não chegar, confira a pasta de spam.',
             'Open the link in your confirmation email before signing in for the first time. If you can’t find it, check your spam folder.');
       return h(Layout,layout,
-        h('h1',{ref:heading,tabIndex:-1},t('Confira seu e-mail','Check your email')),
-        h('p',{className:'ea-intro',role:'status'},help),
+        h('h1',{ref:heading,tabIndex:-1,'aria-describedby':'ea-inbox-help'},t('Confira seu e-mail','Check your email')),
+        h('p',{id:'ea-inbox-help',className:'ea-intro',role:'status'},help),
         link(h(React.Fragment,null,t('Voltar ao login','Back to sign in'),icon('next')),()=>changeMode('login'),{className:'ea-submit'}),
         h('p',{className:'ea-switch'},link(t('Usar outro e-mail','Use another email'),()=>{
           props.setEmail('');

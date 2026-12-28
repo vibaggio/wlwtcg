@@ -43,7 +43,7 @@ function packs(){
   if(name==='app_shop_offer'){
    const stock={daily:fixture.paid?0:Math.max(0,2-used.size),days:fixture.days,bonus:fixture.bonus,
     clock:new Date().toISOString(),reset:new Date(Date.now()+3600000).toISOString()};
-   return {data:{eligible:true,product:id,version:'test',price:args.p_free?0:50,stock:args.p_free?stock:undefined}};
+   return {data:{eligible:args.p_free||!fixture.closed,product:id,version:'test',price:args.p_free?0:50,stock:args.p_free?stock:undefined}};
   }
   if(name==='app_free_pack_today')return {data:!!fixture.paid};
   if(name==='app_next_free_pack')return {data:new Date(Date.now()+3600000).toISOString()};
@@ -292,6 +292,12 @@ async function test(){
     await q('.ea-tabs').getByRole('button',{name:'Início',exact:true}).click();
     await store();await language('EN');
     await q('.wl-shop-header h2').filter({hasText:'Pack shop'}).waitFor();
+    await page.evaluate(()=>{fixture.closed=true;window.dispatchEvent(new Event('focus'))});
+    await q('.ea-pack-wait time').filter({hasText:'Brasília'}).waitFor();
+    assert.equal(await q('.wl-pack-details input').count(),0);
+    assert.equal(await q('.wl-pack-details>button').textContent(),'View collection');
+    assert.deepEqual(await page.evaluate(()=>orders),[]);
+    await page.evaluate(()=>{fixture.closed=false;window.dispatchEvent(new Event('focus'))});
     await q('.wl-pack-details input').fill('2');
     assert.match(await q('.wl-pack-details>button').textContent(),/100 coins/);
     for(const w of [320,390,850,851,1366]){await fit(w);await shot('paid-en'+w)}

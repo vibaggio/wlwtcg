@@ -24,11 +24,16 @@ async function lostQuizResult(browser){
          const QuizDuel=()=>null,WeeklyFieldCase=()=>null,RewardReceipt=({coins,petals})=>'reward '+coins+' / '+petals;
          const headerPhotos=[null,{preview:'/pic'}],FieldRewards={notify(){}};
          window.finishCalls=[];window.rounds=0;
-         const db={rpc:async(name,args)=>{
+         const db={from:table=>{
+           const query={select:()=>query,eq:(key,v)=>{query[key]=v;return query},order:()=>query,
+             limit:async()=>table==='pack_openings'&&query.user_id==='alpha'&&query.source==='quiz_reward'
+               ?{data:[{opened_at:new Date().toISOString()}]}:{data:[]}};
+           return query;
+         },rpc:async(name,args)=>{
            if(name==='app_open_quiz_question'){
              rounds++;
              return {data:{session_id:'session-test',question_id:'q'+args.p_position,
-               question_text:'Question',total:5,remaining_ms:25000,options:[{option_id:'opt',option_text:'Answer'}]}};
+               question_text:'Question',species:args.p_position===1?'Ánswer':'Capivara',total:5,remaining_ms:25000,options:[{option_id:'opt',option_text:'Answer'}]}};
            }
            if(name==='app_answer_quiz')return {data:{correct:true,correct_option_id:'opt'}};
            if(name==='app_finish_quiz_receipt'){
@@ -49,7 +54,11 @@ async function lostQuizResult(browser){
      await mount('alpha');
      await button(en?'Start quiz':'Iniciar quiz').click();
      for(let n=1;n<=5;n++){
+       await page.locator('.opt').waitFor();
+       const species=page.getByText(n===1?'Ánswer':'Capivara',{exact:true});
+       assert.equal(await species.count(),n===1?0:1);
        await page.locator('.opt').click();
+       await species.waitFor();
        await button(n===5?(en?'See result':'Ver resultado'):(en?'Next':'Próxima')).click();
      }
      await recover.waitFor();
@@ -62,6 +71,7 @@ async function lostQuizResult(browser){
      await page.evaluate(()=>window.online=true);
      await recover.evaluate(b=>{b.click();b.click()});
      await page.getByText('reward 30 / 2',{exact:true}).waitFor();
+     await page.getByText(en?/One pack per day/:/um pacote por dia/).waitFor();
      assert.deepEqual(await page.evaluate(()=>[finishCalls,rounds,sessionStorage.length]),[['session-test'],0,0]);
      await mount('alpha');
      await button(en?'Start quiz':'Iniciar quiz').waitFor();

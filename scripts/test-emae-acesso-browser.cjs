@@ -193,7 +193,9 @@ async function test(){
     assert.deepEqual(await calls(),[]);
     await typeEmail();
     await q('#ea-password').fill(password);
+    assert.equal(await button('Mostrar senha').getAttribute('aria-pressed'),'false');
     await button('Mostrar senha').click();
+    assert.equal(await button('Ocultar senha').getAttribute('aria-pressed'),'true');
     assert.equal(await q('#ea-password').getAttribute('type'),'text');
     await button('Ocultar senha').click();
     assert.equal(await q('#ea-password').getAttribute('type'),'password');
@@ -212,6 +214,7 @@ async function test(){
     assert.equal(await q('.err').count(),0);
     assert.equal(await q('#ea-email').inputValue(),email);
     assert.equal(await q('#ea-password').inputValue(),'');
+    assert.ok(await q('#ea-player').evaluate(el=>el.required));
     await q('#ea-player').fill(player);
     await q('#ea-password').fill(password);
     await q('#ea-repeat').fill('diferente');
@@ -228,6 +231,8 @@ async function test(){
       options:{data:{username:player},emailRedirectTo:origin+'/'}}});
     assert.equal(await button('Criar conta').count(),0);
     const signupNotice=page.getByRole('status');
+    assert.equal(await signupNotice.getAttribute('id'),'ea-inbox-help');
+    await page.locator('h1[aria-describedby="ea-inbox-help"]:focus').waitFor();
     assert.match(await signupNotice.innerText(),/link de confirmação.*spam/);
     await button('English').click();
     assert.match(await signupNotice.innerText(),/confirmation email.*spam/);
