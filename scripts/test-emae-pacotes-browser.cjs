@@ -189,7 +189,8 @@ async function test(){
     tab.on('pageerror',e=>errors.push(e.message));
     await routeApp(tab,writes,packs);
     await tab.goto(origin+'?login&arrival');
-    await tab.getByText('Manter meu visual',{exact:true}).click();
+    // The second tab resumes the first tab's saved step.
+    if(tab===a)await tab.getByText('Manter meu visual',{exact:true}).click();
     await tab.locator('[data-arrival-stage="2"]').waitFor();
    }
    await a.getByText('Receber 1.000 moedas',{exact:true}).click();
