@@ -52,6 +52,7 @@ async function test(){
   await settle();
   assert.match(await page.title(),/Ema'ẽ/);
   assert.equal(await one('header .brand').textContent(),"Ema'ẽ");
+  assert.equal(await one('#final small').textContent(),'Alfa fechado · Em fase de testes');
   const authors=await page.evaluate(()=>landingGalleryCards.map(card=>card.photographer));
   assert.equal(await one('#capa h1').textContent(),'que tudo aquilo que a gente coleciona aqui, continue vivo lá fora');
   assert.equal(await page.locator('#bylines figure').count(),3);
@@ -151,6 +152,8 @@ async function test(){
   await page.getByRole('link',{name:'Voltar ao login'}).click();
   await page.getByRole('link',{name:'Cadastre-se'}).click();
   await page.getByRole('button',{name:'Criar conta'}).waitFor();
+  assert.deepEqual(await page.locator('.auth form input').evaluateAll(fields=>fields.map(f=>f.name)),
+    ['player','email','password','repeat']);
   assert.equal(await page.locator('.auth input[type=password]').count(),2);
   await page.getByRole('link',{name:/Voltar/}).click();
   await start();
@@ -158,6 +161,7 @@ async function test(){
   await click('#theme');
   await rivers(true);
   await contact(true);
+  assert.equal(await one('#final small').textContent(),'Closed alpha · Testing in progress');
   await login('.play-now','Back');
   assert.equal(await one('.play-now').textContent(),'Play now');
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark');

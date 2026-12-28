@@ -187,7 +187,7 @@ const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44
         <p>${t('Se puder, diga em que tela estava e o que tentou fazer. Isso já ajuda muito.','If you can, include the screen you were on and what you tried to do. That really helps.')}</p>
         <p>${t('Nesta etapa, o jogo é para quem tem 18 anos ou mais.','At this stage, the game is for people aged 18 or older.')}</p>
         <button class="under" data-act="login">${t('Entrar ou consultar os termos','Sign in or read the terms')}</button>
-      </aside>`:`<small>${t("Alfa fechado · Acesso por convite","Closed alpha · By invitation only")}</small>`}
+      </aside>`:`<small>${t("Alfa fechado · Em fase de testes","Closed alpha · Testing in progress")}</small>`}
 
       <details id="privacidade"><summary>${t('Acesso e privacidade','Access and privacy')}</summary><p>${privacy()}</p></details>
       <a class="under" href="#inicio">${t('Voltar ao topo','Back to top')}</a>

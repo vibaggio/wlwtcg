@@ -227,6 +227,11 @@ async function test(){
     assert.deepEqual((await calls()).at(-1),{name:'signup',args:{email,password,
       options:{data:{username:player},emailRedirectTo:origin+'/'}}});
     assert.equal(await button('Criar conta').count(),0);
+    const signupNotice=page.getByRole('status');
+    assert.match(await signupNotice.innerText(),/link de confirmação.*spam/);
+    await button('English').click();
+    assert.match(await signupNotice.innerText(),/confirmation email.*spam/);
+    await button('Português').click();
     await shot('signup-result');
     await link('Voltar ao login').click();
     assert.equal(await q('#ea-password').inputValue(),'');

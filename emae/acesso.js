@@ -118,8 +118,8 @@
       const help = forgot
         ? t('Se houver uma conta com esse e-mail, você receberá um link para criar uma nova senha.',
             'If an account uses this email, you will receive a link to set a new password.')
-        : t('Se receber uma mensagem de confirmação, abra o link antes de entrar no jogo.',
-            'If you receive a confirmation email, open the link before signing in.');
+        : t('Para entrar pela primeira vez, abra o link de confirmação no seu e-mail. Se a mensagem não chegar, confira a pasta de spam.',
+            'Open the link in your confirmation email before signing in for the first time. If you can’t find it, check your spam folder.');
       return h(Layout,layout,
         h('h1',{ref:heading,tabIndex:-1},t('Confira seu e-mail','Check your email')),
         h('p',{className:'ea-intro',role:'status'},help),
