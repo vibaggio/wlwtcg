@@ -4,7 +4,7 @@ function mock(){
  const api=supabase.createClient(),call=api.rpc,query=api.from;
  api.auth.getSession=async()=>({data:{session:{user:{id:'fixture'},access_token:'local'}}});
  const d=window.garden={currency:'petals',balance:940,camera:true,canBuy:true,showShop:true,progress:{capivara:[0,1],borboletas:[3,3],onca:[1,6],insetos:[3,3],olhar:[3,3],aguape:[2,3]},insects:[true,true,true],prints:1,prices:{},wear:{frame:'mata',title:'olhar',effect:'vaga-lumes',stamp:'insetos'},owned:{'vaga-lumes':1,mata:3,olhar:1,insetos:1,borboletas:1},biomes:{mata:{pasted:17,total:32},cerrado:{pasted:2,total:39},pantanal:{pasted:2,total:34}}};
- d.fieldEdition=1;
+ d.fieldEdition=1;d.riverEdition=1;
  for(const id of ['ipe','igapo','luar','flor','onda','astro','tucano','lontra','sapo'])d.progress['sol-'+id]=[0,1];
  const events=window.payments=[];
  const character={body:'fem',mao:'camera',cabeca:'chapeu',outfit:'colete',skin:5,hair:'castanho',hairstyle:'trancas',scene:2};
@@ -16,6 +16,7 @@ function mock(){
   if(name==='app_field_rewards'){
    const {p_item:k,p_price:price,p_action:verb}=args;
    const fees={camera:150,frame:180,effect:200,cover:250,display:220,opening:300,mat:350,reaction:120};
+   for(const id of EmaeRios.ids)d.progress[id]=[0,2];
    for(const entry of Object.values(FieldRewards.entries))if(!entry.go&&d.showShop)d.prices[entry.id]=fees[entry.slot];
    if(verb==='buy_petals'){
     events.push(k);await new Promise(r=>setTimeout(r,100));
@@ -54,7 +55,7 @@ function mock(){
  }
  await page.setViewportSize({width:390,height:812});
  const all=new Set();
- for(let i=0;i<11;i++){
+ for(let i=0;i<12;i++){
    await tab(i);const list=await q('.fr-grid:first-of-type button').count();
    const ids=await q('.fr-scroll>.fr-grid button').evaluateAll(btns=>btns.map(e=>e.dataset.item));
    for(const id of ids){
@@ -73,11 +74,13 @@ function mock(){
     if(['insetos','revelacao','herbario','cam-cobre'].includes(id))await shot(id);
    }
  }
- assert.equal(all.size,67);
+ assert.equal(all.size,81);
+ assert.equal([...all].filter(k=>k.startsWith('rio-')).length,14);
+ assert.equal(await page.evaluate(()=>FieldRewards.stock(garden).filter(e=>e.id.startsWith('rio-')).length),4);
  assert.equal(all.has('sol-astro'),false);
  assert.equal([...all].filter(k=>k.startsWith('sol-')).length,11);
  assert.equal(await page.evaluate(()=>FieldRewards.stock(garden).filter(e=>e.id.startsWith('sol-')).length),3);
- assert.equal([...all].filter(k=>!k.startsWith('g27')&&!k.startsWith('sol-')).length,43);
+ assert.equal([...all].filter(k=>!k.startsWith('g27')&&!k.startsWith('sol-')&&!k.startsWith('rio-')).length,43);
  assert.equal(await page.evaluate(()=>Object.values(FieldRewards.entries).filter(e=>e.id.startsWith('g27')&&e.go==='conquistas'&&!garden.prices[e.id]).length),13);
  assert.deepEqual(await page.evaluate(()=>payments),[]);
  await tab(2);await pick('chuva');await click('.fr-primary');await shot('confirm');
@@ -97,7 +100,14 @@ function mock(){
  await q('dialog .fr-details summary').first().click();await shot('profile');
  await page.keyboard.press('Escape');
  await page.evaluate(()=>{garden.showShop=false;garden.canBuy=false;garden.prices={};FieldRewards.notify()});
- await click('.crh-actions button:text-is("Recompensas")');assert.equal(await q('.fr-dialog nav button').count(),8);
+ await click('.crh-actions button:text-is("Recompensas")');assert.deepEqual(await q('.fr-dialog nav button').allTextContents(),
+  ['Visitantes','Molduras','Ambiente','Títulos','Selos','Capas','Vitrines','Aberturas','Mesas','Reações','Assinaturas']);
+ for(const [slot,free,paid] of [['Capas','rio-mapa','rio-linho'],['Mesas','rio-seis','rio-ladrilho'],['Assinaturas','rio-gota','rio-vitral']]){
+  await q('.fr-dialog nav').getByRole('button',{name:slot,exact:true}).click();
+  assert.equal(await q('[data-item='+free+']').count(),1);
+  assert.equal(await q('[data-item='+paid+']').count(),0);
+  assert.doesNotMatch(await q('.fr-story').innerText(),/Comprar por/);
+ }
  await page.keyboard.press('Escape');
  await page.setViewportSize({width:320,height:700});
  await page.evaluate(()=>{
@@ -143,6 +153,6 @@ function mock(){
  await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
  assert.equal(await buttons.count(),0);
  assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
- console.log('PASS 43 original + 13 earned + 11 visible Luz previews, 8 widths, unlock, permissions, purchase and duplicate guard, own/public appearance');
+ console.log('PASS 43 original + 13 earned + 11 visible Luz previews + 14 Rios, 8 widths, unlock, permissions, purchase and duplicate guard, own/public appearance');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

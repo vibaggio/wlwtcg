@@ -232,10 +232,10 @@ window.FieldRewardArt = (() => {
   }
 
   const visitors = {
-    capivara: capy, quati: coati, coruja: owl, onca: jaguar,
+    ...window.EmaeRios?.visitors, capivara: capy, quati: coati, coruja: owl, onca: jaguar,
     'beija-flor': hummingbird, borboletas: butterfly
   };
-  const effects = ['chuva', 'folhas', 'neblina', 'vaga-lumes'];
+  const effects = ['chuva', 'folhas', 'neblina', 'vaga-lumes', ...(window.EmaeRios?['rio-vento','rio-sol']:[])];
   const poses = new Map();
   function sprite(kind, pose=0, warm=false) {
     const key = kind + '/' + pose + (warm ? '/orange' : '');
@@ -258,7 +258,7 @@ window.FieldRewardArt = (() => {
     const blink=(t+1.35)%4.3<.16;
     let pose=0;
     switch(kind) {
-      case 'capivara': pose=Number(blink); break;
+      case 'rio-ra': case 'rio-mirim': case 'capivara': pose=Number(blink); break;
       case 'quati': pose=blink?3:angle>.58?1:angle<-.58?2:0;break;
       case 'onca': pose=blink?2:angle>.4?1:0;break;
       case 'coruja': pose=blink?3:sin(t*.95)>.82?1:sin(t*.95)<-.82?2:0;break;
@@ -310,6 +310,7 @@ window.FieldRewardArt = (() => {
   }
 
   function weather(ctx,kind,t,w,h,icon=false) {
+    if(kind.startsWith('rio-'))return EmaeRios.weather(ctx,kind,t,w,h,icon);
     const dots=icon?7:30;
     if (kind==='vaga-lumes') {
       for (let i=0;i<dots;i++) {
@@ -442,7 +443,7 @@ window.FieldRewardArt = (() => {
         document.removeEventListener('visibilitychange',schedule);
       };
     },[animal,sky,still]);
-    const ground=['capivara','quati','onca'].includes(animal);
+    const ground=['capivara','quati','onca','rio-ra','rio-mirim'].includes(animal);
     return h('canvas',{ref,className:'fra-scene'+(ground?' fra-ground':animal&&animal!=='borboletas'?' fra-wing':''),'aria-hidden':true});
   }
 
@@ -571,6 +572,7 @@ window.FieldRewardArt = (() => {
       shape('M-10 8C-15 -6 -2 -16 7 -7C16 1 4 14 -4 6 C-9 1 -4 -6 2 -4 C6 -1 3 4 0 2','#ffc96e','#783c26',2.5)));
   }
   function Frame({frame,stage=1,still=false}) {
+    if(window.EmaeRios&&['rio-pinta','rio-vitral'].includes(frame))return h(EmaeRios.Frame,{frame});
     if(window.EmaeCyclePrizes?.has(frame)&&frame.includes('-f'))return h(EmaeCyclePrizes.Frame,{frame,still});
     if(frame==='g27frame'&&window.EmaeGuardianArt)return h(EmaeGuardianArt.Frame,{stage});
     if (!Object.hasOwn(themes,frame))return null;
@@ -813,6 +815,10 @@ window.FieldRewardArt = (() => {
       strokeLinecap:'round',strokeLinejoin:'round'},draw(item,type));
   }
   function Icon({item,stage=1}){
+    if(item?.startsWith('rio-')&&window.EmaeRios){
+      if(item==='rio-pinta'||item==='rio-vitral')return h('span',{className:'fra-icon'},h(Frame,{frame:item}));
+      if(!effects.includes(item)&&!Object.hasOwn(visitors,item))return h(EmaeRios.Icon,{item});
+    }
     if(item?.startsWith("sol-")&&window.EmaeLuz)return h(EmaeLuz.Icon,{item});
     if(window.EmaeCyclePrizes?.has(item))return h(EmaeCyclePrizes.Icon,{item});
     if(/^g27(?:frame|(?:title|pin)[1-5]|cup[12])$/.test(item)&&window.EmaeGuardianArt)return h(EmaeGuardianArt.Icon,{item,stage});
