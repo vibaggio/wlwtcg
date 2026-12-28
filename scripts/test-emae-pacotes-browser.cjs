@@ -21,7 +21,10 @@ function packs(){
    if(name==='app_alpha_legal')return {data:{ready:true,version:args.p_version,digest:args.p_digest,
     documents:['terms','privacy_notice','confidentiality'],complete:true,play:true}};
    if(name==='app_my_access')return {data:{alpha_authorized:true,show_purchases:true,allow_purchases:true}};
-   if(name==='app_my_summary')return {data:[{total_cards:0}]};
+   if(name==='app_my_summary'){
+    if(sessionStorage.failSummary)return {data:null,error:{message:'offline'}};
+    return {data:[{total_cards:0}]};
+   }
    if(name==='app_alpha_status')return {data:{claimed:!!localStorage.gift,reward_coins:1000}};
    if(name==='app_claim_alpha_welcome'){
     localStorage.gift=String(Number(localStorage.gift||0)+1);
@@ -81,11 +84,28 @@ async function test(){
    await arrival.getByText('Receber 1.000 moedas',{exact:true}).click();
    await q('[data-arrival=packs] .ea-pack-stock').waitFor();
    await q('[data-arrival-stage="3"]').waitFor();
-   await arrival.reload();
+   // Hold the shop script until the restored session starts its checks.
+   const shop=/\/shop-and-album\.js\?/;
+   let release;
+   const gate=new Promise(resolve=>{release=resolve});
+   await arrival.route(shop,async route=>{await gate;await route.fallback()},{times:1});
+   await arrival.reload({waitUntil:'commit'});
+   try{
+    await q('[data-arrival=check]').waitFor();
+    assert.equal(await arrival.evaluate(()=>typeof shopPendingOrder),'undefined');
+   }finally{release()}
    await q('[data-arrival=packs] .ea-pack-stock').waitFor().catch(async err=>{
     console.log(edition,errors,await arrival.evaluate(()=>document.body.innerText.slice(0,180)));throw err;
    });
    assert.equal(await arrival.evaluate(()=>localStorage.gift),'1');
+   await arrival.evaluate(()=>{sessionStorage.failSummary='1'});
+   await arrival.reload();
+   await q('[data-arrival=retry]').waitFor();
+   assert.deepEqual(await arrival.evaluate(()=>[localStorage.gift,orders.length]),['1',0]);
+   await arrival.evaluate(()=>{delete sessionStorage.failSummary});
+   await arrival.getByRole('button',{name:'Tentar de novo',exact:true}).click();
+   await q('[data-arrival=packs] .ea-pack-stock').waitFor();
+   assert.deepEqual(await arrival.evaluate(()=>[localStorage.gift,orders.length]),['1',0]);
    assert.equal(await q('.wl-pack-locked,input[type=number]').count(),0);
    await q('.wl-pack-details>button').click();
    await q('.wl-envelope-trigger').click();
