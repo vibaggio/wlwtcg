@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e79954"/><stop offset=".55" stop-color="#ffe8a1"/><stop offset="1" stop-color="#68ab96"/></linearGradient>
+ <g id="bloom"><path fill="#d7811e" d="M-36 3Q-39-12-19-15Q-9-27 4-17Q25-23 28-10Q43-3 31 10Q27 22 8 17Q0 27-14 15Q-35 21-36 3"/><path fill="#ffd342" d="M-41-4Q-36-20-24-15Q-20-27-8-20Q0-33 13-23Q29-25 29-12Q44-10 31 3L22 1Q17 14 2 6Q-8 18-23 7Q-43 8-41-4"/><path d="M-33-7l8-2m1-7 9 2m6 6 6-6m5-6 6 2m10 4 5 3M7 1l6-4m-33 5 4-3" stroke="#fff0a5" stroke-width="4" stroke-linecap="round"/></g>
+ <g id="ipe"><path fill="#523629" d="M7 270Q34 200 38 134L12 90 1 84 0 73 16 79 32 99 24 47 29 51 48 124 68 88 55 39 62 41 74 75 104 28 110 28 86 82 130 58 132 67 82 98 57 147 44 207 61 270Z"/><path d="M34 230L49 140 75 94 114 70M44 140L17 88" fill="none" stroke="#a7693b" stroke-width="4"/>
+ <use xlink:href="#bloom" x="12" y="69"/><use xlink:href="#bloom" x="57" y="44"/><use xlink:href="#bloom" x="127" y="51"/><use xlink:href="#bloom" x="104" y="22"/><use xlink:href="#bloom" x="26" y="16"/><use xlink:href="#bloom" x="69" y="9"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H480V270H0Z"/><circle cx="307" cy="99" r="48" fill="#fff4c4"/>
+<path fill="#b59962" d="M0 125Q90 98 151 143T297 146L480 85V270H0Z"/><path fill="#547863" d="M0 169Q90 191 187 161T374 155L480 132V270H0Z"/>
+<path fill="#265344" d="M0 148Q74 179 163 198T349 185L480 146V270H0Z"/>
+<use xlink:href="#ipe"/><use xlink:href="#ipe" transform="translate(480 0) scale(-.8 1.08)"/>
+<path fill="#143d35" d="M0 209Q66 235 136 230T291 245T480 210V270H0Z"/>
+<path stroke="#ffd250" stroke-linecap="round" stroke-width="5" d="M17 131l4 5m55-11 5-6m16 60 5 2m16-74 4 2m24-29 3 1m288 42-3 5m21 24 4 4M14 233l7-1m56 7 10 2m20-15 6 3m40 17 6 1m170-1 4-1m65-19 7 2m56 17 8-2"/>
+<path stroke="#563d30" fill="none" stroke-width="2.5" d="M210 52q8-2 15 5 3-9 12-11m9-16q7 0 10 4 4-7 9-7"/>
+</svg>
