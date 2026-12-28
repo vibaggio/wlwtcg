@@ -149,11 +149,23 @@ module.exports=async function auditFaces(browser){
   // Espelha o cabeçalho de fontes do site também no iframe de origem opaca.
   await page.route('**/*.woff',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'font/woff',
    path:path.join(__dirname,'..',new URL(route.request().url()).pathname)}));
-  await page.goto(origin+'/?modo=equilibrio');
+  // Em rede lenta o cabeçalho pode chegar antes de mesa.js.
+  let release;
+  const gate=new Promise(resolve=>{release=resolve});
+  await page.route('**/equilibrio/mesa.js*',async route=>{
+   await gate;
+   await route.fallback();
+  });
+  await page.goto(origin+'/?modo=equilibrio',{waitUntil:'domcontentloaded'});
   await page.locator('.wl-welcome-dialog').waitFor();await page.keyboard.press('Escape');
   const board=page.frameLocator('.ea-equilibrio iframe');
   const pick=s=>board.locator(s);
-  await pick('#setup').waitFor();
+  try{
+   await pick('#setup').waitFor();
+   assert.ok(await pick('#setup').isDisabled(),'Não perder o primeiro toque enquanto a mesa carrega');
+  }finally{release()}
+  await pick('html[data-ready="true"]').waitFor({state:'attached'});
+  assert.ok(await pick('#setup').isEnabled());
   await pick('#setup').click();
   await pick('#area').selectOption('flores');
   const group=pick('#pool .eq-print');
