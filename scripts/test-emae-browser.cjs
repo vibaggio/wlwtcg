@@ -5,9 +5,75 @@ const fs=require('node:fs'),path=require('node:path');
 const repo=path.resolve(__dirname,'..'), origin='https://wildlens.test';
 const html=fs.readFileSync(path.join(repo,'index.html'),'utf8');
 const out=process.env.WL_ARTIFACTS;
+async function lostQuizResult(browser){
+ const raw=fs.readFileSync(path.join(repo,'app.min.js'),'utf8');
+ const quiz=raw.slice(raw.indexOf('function QuizTab('),raw.indexOf('function AchievementsTab('));
+ assert.ok(quiz.startsWith('function QuizTab('));
+ for(const lang of ['pt','en']){
+   const page=await browser.newPage({viewport:{width:320,height:640}});
+   page.setDefaultTimeout(4500);
+   try{
+     const en=lang==='en';
+     await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));
+     async function mount(user){
+       await page.goto(origin+'/quiz');
+       for(const file of ['react-18.3.1/react.production.min.js','react-dom-18.3.1/react-dom.production.min.js'])
+         await page.addScriptTag({path:path.join(repo,'assets/runtime',file)});
+       await page.addScriptTag({content:`
+         const {useState,useEffect,useRef}=React;
+         const QuizDuel=()=>null,WeeklyFieldCase=()=>null,RewardReceipt=({coins,petals})=>'reward '+coins+' / '+petals;
+         const headerPhotos=[null,{preview:'/pic'}],FieldRewards={notify(){}};
+         window.finishCalls=[];window.rounds=0;
+         const db={rpc:async(name,args)=>{
+           if(name==='app_open_quiz_question'){
+             rounds++;
+             return {data:{session_id:'session-test',question_id:'q'+args.p_position,
+               question_text:'Question',total:5,remaining_ms:25000,options:[{option_id:'opt',option_text:'Answer'}]}};
+           }
+           if(name==='app_answer_quiz')return {data:{correct:true,correct_option_id:'opt'}};
+           if(name==='app_finish_quiz_receipt'){
+             finishCalls.push(args.p_session);
+             if(!window.online)throw Error('response lost');
+             return {data:[{correct_count:5,total_questions:5,score:50,education_points_gained:50,reward_currency:30,reward_petals:2}]};
+           }
+           return {data:null};
+         }};
+       `+quiz+`
+         ReactDOM.createRoot(document.querySelector('#root')).render(React.createElement(QuizTab,{
+           userId:${JSON.stringify(user)},lang:${JSON.stringify(lang)},onChanged:()=>{}
+         }));
+       `});
+     }
+     const button=name=>page.getByRole('button',{name,exact:true});
+     const recover=button(en?'Retrieve result':'Recuperar resultado');
+     await mount('alpha');
+     await button(en?'Start quiz':'Iniciar quiz').click();
+     for(let n=1;n<=5;n++){
+       await page.locator('.opt').click();
+       await button(n===5?(en?'See result':'Ver resultado'):(en?'Next':'Próxima')).click();
+     }
+     await recover.waitFor();
+     assert.deepEqual(await page.evaluate(()=>finishCalls),['session-test']);
+     await mount('beta');
+     await button(en?'Start quiz':'Iniciar quiz').waitFor();
+     assert.equal(await recover.count(),0);
+     await mount('alpha');
+     await recover.waitFor();
+     await page.evaluate(()=>window.online=true);
+     await recover.evaluate(b=>{b.click();b.click()});
+     await page.getByText('reward 30 / 2',{exact:true}).waitFor();
+     assert.deepEqual(await page.evaluate(()=>[finishCalls,rounds,sessionStorage.length]),[['session-test'],0,0]);
+     await mount('alpha');
+     await button(en?'Start quiz':'Iniciar quiz').waitFor();
+     assert.equal(await recover.count(),0);
+   }finally{await page.close()}
+ }
+ console.log('PASS Quiz lost receipt, reload, other profile, double click, original rewards PT/EN');
+}
 async function test(){
  const browser=await chromium.launch({headless:true});
  try{
+  await lostQuizResult(browser);
   const page=await browser.newPage({reducedMotion:'reduce',viewport:{width:1366,height:850}});
   page.setDefaultTimeout(6500);
   const errors=[],writes=[],games=[];
