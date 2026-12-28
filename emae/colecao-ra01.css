@@ -1,0 +1,63 @@
+/* RA01 • Somente a tela de coleção com o módulo carregado. */
+#root .wl-book main[data-view=colecao] .wl-collection-view[data-organize] {
+  gap:8px;
+  & .wl-collection-view-head {gap:8px; align-items:center}
+  & .ep-title {gap:6px 10px}
+  & .ep-title h1 {margin-right:auto}
+  & .ep-title > button, & .ea-collection-error button {
+    display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+    font:700 .92rem/1.2 var(--ea-sans); gap:6px; padding:8px 12px;
+    color:var(--ea-ink); background:var(--ea-panel); border:1px solid var(--ea-line);
+    border-radius:14px; box-shadow:none; white-space:normal; overflow-wrap:anywhere;
+  }
+  & .ep-title > button:hover {background:var(--ea-tint)}
+  & button.ea-organize[aria-expanded=true], & .ea-collection-error button {
+    background:var(--ea-ink); color:var(--ea-paper);
+  }
+  & .ea-organize span {
+    border-radius:50%; background:var(--ea-ink); color:var(--ea-paper);
+    font-size:.82rem; min-width:1.5em; line-height:1.5;
+  }
+  & .ea-organize[aria-expanded=true] span {background:var(--ea-paper); color:var(--ea-ink)}
+  & .wl-collection-page {gap:8px}
+  & .wl-collection-panel {grid-template-columns:minmax(0,1fr); gap:8px}
+  & .wl-collection-panel > :is(.wl-rarity-legend,.wl-collection-filters,.ea-card-tools,.wl-collection-toolbar) {
+    grid-column:1/-1; grid-row:auto; min-width:0;
+  }
+  & .wl-collection-panel > .ea-card-tools {margin:0; gap:6px}
+  & .wl-collection-panel .ea-card-tools input {flex:1 1 9rem; min-height:46px}
+  & .wl-collection-panel .ea-card-tools [role=group] {flex:0 1 auto}
+  & .wl-collection-panel .ea-card-tools button {min-height:44px; white-space:normal}
+  & .wl-collection-panel .wl-collection-cards.grid {margin-top:2px}
+  & .wl-collection-panel > .wl-collection-toolbar button,
+  & .wl-collection-panel > .wl-collection-bulk button {min-height:44px; white-space:normal}
+  & :is(.ea-organize,.ep-launch,.selcard,.ea-collection-error button,.wl-collection-cards > [role=button],summary):focus-visible {
+    outline:3px solid var(--ea-focus); outline-offset:2px;
+  }
+  & .eq-library summary, & .wl-rarity-legend summary {min-height:44px; white-space:normal}
+  & .wl-collection-goal strong, & .cs-profile summary {overflow-wrap:anywhere}
+  & .ea-collection-error {color:var(--ea-ink); font:400 1rem/1.4 var(--ea-sans)}
+  &[data-organize=closed] {
+    & > .eq-library, & .wl-collection-page > :is(.cs-profile,.wl-collection-goal),
+    & .wl-collection-panel > :is(.wl-rarity-legend,.wl-collection-filters),
+    & .wl-collection-panel:not(:has(> .wl-collection-bulk)) > .wl-collection-toolbar {display:none!important}
+  }
+}
+@media(max-width:850px){
+  #root .wl-book[data-handheld=true] main[data-view=colecao]:has(.wl-collection-view[data-organize]) {
+    & > .ea-destinations.ea-segments {margin-bottom:6px}
+    & .wl-collection-view[data-organize] {
+      gap:6px;
+      & .wl-collection-view-head {gap:6px}
+      & .ep-title {width:100%; gap:6px}
+      & .ep-title h1 {
+        position:absolute; width:1px; height:1px; margin:-1px; padding:0;
+        clip-path:inset(50%); overflow:hidden; white-space:nowrap;
+      }
+      & .ep-title > button {flex:1 1 auto; padding:7px; font-size:.875rem}
+      & .notebook-view-switch {width:100%; padding:3px; margin:0}
+      & .notebook-view-switch button {white-space:normal; flex:1 1 auto}
+      & .wl-collection-panel {gap:6px}
+    }
+  }
+}
