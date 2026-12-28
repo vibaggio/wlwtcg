@@ -88,12 +88,16 @@
     const en = lang==='en';
     const title = en?'Terms of Use and Privacy Policy':'Termos de Uso e Política de Privacidade';
     return h(React.Fragment,null,
-      h('button',{type:'button',className:'ea-terms','aria-haspopup':'dialog',onClick:()=>ref.current.showModal()},icon('book'),title),
+      h('button',{type:'button',className:'ea-terms','aria-haspopup':'dialog',onClick:()=>{
+        const dialog=ref.current;
+        dialog.showModal();
+        dialog.querySelector('.ea-document').scrollTop=0;
+      }},icon('book'),title),
       h('dialog',{ref,'aria-labelledby':'ea-terms-title'},
         h('div',{className:'ea-dialog-head'},
           h('h2',{id:'ea-terms-title'},title),
           h('button',{type:'button',className:'ea-circle','aria-label':en?'Close':'Fechar',onClick:()=>ref.current.close()},icon('close'))),
-        h('div',{className:'ea-document',tabIndex:0},h(LegalContent,{lang}))));
+        h('div',{className:'ea-document',role:'region','aria-labelledby':'ea-terms-title',tabIndex:0},h(LegalContent,{lang}))));
   }
   function Access(props) {
     const {lang,mode,changeMode,busy,error,message,submit,LegalContent} = props;

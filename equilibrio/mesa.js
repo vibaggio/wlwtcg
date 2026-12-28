@@ -761,4 +761,5 @@ el('mesa').onclick=e=>{
 el('seed').value=randomSeed()
 el('begin').click()
 document.documentElement.dataset.ready='true'
+el('setup').disabled=false
 if(window.parent!==window)window.parent.postMessage('emae-equilibrio-ready','*')

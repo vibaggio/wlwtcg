@@ -23,6 +23,10 @@ function journey(){
  const cards=()=>flow.full?Array.from({length:35},(_,k)=>card([0,5,2,1,7][k%5],k)):flow.opened?pack():[];
  client.from=table=>{
   const q=from(table);
+  if(table==='v_card_full'&&flow.readError){
+   q.then=(resolve,reject)=>Promise.resolve({data:null,error:{message:'offline'}}).then(resolve,reject);
+   return q;
+  }
   if(['v_card_full','pack_openings','v_species_catalog','ranked_teams'].includes(table))
    q.then=(resolve,reject)=>Promise.resolve({data:{
     v_card_full:cards(),pack_openings:flow.opened?[{id:'starter'}]:[],
@@ -127,6 +131,16 @@ async function first(browser,width){
   await q('dialog [data-act=login]').click();await q('#ea-email').waitFor();await step('login');
   await login();await q('.wl-welcome-dialog').waitFor();await step('intro');await page.keyboard.press('Escape');
   await q('main[data-view=hoje]').waitFor();await step('home');
+  await q('.nh-empty-packs').waitFor();
+  await page.evaluate(()=>{flow.readError=true;window.dispatchEvent(new Event('wl-packs-updated'))});
+  await q('.nh-retry').waitFor();
+  assert.equal(await q('.nh-empty-packs').count(),0);
+  await page.evaluate(()=>{flow.readError=false});
+  await q('.nh-retry').click();
+  await q('.nh-empty-packs').click();
+  await q('main[data-view=pacotes]').waitFor();
+  await packButton.filter({hasText:'Abrir grátis'}).waitFor();
+  assert.deepEqual((await events()).map(e=>e[0]),['login']);
   await go('colecao','Coleção','colecao');await start.waitFor();await atTop('empty');
   await start.focus();await page.keyboard.press('Enter');await q('.wl-pack-details>button:enabled').waitFor();
   assert.equal(await packButton.textContent(),'Abrir grátis');
@@ -159,6 +173,11 @@ async function first(browser,width){
   assert.deepEqual(logs.map(e=>e[0]),['login','app_shop_checkout','app_match_start',...Array(5).fill('app_match_play_receipt')]);
   assert.equal(new Set(logs[2][1]).size,5);
   assert.deepEqual(logs.slice(3).map(e=>e[1]).sort(),[...logs[2][1]].sort());
+  const discovery=q('.match-discovery-item').first();
+  await discovery.getByRole('button',{name:'Definir como objetivo'}).click();
+  await discovery.getByRole('button',{name:'Ver objetivo em Minha jornada'}).click();
+  await q('main[data-view=jornada]').waitFor();
+  assert.deepEqual(await events(),logs);
   await go('loja','Pacotes','pacotes');await q('.ea-pack-wait time').waitFor();await atTop('used');
   assert.equal(await q('.wl-pack-details input,.wl-shop-route').count(),0);
   assert.equal(await packButton.textContent(),'Ver coleção');

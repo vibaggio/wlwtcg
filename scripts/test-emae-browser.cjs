@@ -96,6 +96,32 @@ async function test(){
   await login('header .access');
   // Percorre os formulários sem enviar dados, cadastrar ou pedir e-mail.
   await page.getByRole('button',{name:'Jogar agora',exact:true}).click();
+  // Texto a 200% em 320 px, sem enviar o formulário.
+  await one('#emae-acesso h1').waitFor();
+  await page.setViewportSize({width:320,height:568});
+  const zoom=await page.addStyleTag({content:'html{font-size:200%!important}'});
+  const terms=one('#emae-acesso .ea-terms');
+  await one('#ea-email').focus();
+  for(let i=0;i<12&&!await terms.evaluate(el=>el===document.activeElement);i++)
+   await page.keyboard.press('Tab');
+  await one('#emae-acesso .ea-terms:focus-visible').waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.keyboard.press('Enter');
+  await one('#emae-acesso dialog[open] .ea-circle:focus').waitFor();
+  await page.keyboard.press('Tab');
+  const reading=one('#emae-acesso .ea-document:focus');
+  await reading.waitFor();
+  assert.ok(await reading.evaluate(el=>el.clientHeight>=150&&el.scrollWidth<=el.clientWidth+1));
+  await page.keyboard.press('PageDown');
+  await page.waitForFunction(()=>document.querySelector('#emae-acesso .ea-document').scrollTop>0);
+  await page.keyboard.press('Escape');
+  await one('#emae-acesso .ea-terms:focus').waitFor();
+  await page.keyboard.press('Enter');
+  await one('#emae-acesso dialog[open]').waitFor();
+  assert.equal(await one('#emae-acesso .ea-document').evaluate(el=>el.scrollTop),0);
+  await page.keyboard.press('Escape');
+  await zoom.evaluate(el=>el.remove());
+  await page.setViewportSize({width:1280,height:800});
   await page.getByRole('link',{name:'Esqueceu a senha?'}).click();
   await page.getByRole('button',{name:'Enviar link de redefinição'}).waitFor();
   assert.equal(await page.locator('.auth input[type=password]').count(),0);

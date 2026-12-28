@@ -59,6 +59,16 @@ function mock(){
    const ids=await q('.fr-scroll>.fr-grid button').evaluateAll(btns=>btns.map(e=>e.dataset.item));
    for(const id of ids){
     await pick(id);all.add(id);
+    if(id==='mata'){
+     await page.setViewportSize({width:320,height:780});
+     const info=q('.fr-dialog .fr-stage-info');
+     assert.match(await info.innerText(),/Faltam 7 cartas para Borboletas/);
+     await q('.fr-steps button').last().click();
+     assert.match(await info.innerText(),/Visitante · Prévia/);
+     assert.equal(await info.locator('progress').getAttribute('value'),'17');
+     assert.ok(await info.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+     await page.setViewportSize({width:390,height:812});
+    }
     assert.ok(await q('.fr-dialog .fr-story h3').textContent());
     if(['insetos','revelacao','herbario','cam-cobre'].includes(id))await shot(id);
    }

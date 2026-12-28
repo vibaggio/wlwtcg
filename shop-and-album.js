@@ -278,6 +278,9 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
  let request=await shopPendingOrder(userId);
  if(intro&&request&&!request.p_free)throw Error(t('Confira o pedido pendente na loja.','Review your pending order in the shop.'));
  setPending(request);
+ // The request must still be the one displayed when the player clicked.
+ if(request&&request.p_request!==(another===true?reveal?.requestId:pending?.p_request))
+   throw Error('shop_order_changed');
  // A stale resume button is never interpreted as consent for a new purchase.
  if(pending&&!request&&!another){await load();return}
  // A revealed receipt remains recoverable until the player leaves it or confirms a new order.
@@ -386,7 +389,7 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
    t('Comprar','Buy')+' · '+count*offer.price+' '+t('moedas','coins');
  return h('section',{className:'panel wl-shop-page wl-pack-shop','data-free-only':allowBuy?undefined:'true'},
  h('div',{className:'wl-pack-catalog',inert:reveal?'':undefined},
- h('header',{className:'wl-shop-header'},h('div',null,intro?h(React.Fragment,null,h('h2',{tabIndex:-1},t('Seus primeiros pacotes','Your first packs')),
+ h('header',{className:'wl-shop-header'},h('div',null,intro?h(React.Fragment,null,h('h2',{tabIndex:-1,'aria-describedby':'ea-arrival-progress'},t('Seus primeiros pacotes','Your first packs')),
  h('p',null,t('Abra um pacote e vire as cartas para descobrir quem chegou à sua coleção. Suas moedas ficam guardadas.','Open a pack and turn over the cards to see who joined your collection. Your coins stay yours.'))):h('h2',null,t('Loja de pacotes','Pack shop'))),showShopOptions&&onNavigate&&window.EmaeVersos&&h('button',{className:'ghost wl-shop-route',type:'button',onClick:()=>onNavigate('versos')},t('Versos de carta','Card backs')),showShopOptions&&onNavigate&&h('button',{className:'ghost wl-shop-route',type:'button',onClick:()=>onNavigate('loja')},t('Cosméticos','Cosmetics'))),
  h('div',{className:'wl-pack-shelf'},h('section',{className:'wl-pack-available','aria-labelledby':'wl-pack-available-title'},h('h3',{id:'wl-pack-available-title',className:'wl-pack-shelf-label'},waiting?t('Pacote do dia','Daily pack'):t('Disponível agora','Available now')),
  h('div',{className:'wl-pack-offer'},h('div',{className:'wl-pack-art'},h('div',{className:'wl-envelope-store'},h('img',{ref:shelfArt,src:'brand/packs/arara-fechado-v1.webp',width:560,height:909,alt:t("Pacote Ema'ẽ com uma arara-azul","Ema'ẽ pack with a hyacinth macaw"),decoding:'async',onError:e=>{e.currentTarget.hidden=true}}),h('span',{className:'wl-envelope-fallback'},"Ema'ẽ",h('small',null,t('Fauna do Brasil','Brazilian wildlife'))),typeof JournalMark==='function'&&h(JournalMark,{className:'ea-pack-band'}))),

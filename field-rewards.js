@@ -78,7 +78,7 @@ window.FieldRewards=(()=>{
   const [trailHint,hint]=useState(null);
   const [giftRead,markGiftRead]=useState(false);
   const [news,announce]=useState(''),[busy,lock]=useState(false),version=useRef(0),active=useRef(true),writing=useRef(false),history=useRef(null);
-  const [still,pause]=useState(()=>{try{return localStorage.getItem('emae-motion')==='off'}catch{return false}});
+  const [paused,pause]=useState(()=>{try{return localStorage.getItem('emae-motion')==='off'}catch{return false}});
   const t=(a,b)=>en?b:a;
   async function call(action='view',item=null,price=null){
    const write=['equip','remove','buy'].includes(action);
@@ -119,10 +119,24 @@ window.FieldRewards=(()=>{
   }
   function travel(to,id){if(to==='trilhas')hint(id);navigate(to)}
   function open(k){if(writing.current)return;fail(false);announce('');focus(k||'capivara')}
-  function motion(){pause(!still);try{localStorage.setItem('emae-motion',still?'on':'off')}catch{}}
+  const [reduced,setReduced]=useState(()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  useEffect(()=>{
+   const media=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+   if(!media)return;
+   const sync=()=>setReduced(media.matches);
+   sync();
+   if(media.addEventListener){
+    media.addEventListener('change',sync);
+    return ()=>media.removeEventListener('change',sync);
+   }
+   media.addListener?.(sync);
+   return ()=>media.removeListener?.(sync);
+  },[]);
+  const still=paused||reduced;
+  function motion(){if(reduced)return;pause(!paused);try{localStorage.setItem('emae-motion',paused?'on':'off')}catch{}}
   const wear=data?{...data.wear,stage:data.owned[data.wear.frame],avatar}: {};
   const content=globalThis.EmaeCalendar?h(EmaeCalendar.Provider,{account,lang,view,refresh,key:account},children):children;
-  return h(ctx.Provider,{value:{en,t,data,wear,open,call,reconcile,account,profile,giftRead,markGiftRead,navigate:travel,trailHint,still,motion,busy,fault}},
+  return h(ctx.Provider,{value:{en,t,data,wear,open,call,reconcile,account,profile,giftRead,markGiftRead,navigate:travel,trailHint,still,reduced,motion,busy,fault}},
     h(globalThis.EmaeMobile?.Shell||'div',{className:'wrap revista-shell wl-book','data-mat':wear.mat,'data-rest':still||undefined,
      ...(navigation?{navigation,'data-handheld':navigation.mobile}:{})},
      h(noticeContext.Provider,{value:news},globalThis.EmaeDates?h(EmaeDates.Provider,{account,view,lang,key:account},content):content),
@@ -225,7 +239,7 @@ window.FieldRewards=(()=>{
     t('Rever animação','Replay animation')));
  }
  function Gallery({initial,close,inline=false,allowed=true,outfit}){
-  const {t,en,data:d,wear,profile,navigate,call,still,motion,busy,fault}=current();
+  const {t,en,data:d,wear,profile,navigate,call,still,reduced,motion,busy,fault}=current();
   const [id,select]=useState(initial),[step,preview]=useState(0),[ask,confirm]=useState(false),[info,say]=useState('');
   const [scene,change]=useState(null),dialog=useRef(),scroller=useRef(),confirmButton=useRef();
   const {slot,name,note,go}=entries[id],own=d.owned[id]||0,using=wear[slot]===id,price=d.prices[id];
@@ -259,9 +273,14 @@ window.FieldRewards=(()=>{
   const goal=to=>({conquistas:t('Abrir Conquistas','Open Achievements'),trilhas:t('Abrir Trilhas','Open trails'),albuns:t('Abrir álbum','Open album'),quiz:t('Jogar quiz','Play quiz'),insetos:t('Ver insetos','See insects')})[to];
   const levels=plant&&h('div',{className:'fr-grow'},
     h('div',{className:'fr-steps'},steps.map((pct,i)=>button(h(React.Fragment,null,small(id,i+1),h('b',null,pct+'%')),()=>preview(i+1),
-      {key:pct,'aria-pressed':stage===i+1,'data-has':own>=i+1,'aria-label':phase[i][+en]+' '+pct+'%',disabled:ask||busy}))),
-    h('p',null,phase[stage-1][+en],stage>own?t(' · Prévia',' · Preview'):'', ' · ',plant.pasted+'/'+plant.total,t(' coladas',' pasted'),
-     own===5?t(' · Etapa final',' · Final stage'):t(' · Próxima etapa com ',' · Next stage at ')+next));
+      {key:pct,'aria-pressed':stage===i+1,'data-has':own>=i+1,'aria-label':phase[i][+en]+' '+pct+'%'+(own>=i+1?t(', obtida',', unlocked'):t(', prévia',', preview')),disabled:ask||busy}))),
+    h('div',{className:'fr-stage-info','aria-live':'polite','aria-atomic':true},
+     h('strong',null,phase[stage-1][+en],stage>own?t(' · Prévia',' · Preview'):''),
+     h('span',null,plant.pasted+' / '+plant.total,t(' coladas',' pasted')),
+     plant.total>0&&h('progress',{value:Math.min(plant.pasted,plant.total),max:plant.total,'aria-label':t('Cartas coladas','Cards pasted')}),
+     h('span',null,own===5?t('Etapa final','Final stage'):next>plant.pasted?
+      (next-plant.pasted===1?t('Falta 1 carta para ','1 card left for '):t('Faltam '+(next-plant.pasted)+' cartas para ',(next-plant.pasted)+' cards left for '))+phase[own][+en]:
+      t('Próxima etapa com ','Next stage at ')+next)));
   function bead(k){
    const [a,b]=d.progress[k]||[],n=d.owned[k];
    return button(h(React.Fragment,null,small(k,n||1),h('span',null,entries[k].name[+en],
@@ -289,7 +308,7 @@ window.FieldRewards=(()=>{
        (!inline||slot==='frame')&&!id.startsWith('sol-')&&h(Identity,{wear:pic,name:profile.username,en}),
        !trim&&(!inline||slot==='effect')&&h('div',{className:'fr-scene-tools'},
         button(cfg.scene===2?t('Ver de dia','Daytime'):t('Ver à noite','Nighttime'),()=>change(cfg.scene===2?0:2),{disabled:ask||busy}),
-        button(still?t('Ativar movimento','Play'):t('Pausar movimento','Pause'),motion,{disabled:ask||busy}))),
+        reduced?h('span',null,t('Movimento reduzido pelo sistema','Reduced motion by system setting')):button(still?t('Ativar movimento','Play'):t('Pausar movimento','Pause'),motion,{disabled:ask||busy}))),
       h('div',{className:'fr-story'},h('small',null,fields[slot][+en]+' · '+(price?(own?t('Já obtido','Owned'):t('Loja','Shop')):t('Conquista gratuita','Free reward'))),
        h('h3',null,name[+en]),
        edition?.phrases[id]&&h('strong',null,'“',edition.phrases[id][+en],'”'),
