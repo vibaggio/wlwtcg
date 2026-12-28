@@ -173,6 +173,11 @@ async function first(browser,width){
   assert.deepEqual(logs.map(e=>e[0]),['login','app_shop_checkout','app_match_start',...Array(5).fill('app_match_play_receipt')]);
   assert.equal(new Set(logs[2][1]).size,5);
   assert.deepEqual(logs.slice(3).map(e=>e[1]).sort(),[...logs[2][1]].sort());
+  const discovery=q('.match-discovery-item').first();
+  await discovery.getByRole('button',{name:'Definir como objetivo'}).click();
+  await discovery.getByRole('button',{name:'Ver objetivo em Minha jornada'}).click();
+  await q('main[data-view=jornada]').waitFor();
+  assert.deepEqual(await events(),logs);
   await go('loja','Pacotes','pacotes');await q('.ea-pack-wait time').waitFor();await atTop('used');
   assert.equal(await q('.wl-pack-details input,.wl-shop-route').count(),0);
   assert.equal(await packButton.textContent(),'Ver coleção');

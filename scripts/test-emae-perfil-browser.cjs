@@ -199,6 +199,7 @@ async function test(){
   await double(claim.first());await q('.ea-awards [role=alert]').waitFor();
   await page.evaluate(()=>{playerTest.refused=false;playerTest.breakAfterClaim=true});
   await double(claim.first());await button('Tentar de novo').waitFor();assert.equal(await claim.count(),0);
+  assert.match(await q('.ea-awards .ea-message[role=status]').innerText(),/De olho na mata · \+50 moedas/i);
   await page.evaluate(()=>{playerTest.failList=false;playerTest.breakAfterClaim=false});
   await button('Tentar de novo').click();await button('Resgatar tudo (2)').waitFor();
   await double(button('Resgatar tudo (2)'));await page.getByText(/Resgate concluído/).waitFor();

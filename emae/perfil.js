@@ -283,7 +283,12 @@ function AchievementsTab({onClaimed,onCount,lang}){
    const num=result.claimed||0,coins=result.currency||0;
    const summary=num+(num===1?t(' conquista',' achievement'):t(' conquistas',' achievements'))+(coins>0?' · '+coins+
     (coins===1?t(' moeda',' coin'):t(' moedas',' coins')):'');
-   tell({text:id==null?t('Resgate concluído · ','Claim complete · ')+summary:t('Recompensa resgatada.','Reward claimed.')});
+   const award=id==null?null:ready.find(row=>row.id===id);
+   const receipt=[t('Recompensa resgatada','Reward claimed')];
+   if(award?.title)receipt.push(FieldStudio.awardTitle(award.title,en));
+   if(Number.isSafeInteger(result.currency)&&result.currency>0)
+    receipt.push('+'+result.currency+(result.currency===1?t(' moeda',' coin'):t(' moedas',' coins')));
+   tell({text:id==null?t('Resgate concluído · ','Claim complete · ')+summary:receipt.join(' · ')});
    if(filter==='ready'&&(id==null||ready.length===1))select('all');
    Promise.resolve().then(()=>onClaimed?.()).catch(()=>tell({text:t('Resgate concluído. Atualize o perfil.','Claim complete. Refresh your profile.')}));
   }catch{
@@ -325,7 +330,7 @@ function AchievementsTab({onClaimed,onCount,lang}){
   window.EmaeCycles&&h(EmaeCycles,{lang,mode:'hub'}),
   window.EmaeDates&&h(EmaeDates.Trigger,{place:'hub'}),
   window.EmaeGuardians&&h(EmaeGuardians.Entry,{lang,place:'hub'}),
-  notice&&h('p',{className:'ea-message',ref:feedback,role:notice.error?'alert':'status'},notice.text),
+  notice&&h('p',{className:'ea-message',ref:feedback,role:notice.error?'alert':'status','aria-atomic':true,style:{overflowWrap:'anywhere'}},notice.text),
   h(FieldStatus,{state,en}),
   state.data&&(all.length?h(React.Fragment,null,
    h('div',{className:'ea-sections',role:'group','aria-label':t('Filtrar conquistas','Filter achievements')},

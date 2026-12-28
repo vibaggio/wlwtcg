@@ -5,16 +5,17 @@
   const Catalog=SpeciesTab,Goal=AlbumGoalToday;
   let pendingGoal=null;
 
-  // Só estes três contextos usam "hoje" para acompanhar uma meta.
-  function withGoalLink(Screen){
+  // Os atalhos de objetivos solicitam foco, o menu normal continua no topo.
+  function withGoalLink(Screen,destination='hoje'){
     return function GoalLink({onNavigate,...props}){
       const follow=useCallback(view=>{
-        pendingGoal=view==='hoje'?props.target:null;
+        pendingGoal=view===destination?props.target:null;
         onNavigate(pendingGoal?'jornada':view);
-      },[onNavigate,props.target]);
+      },[onNavigate,props.target,destination]);
       return h(Screen,{...props,onNavigate:onNavigate?follow:onNavigate});
     };
   }
+  if(typeof MatchDiscoveries==='function')MatchDiscoveries=withGoalLink(MatchDiscoveries,'jornada');
   if(typeof HomeTab==='function')HomeTab=withGoalLink(HomeTab);
   if(typeof PackContextualProgress==='function')PackContextualProgress=withGoalLink(PackContextualProgress);
 
