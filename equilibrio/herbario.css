@@ -1,0 +1,73 @@
+/* Herbário. The light is a coating of the photo, never of the text panel.
+   cs-foil = Studio and collection, eq-glint = standalone board, holo = ClassicFace. */
+@media screen {
+ :is(#root,body) :is(.cs-foil,.eq-glint,.tcard .holo) {
+  --angle:122deg;
+  --grain:repeating-linear-gradient(54deg,#fff4 0 .14cqw,transparent .19cqw 2cqw);
+  --prism:linear-gradient(var(--angle),#45f6dd,#3866ff 18%,#9d21ff 32%,#ff50c4 48%,#ffd595 62%,#c4ff7e 80%,#16e8cc);
+  --veil:radial-gradient(ellipse 57% 68% at 50% 49%,transparent 31%,#0001 54%,#0009 80%,#000);
+  position:absolute;inset:0;isolation:isolate;pointer-events:none;overflow:hidden;
+  mix-blend-mode:screen;background:none;opacity:1;animation:none;
+  -webkit-mask-image:var(--veil);mask-image:var(--veil)
+ }
+ :is(#root,body) :is([data-style=holo_full_art],.cs-bleed,.tcard.fullart) :is(.cs-foil,.eq-glint,.holo) {
+  --angle:62deg;
+  --prism:linear-gradient(var(--angle),#00fd97,#0096ff 18%,#5212fd 33%,#ed20fb 48%,#fd6579 62%,#ffcc21 78%,#66ff80 90%,#17dfdb);
+  --grain:repeating-radial-gradient(ellipse 32% 88% at -6% 75%,#fff7 0 .13cqw,transparent .19cqw 1.35cqw),
+          repeating-radial-gradient(ellipse 32% 95% at 105% 37%,#fff5 0 .15cqw,transparent .21cqw 1.2cqw)
+ }
+ /* The old full-art layout puts its overlay on the card itself. */
+ :is(#root,body) .tcard.fullart > .holo {bottom:50%}
+ :is(#root,body) .cs-bleed .cs-photograph > .cs-foil {bottom:48%}
+ :is(#root,body) :is(.cs-foil,.eq-glint,.tcard .holo)::before {
+  content:"";position:absolute;inset:0;opacity:.53;
+  background:
+   radial-gradient(circle at 21% 19%,#ffffeb 0 .16cqw,transparent .26cqw) 0 0/5.3cqw 4.1cqw,
+   radial-gradient(circle at 65% 63%,#fffd 0 .12cqw,transparent .22cqw) 0 0/3.9cqw 5.9cqw,
+   var(--grain),var(--prism)
+ }
+ :is(#root,body) .cs-foil .cs-facets {background:none}
+ :is(#root,body) :is(.eq-glint,.tcard .holo)::after,
+ :is(#root,body) .cs-foil .cs-beam {
+  content:"";position:absolute;inset:-40% -75%;opacity:.82;
+  background:linear-gradient(var(--angle),transparent 32%,#52e8f849 40%,#ff8bef70 46%,#fffefce6 48%,
+   #ffebb177 50%,#6cfff349 54%,transparent 63%),linear-gradient(var(--angle),transparent 13%,#19f58b38 24%,#4097ff66 32%,#8c4aff70 38%,#fd6aee70 46%,#ffca4566 55%,#34fcaa42 64%,transparent 79%);
+  transform:translate3d(var(--dx,12%),var(--dy,0%),0)
+ }
+ :is(#root,body) .cs-foil i {
+  background:#fffde1;opacity:.93;filter:drop-shadow(0 0 .55cqw #bcfff7);
+  clip-path:polygon(50% 0,56% 38%,61% 44%,100% 50%,61% 56%,56% 62%,50% 100%,44% 62%,39% 56%,0 50%,39% 44%,44% 38%)
+ }
+ /* Details refer to each physical frame. Keep stamps, rank and serial independent. */
+ :is(#root,body) [data-frame=atlas] :is(.cs-foil,.eq-glint) {--grain:repeating-linear-gradient(0deg,#fff3 0 .14cqw,transparent .2cqw 5cqw),repeating-linear-gradient(90deg,#fff3 0 .14cqw,transparent .2cqw 5cqw)}
+ :is(#root,body) [data-frame=kraft] :is(.cs-foil,.eq-glint) {--grain:radial-gradient(ellipse 7% 21% at 50% 50%,#fff8,transparent 82%) 0 0/4cqw 7cqw}
+ :is(#root,body) [data-frame=jade] :is(.cs-foil,.eq-glint) {--grain:repeating-linear-gradient(46deg,#ffebae66 0 .13cqw,transparent .19cqw 3cqw),repeating-linear-gradient(134deg,#fff5 0 .11cqw,transparent .16cqw 3cqw)}
+ :is(#root,body) [data-frame=film] :is(.cs-foil,.eq-glint) {--grain:repeating-linear-gradient(90deg,#ffdca333 0 .13cqw,transparent .18cqw 1.1cqw)}
+ :is(#root,body) [data-frame=water] :is(.cs-foil,.eq-glint) {--grain:repeating-radial-gradient(ellipse 82% 26% at 31% 93%,#d1ffff88 0 .17cqw,transparent .24cqw 2.55cqw)}
+ :is(#root,body) [data-frame=sun] :is(.cs-foil,.eq-glint) {--grain:repeating-conic-gradient(at 50% 65%,#ffe29b77 0deg,transparent 1.6deg 5deg)}
+ :is(#root,body) .eq-print[data-frame=jade]:has(.cs-foil,.eq-glint) .eq-photo::after {
+  box-shadow:inset 0 0 0 .45cqw #fff0bd,inset 0 0 0 .95cqw #5c461c,inset 0 0 0 1.18cqw #ffd88c,inset 0 0 7cqw #02261b99
+ }
+ :is(#root,body) .eq-print:is([data-frame=jade],[data-frame=sun]):has(.cs-foil,.eq-glint) .eq-emblem {
+  filter:drop-shadow(0 .35cqw .23cqw #241307) drop-shadow(0 0 .7cqw #ffe29b9c)
+ }
+ :is(#root,body) [data-tier=lendaria] .cs-foil {--angle:116deg}
+ :is(#root,body) [data-tier=lendaria_reversa] .cs-foil {--angle:65deg}
+ :is(#root,body) :is(.eq-photo,.cs-photograph,.artwin):has(img[hidden]) :is(.cs-foil,.eq-glint,.holo),
+ :is(#root,body) .eq-photo:not(:has(img)) :is(.cs-foil,.eq-glint) {display:none}
+}
+@keyframes herbarium-light {
+ from {transform:translate3d(-37%,0,0)}
+ to {transform:translate3d(37%,0,0)}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ /* Only the focused copy moves. cs-beam keeps the native pointer + pack sweep. */
+ :root:not(.cs-reduced) :is(.eq-print,.tcard):is(:hover,:focus-within,:active):not(.cs-static,.pack-no-motion *) :is(.eq-glint,.holo)::after,
+ :root:not(.cs-reduced) :is(.scene,.pack-discovery,.eq-lens):not(.pack-no-motion *) :is(.holo,.eq-glint)::after {
+  animation:herbarium-light 1.65s ease-in-out
+ }
+}
+@media screen and (prefers-reduced-motion:reduce) {
+ :is(#root,body) .cs-foil :is(i,.cs-beam){animation:none!important;transform:none!important}
+}
+:is(.cs-reduced,.pack-no-motion,.cs-static) .cs-foil :is(i,.cs-beam) {animation:none!important;transform:none!important}
