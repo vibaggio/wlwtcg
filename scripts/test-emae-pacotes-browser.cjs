@@ -101,6 +101,22 @@ async function test(){
    assert.ok(await arrival.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await arrival.getByText('Manter meu visual',{exact:true}).click();
    await stage(2);
+   await arrival.setViewportSize({width:320,height:640});
+   const zoom=await arrival.addStyleTag({content:'html{font-size:200%!important}'});
+   const fitIntro=async()=>assert.deepEqual(await arrival.evaluate(()=>[
+    ...document.querySelectorAll('main[data-arrival],main[data-arrival]>.panel,.ea-gift-note,main[data-arrival]>.panel>button')
+   ].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.tagName)),[]);
+   await fitIntro();
+   await arrival.keyboard.press('Tab');
+   await arrival.keyboard.press('Tab');
+   await q('[data-arrival=coins] button.ghost:focus-visible').waitFor();
+   await arrival.keyboard.press('Enter');
+   await stage(1);await fitIntro();
+   assert.deepEqual(await arrival.evaluate(()=>[localStorage.gift||'0',orders.length]),['0',0]);
+   await arrival.getByText('Manter meu visual',{exact:true}).click();
+   await stage(2);
+   await zoom.evaluate(el=>el.remove());
+   await arrival.setViewportSize({width:360,height:780});
    await arrival.getByText('Receber 1.000 moedas',{exact:true}).click();
    await q('[data-arrival=packs] .ea-pack-stock').waitFor();
    await stage(3);
