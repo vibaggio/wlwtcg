@@ -66,7 +66,13 @@ function service(){
   await btn('Salvar').click();await btn('Preparar partida').click();await frame.locator('#picker[open]').waitFor();
   assert.equal(await frame.locator('#mineOnly').isChecked(),true);
   await frame.locator('#begin').click();await frame.locator('#picker').waitFor({state:'hidden'});
-  await collection();await click('.ep-launch');await btn('Super Trunfo').click();await shot('super');
+  // Uma mão preparada já é uma partida. Cancelar preserva o plano e a mesa.
+  const savedBefore=await state();
+  await collection();await click('.ea-equilibrio [data-keep]');
+  await frame.locator('#lockHand').waitFor();
+  assert.deepEqual((await state()).content,savedBefore.content);
+  await collection();await click('.ea-equilibrio [data-leave]');
+  await click('.ep-launch');await btn('Super Trunfo').click();await shot('super');
   for(let i=0;i<5;i++)await click('.ep-item:not([data-chosen=true]) .ep-count button');
   await btn('Salvar').click();await btn('Salvo').waitFor();
   await p.evaluate(()=>{plannerTest.team=true});

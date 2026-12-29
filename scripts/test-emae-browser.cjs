@@ -7,6 +7,7 @@ const html=fs.readFileSync(path.join(repo,'index.html'),'utf8');
 const out=process.env.WL_ARTIFACTS;
 async function lostQuizResult(browser){
  const raw=fs.readFileSync(path.join(repo,'app.min.js'),'utf8');
+ const sessionCheck=raw.slice(raw.indexOf('async function emaeSessionMatches('),raw.indexOf('async function encyclopediaCatalog('));
  const quiz=raw.slice(raw.indexOf('function QuizTab('),raw.indexOf('function AchievementsTab('));
  assert.ok(quiz.startsWith('function QuizTab('));
  for(const lang of ['pt','en']){
@@ -24,10 +25,12 @@ async function lostQuizResult(browser){
          const QuizDuel=()=>null,WeeklyFieldCase=()=>null,RewardReceipt=({coins,petals})=>'reward '+coins+' / '+petals;
          const headerPhotos=[null,{preview:'/pic'}],FieldRewards={notify(){}};
          window.finishCalls=[];window.rounds=0;
-         const db={from:table=>{
+         const db={auth:{getSession:async()=>({data:{session:{user:{id:window.otherAccount||${JSON.stringify(user)}}}}})},from:table=>{
            const query={select:()=>query,eq:(key,v)=>{query[key]=v;return query},order:()=>query,
-             limit:async()=>table==='pack_openings'&&query.user_id==='alpha'&&query.source==='quiz_reward'
-               ?{data:[{opened_at:new Date().toISOString()}]}:{data:[]}};
+             limit:async()=>{
+               if(window.pausePack)await new Promise(done=>window.finishPack=done);
+               return table==='pack_openings'&&query.user_id==='alpha'&&query.source==='quiz_reward'
+               ?{data:[{opened_at:new Date().toISOString()}]}:{data:[]}}};
            return query;
          },rpc:async(name,args)=>{
            if(name==='app_open_quiz_question'){
@@ -43,7 +46,7 @@ async function lostQuizResult(browser){
            }
            return {data:null};
          }};
-       `+quiz+`
+       `+sessionCheck+quiz+`
          ReactDOM.createRoot(document.querySelector('#root')).render(React.createElement(QuizTab,{
            userId:${JSON.stringify(user)},lang:${JSON.stringify(lang)},onChanged:()=>{}
          }));
@@ -76,6 +79,19 @@ async function lostQuizResult(browser){
      await mount('alpha');
      await button(en?'Start quiz':'Iniciar quiz').waitFor();
      assert.equal(await recover.count(),0);
+     // A entrega diária só pode ser anunciada para a sessão que iniciou a consulta.
+     await page.evaluate(()=>sessionStorage.setItem('emae_quiz_pending_v1_alpha','session-test'));
+     await mount('alpha');
+     await recover.waitFor();
+     await page.evaluate(()=>{window.online=true;window.pausePack=true});
+     await recover.click();
+     await page.waitForFunction(()=>!!window.finishPack);
+     await page.evaluate(async()=>{
+       window.otherAccount='beta';window.finishPack();
+       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+     });
+     assert.equal(await page.getByText(en?/One pack per day/:/um pacote por dia/).count(),0);
+     assert.deepEqual(await page.evaluate(()=>finishCalls),['session-test']);
    }finally{await page.close()}
  }
  console.log('PASS Quiz lost receipt, reload, other profile, double click, original rewards PT/EN');
