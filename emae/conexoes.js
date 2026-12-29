@@ -126,7 +126,14 @@
    }
    const cancel=add('button',error?t('Fechar','Close'):t('Cancelar','Cancel'));
    cancel.autofocus=true;
-   cancel.onclick=()=>modal.close();
+   // O evento close pode chegar no quadro seguinte, depois de outra tecla.
+   // Cancele já. Somente o fluxo de confirmação pode autorizar a operação.
+   cancel.onclick=()=>{
+    modal.onclose=null;
+    modal.close();
+    modal.remove();
+    resolve(false);
+   };
    if(!error)add('button',t('Continuar mesmo assim','Continue anyway')).onclick=()=>modal.close('continue');
    modal.onclose=()=>{modal.remove();resolve(modal.returnValue==='continue')};
    (document.querySelector('#root .wl-book')||document.body).append(modal);
