@@ -380,10 +380,10 @@ button:focus-visible,.tab:focus-visible,a:focus-visible,input:focus-visible,sele
 .tabs .tab.active {background:#ffca69;color:#213b2e;box-shadow:inset 0 -2px #ac782c}
 .navmenu {border-radius:12px;border-top:3px solid #d89c45;box-shadow:0 12px 26px #17392d38}
 .navmenu-item.on,.navmenu-item:not(.off):hover {background:#dcebdc;color:#164536}
-.wrap:has(#wlc_land) {display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
-.wrap:has(#wlc_land)>div {margin-bottom:0}
-.wrap:has(#wlc_land)>:first-child,.wrap:has(#wlc_land)>:last-child,.panel:has(#wlc_land) {grid-column:1/-1}
-.wrap:has(#wlc_land)>.panel:nth-child(3) {grid-row:span 2}
+.wrap:where(:not(.wl-book)):has(#wlc_land) {display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+.wrap:where(:not(.wl-book)):has(#wlc_land)>div {margin-bottom:0}
+.wrap:where(:not(.wl-book)):has(#wlc_land)>:first-child,.wrap:where(:not(.wl-book)):has(#wlc_land)>:last-child,.panel:has(#wlc_land) {grid-column:1/-1}
+.wrap:where(:not(.wl-book)):has(#wlc_land)>.panel:nth-child(3) {grid-row:span 2}
 .panel:has(#wlc_land) {
   position:relative;isolation:isolate;overflow:hidden;text-align:left!important;
   padding:clamp(24px,5vw,66px);min-height:375px;border:0;border-radius:24px;
@@ -400,8 +400,8 @@ button:focus-visible,.tab:focus-visible,a:focus-visible,input:focus-visible,sele
 .panel:has(#wlc_land)>button::after {content:" →";margin-left:14px}
 .panel:has(#wlc_land)::after {content:"Phaethornis eurynome  ·  © Alan da Costa";position:absolute;bottom:12px;right:14px;color:white;background:#102a24e8;padding:5px 10px;border-radius:6px;font:italic 13px Georgia,serif}
 @media(max-width:680px){
- .wrap:has(#wlc_land){display:block}
- .wrap:has(#wlc_land)>.panel{margin-bottom:12px}
+ .wrap:where(:not(.wl-book)):has(#wlc_land){display:block}
+ .wrap:where(:not(.wl-book)):has(#wlc_land)>.panel{margin-bottom:12px}
  .panel:has(#wlc_land){padding:0 20px 24px}
  .panel:has(#wlc_land)::before{position:static;display:block;width:calc(100% + 40px);margin:0 -20px 18px;aspect-ratio:3/2}
  .panel:has(#wlc_land)>p{width:auto}
