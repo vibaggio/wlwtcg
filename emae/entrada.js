@@ -56,6 +56,7 @@ function mountEntry(surface,host,lang,setLang,onEnter,setScene){
  area.id='inicio';
 
  const en=lang==='en',t=(pt,english)=>en?english:pt;
+ const accessLabel=openAlpha?t('Jogar agora','Play now'):t('Já tenho convite','I have an invite');
  host.lang=en?'en':'pt-BR';
  let dark=document.documentElement.dataset.theme==='dark';
  // Recorte de papel, com a mesma borda em todos os tamanhos de tela.
@@ -179,7 +180,7 @@ const edge='<svg viewBox="0 0 2048 44" preserveAspectRatio="none"><path d="M0 44
   <section id="final" aria-labelledby="closeTitle">
     <div class="wrap">
       <h2 id="closeTitle">${t("Amanhã, quando passar pela árvore de sempre, dá mais uma olhada.","Tomorrow, as you walk past that same old tree, take another look.")}</h2>
-      <div class="entry-actions"><button class="btn gold play-now" data-act="login"><svg aria-hidden="true"><use href="#user"/></svg>${t("Jogar agora","Play now")}</button>
+      <div class="entry-actions"><button class="btn gold play-now" data-act="login"><svg aria-hidden="true"><use href="#user"/></svg>${accessLabel}</button>
       <emae-instalar capa lang="${host.lang}" hidden></emae-instalar></div>
       ${openAlpha?`<aside id="participar" tabindex="-1" aria-labelledby="alpha-title">
         <h3 id="alpha-title">${t('Como foi sua primeira saída a campo?','How was your first field trip?')}</h3>
@@ -458,7 +459,7 @@ function preview(pos,order=sample){
   <div id="record" aria-live="polite"></div><a id="outside" class="under" hidden></a>
   <div class="tools"><button id="last" class="btn outline">${t('Anterior','Previous')}</button>
   <button id="next" class="btn pine"></button></div>
-  ${inPack?`<small>${t('Demonstração · As cartas ficam só nesta prévia.','Preview only · These cards stay in the demo.')}</small>`:''}</div></div>`);
+  ${inPack?`<small id="demo-note">${t('Demonstração · As cartas ficam só nesta prévia.','Preview only · These cards stay in the demo.')}${openAlpha?'':t(' O Alfa Fechado é por convite.',' The closed alpha is by invitation only.')}</small>`:''}</div></div>`);
  const front=$('#flip'),prev=$('#last'),next=$('#next'),record=$('#record'),outside=$('#outside');
  function description(turn){
   const k=order[pos],c=especies[album.indexOf(k)],info=photos[k];
@@ -481,8 +482,10 @@ function preview(pos,order=sample){
   front.innerHTML=card(k)+back(k);
   $('#counter').textContent=(inPack?t('Pacote de amostra','Sample card'):t('Galeria','Gallery'))+' · '+(pos+1)+' / '+order.length;
   prev.disabled=inPack&&pos===0;
-  next.textContent=finished?t('Jogar agora','Play now'):t('Próxima carta','Next card');
+  next.textContent=finished?accessLabel:t('Próxima carta','Next card');
   next.dataset.act=finished?'login':'later';
+  if(finished)next.setAttribute('aria-describedby','demo-note');
+  else next.removeAttribute('aria-describedby');
   next.classList.toggle('play-now',finished);
   description(false);
  }

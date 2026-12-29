@@ -1,0 +1,48 @@
+/* Só correções confirmadas. Sem animações ou imagens baixadas. */
+#root .wl-book main[data-view=quiz] {
+  & :is(.qs-feedback,.qs-review,.qs-study) {
+    display:grid; gap:10px; min-width:0; max-width:100%; padding:14px; margin:0;
+    border:1px solid var(--ea-line); border-radius:14px; background:var(--ea-paper);
+    color:var(--ea-ink); font:400 1rem/1.4 var(--ea-sans); overflow-wrap:anywhere;
+    scroll-margin-block:6rem;
+  }
+  & .qs-feedback {padding:0; border:none; background:none}
+  & :is(.qs-review,.qs-feedback,.qs-study) :is(p,small) {margin:0; color:var(--ea-soft); font-size:.93rem}
+  & .qs-pair {
+    margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));
+    gap:8px; text-align:start;
+  }
+  & .qs-pair div {
+    background:var(--ea-paper); padding:10px 12px; border-radius:10px; color:var(--ea-ink);
+    border-inline-start:4px solid var(--ea-focus); min-width:0;
+  }
+  & .qs-pair .qs-right {background:var(--ea-tint); border-color:var(--right)}
+  & .qs-pair dt {font-size:.84rem; font-weight:700; color:var(--ea-soft)}
+  & .qs-right dt {color:var(--right)}
+  & .qs-pair dd {margin:2px 0 0; font:700 1.15rem/1.25 var(--ea-serif)}
+  & .qs-title, & .qs-study button.ghost, & .qs-review>summary {
+    display:flex; align-items:center; gap:10px; text-align:start;
+  }
+  & .qs-title h2 {font-size:1.22rem; letter-spacing:-.02em}
+  & :is(.qs-study,.qs-review) svg {width:22px; height:22px; flex:none}
+  & .qs-study button.ghost {width:fit-content; justify-content:space-between}
+  & .qs-review {display:block; background:var(--ea-panel); padding:0 12px}
+  & .qs-review details {margin:0; padding:0; border:none; border-top:1px solid var(--ea-line)}
+  & .qs-review summary {
+    cursor:pointer; line-height:1.4; padding:10px 0; min-height:46px; list-style:none;
+    color:var(--ea-ink); font-weight:700; scroll-margin-block:6rem;
+  }
+  & .qs-review summary::-webkit-details-marker {display:none}
+  & .qs-review summary::after {content:'+'; margin-left:auto; font-size:1.3rem; color:var(--ea-ink)}
+  & .qs-review [open]>summary::after, & .qs-review[open]>summary::after {content:'−'}
+  & .qs-review details summary {display:grid; grid-template-columns:1fr auto; gap:4px}
+  & .qs-review details summary small {grid-column:1/-1; color:var(--ea-soft)}
+  & .qs-review .qs-pair, & .qs-review>p, & .qs-review>small {display:grid; margin-bottom:12px}
+  & .qs-review summary:focus-visible {outline:3px solid var(--ea-focus); outline-offset:2px}
+  @media(max-width:520px){
+    & .ea-round:has(.qs-feedback), & .ea-result:has(.qs-study) {gap:10px; padding:13px}
+    & .ea-round:has(.qs-feedback) .opt {min-height:44px; padding:6px 10px}
+    & .qs-study {padding:12px}
+    & .qs-study button.ghost {width:100%}
+  }
+}

@@ -130,7 +130,7 @@ const out=process.env.WL_ARTIFACTS;
     console.log('PASS public sign-in and signed-in shortcuts, four viewports plus enlarged text at 320 and 851, PT/light and EN/dark, no game preload');
     await page.setViewportSize({width:390,height:844});
     await show('trilhas');
-    await page.getByText('Sua primeira foto',{exact:true}).waitFor();
+    await one('.trails-routes summary').click();
     const list=one('.trails-guide select');
     assert.equal(await list.locator('option').count(),7);
     const titles=[];

@@ -229,10 +229,13 @@ async function check(browser,flags={}){
     await action('especies');await view('diario');
     await q('.discovery-diary-hub .diary-content').waitFor();
     await page.goBack();await view('menu-mais');
+    const helpLink=q('.ea-hub [data-to=instrucoes]');
+    await helpLink.scrollIntoViewIfNeeded();
+    const helpY=await page.evaluate(()=>window.scrollY);
     await action('instrucoes');await view('instrucoes');
     await page.goBack();await view('menu-mais');
     await q('.ea-hub [data-to=instrucoes]:focus').waitFor();
-    assert.ok(await page.evaluate(()=>window.scrollY>0));
+    await page.waitForFunction(y=>Math.abs(window.scrollY-y)<2,helpY);
     await logo();await view('hoje');
     await tab('mais');await personalize();await overlay();
     assert.deepEqual(await q('dialog.fs-edit .fs-inner > .fs-tabs button').allTextContents(),['Personagem','Avatares','Estação']);

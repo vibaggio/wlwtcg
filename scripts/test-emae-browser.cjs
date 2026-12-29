@@ -211,7 +211,7 @@ async function test(){
   await page.setViewportSize({width:1280,height:800});
   await login('header .access');
   // Percorre os formulários sem enviar dados, cadastrar ou pedir e-mail.
-  await page.getByRole('button',{name:'Jogar agora',exact:true}).click();
+  await page.getByRole('button',{name:await page.locator('html').getAttribute('data-alfa')==='aberto'?'Jogar agora':'Já tenho convite',exact:true}).click();
   // Texto a 200% em 320 px, sem enviar o formulário.
   await one('#emae-acesso h1').waitFor();
   await page.setViewportSize({width:320,height:568});
@@ -255,7 +255,7 @@ async function test(){
   await contact(true);
   assert.equal(await one('#final small').textContent(),'Closed alpha · Testing in progress');
   await login('.play-now','Back');
-  assert.equal(await one('.play-now').textContent(),'Play now');
+  assert.equal(await one('.play-now').textContent(),await page.locator('html').getAttribute('data-alfa')==='aberto'?'Play now':'I have an invite');
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark');
   await click('#theme');
   await click('[data-act=pt]');

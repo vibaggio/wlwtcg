@@ -189,7 +189,7 @@ async function test(){
   await fit(390);await q('.atlas-strip [data-group=jogar]').tap();await shot('menu');
   const gameLink=q('.atlas-flyout button').last();
   assert.match(await gameLink.innerText(),/Equilíbrio/);
-  assert.match(await gameLink.innerText(),/Conservation · PT/);
+  assert.match(await gameLink.innerText(),/Protect your habitat in six rounds \(PT\)/);
   await gameLink.tap();
   await page.frameLocator('.ea-equilibrio iframe').locator('#demoHospital').waitFor();
   await q('.eq-tools').getByRole('button',{name:'Full view',exact:true}).waitFor();

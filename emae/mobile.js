@@ -280,8 +280,8 @@
     const options=new Map(group.items.map(item=>[item.key,item]));
     const subtitles={
       photographer:t('Fotografia, arte e propostas','Photography, art and proposals'),
-      jogar:t('Super Trunfo · 5 cartas','Super Trump · 5 cards'),trilhas:t('Fotografia de natureza','Wildlife photography'),
-      quiz:t('Individual ou em duelo','Solo or head-to-head'),caderno:t('Conservação','Conservation · PT'),
+      jogar:t('Super Trunfo · Compare cinco cartas','Super Trump · Compare five cards'),trilhas:t('Siga pistas e fotografe os animais','Follow clues and photograph wildlife'),
+      quiz:t('Reconheça a fauna, a sós ou em duelo','Identify wildlife solo or in a duel'),caderno:t('Proteja seu habitat em seis rodadas','Protect your habitat in six rounds (PT)'),
       pacotes:t('Abrir e descobrir cartas','Open and discover cards'),loja:t('Experimentar conjuntos','Try on sets'),
       versos:t('Testar nas suas cartas','Try on your cards'),
       apoiador:t('Apoiar o projeto','Support the project'),
@@ -302,30 +302,34 @@
       const section=(title,...rows)=>h('section',{className:'ea-link-group'},h('h2',null,title),...rows);
       const extras=group.items.filter(x=>!['conquistas','ranking','conta','instrucoes'].includes(x.key));
       body=h(React.Fragment,null,
-        section(t('Perfil e visual','Profile and appearance'),
+        section(t('Atalhos','Shortcuts'),
           row('profile',t('Meu perfil','My profile'),()=>pick('conta'),t('Personagem, avatares e estação','Character, avatars and station')),
-          window.EmaeVersos&&row('mine',t('Meus versos','My card backs'),()=>backs(),t('Padrão e escolhas por carta','Default and individual choices'))),
-        section(t('Progresso','Progress'),item('conquistas'),item('ranking'),
-          row('jornada',name('jornada'),()=>pick('jornada'),t('Última carta, estúdio e objetivo','Latest card, studio and goal')),
+          item('conquistas'),
           calendar&&row('calendar',t('Calendário de campo','Field calendar'),calendar.open,t('Check-ins, eventos e atividades','Check-ins, events and activity')),
-          row('especies',t('Diário de campo','Field diary'),diary,t('Histórico de expedições','Past outings'))),
-        section(t('Conta e ajuda','Account and help'),
+          options.has('instrucoes')&&row('instrucoes',name('instrucoes'),()=>pick('instrucoes'),t('Ajuda e primeiros passos','Help and getting started'))),
+        section(t('Progresso e coleção','Progress and collection'),
+          row('jornada',name('jornada'),()=>pick('jornada'),t('Última carta, estúdio e objetivo','Latest card, studio and goal')),
+          row('especies',t('Diário de campo','Field diary'),diary,t('Histórico de expedições','Past outings')),
+          item('ranking'),
+          window.EmaeVersos&&row('mine',t('Meus versos','My card backs'),()=>backs(),t('Padrão e escolhas por carta','Default and individual choices'))),
+        section(t('Conta e projeto','Account and project'),
           options.has('conta')&&row('conta',name('conta'),()=>typeof fieldAccountNav!=='undefined'&&fieldAccountNav?fieldAccountNav.edit(pick):pick('conta'),subtitles.conta),
-          item('instrucoes'),
           window.EmaeAccounts&&row('accounts',t('Transparência','Transparency'),()=>window.EmaeAccounts.open(en),
             t('As contas do Ema’ẽ','Ema’ẽ finances')),...extras.map(x=>item(x.key))),
         account(()=>{},true));
     }else if(hub==='loja'){
       body=h(React.Fragment,null,window.FieldRewards?.Wallet&&h(FieldRewards.Wallet),
-        showMarketNotice&&h(PetalPreview,{en}),
         h('div',{className:'ea-store-tiles'},
         ['pacotes','loja','versos'].map(item)),
+        ...group.items.filter(x=>!['pacotes','loja','versos'].includes(x.key)).map(x=>item(x.key)),
+        showMarketNotice&&h(PetalPreview,{en}),
         showMarketNotice&&h('div',{className:'ea-market-notice',role:'note'},
           h('div',null,h('strong',null,t('Mercado em reais','Market in Brazilian reais')),
             h('span',null,t('Em breve','Coming soon'))),
           h('p',null,t('Compra e venda de cartas via Pix para pessoas de 18 anos ou mais. As vendas por moedas foram encerradas.',
-            'Card sales via Pix for players aged 18 and over. Sales for game coins have ended.'))),
-        ...group.items.filter(x=>!['pacotes','loja','versos'].includes(x.key)).map(x=>item(x.key)));
+            'Card sales via Pix for players aged 18 and over. Sales for game coins have ended.'))));
+    }else if(hub==='jogar'&&window.EmaeModos){
+      body=h(window.EmaeModos,{items:group.items,en,name,pick,item});
     }else body=group.items.map(x=>item(x.key));
     return h(React.Fragment,null,heading,h('nav',{className:'atlas-flyout ea-destinations ea-hub ea-hub-'+hub,'aria-label':title},body));
   }

@@ -101,7 +101,7 @@ jobs:
             await tap('#reader [data-act=later]');await p.keyboard.press('Escape');await q('#reader[open]').waitFor({state:'hidden'});
             console.log('QA public gallery');
            }
-           await btn('Jogar agora').or(btn('Entrar no WildLens')).first().tap();
+           await btn('Já tenho convite').or(btn('Jogar agora')).or(btn('Entrar no WildLens')).first().tap();
            if(new URL(p.url()).origin!==site)throw Error();
            stage='entry';
            const link=n=>p.getByRole('link',{name:n,exact:true}).tap();

@@ -129,7 +129,7 @@ async function test(){
     const q=s=>page.locator(s);
     const button=name=>page.getByRole('button',{name,exact:true});
     const link=name=>page.getByRole('link',{name,exact:true});
-    const open=async()=>{await page.goto(origin+'/');await button('Jogar agora').click();await q('.auth input[type=email]').waitFor()};
+    const open=async()=>{await page.goto(origin+'/');await button(html.includes('data-alfa="aberto"')?'Jogar agora':'Já tenho convite').click();await q('.auth input[type=email]').waitFor()};
     const calls=()=>page.evaluate(()=>window.calls);
     const keys=async()=>(await calls()).map(x=>x.name);
     const shot=async title=>{
@@ -251,7 +251,7 @@ async function test(){
     await link('Voltar ao login').click();
     assert.equal(await q('.ok').count(),0);
     await link('Voltar').click();
-    await button('Jogar agora').waitFor();
+    await button(html.includes('data-alfa="aberto"')?'Jogar agora':'Já tenho convite').waitFor();
     assert.equal(page.url(),origin+'/');
     assert.deepEqual(await keys(),['login','signup','reset']);
     console.log('PASS login, double submit, mismatch, signup, recovery, redirects and messages');
