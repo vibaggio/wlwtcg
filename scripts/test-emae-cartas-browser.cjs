@@ -82,6 +82,7 @@ function specimens(){
   assert.equal(await cards.nth(4).getAttribute('aria-description'),'Lendária · Holográfica');
   await page.setViewportSize({width:320,height:800});
   // Comparação em tela pequena. Entrar e sair não muda a seleção nem o acervo.
+  assert.match(await cards.first().locator('.eq-status').first().getAttribute('aria-label'),/^Conservação no catálogo · /);
   const repeats=q('.ea-card-tools [data-filter=repeats]');
   const compare=q('.ec-launch'),pair=q('.ec-pair');
   const original=await ops();
