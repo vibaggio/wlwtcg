@@ -26,7 +26,7 @@ const EmaeFaunaEQ=Object.freeze({
   24: {"family":"Accipitridae","biome":"Amazonia","status":"LC","credit":"Alan da Costa","position":"50% 50%"},
   25: {"family":"Canidae","biome":"Pampa","status":"LC","credit":"Felipe Peters","position":"50% 50%"},
   26: {"family":"Alligatoridae","biome":"Pantanal","status":"LC","credit":"Joares May","position":"81% 39%"},
-  27: {"family":"Felidae","biome":"Amazonia","status":"LC","credit":"Felipe Peters","position":"62% 34%"},
+  27: {"family":"Felidae","biome":"Amazonia","status":"NT","statusLabel":"NT · IUCN 2026 (global) · VU · MMA 2026 (Brasil)","credit":"Felipe Peters","position":"62% 34%"},
   28: {"family":"Felidae","biome":"Amazonia","status":"LC","credit":"Joares May","position":"50% 50%"},
   29: {"family":"Mephitidae","biome":"Caatinga","status":"LC","credit":"Felipe Peters","position":"6% 54%"},
   30: {"family":"Boidae","biome":"Amazonia","status":"LC","credit":"Joares May","position":"73% 50%"},

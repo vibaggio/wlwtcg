@@ -141,16 +141,25 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
    choose(current=>current===request?{...request,cards}:current);
   }catch{choose(current=>current===request?{...request,failed:true}:current)}
  }
- async function paste(card){
-  if(owner||!book||book.ownAlbumUser!==userId||guard.current)return;guard.current=true;lock(true);
-  try{const previous=picker.previous;
-   if(!await globalThis.EmaeLab?.protect(db,userId,[card.card_id],en))return;
-   if(!await emaeSessionMatches(userId))throw Error("session");
-   const r=previous?await db.rpc("app_replace_album_card",{p_card:card.card_id,p_previous:previous}):await db.rpc("app_paste_card",{p_card:card.card_id});if(r.error||!r.data?.ok)throw Error();
-   if(!await emaeSessionMatches(userId))return;
+ async function paste(review){
+  if(owner||!book||book.ownAlbumUser!==userId||guard.current)return;
+  guard.current=true;lock(true);
+  try{
+   const card=picker.selected;
+   if(card.species_id!==picker.sp.species_id||card.primary_biome!==picker.biome){
+    notify(t("O espaço do álbum mudou. Confira a espécie e o bioma.","The slot changed. Check the species and biome."));
+    return;
+   }
+   const result=await globalThis.EmaeConfirmacaoAlbum.commit(db,userId,card.card_id,review);
+   if(result.cancelled)return;
+   if(!result.ok){
+    notify(result.warning||t("O álbum mudou ou a carta não está disponível. Confira o álbum.","The album changed or the card is unavailable. Check your album."));
+    return;
+   }
    focusAfterPaste.current={book,id:card.card_id};
    choose(null);refresh();window.dispatchEvent(new Event("wl-album-updated"));
-  }catch{notify(t("Não foi possível colar esta carta. Confira se ela continua disponível.","Could not paste this card. Check its availability."))}finally{guard.current=false;lock(false)}
+  }catch{notify(t("Confira seu álbum antes de tentar de novo.","Check your album before trying again."))}
+  finally{guard.current=false;lock(false)}
  }
  const readyOnly=!owner&&group==="biome"&&onlyReady;
  // Recorte temporário. Manter busca, agrupamento e filtros do jogador intactos.
@@ -263,15 +272,22 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
        key!=="—"&&goalButton(group+":"+key,key)),
       h("div",{className:"albumgrid wl-album-grid"},items.map(item=>slot(item,key)))))),
  !owner&&book&&picker&&h(SealPopup,{title:picker.sp.common_name,onDismiss:()=>choose(null),locked:saving},
+  picker.selected&&globalThis.EmaeConfirmacaoAlbum?
+   h(EmaeConfirmacaoAlbum.Review,{card:picker.selected,ownerId:userId,previous:picker.previous,en,
+    selection:picker.selection,old:book.deposits.get(picker.sp.species_id+"|"+picker.biome)?.deposited_card,
+    run:paste,busy:saving,cancel:()=>choose(null),warning:message}):
+  h(React.Fragment,null,
   h("div",{className:"ea-album-context"},picker.biome),
-  picker.previous&&h("p",{className:"wl-permanent-note"},t("A troca é definitiva. A carta atual não volta para a coleção. A nova sai da coleção e fica no álbum.","This is permanent. The old card will not return to your collection. The new card moves from your collection to this album.")),
-  picker.selected?h("div",{className:"wl-replacement"},h(CardFace,{c:picker.selected,lang}),h("button",{disabled:saving,onClick:()=>paste(picker.selected)},t("Confirmar troca definitiva","Confirm permanent replacement"))):
+  picker.previous&&h("p",{className:"wl-permanent-note"},t("A troca é definitiva. A carta atual não volta para a coleção.","This is permanent. The old card will not return to your collection.")),
   h(React.Fragment,null,h("p",null,picker.previous?t("Escolha o exemplar que quer ver no álbum.","Choose the copy to display in your album."):t("Escolha o exemplar. Ao colar, ele sai da coleção e fica neste espaço.","Choose a copy. Pasting moves it from your collection into this slot.")),
    picker.failed?h("div",{role:"alert"},t("Não foi possível carregar as cartas.","Could not load cards.")," ",
     h("button",{type:"button",onClick:()=>options(picker.sp,picker.biome,picker.previous)},t("Tentar novamente","Retry"))):
-   picker.cards===null?h("p",{role:"status"},t("Carregando exemplares…","Loading copies…")):!picker.cards.length?h("p",{role:"status"},t("Nenhum exemplar disponível. Cartas à venda não podem ser coladas.","No available copies. Cards listed for sale cannot be pasted.")):h("div",{className:"choosegrid"},picker.cards.map(c=>h("div",{key:c.card_id},h(CardFace,{c,lang}),h("button",{disabled:saving,onClick:()=>picker.previous?choose({...picker,selected:c}):paste(c)},picker.previous?t("Selecionar esta carta","Select this card"):t("Colar esta carta","Paste this card")))))),
-  saving&&h("p",{role:"status"},t("Salvando no álbum…","Saving to your album…")),
-  message&&h("p",{role:"alert"},message),h("button",{className:"ghost",disabled:saving,onClick:()=>choose(null)},t("Cancelar","Cancel"))));
+   picker.cards===null?h("p",{role:"status"},t("Carregando exemplares…","Loading copies…")):!picker.cards.length?h("p",{role:"status"},t("Nenhum exemplar disponível. Cartas à venda não podem ser coladas.","No available copies. Cards listed for sale cannot be pasted.")):h("div",{className:"choosegrid"},picker.cards.map(c=>h("div",{key:c.card_id},h(CardFace,{c,lang}),h("button",{disabled:saving,
+    "aria-label":[t("Selecionar esta carta","Select this card"),globalThis.EmaeConfirmacaoAlbum?.describe(c,en)].filter(Boolean).join(" · "),
+    onClick:event=>globalThis.EmaeConfirmacaoAlbum?choose({...picker,selected:c,
+     selection:event.detail?{time:event.timeStamp,x:event.clientX,y:event.clientY}:null
+    }):notify(t("Verificação indisponível. Recarregue o álbum.","Check unavailable. Reload the album."))},t("Selecionar esta carta","Select this card")))))),
+  message&&h("p",{role:"alert"},message),h("button",{className:"ghost",disabled:saving,onClick:()=>choose(null)},t("Cancelar","Cancel")))));
 }
 const FIELD_TRAILS={
   river:["Margem do rio","Riverbank"],forest:["Mata ciliar","Riparian forest"],

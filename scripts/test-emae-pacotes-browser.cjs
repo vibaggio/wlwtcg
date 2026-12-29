@@ -462,6 +462,13 @@ async function test(){
    for(const kind of ['estrutura','equipe']){
     const card=stage.locator('.wl-single .eq-support');
     await card.waitFor();
+    // A próxima arte usa lazy loading. Verificar a carta atual antes de pedir decode().
+    await paid.waitForFunction(expected=>{
+     const support=document.querySelector('.wl-opening-stage .wl-single .eq-support');
+     if(support?.dataset.kind!==expected)return false;
+     const images=[...support.querySelectorAll('img')];
+     return images.length>0&&images.every(image=>image.complete&&image.naturalWidth>0);
+    },kind);
     await card.locator('img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
     assert.doesNotMatch(await card.textContent(),/1 por baralho|1 per deck/);
     assert.equal(await card.getAttribute('data-kind'),kind);

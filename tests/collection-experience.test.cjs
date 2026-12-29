@@ -45,8 +45,10 @@ test('Super Trunfo and Equilíbrio share the specimen and modal context',()=>{
 test('the sticker album keeps the existing deposit and replacement contracts',()=>{
  assert.match(album,/goalReadAll\("album_entries","species_id,biome,deposited_card"/);
  assert.match(album,/db\.rpc\("app_visit_stickers"/);
- assert.match(album,/db\.rpc\("app_paste_card"/);
- assert.match(album,/db\.rpc\("app_replace_album_card"/);
+ const confirmation=read('emae/confirmacao-album-ra03.js');
+ assert.match(confirmation,/client\.rpc\('app_paste_card',\{p_card:id\}/);
+ assert.match(confirmation,/client\.rpc\('app_replace_album_card',\{p_card:id,p_previous:previous\}/);
+ assert.doesNotMatch(confirmation,/\.insert\(|\.update\(|\.delete\(/);
  assert.match(album,/wl-album-hero/);
  assert.match(album,/wl-album-progress/);
  assert.match(album,/wl-album-grid/);

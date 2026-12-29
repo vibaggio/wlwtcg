@@ -1,6 +1,11 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
-const shop=read('shop-and-album.js');
+// A Loja consulta a mesma função de titularidade que o cliente carrega antes dela.
+const app=read('app.min.js');
+const start=app.indexOf('async function emaeSessionMatches(');
+const end=app.indexOf('async function encyclopediaCatalog(',start);
+assert.ok(start>=0&&end>start,'Verificação de titularidade ausente');
+const shop=app.slice(start,end)+'\n'+read('shop-and-album.js');
 const css=[...read('index.html').matchAll(/<link\b[^>]*>|<style\b[^>]*>([\s\S]*?)<\/style>/gi)].flatMap(m=>{
  if(m[1]!==undefined)return [m[1]];
  if(!/\brel=["']stylesheet["']/i.test(m[0]))return [];
