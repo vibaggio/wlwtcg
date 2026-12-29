@@ -86,7 +86,7 @@ function Progress({stats,open,guest,t}){
 function ChoiceIcon({entry,kind}){
  return kind==='seals'?h(FieldSeal,{code:entry[0]}):h(Medal,{entry})
 }
-function Case({data,guest,open,t,awards,seals,display}){
+function Case({data,guest,open,t,awards,seals,display,account,record,lang}){
  const {featured}=data;
  if(guest&&!featured.card&&!featured.medals.length&&!featured.seals.length)return null;
  function row(kind,title,all){
@@ -107,7 +107,9 @@ function Case({data,guest,open,t,awards,seals,display}){
     !guest&&button('ep-link',word('edit',t('Organizar','Arrange')),()=>open('manage','medals'),popup)),
   featured.card?button('ep-photo',h(Photo,{card:featured.card,t}),()=>open('photo',featured.card),popup):
    !guest&&button('ep-empty',word('plus',t('Destacar uma carta','Choose a favorite card')),()=>open('manage','card'),popup),
-  row('medals',t('Insígnias','Insignias'),awards),row('seals',t('Selos','Seals'),seals))
+  row('medals',t('Insígnias','Insignias'),awards),row('seals',t('Selos','Seals'),seals),
+  !guest&&record.is_me===true&&record.user_id&&record.user_id===account.session?.user?.id&&globalThis.EmaeExposicao&&
+   h(EmaeExposicao,{key:record.user_id,owner:record.user_id,lang,onNavigate:account.onNavigate}))
 }
 function Segments({name,entries,choice,onPick}){
  return h('div',{className:'ep-segments',role:'group','aria-label':name},
@@ -201,18 +203,19 @@ function Frame({data,mode,set,open,guest,changeTime,pin,busy}){
   h('div',{className:'ep-framebar'},switcher(mode,set,t),
    button('ep-see',word('expand',t('Contemplar','Expand')),()=>open('contemplate'),{...popup,'aria-label':t('Contemplar em tela cheia','Expand to full screen')})))
 }
-function CoverPhoto({card}){
+function CoverPhoto({card,t}){
  const [failed,fail]=state('');
  const x=card.focal_x??50,y=card.focal_y??35;
- return card.image_url&&failed!==card.image_url?
+ return card.image_url&&card.image_available!==false&&failed!==card.image_url?
   h(globalThis.EmaeMedia?.Thumb||'img',{src:card.image_url,alt:'',loading:'lazy',decoding:'async',referrerPolicy:'no-referrer',
    style:{objectPosition:x+'% '+y+'%'},onError:()=>fail(card.image_url)}):
-  h('span',{className:'ep-no-photo'},icon('leaf',40))
+  h('span',{className:'ep-no-photo',role:'img','aria-label':t('Foto indisponível','Photo unavailable')},icon('leaf',36))
 }
 function Photo({card,t}){
- return h(F,null,h(CoverPhoto,{card}),h('span',{className:'ep-photo-fade'}),
+ return h(F,null,h(CoverPhoto,{card,t}),h('span',{className:'ep-photo-fade'}),
   h('span',{className:'ep-photo-label'},icon('star',13,'currentColor'),t('Carta favorita','Favorite card')),
-  h('span',{className:'ep-caption-photo'},h('strong',null,card.common_name),h('i',null,card.scientific_name)),
+  h('span',{className:'ep-caption-photo'},h('strong',null,card.common_name),h('i',null,card.scientific_name),
+   h('small',null,[serialOf(card)?'#'+serialOf(card):t('Sem número','Unnumbered'),card.photographer&&'© '+cardAuthor(card.photographer)].filter(Boolean).join(' · '))),
   h('span',{className:'ep-photo-arrow'},icon('expand',18)))
 }
 function Book({id,title,summary,launch,stage,art,busy}){
@@ -229,10 +232,10 @@ function Journey({account,lang,character,onStation,slots}){
   window.EmaeHorizons&&h(EmaeHorizons,{lang,actor,character,onStation,renderEntry:entry('explore')}),
   window.EmaeGuardians&&h(EmaeGuardians.Entry,{lang,place:'profile',renderEntry:entry('g27')}))
 }
-function ActionBar({t,busy,close,save,label}){
+function ActionBar({t,busy,close,save,label,blocked=false,saving=busy}){
  return h('footer',{className:'ep-save'},
   button('ep-neutral',t('Cancelar','Cancel'),close,{disabled:busy}),
-  button('ep-gold',busy?t('Salvando…','Saving…'):label,save,{disabled:busy}))
+  button('ep-gold',saving?t('Salvando…','Saving…'):label,save,{disabled:busy||blocked}))
 }
 // Um fieldset tem uma caixa interna própria. Deixe a rolagem com o contêiner flexível.
 function ScrollForm({busy,children}){
@@ -273,24 +276,35 @@ function serialOf(card){
  const value=String(card.serial_number??'').trim();
  return /^\d+$/.test(value)?value:''
 }
-async function inventoryPage(term,page){
+async function inventoryPage(term,page,owner){
  const response=await fieldResult(db.rpc('app_vitrine_cards',{p_search:term,p_page:page}));
- const ids=fieldRows(response?.cards).map(row=>row.card_id);
+ const choices=fieldRows(response?.cards);
+ const ids=choices.map(row=>row.card_id);
+ if(ids.some(id=>!id)||new Set(ids).size!==ids.length)throw Error('invalid copies');
  if(!ids.length)return response;
  // A vitrine ordena as cópias, mas só a coleção traz emissão, acabamento e atributos.
  const rows=fieldRows(await fieldResult(db.from('v_card_full').select('*').in('card_id',ids)));
- const byId=new Map(rows.map(row=>[row.card_id,row]));
- const cards=ids.map(id=>byId.get(id)).filter(Boolean);
+ if(!await emaeSessionMatches(owner))throw Error('session');
+ const byId=new Map();
+ for(const row of rows){
+  if(!ids.includes(row.card_id))continue;
+  if(byId.has(row.card_id)||row.owner_id!==owner)throw Error('invalid copy');
+  byId.set(row.card_id,row);
+ }
+ const cards=choices.flatMap(choice=>{
+  const row=byId.get(choice.card_id);
+  return row?[globalThis.EmaeMedia?.card?.(row,choice)||{...row,image_url:null,photographer:null}]:[];
+ });
  if(!cards.length)throw Error('missing cards');
  return {...response,cards}
 }
-function Inventory({t,en,selected,choose}){
+function Inventory({t,en,selected,choose,owner}){
  const [query,type]=state(''),[term,search]=state(''),[page,go]=state(0);
  React.useEffect(()=>{
   const timer=setTimeout(()=>{search(query.trim().replace(/^#(?=\d+$)/,''));go(0)},280);
   return ()=>clearTimeout(timer)
  },[query]);
- const result=useFieldProfile(()=>inventoryPage(term,page),JSON.stringify([page,term]));
+ const result=useFieldProfile(()=>inventoryPage(term,page,owner),JSON.stringify([owner,page,term]));
  const entries=result.data?.cards;
  return h(F,null,
   h('label',{className:'ep-find'},t('Buscar espécie ou número','Find species or number'),
@@ -301,7 +315,7 @@ function Inventory({t,en,selected,choose}){
   h('div',{className:'ep-choices ep-card-choices'},entries?.map(row=>{
    const active=row.card_id===selected?.card_id;
    const serial=serialOf(row);
-   const label=[row.common_name,row.scientific_name,serial&&'#'+serial].filter(Boolean).join(' · ');
+   const label=[row.common_name,row.scientific_name,serial?'#'+serial:t('Sem número','Unnumbered')].filter(Boolean).join(' · ');
    return h('div',{className:'ep-copy',key:row.card_id},
     h('div',{'aria-hidden':true},h(CardFace,{c:serial?row:{...row,serial_number:null},lang:en?'en':'pt'})),
     button('ep-pick',active&&h('span',{className:'ep-count'},icon('check',16)),
@@ -348,23 +362,76 @@ function NaturalistProgress({t,en}){
     'Finish a regular quiz with a correct answer, complete a Field Challenge, initiate an Arena match, reveal an expedition or photograph a new species on that trail. No wins or purchases required.')),
   !current&&h('p',{role:'status'},progress===null?t('Conferindo seu progresso…','Checking progress…'):progress===false?t('Não foi possível consultar o progresso. Reabra esta aba para tentar de novo.','Progress unavailable. Reopen this tab to try again.'):t('Nenhuma fase em andamento.','No active phase.')))
 }
-function Manage({data,awards,seals,initial,busy,close,save,open,settings}){
+function Manage({data,awards,seals,initial,busy,close,save,open,settings,account,record,preview,cache,refresh,error,warn}){
  const {t,en}=data;
- const [kind,select]=state(initial),[draft,edit]=state(data.featured);
+ const [kind,select]=state(initial),[draft,set]=state(data.featured);
+ const [resume,offer]=state(()=>cache.current),[problem,issue]=state(''),[checking,check]=state(false);
+ const task=ref(0),trigger=ref(null);
+ const owner=account.session.user.id;
  const card=kind==='card',limit=kind==='medals'?5:3,list=kind==='medals'?awards:seals;
  const selected=draft[kind]||[],full=selected.length>=limit;
+ const api=window.EmaeVitrinePrevia;
+ layout(()=>()=>{task.current++},[]);
+ function edit(next,base=data.featured,revision=record.vitrine.revision,tab=kind){
+  set(next);offer(null);warn('');
+  if(problem!=='stale')issue('');
+  cache.current={revision,kind:tab,draft:next,base};
+ }
  function toggle(id){
   const next=selected.includes(id)?selected.filter(n=>n!==id):[...selected,id];
   if(next.length<=limit)edit({...draft,[kind]:next})
  }
- const submit=()=>save({badges:draft.medals,seals:draft.seals,favorite:draft.card?.card_id||null});
- return h(F,null,h(ScrollForm,{busy},
+ const values=()=>({badges:draft.medals,seals:draft.seals,favorite:draft.card?.card_id||null});
+ async function run(action){
+  if(busy||task.current)return;
+  if(!api){issue('failed');return}
+  const ticket=++task.current;
+  check(true);issue('');warn('');
+  try{
+   if(action==='refresh'){
+    const fresh=await api.read(owner,record.username);
+    if(task.current!==ticket)return;
+    // Só reaplicar partes editadas. Uma mudança de selo em outra aba deve sobreviver à escolha da foto.
+    const base=cache.current?.base||data.featured;
+    const current={medals:fresh.vitrine.badges||[],seals:(fresh.seals||[]).map(s=>s.code),card:fresh.vitrine.favorite};
+    const merge=key=>JSON.stringify(draft[key])===JSON.stringify(base[key])?current[key]:draft[key];
+    const validBadges=new Set((fresh.insignias||[]).map(item=>item.id));
+    const validSeals=new Set([...current.seals,...(fresh.owned_seals||[])]);
+    const next={medals:merge('medals').filter(id=>validBadges.has(id)),
+     seals:merge('seals').filter(id=>validSeals.has(id)),
+     card:draft.card?.card_id===base.card?.card_id?current.card:draft.card};
+    refresh(fresh);edit(next,current,fresh.vitrine.revision);
+    issue('recovered');return;
+   }
+   const publicView=await api.validate(owner,record,draft);
+   if(task.current!==ticket)return;
+   if(action==='preview')preview(publicView,trigger.current);
+   else await save(values(),()=>{cache.current=null});
+  }catch(err){
+   if(task.current===ticket)issue(['removed','stale'].includes(err?.message)?err.message:'failed');
+  }finally{
+   if(task.current===ticket){task.current=0;check(false)}
+  }
+ }
+ const locked=busy||checking;
+ const stale=problem==='stale'||error?.includes(t('outra aba','another tab'));
+ const message=error||({
+  stale:t('A versão salva mudou. Atualize a base e revise suas escolhas antes de salvar.','The saved version changed. Refresh and review your choices before saving.'),
+  removed:t('Esta carta não está mais disponível. Retire a favorita ou escolha outra.','This card is no longer available. Remove it or choose another.'),
+  failed:t('Não foi possível verificar o perfil. Seu rascunho continua aqui.','Could not verify the profile. Your draft is still here.'),
+  recovered:t('Rascunho recuperado sobre a versão atual. Confira a seleção antes de salvar.','Draft restored over the latest version. Check your choices before saving.')
+ })[problem];
+ return h(F,null,h(ScrollForm,{busy:locked},
+  resume&&h('div',{className:'ep-resume'},
+   button('ep-link',word('reset',t('Retomar rascunho','Resume draft')),()=>{
+    select(resume.kind);edit(resume.draft,resume.base,resume.revision,resume.kind);
+    if(resume.revision!==record.vitrine.revision)issue('stale')
+   }),button('ep-link',t('Descartar','Discard'),()=>{cache.current=null;offer(null)})),
   h(Segments,{name:t('Parte da vitrine','Section'),entries:[['medals',t('Insígnias','Insignias')],['seals',t('Selos','Seals')],['card',t('Carta','Card')]],choice:kind,onPick:select}),
   card?h(F,null,
-   h('p',null,settings.show_card?
-    t('A carta escolhida aparecerá no seu perfil público, mesmo que a coleção seja privada.','Your favorite will appear on your public profile even if the collection is private.'):
-    t('Só você verá a favorita na vitrine. Para exibi-la no perfil, abra as configurações.','Only you can see this favorite here. You can show it in profile settings.')),
-   h(Inventory,{t,en,selected:draft.card,choose:value=>edit({...draft,card:value})})):
+   !settings.show_card?h('p',null,t('Só você verá a favorita. Para exibi-la, abra as configurações do perfil.','Only you can see your favorite. Show it in profile settings.')):
+    (!draft.card||record.cards_public===true)&&h('p',null,t('A favorita aparece no seu perfil público.','Your favorite appears on your public profile.')),
+   h(Inventory,{t,en,owner,selected:draft.card,choose:value=>edit({...draft,card:value})})):
    h(F,null,h('p',{role:'status',className:'ep-instructions'},
     h('strong',null,selected.length+t(' de ',' of ')+limit+'. '),
     full?t('Retire uma peça para colocar outra. Marque novamente para movê-la ao fim da fila.','Remove an item to add another. Select it again to move it to the end.'):
@@ -381,7 +448,14 @@ function Manage({data,awards,seals,initial,busy,close,save,open,settings}){
     })),
     kind==='seals'&&h(NaturalistProgress,{t,en}),
     kind==='medals'&&button('ep-link',word('trophy',t('Ver todas as insígnias','View all insignias')),()=>open('ladder'),popup))),
-  h(ActionBar,{t,busy,close,label:t('Salvar vitrine','Save showcase'),save:submit}))
+  h('div',{className:'ep-draft-tools'},
+   message&&h('div',{className:'ep-warning',role:problem==='recovered'?'status':'alert'},message,
+    stale&&button('ep-link',t('Atualizar e recuperar rascunho','Refresh and restore draft'),()=>run('refresh'),{disabled:locked})),
+   settings.show_card&&draft.card&&record.cards_public!==true&&
+    h('p',{className:'ep-disclosure'},icon('eye',17),t('A favorita será pública mesmo com a coleção privada.','Your favorite will be public even with a private collection.')),
+   api&&button('ep-review',word('eye',checking?t('Conferindo…','Checking…'):t('Como ficará para visitantes','Preview as a visitor')),
+    ()=>run('preview'),{...popup,ref:trigger,disabled:locked||stale,'aria-live':'polite'})),
+  h(ActionBar,{t,busy:locked,saving:busy,close,label:t('Salvar vitrine','Save showcase'),save:()=>run('save'),blocked:stale||problem==='removed'}))
 }
 function Detail({initial,open,guest,data}){
  const {kind,entry}=initial,{t}=data;
@@ -394,9 +468,9 @@ function Detail({initial,open,guest,data}){
 function Animal({initial:card,open,guest,data}){
  const {t}=data;
  return h('figure',{className:'ep-body ep-animal'},
-  h(CoverPhoto,{card}),h('figcaption',null,h('h3',null,card.common_name),
+  h(CoverPhoto,{card,t}),h('figcaption',null,h('h3',null,card.common_name),
    h('p',null,h('i',null,card.scientific_name),card.family&&' · '+card.family),
-   serialOf(card)&&h('p',null,t('Carta nº ','Card #')+serialOf(card)),
+   h('p',null,serialOf(card)?t('Carta nº ','Card #')+serialOf(card):t('Sem número','Unnumbered')),
    card.photographer&&h('small',null,t('Foto · ','Photo · '),card.photographer)),
   !guest&&button('ep-neutral',word('edit',t('Trocar carta favorita','Change favorite card')),()=>open('manage','card'),popup))
 }
@@ -424,10 +498,10 @@ function Sheet(props){
  const [pt,en,Content]=sheets[kind],wide=kind==='contemplate';
  const el=ref(null);
  layout(()=>{
-  const modal=el.current;
+  const modal=el.current,trigger=document.activeElement;
   modal.showModal();
   modal.querySelector('h2, .ep-theater')?.focus({preventScroll:true});
-  return ()=>modal.close()
+  return ()=>{modal.close();if(trigger?.isConnected)trigger.focus({preventScroll:true})}
  },[]);
  const label=kind==='metric'?stats[initial][1]:t(pt,en);
  return ReactDOM.createPortal(h('div',{className:'ep-layer'},
@@ -436,15 +510,32 @@ function Sheet(props){
     onClick:e=>{e.stopPropagation();if(e.currentTarget===e.target&&!busy)close()}},
    h('div',{className:'ep-sheet'},
     !wide&&h('header',{className:'ep-dialog-top'},h('h2',{tabIndex:-1},label),tool('close',t('Fechar','Close'),close,'',{disabled:busy})),
-    error&&h('div',{className:'ep-warning',role:'alert'},error,
+    kind!=='manage'&&error&&h('div',{className:'ep-warning',role:'alert'},error,
      props.account&&button('ep-link',t('Recarregar','Reload'),props.account.reload)),
     h(Content,props)))),document.body)
 }
-function Profile({record,lang,account,decor,guardian}){
+function Profile(props){
+ if(!props.account&&!window.EmaeVitrinePrevia?.project)
+  return h('p',{role:'alert'},props.lang==='en'?'Reload to see the showcase.':'Recarregue para ver a vitrine.');
+ return h(ProfileView,props);
+}
+function ProfileView({record,lang,account,decor,guardian}){
  const en=lang==='en',t=(a,b)=>en?b:a,guest=!account;
  const live=FieldRewards.current(),wear=(guest?decor:live?.wear)||{};
  const [local,update]=state(record),[home,setHome]=state(null);
- const r=guest?record:local,v=r.vitrine;
+ const cache=ref(null),back=ref(null);
+ const [visitor,showVisitor]=state(null);
+ const r=guest?window.EmaeVitrinePrevia.project(record):local,v=r.vitrine;
+ function previewDraft(view,button){
+  const scroller=button.closest('.ep-sheet').querySelector('.ep-scroll');
+  back.current={button,scroller,top:scroller.scrollTop};
+  showVisitor(view)
+ }
+ layout(()=>{
+  if(visitor||!back.current)return;
+  const {button,scroller,top}=back.current;back.current=null;
+  if(button.isConnected){scroller.scrollTop=top;button.focus({preventScroll:true})}
+ },[visitor]);
  const settings={cover:v.cover,show_stats:v.show_stats!==false,show_card:v.show_card!==false};
  const [mode,view]=state(v.cover),[preview,light]=state(null),[panel,show]=state(null);
  const [error,warn]=state(''),[notice,tell]=state(''),[busy,wait]=state(false);
@@ -468,7 +559,8 @@ function Profile({record,lang,account,decor,guardian}){
    photos:station.data.photos,habitat:station.data.habitat,books:station.data.books,mast:station.data.mast,night:preview??savedNight},
   cover:v.cover,
   stats:guest&&!settings.show_stats?[]:scores(r,t,en),
-  featured:{medals:v.badges||[],seals:ids,card:guest&&!settings.show_card?null:v.favorite}
+  featured:{medals:v.badges||[],seals:ids,card:guest&&!settings.show_card?null:
+    v.favorite&&(globalThis.EmaeMedia?.card?.(v.favorite)||{...v.favorite,image_url:null,photographer:null})}
  };
  const hasCase=!guest||data.featured.card||data.featured.medals.length||ids.length;
  function notify(message){
@@ -479,11 +571,13 @@ function Profile({record,lang,account,decor,guardian}){
   if(kind==='ladder'){inspect(true);return}
   warn('');tell('');show({kind,value})
  }
- function close(){if(!lock.current){warn('');show(null)}}
+ function close(){if(!lock.current){warn('');showVisitor(null);show(null)}}
  async function save(change,after){
   if(guest||lock.current)return;
   lock.current=true;wait(true);warn('');
   try{
+   await window.EmaeVitrinePrevia.ensureOwner(record.user_id);
+   if(!active.current)return;
    const result=await fieldResult(db.rpc('app_save_vitrine',{p_revision:v.revision,p_change:change}));
    if(!active.current)return;
    if(!result?.is_me||result.user_id!==record.user_id||result.vitrine?.revision!==v.revision+1)throw Error();
@@ -509,7 +603,7 @@ function Profile({record,lang,account,decor,guardian}){
   live&&(live.data||live.fault)&&tool('present',live.fault?t('Recarregar recompensas','Reload rewards'):t('Recompensas','Rewards'),
     ()=>live.fault?live.call():live.open('mata'),'',popup),
   tool('gear',t('Configurações do perfil','Profile settings'),()=>open('settings'),'',popup));
- const ctx={t,account,data,open,close,guest,settings,mode,live,lang,awards,seals,save,busy,error};
+ const ctx={t,account,data,open,close,guest,settings,mode,live,lang,awards,seals,save,busy,error,warn,cache,record:r,refresh:update,preview:previewDraft};
  return h(F,null,
   h('div',{className:'ep-host'},
    h('div',{className:'ep-screen','data-rest':live?.still||undefined},
@@ -537,6 +631,7 @@ function Profile({record,lang,account,decor,guardian}){
     onChanged:account.onProfileChanged,lang,onClose:()=>{light(null);close()}}):
    panel?.kind==='public'?h(PublicProfileModal,{username:r.username,onClose:close,lang}):
    panel&&h(Sheet,{...ctx,key:panel.kind,kind:panel.kind,initial:panel.value}),
+  visitor&&!guest&&h(EmaeVitrinePrevia.Preview,{record:visitor,lang,close:()=>showVisitor(null)}),
   ladder&&h(InsigniasModal,{lang,onClose:()=>inspect(false)}))
 }
 return {Profile};

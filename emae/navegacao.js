@@ -31,7 +31,7 @@
       if(!requested)return;
       const page=document.querySelector('#root main[data-view="especies"]');
       if(!page)return;
-      // O catálogo resolve o nome. Espere a lista, inclusive depois de uma
+      // O catálogo resolve o ID ou o nome legado. Espere a lista, inclusive depois de uma
       // falha e nova tentativa, sem duplicar a consulta nem usar temporizadores.
       const observer=new MutationObserver(reveal);
       function reveal(){
@@ -39,7 +39,7 @@
         if(!list)return;
         observer.disconnect();
         const card=list.querySelector('.wl-species-card.is-open');
-        if(card?.querySelector('.wl-species-name')?.textContent!==requested)return;
+        if(!card||(typeof requested==='string'&&card.querySelector('.wl-species-name')?.textContent!==requested))return;
         card.querySelector('.wl-species-summary').focus({preventScroll:true});
         card.scrollIntoView({block:'start',behavior:'instant'});
       }

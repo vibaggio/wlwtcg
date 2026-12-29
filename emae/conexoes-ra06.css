@@ -1,0 +1,32 @@
+#root .wl-book main:is([data-view=quiz],[data-view=jogar]) button.ea-next-mode {
+  box-sizing:border-box; width:100%; max-width:100%; min-width:0; min-height:48px;
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center;
+  gap:12px; padding:14px; text-align:start; white-space:normal; overflow-wrap:anywhere;
+  border:1px solid var(--ea-line); border-radius:14px;
+  background:var(--ea-tint); color:var(--ea-ink); scroll-margin-block:6rem;
+  & svg {width:32px; height:32px; color:var(--right)}
+  & strong {display:block; font:700 1.16rem/1.22 var(--ea-serif)}
+  & small {display:block; margin-top:5px; color:var(--ea-ink); font:400 .93rem/1.4 var(--ea-sans)}
+  & span:last-child {font:700 1.6rem/1 var(--ea-sans)}
+  &:focus-visible {outline:3px solid var(--ea-focus); outline-offset:2px}
+  @media(max-width:430px){
+    grid-template-columns:minmax(0,1fr) auto; padding:12px; gap:8px;
+    & svg {display:none}
+  }
+}
+#root .wl-book main[data-view=jogar] .wl-game-empty:has(.ea-next-mode) {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:12px; justify-items:start;
+}
+#root .wl-book main[data-view=menu-jogar] .ea-hub-jogar button[data-hint] {
+  box-shadow:inset 4px 0 var(--mode-tone);
+  & small {color:var(--ea-ink);font-weight:700}
+}
+/* Sem time, o convite para escolher cinco cartas repete o requisito do painel. */
+#root .wl-book main[data-view=jogar] .ea-setup:has(.wl-game-empty .ea-next-mode) {
+  & .wl-game-intro p {display:none}
+  & .wl-game-empty {padding:10px;gap:8px}
+}
+@media(max-width:430px) {
+  #root .wl-book main[data-view=quiz] .ea-result:has(.ea-next-mode) .qs-study {gap:6px; padding:9px}
+  #root .wl-book main:is([data-view=jogar],[data-view=quiz]) button.ea-next-mode {padding:10px}
+}

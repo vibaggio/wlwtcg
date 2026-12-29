@@ -1,0 +1,74 @@
+/* O cartão herda as tintas do Álbum. O desenho vem do Passaporte. */
+#root .wl-book .wl-album-page {
+ & .jb-grid {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:center;
+  padding-top:12px;border-top:1px solid var(--ea-line);
+  font:400 .94rem/1.38 var(--ea-sans);overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+ }
+ & .jb-grid * {min-width:0;box-sizing:border-box}
+ & .jb-grid :is(h3,h4,p,dl,dd,ul) {margin:0;color:inherit}
+ & .jb-grid p {font:inherit;color:var(--ea-soft)}
+ & .jb-map {display:grid;overflow:hidden;background:var(--ea-tint);border-radius:12px;align-self:stretch}
+ & .jb-map canvas:not([hidden]) {display:block;width:100%;height:clamp(76px,24cqw,146px);object-fit:cover;object-position:50% 55%;image-rendering:pixelated}
+ & .jb-map label {display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;padding:6px 9px;font-weight:700}
+ & .jb-map label span {font-size:.85rem;color:var(--ea-soft)}
+ & .jb-map select {flex:1 1 11rem;font:700 1rem/1.3 var(--ea-sans);min-height:44px;max-width:100%;
+  background:var(--ea-panel);border:1px solid var(--ea-line);color:var(--ea-ink);border-radius:9px;padding:5px}
+ & .jb-line {display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;justify-content:space-between}
+ & .jb-line h3 {font:700 1.28rem/1.12 var(--ea-serif);letter-spacing:-.02em}
+ & .jb-plan {display:grid;gap:9px}
+ & .jb-plan progress {display:block;width:100%;height:7px;appearance:none;overflow:hidden;border-radius:6px;background:var(--ea-line);border:0}
+ & .jb-plan progress::-webkit-progress-bar {background:var(--ea-line)}
+ & .jb-plan progress::-webkit-progress-value {background:var(--ea-ink);border-radius:6px}
+ & .jb-plan progress::-moz-progress-bar {background:var(--ea-ink)}
+ & .jb-actions,.jb-return {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+ & :is(.jb-grid,.jb-return) button {
+  color:var(--ea-ink);background:var(--ea-panel);border:1px solid var(--ea-line);
+  border-radius:11px;min-height:44px;white-space:normal;max-width:100%;padding:8px 10px;
+  font:700 .91rem/1.22 var(--ea-sans);box-shadow:none;overflow-wrap:anywhere;touch-action:manipulation;
+ }
+ & .jb-actions button {flex:1 1 6rem}
+ & .jb-actions .jb-go {flex:1.45 1 8rem;background:var(--ea-ink);color:var(--ea-paper);border-color:transparent}
+ & .jb-actions button[aria-pressed=true]{background:var(--ea-tint);border-color:currentColor}
+ & .jb-facts {display:grid;gap:4px}
+ & .jb-facts h4 {font:700 .92rem/1.3 var(--ea-sans)}
+ & .jb-facts dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ & .jb-facts dl+h4 {margin-top:5px;padding-top:8px;border-top:1px solid var(--ea-line)}
+ & .jb-facts dt {font-size:.85rem;color:var(--ea-soft)}
+ & .jb-facts dd {font:700 1.26rem/1.27 var(--ea-serif)}
+ & .jb-facts dl>div {display:flex;flex-direction:column;justify-content:space-between}
+ & .jb-facts p {font-size:.85rem;margin-top:4px}
+ & .jb-guide {grid-column:1/-1;border-top:1px solid var(--ea-line)}
+ & .jb-guide button {border:none;padding-left:0}
+ & .jb-guide ul {display:grid;gap:10px;padding:0 0 8px 1.25rem;color:var(--ea-soft)}
+ & .jb-return {scroll-margin-block:5rem}
+ & :is(.jb,.jb-return) :is(button,summary,select):focus-visible {outline:3px solid var(--ea-focus);outline-offset:2px}
+ & :is(.jb-grid,.jb-return) button:hover {text-decoration:underline}
+}
+@container album (min-width:38rem){
+ #root .wl-book .wl-album-page {
+  & .jb-grid {grid-template-columns:1fr 1fr;gap:16px 22px}
+  & .jb-facts {grid-column:1/-1;grid-template-columns:1fr 1fr;column-gap:24px}
+  & .jb-facts h4:nth-of-type(2){grid-row:1;grid-column:2;padding:0;border:0;margin:0}
+  & .jb-facts p {grid-column:1/-1}
+  & .jb-guide ul {grid-template-columns:1fr 1fr;column-gap:40px}
+ }
+}
+@container album (min-width:59rem){
+ #root .wl-book .wl-album-page {
+  & .jb-grid {grid-template-columns:1fr 1.18fr 1fr}
+  & .jb-facts {grid-column:auto;grid-template-columns:1fr;border-left:1px solid var(--ea-line);padding-left:20px}
+  & .jb-facts h4:nth-of-type(2){grid-area:auto;margin-top:5px;padding-top:8px;border-top:1px solid var(--ea-line)}
+ }
+}
+@container album (max-width:14rem) {
+ #root .wl-book .wl-album-page {
+  & .jb-map canvas:not([hidden]) {height:54px}
+  & .jb-map label span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  & .jb-actions button {flex:1 1 0;padding-inline:4px}
+  & .jb-actions .jb-go {flex:1.2 1 0}
+  & .jb-grid {gap:10px}
+  & .jb-plan {gap:7px}
+  & .jb-line h3 {font-size:1.05rem}
+ }
+}

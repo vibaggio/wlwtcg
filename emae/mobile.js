@@ -345,16 +345,16 @@
     }
     return cards;
   }
-  function CollectionTools({en,scope,setScope,f,setF,hasPack,locked}){
+  function CollectionTools({en,scope,setScope,f,setF,hasPack,locked,children}){
     const search=en?'Search by name':'Buscar por nome';
     const filter=(value,name)=>h('button',{type:'button','data-filter':value,'aria-pressed':scope===value,
       disabled:locked,onClick:()=>setScope(value===scope?'all':value)},name);
     return h('div',{className:'ea-card-tools'},
-      h('input',{type:'search','aria-label':search,placeholder:search,value:f.q,
+      h('input',{type:'search','aria-label':search,placeholder:children?(en?'Search':'Buscar'):search,value:f.q,
         onChange:e=>setF({...f,q:e.target.value})}),
       h('div',{role:'group','aria-label':en?'Show cards':'Exibir cartas'},
         hasPack&&filter('all',en?'All':'Todas'),filter('repeats',en?'Duplicates':'Repetidas'),
-        hasPack&&filter('pack',en?'From pack':'Do pacote')));
+        hasPack&&filter('pack',en?'From pack':'Do pacote')),children);
   }
   window.EmaeMobile={scopeCards,CollectionTools,useRoutes,useNavigation,Shell,Strip,NewsLink,Destinations};
 })();

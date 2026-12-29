@@ -6,10 +6,18 @@ const fieldNotebookEcologyProfilesByName = new Map([{"species_id":"62a7d94c-e0a4
 ]));
 function fieldNotebookEcologyProfileForCard(card) {
   if (!card) return null;
-  return fieldNotebookEcologyProfiles.get(card.species_id) ||
-    fieldNotebookEcologyProfilesByName.get(typeof card.scientific_name === 'string' ? card.scientific_name.trim().toLowerCase() : '') ||
-    fieldNotebookEcologyProfilesByName.get(typeof card.accepted_scientific_name === 'string' ? card.accepted_scientific_name.trim().toLowerCase() : '') ||
-    null;
+  // Cada nome informado deve conferir com a mesma espécie, inclusive sinônimos.
+  let profile = fieldNotebookEcologyProfiles.get(card.species_id);
+  for (const name of [card.scientific_name, card.accepted_scientific_name]) {
+    if (name == null || name === '') continue;
+    if (typeof name !== 'string') return null;
+    const key = name.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (!key) continue;
+    const match = fieldNotebookEcologyProfilesByName.get(key);
+    if (!match || (profile && profile.species_id !== match.species_id)) return null;
+    profile = match;
+  }
+  return profile || null;
 }
 function FieldEcologyNote({card, lang = 'pt'}) {
   const profile = fieldNotebookEcologyProfileForCard(card);

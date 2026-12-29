@@ -46,10 +46,13 @@ window.EmaeDates=(()=>{
        const {data,error:err}=await q;
        if(run.current!==handle||!mounted.current)return;
        if(err||!Array.isArray(data?.items)||!Number.isFinite(Date.parse(data.next)-Date.parse(data.clock)))throw Error('unavailable');
-       const items=data.items.filter(e=>Object.hasOwn(themes,e.code));
+       const known=data.items.filter(e=>Object.hasOwn(themes,e.code));
+       const items=known.filter(e=>Date.parse(e.end)>Date.parse(e.start)&&Number.isFinite(Date.parse(e.date)));
+       const incomplete=items.length!==known.length;
+       if(incomplete&&!items.length)throw Error('unavailable');
        const until=Date.parse(data.next)-Date.parse(data.clock)-(performance.now()-began);
        if(until<=0){set(null);pending.current=true;return}
-       set({items,clock:data.clock,received:performance.now(),pin:data.pin,expires:performance.now()+until});fail(false);
+       set({items,incomplete,clock:data.clock,received:performance.now(),pin:data.pin,expires:performance.now()+until});fail(false);
        if(play?.p_clue&&['correct','retry','already'].includes(data.status))window.dispatchEvent(new Event('emae-year-credit'));
        return data.status;
      }catch{
@@ -112,7 +115,7 @@ window.EmaeDates=(()=>{
      const next=notices.map(key).filter(k=>k===key(e)||seen.includes(k)||saved.includes(k));
      mark(next);try{localStorage.setItem('emae-dates:'+account,JSON.stringify(next))}catch{}
    }
-   const value={...dictionary(lang),account,lang,clock:snapshot?.clock,received:snapshot?.received,items,notices,load,error,read,busy,observe,pin:snapshot?.pin,
+   const value={...dictionary(lang),account,lang,clock:snapshot?.clock,received:snapshot?.received,items,notices,incomplete:snapshot?.incomplete,load,error,read,busy,observe,pin:snapshot?.pin,
     unread:notices.filter(e=>!seen.includes(key(e)))};
    return h(ctx.Provider,{value},window.EmaeGuardians?h(EmaeGuardians.Provider,{account,view,key:account},children):children)
  }
@@ -125,7 +128,7 @@ window.EmaeDates=(()=>{
    if(!revealed(e))return h(art.Surprise,{t,stamp:seal,gold:foil,cls});
    return h(art.Plate,{a:art.design(id(e,foil),t),stamp:seal,cls})
  }
- function Trigger({place}){
+ function Trigger({place,renderHub}){
    const c=useContext(ctx),[chosen,choose]=useState(null);
    if(!c)return null;
    const {name,t,status,span,mode,copy,when,notices,items,busy,error,load,read,unread}=c;
@@ -179,7 +182,11 @@ window.EmaeDates=(()=>{
         window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock:c.clock,received:c.received,start:e.start,end:e.end,en:c.en})),
        h('span',null,unread.includes(e)&&h('i',{'aria-label':t('Novo','New')}),live(e)?t('Jogar','Play'):t('Ver','View'),' →'))
    }
-   const hub=h('button',{type:'button',className:'dt-link',onClick:()=>open(next),'aria-haspopup':'dialog'},
+   const current=renderHub&&items.filter(live);
+   const event=renderHub&&(current[0]||next);
+   const hub=renderHub?h(renderHub,{en:c.en,title:event&&copy(event).title,status:event&&status(event),
+    start:event?.start,end:event?.end,active:current.length,busy,error,incomplete:c.incomplete,score:event&&revealed(event)&&stamp(event)?score(event):null,
+    open:()=>open(event)}):h('button',{type:'button',className:'dt-link',onClick:()=>open(next),'aria-haspopup':'dialog'},
      place==='news'?t('Calendário e selos','Calendar and stamps'):name+' · '+t('Calendário e selos','Calendar and stamps'),' →');
    return h(Fragment,null,
      place==='profile'?(pinned&&h('button',{type:'button',className:'dt-pin',onClick:()=>open(pinned),'aria-haspopup':'dialog'},
@@ -187,7 +194,7 @@ window.EmaeDates=(()=>{
         h('b',null,copy(pinned).title+' · '+pinned.date.slice(0,4))))):
      today?(launch?button(launch):null):
      news?h(Fragment,null,notices.map(e=>button(e,true)),next&&hub):
-     (next||error?hub:null),
+     (renderHub||next||error?hub:null),
      chosen&&h(FieldProfileDialog,{title:name,en:c.en,close:()=>choose(null)},
        h(Book,{initial:chosen})))
  }
@@ -224,9 +231,11 @@ window.EmaeDates=(()=>{
     h('div',{className:'dt-hero',style:surprise?undefined:{background:'linear-gradient(115deg,'+themes[e.code].colors.slice(0,2).join(',')+')'}},
      h(Plate,{e,seal:true}),h('div',null,h('small',null,status(e)+' · '+mode(e)),h('h3',null,b.title),
       h('span',null,b.occasion+' · '+date(e)))),
-    h('div',{className:'dt-hours'},h('strong',null,windowText(e)),h('small',null,t('Aviso inicial em ','First notice on ')+when(e.announce)+t(' · Brasília',' · Brasília time'))),
+    h('div',{className:'dt-hours'},h('strong',null,windowText(e)),h('small',null,Number.isFinite(Date.parse(e.announce))?
+      t('Aviso inicial em ','First notice on ')+when(e.announce)+t(' · Brasília',' · Brasília time'):
+      t('Data do aviso indisponível','Notice date unavailable'))),
     window.EmaeGuardians&&h(EmaeGuardians.Clock,{clock,received,start:e.start,end:e.end,en:lang==='en'}),
-    e.date==='2027-01-01'&&h('p',null,t('A edição de Ano-Novo abre em 6 de janeiro, depois do ciclo Retorno das águas.','The New Year event opens on 6 January, after Return of the waters.')),
+    e.date==='2027-01-01'&&Date.parse(e.start)===Date.parse('2027-01-06T00:00:00-03:00')&&h('p',null,t('A edição de Ano-Novo abre em 6 de janeiro, depois do ciclo Retorno das águas.','The New Year event opens on 6 January, after Return of the waters.')),
     h('p',null,b.note),
     ['2027-02-02','2027-06-10','2027-08-19'].includes(e.date)&&h('p',null,
       h('b',null,({brejo:'Várzea',serie:'Jubileu',foto:'Fotograma'})[e.code]+' · '),

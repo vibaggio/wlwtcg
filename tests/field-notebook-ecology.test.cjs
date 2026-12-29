@@ -73,7 +73,8 @@ test('profile component is optional, collapsed by default and provides cited acc
  assert.ok(english.some(n=>n.type==='strong'&&n.children.includes(p.role.en)));
 });
 test('natural history stays in the species guide without the discontinued game',()=>{
- assert.match(read('app.min.js'),/FieldEcologyNote,\{card:row,lang\}/);
+ assert.match(read('app.min.js'),/EmaeEnciclopedia\.Detail/);
+ assert.match(read('emae/enciclopedia-ra04.js'),/fieldNotebookEcologyProfileForCard\(row\)/);
  assert.doesNotMatch(notebook,/app_field_notebook|app_field_duel/);
  assert.ok(html.includes('field-notebook-ecology.js'));
  assert.doesNotMatch(source,/\.rpc\(|\.insert\(|\.update\(|\.delete\(|localStorage/);

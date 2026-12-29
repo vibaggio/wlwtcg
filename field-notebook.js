@@ -8,11 +8,12 @@ function NotebookCollection({client,userId,lang='pt',children,onPrepare}) {
     setMode(next);
     try{localStorage.setItem(storageKey,next)}catch{}
   }
-  return h('section',{className:'wl-collection-view','data-mode':mode},
+  return h(globalThis.EmaeCollection?.Layout||'section',{className:'wl-collection-view','data-mode':mode},
     h('div',{className:'wl-collection-view-head'},
       h('div',{className:'ep-title'},
         h('h1',null,en?'Field collection':'Coleção de campo'),
-        globalThis.EmaePlanner&&h(EmaePlanner,{client,userId,en,mode,onPrepare})),
+        globalThis.EmaePlanner&&h(EmaePlanner,{client,userId,en,mode,onPrepare}),
+        globalThis.EmaeCollection&&h(EmaeCollection.Trigger,{en})),
       h('div',{className:'notebook-view-switch',role:'group','aria-label':en?'Card view':'Visualização das cartas'},
         [['super',en?'Super Trump':'Super Trunfo'],['campo','Equilíbrio']].map(([key,title])=>
           h('button',{key,type:'button',className:mode===key?'':'ghost','aria-pressed':mode===key,onClick:()=>changeMode(key)},title)))),

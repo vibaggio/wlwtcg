@@ -1,0 +1,79 @@
+#root .wl-book main .ea-personal.ea-awards {
+ container:awards / inline-size;gap:14px;
+ & >header {gap:8px}
+ & >header h1 {font-size:clamp(1.72rem,4vw,2.6rem)}
+ & >header .ea-gold {padding-inline:14px}
+ & .ac-summary,& .ac-events,& .ac-links {min-width:0;overflow-wrap:anywhere}
+ & :is(.ac-summary,.ac-events) * {box-sizing:border-box;min-width:0}
+ & .ac-summary {
+  display:grid;align-items:center;gap:14px;padding:clamp(14px,3cqw,24px);
+  border:1px solid var(--ea-line);border-radius:20px;background:var(--ea-panel)
+ }
+ & .ac-goal {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 13px}
+ & .ac-goal>p {grid-column:1/-1;font-size:.93rem}
+ & .ac-goal h2 {font-size:clamp(1.3rem,3cqw,1.72rem);margin-block:2px 9px}
+ & .ac-goal small,& .ac-heading small {display:block;color:var(--ea-soft);font:600 .85rem/1.3 var(--ea-sans)}
+ & .ac-mark {display:grid;place-items:center;width:56px;aspect-ratio:1;background:var(--ea-tint);border-radius:50%}
+ & .ac-mark svg {width:78%;height:auto}
+ & .ac-measure {display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem;font-variant-numeric:tabular-nums}
+ & .ac-measure progress {appearance:none;display:block;width:100%;flex:1 1 3rem;height:7px;border:0;border-radius:10px;overflow:hidden;background:var(--ea-line)}
+ & .ac-measure progress::-webkit-progress-bar {background:var(--ea-line)}
+ & .ac-measure progress::-webkit-progress-value {background:var(--ea-ink);border-radius:10px}
+ & .ac-measure progress::-moz-progress-bar {background:var(--ea-ink)}
+ & .ac-actions {display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:stretch}
+ & .ac-actions >:first-child {grid-column:1/-1}
+ & .ac-actions >:last-child:nth-child(2) {grid-column:1/-1}
+ & .ac-actions button,& .ac-calendar,& .ac-links button {padding:8px 10px;font-size:.89rem;min-height:46px}
+ & .ac-actions .ac-ready {color:var(--ea-paper);background:var(--ea-ink);border-color:var(--ea-ink)}
+ & .ac-actions>span {font-size:.88rem;color:var(--ea-soft)}
+ & .ac-links {display:flex;flex-wrap:wrap;gap:8px}
+ & .ac-links:empty {display:none}
+ & .ac-links button {flex:auto}
+ & .ac-events {display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+ & .ac-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}
+ & .ac-heading h2 {font-size:1.4rem}
+ & .ac-calendar {display:flex;align-items:center;justify-content:center;gap:6px}
+ & .ac-calendar svg {flex:none}
+ & .ac-events :is(button.ac-cycle,button.ac-date,button.gg-entry){
+  display:flex;width:100%;max-width:100%;align-items:center;flex-wrap:wrap;gap:8px 12px;
+  font:500 .9rem/1.35 var(--ea-sans);text-align:left;border-radius:14px;padding:12px 14px;height:auto;
+  text-decoration:none;white-space:normal;overflow-wrap:anywhere
+ }
+ & .ac-events button.ac-cycle {color:#fff8e4;background:#123f32;border:1px solid #456858}
+ & .ac-events button.ac-cycle canvas {display:block;width:clamp(88px,21cqw,200px);height:auto;border-radius:9px;image-rendering:pixelated}
+ & .ac-events button.ac-date {color:var(--ea-ink);background:var(--ea-panel);border:1px solid var(--ea-line)}
+ & .ac-events button.gg-entry>svg {width:48px}
+ & .ac-events :is(button.ac-cycle,button.ac-date,button.gg-entry)>span:not(:last-child) {display:grid;gap:3px;flex:1 1 10rem}
+ & .ac-events :is(button.ac-cycle,button.ac-date,button.gg-entry) b {font:700 1.19rem/1.15 var(--ea-serif)}
+ & .ac-events :is(button.ac-cycle,button.ac-date,button.gg-entry) small {font-size:.82rem}
+ & .ac-events :is(button.ac-cycle,button.ac-date,button.gg-entry)>span:last-child {font-size:.9rem;font-weight:700}
+ & .ac-events button.ac-cycle>span:last-child {color:#ffda8a}
+ & .ea-award:focus {outline:3px solid var(--ea-focus);outline-offset:2px}
+ & .ac-back {justify-self:start}
+ & .ea-award,& .ac-actions button,& .ac-back {scroll-margin-block:6rem}
+}
+@container awards (min-width:43rem) {
+ #root .wl-book main .ea-personal.ea-awards {
+  & .ac-summary {grid-template-columns:minmax(0,1fr) minmax(18rem,36%);gap:30px}
+  & .ac-events {grid-template-columns:1fr 1fr;gap:12px}
+  & .ac-events :is(.ac-heading,.ac-cycle) {grid-column:1/-1}
+ }
+}
+@container awards (max-width:22rem) {
+ #root .wl-book main .ea-personal.ea-awards {
+  & >header .ea-gold {flex:auto}
+  & .ac-summary {padding:12px}
+  & .ac-mark {width:42px}
+  & .ac-goal {column-gap:8px}
+  & .ac-actions button {padding-inline:6px}
+  & .ac-events button.ac-cycle canvas {width:100%}
+ }
+}
+@container awards (max-width:16rem) {
+ #root .wl-book main .ea-personal.ea-awards {
+  & .ac-actions {grid-template-columns:1fr}
+  & .ac-mark {display:none}
+  & .ac-goal {grid-template-columns:1fr}
+  & .ac-heading button {width:100%}
+ }
+}

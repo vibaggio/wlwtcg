@@ -166,10 +166,11 @@ window.FieldRewards=(()=>{
     h('p',null,t('Ganhe 10 no check-in e mais 10 quando receber as primeiras moedas do dia no Quiz, nos Desafios ou na Revista. O limite diário recomeça à meia-noite de Brasília.',
       'Earn 10 at check-in and another 10 with your first coin reward of the day in Quiz, Challenges or Revista. The daily limit resets at midnight in Brasília.'))));
  }
- function Entry({place}){
+ function Entry({place,inline}){
   const c=current();if(!c)return null;
   const {data:d,en,t,navigate,open}=c;
   if(!d)return place==='account'&&c.fault?h('button',{type:'button',onClick:()=>c.call()},t('Recarregar recompensas','Retry rewards')):null;
+  if(place==='achievements'&&!inline&&window.AchievementsTab?.inlineField)return null;
   if(place==='account')return h('button',{type:'button',onClick:()=>open('mata')},t('Recompensas','Rewards'));
   if(place==='achievements'&&d.fieldEdition===1&&edition&&window.AchievementsTab?.fieldLight)return null;
   const today=place==='today',shop=place==='shop';

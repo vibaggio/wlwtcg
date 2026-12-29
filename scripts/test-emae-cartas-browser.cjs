@@ -1,3 +1,4 @@
+const openTools=require('./ra01-organizar.cjs');
 // Abertura no HTML real. Leituras, exemplares, álbuns e operações de conta simulados.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -8,7 +9,7 @@ function specimens(){
  const state=window.specimens={ops:[],fail:'',held:false};
  const frames=['atlas','jade','kraft','water','film','sun',null];
  const rows=()=>frames.map((frame_key,i)=>({
-   ...landingGalleryCards[0],card_id:'copy'+i,species_id:'s0',serial_number:i+24,max_supply:500,frame_key,
+   owner_id:'fixture',...landingGalleryCards[0],card_id:'copy'+i,species_id:'s0',serial_number:i+24,max_supply:500,frame_key,
    primary_biome:'Pampa',family:'Mephitidae',conservation_status:'Vulneravel',
    common_name:i===2?'Rabo-branco-de-garganta-rajada':'Zorrilho',scientific_name:i===2?'Phaethornis eurynome':'Conepatus chinga',
    image_url:i===3?'missing-photo.webp':'brand/naturalismo/'+(i===2?'rabo-branco':'zorrilho')+'.webp',
@@ -80,6 +81,24 @@ function specimens(){
   await esc();await focus(last);await collection();
   assert.equal(await cards.nth(4).getAttribute('aria-description'),'Lendária · Holográfica');
   await page.setViewportSize({width:320,height:800});
+  // Comparação em tela pequena. Entrar e sair não muda a seleção nem o acervo.
+  const repeats=q('.ea-card-tools [data-filter=repeats]');
+  const compare=q('.ec-launch'),pair=q('.ec-pair');
+  const original=await ops();
+  await repeats.tap();await compare.click();
+  const choices=q('.ec-list button');
+  await choices.first().press('Enter');
+  assert.equal(await choices.first().getAttribute('aria-pressed'),'true');
+  await choices.nth(1).tap();await pair.waitFor();
+  assert.equal(await pair.locator('figure').count(),2);
+  assert.ok(await pair.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await shot('comparar-320');
+  await q('.ec-photo').first().click();await q('.ec-full img').waitFor();
+  await esc();await q('.ec-full').waitFor({state:'detached'});await focus(q('.ec-photo').first());
+  await esc();await q('.ec-window').waitFor({state:'detached'});await focus(compare);
+  assert.equal(await repeats.getAttribute('aria-pressed'),'true');
+  assert.deepEqual(await ops(),original);
+  await repeats.tap();await page.evaluate(()=>window.scrollTo(0,0));
   const ranks=['Rara','Comum','Lendária reversa','Incomum','Lendária'];
   for(const [index,label] of ranks.entries()){
    const mark=cards.nth(index).locator('.ea-rank[role="img"]');
@@ -103,7 +122,7 @@ function specimens(){
      r.width<=c.width*.1&&Math.abs(r.width-r.height)<1&&el.querySelector('svg').getBoundingClientRect().width>c.width*.05;
    }));
   }
-  await q('.wl-collection-toolbar').getByText('Selecionar várias',{exact:true}).tap();
+  await openTools(page);await q('.wl-collection-toolbar').getByText('Selecionar várias',{exact:true}).tap();
   const selected=q('.wl-collection-cards .selcard');
   for(const index of [4,6]){
    const cell=selected.nth(index);
@@ -187,7 +206,7 @@ function specimens(){
    await esc();await focus(cards.nth(i));
   }
   const filter=q('.wl-collection-filters');
-  await filter.locator('summary').click();
+  await openTools(page);await filter.locator('summary').click();
   const habitat=filter.getByRole('combobox',{name:'Ambiente',exact:true});
   await habitat.selectOption('forest');
   assert.equal(await cards.count(),1);
@@ -286,7 +305,7 @@ function specimens(){
     for(const art_style_key of ['common_frame','full_art','holographic','holo_full_art']){
      ReactDOM.flushSync(()=>root.render(fauna.map(c=>h(WildLensCards.Face,{
       model,key:c.id,lang:'pt',notebookView:{equilibrio:true,lang:'pt'},
-      c:{...landingGalleryCards[0],image_url:null,art_style_key,common_name:c.name,scientific_name:c.latin}
+      c:{owner_id:'fixture',...landingGalleryCards[0],image_url:null,art_style_key,common_name:c.name,scientific_name:c.latin}
      }))));
      await document.fonts.ready;
      const bounds=el=>el.getBoundingClientRect();

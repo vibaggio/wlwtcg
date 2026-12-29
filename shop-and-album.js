@@ -199,10 +199,17 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
    if(!mounted.current)return Promise.resolve(false);
    return new Promise(resolve=>{resolveReview.current=resolve;ask(details)});
  }
+ const restoreBuy=React.useRef(false);
+ React.useLayoutEffect(()=>{
+   if(!busy&&!question&&restoreBuy.current){
+     restoreBuy.current=false;
+     if(!reveal)buyButton.current?.focus();
+   }
+ },[busy,question,reveal]);
  function answer(ok){
    const resolve=resolveReview.current;
    resolveReview.current=null;ask(null);resolve?.(ok);
-   if(!ok)requestAnimationFrame(()=>buyButton.current?.focus());
+   if(!ok)restoreBuy.current=true;
  }
  const offerRevision=React.useRef(0);
  const buyButton=React.useRef(null), revealPanel=React.useRef(null), shelfArt=React.useRef(null);
@@ -342,7 +349,9 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
    }
    throw Error('shop_receipt_incomplete');
  }
- const ordered=shopReceiptCards(ids,cards,userId),discoveries=discoveriesKnown?found:[],fresh=ordered.filter(c=>discoveries.includes(c.card_id));
+ const ordered=shopReceiptCards(ids,cards,userId).map(c=>
+   globalThis.EmaeMedia?.card?.(c)||{...c,image_url:null,photographer:null});
+ const discoveries=discoveriesKnown?found:[],fresh=ordered.filter(c=>discoveries.includes(c.card_id));
  markSeen(null);setReveal({requestId:request.p_request,cards:ordered,summary:{discoveries,discoveriesKnown,eqPack:{free:request.p_free},newIds:fresh.map(c=>c.species_id),names:fresh.map(c=>c.common_name),alts:[]}});
  window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);
  };

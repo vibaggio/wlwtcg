@@ -10,7 +10,7 @@ test('protected production QA uses the current mobile destinations and welcome',
   assert.doesNotThrow(()=>new Function(script));
   const routes=script.match(/const routes=(\[[\s\S]*?\])\s+let failures/)[1];
   const main=app.slice(app.indexOf('function Main('),app.indexOf('function AuthCallback('));
-  const source=main.slice(main.indexOf('p=[')+2,main.indexOf('];return',main.indexOf('p=['))+1);
+  const source=main.slice(main.indexOf('p=[')+2,main.indexOf('];',main.indexOf('p=['))+1);
   const groups=Function('F','u','return '+source)(true,true);
   const routeList=Function('return '+routes)();
   const groupMap=new Map(groups.flatMap(group=>(group.items||[group]).map(item=>[item.key,group.key])));

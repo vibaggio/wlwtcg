@@ -16,8 +16,10 @@
     if (label.matches(".detrow b") && !/^(Foto|Photo)$/.test(label.previousElementSibling?.textContent || "")) return;
     const node = label.lastChild;
     if (!node || node.nodeType !== Node.TEXT_NODE) return;
+    // Na Enciclopédia, não atribuir a um indivíduo o sufixo de um crédito coletivo.
+    if (label.closest(".wl-species-page") && !["Felipe Peters","Joares May"].includes(node.data)) return;
     const match = node.data.match(/^(.*?)(Joares May|Felipe Peters)(\s*)$/i);
-    if (!match) return;
+    if (!match || !/^\s*(?:(?:foto|photo|fotógrafo|photographer)\s*[:–—-]?\s*)?©?\s*$/i.test(match[1])) return;
     const link = document.createElement("a");
     link.dataset.wlCredit = "";
     link.dataset.prefix = match[1];

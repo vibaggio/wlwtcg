@@ -1,0 +1,82 @@
+/* Comparação em Repetidas. Fora do diálogo, só ocupa espaço na linha de busca. */
+#root .wl-book main[data-view=colecao] .wl-collection-view[data-organize] .ea-card-tools:has(.ec-launch) {
+  & input {flex:1 1 5.3rem; padding-inline:8px}
+  & button.ec-launch {display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    flex:0 0 auto; min-width:44px; background:var(--ea-tint); border-color:var(--ea-ink)}
+  & button.ec-launch:hover {background:var(--ea-ink); color:var(--ea-paper)}
+}
+@media(max-width:480px){
+  #root .wl-book button.ec-launch svg {display:none}
+}
+html:has(dialog.ec-window[open]) {overflow:hidden}
+#root .wl-book .ea-card-tools dialog.ec-window {
+  --pad:clamp(12px,3vw,24px);
+  padding:0; margin:auto; width:min(96vw,710px); max-width:100%;
+  max-height:94vh; max-height:94dvh; overflow:hidden; border:1px solid var(--ea-line);
+  border-radius:22px; box-shadow:0 20px 80px #00180e55; background:var(--ea-panel);
+  color:var(--ea-ink); font:400 1rem/1.4 var(--ea-sans); text-align:left;
+  &[open] {display:flex; flex-direction:column}
+  &::backdrop {background:#061c17b8}
+  & * {box-sizing:border-box; min-width:0; overflow-wrap:anywhere; letter-spacing:normal}
+  & :is(h2,h3,p,small,figure,figcaption,dl,dd,dt,label) {
+    margin:0; padding:0; background:none; border:0; color:inherit; text-align:inherit}
+  & :is(h2,h3) {font:700 1.35rem/1.14 var(--ea-serif); letter-spacing:-.02em}
+  & :is(h2,h3)::before {display:none}
+  & h2:focus {outline:none}
+  & .ec-head {display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:8px var(--pad); border-bottom:1px solid var(--ea-line); background:var(--ea-tint)}
+  & .ec-body {overflow:auto; overscroll-behavior:contain; padding:var(--pad); scroll-padding:8px}
+  & button, & select {min-height:44px; flex:none; margin:0; padding:9px; white-space:normal;
+    font:700 .94rem/1.22 var(--ea-sans); color:var(--ea-ink); background:var(--ea-panel);
+    border:1px solid var(--ea-line); border-radius:14px; box-shadow:none}
+  & .ec-head button {display:grid; place-items:center; min-width:44px; border-radius:50%}
+  & :is(button,select):focus-visible {outline:3px solid var(--ea-focus); outline-offset:2px}
+  & .ec-body:focus-visible {outline:2px solid var(--ea-focus); outline-offset:-3px}
+  & button:hover:not(:disabled) {border-color:var(--ea-ink)}
+  & label {display:block; font-weight:700; font-size:.88rem}
+  & select {display:block; margin-top:4px; width:100%; font-size:1rem; background:var(--ea-paper)}
+  & p {margin:10px 0; font-size:.94rem}
+  & .ec-list {display:grid; gap:9px; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))}
+  & .ec-list button {display:grid; grid-template-columns:24% 1fr auto; text-align:left;
+    gap:10px; align-items:center; font-variant-numeric:tabular-nums}
+  & .ec-list button[aria-pressed=true] {border-color:var(--ea-ink); background:var(--ea-tint);
+    color:var(--ea-ink); box-shadow:inset 0 0 0 1px var(--ea-ink)}
+  & .ec-list button > span:last-child {font-size:1.28rem; text-align:center}
+  & small {display:block; margin-top:3px; font:400 .82rem/1.25 var(--ea-sans)}
+  & .ec-thumb {display:grid; border-radius:9px; overflow:hidden}
+  & img {display:block; width:100%; max-width:100%; object-fit:cover}
+  & .ec-thumb img {aspect-ratio:1}
+  & .ec-pages {display:flex; gap:6px; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; margin-top:14px; font-size:.88rem}
+  & .ec-pair {text-align:center; font-variant-numeric:tabular-nums}
+  & .ec-pair i {font-size:.9rem}
+  & .ec-pictures {margin-top:12px; display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  & .ec-pictures figure {display:grid; grid-template-rows:subgrid; grid-row:span 3; gap:5px}
+  & .ec-photo {display:block; width:100%; padding:0; border:0; overflow:hidden;
+    position:relative; align-self:center; background:var(--ea-tint); cursor:zoom-in}
+  & .ec-photo img {aspect-ratio:1.4; object-fit:contain}
+  & .ec-photo span {display:grid; place-items:center; position:absolute; right:4px; bottom:4px;
+    background:#051d19da; color:white; width:30px; height:30px; border-radius:50%}
+  & .ec-missing {background:var(--ea-tint); border-radius:10px; display:grid; place-items:center;
+    padding:6px; font-size:.8rem; min-height:64px}
+  & figcaption {font:400 .82rem/1.3 var(--ea-sans)}
+  & .ec-note {padding:8px 12px; border-radius:12px; background:var(--ea-tint); font-size:.86rem}
+  & dl > div {display:grid; grid-template-columns:1fr 1fr; gap:3px 10px;
+    padding:8px 0; border-bottom:1px solid var(--ea-line)}
+  & dt {grid-column:1/-1; font:400 .84rem/1.25 var(--ea-sans); color:var(--ea-soft)}
+  & dd {font:700 .97rem/1.3 var(--ea-sans); font-variant-numeric:tabular-nums}
+  & .ec-sr {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+  & .ec-reset {margin-top:16px; width:100%; background:var(--ea-ink); color:var(--ea-paper)}
+  & .ec-full img {max-height:70vh; object-fit:contain; border-radius:14px}
+  & .ec-full figcaption {margin-top:10px; font-size:1rem; text-align:center}
+}
+/* A grade de Repetidas conserva a proporção da carta fora da área visível.
+   Desativado no lote, em listas curtas e fora do contexto do comparador. */
+@supports (content-visibility:auto) {
+  #root .wl-collection-view .ea-card-tools:has(.ec-launch) ~ .wl-collection-cards:has(> :nth-child(100)) > [role=button] {
+    content-visibility:auto;
+    aspect-ratio:63/88;
+    contain-intrinsic-height:auto none;
+    overflow-clip-margin:12px;
+  }
+}

@@ -1,3 +1,4 @@
+const openTools=require('./ra01-organizar.cjs');
 // HTML e estilos reais. Sessão, perfis e recompensas inteiramente locais.
 const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright');
@@ -187,7 +188,7 @@ async function test(){
    ...Array(2).fill(['app_family_set_control',{p_child:'child-1',p_key:'allow_purchases',p_value:true}]),
    ['app_family_create_invite',{}],['app_family_redeem_invite',{p_code:'TESTE'}],['app_family_redeem_invite',{p_code:'TESTE'}],
    ['app_family_unlink',{p_child:'child-1'}]]);
-  await go('colecao',/^Coleção/,'colecao');await q('.cs-profile summary').click();await toggle.waitFor();
+  await go('colecao',/^Coleção/,'colecao');await openTools(page);await q('.cs-profile summary').click();await toggle.waitFor();
   assert.equal(await q('.ea-name').textContent(),'Ana da Mata');await button('Editar conta').click();await username.waitFor();
   await button('Perfil').click();await q('.ea-identity').waitFor();
   await button('Conquistas').click();await q('.ea-award').first().waitFor();

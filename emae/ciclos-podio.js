@@ -17,7 +17,7 @@ window.EmaeCycleBoard=(()=>{
     if(i!==seq.current)return;
     if(error||!r||!r.restricted&&r.edition!==k)throw Error();
     set(r);
-    if(!updated.current&&r.mine>=80&&(!w?.data?.owned?.[prefix+'seal']||r.final&&r.prize&&!w?.data?.owned?.[prefix+'t'+Math.min(4,r.prize)])){
+    if(!r.restricted&&!updated.current&&r.mine>=80&&(!w?.data?.owned?.[prefix+'seal']||r.final&&r.prize&&!w?.data?.owned?.[prefix+'t'+Math.min(4,r.prize)])){
      updated.current=true;FieldRewards.notify()
     }
    }catch{if(i===seq.current)fail(true)}
@@ -65,7 +65,7 @@ window.EmaeCycleBoard=(()=>{
      ()=>select(c.code),{key:c.code,'aria-pressed':c.code===k}))),
     !data.ended&&closed.length>0&&note('Escolha uma edição para ver o resultado.','Select an edition to view results.'),
     data.ended&&h('div',{className:'cp-results'},heading,
-     b?.final&&(b.podium.length?b.podium.map((r,i)=>row(r,i,true)):note('Sem pódio nesta edição.','No podium this edition.')),
+     b?.final&&!b.restricted&&Array.isArray(b.podium)&&(b.podium.length?b.podium.map((r,i)=>row(r,i,true)):note('Sem pódio nesta edição.','No podium this edition.')),
      btn(t('Classificação completa','Full standings'),()=>pick(1))))
   };
   function standings(){
@@ -90,7 +90,10 @@ window.EmaeCycleBoard=(()=>{
    note('Valem todos os pontos pessoais desde a abertura, mesmo após a meta coletiva. Os limites diários continuam. O mínimo para um prêmio de classificação é 80. Empates recebem a mesma posição e o mesmo prêmio.','All personal points from the start count, even after the community goal. Daily limits still apply. Ranked awards require 80 points. Ties share places and rewards.'),
    note('A apuração leva 24 h após o fim. A próxima atualização libera os prêmios.','Results are checked for 24 hours after closing. The next refresh releases awards.'));
   return h('div',{className:'cp-body'},message,
-   tab!==3&&heading,b?.ended&&!b.final&&note('Em conferência até '+when(b.deadline,true)+' (Brasília).','Under review until '+when(b.deadline,true)+' (Brasília).'),
+   tab!==3&&heading,
+   window.EmaeAchievements&&b&&!busy&&!error&&!b.restricted&&!data.upcoming&&b.edition===k&&
+    h(EmaeAchievements.Verdict,{en,final:b.final,prize:b.prize,ended:b.ended}),
+   b?.ended&&!b.restricted&&b.final===false&&Number.isFinite(Date.parse(b.deadline))&&note('Em conferência até '+when(b.deadline,true)+' (Brasília).','Under review until '+when(b.deadline,true)+' (Brasília).'),
    tab===3?history():data.upcoming?note('A classificação e as artes serão reveladas na abertura.','Standings and artwork will be revealed at launch.'):
    b?.restricted?note('Classificação indisponível para esta conta.','Standings unavailable for this account.'):
    tab===2?awards():b?standings():null,

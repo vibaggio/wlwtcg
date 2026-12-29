@@ -1,0 +1,56 @@
+/* Escopo local à ficha da Enciclopédia. */
+html:has(dialog.pf-panel[open]) {overflow:hidden}
+#root .wl-book .wl-species-page .ex-gallery {
+  & button.pf-launch {
+    display:flex; width:100%; align-items:center; gap:10px; padding:10px 12px; margin:0 0 10px;
+    -webkit-tap-highlight-color:transparent; min-height:46px; background:var(--ea-paper); text-align:left; color:var(--ea-ink); font-size:.9rem;
+  }
+  & .pf-launch svg {flex:none}
+  & .pf-launch svg:last-child {margin-left:auto}
+  & dialog.pf-panel {
+    width:min(94vw,760px); max-width:none; max-height:94dvh; margin:auto; padding:0; overflow:auto;
+    border:1px solid var(--ea-line); border-radius:20px; overscroll-behavior:contain;
+    color:var(--ea-ink); background:var(--ea-panel); font:400 .97rem/1.4 var(--ea-sans);
+    box-shadow:0 18px 80px #00181355; container-type:inline-size;
+  }
+  & dialog.pf-panel::backdrop {background:rgb(4 22 17 / 72%)}
+  & .pf-page {--pad:clamp(10px,3cqi,20px); padding:0 var(--pad) var(--pad)}
+  & .pf-page>header {
+    position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between;
+    background:var(--ea-panel); border-bottom:1px solid var(--ea-line); gap:8px; padding:6px 0; margin-bottom:10px;
+  }
+  & .pf-page h2 {margin:0; padding:0; font:700 clamp(1.1rem,5.2cqi,1.5rem)/1.2 var(--ea-serif); color:inherit; text-transform:none}
+  & .pf-page h2::before {display:none}
+  & .pf-page button {display:flex; align-items:center; justify-content:center; min-height:44px; min-width:44px;
+    -webkit-tap-highlight-color:transparent; gap:5px; padding:0; letter-spacing:normal; text-transform:none; cursor:pointer; scroll-margin-block:85px 12px}
+  & .pf-page button svg {flex:none}
+  & .pf-page button:is(.pf-close,.pf-prev,.pf-next) {width:44px; height:44px; flex:none; border-radius:50%}
+  & .pf-page button:is(.pf-read,.pf-back,.pf-retry) {font-size:.88rem; padding:8px 11px; max-width:100%}
+  & .pf-page button.pf-read {background:var(--ea-ink); color:var(--ea-panel); border-color:transparent}
+  & .pf-page button.pf-back {border:0; background:transparent; padding-inline:0}
+  & .pf-page button.pf-retry {margin-top:12px}
+  & .pf-byline,.pf-caption,.pf-controls,.pf-strip {display:flex; gap:8px; align-items:center; justify-content:space-between}
+  & .pf-byline,.pf-caption {flex-wrap:wrap}
+  & .pf-byline {margin:-6px 0 6px; min-height:40px}
+  & .pf-byline .photocred {font-size:1.02rem; white-space:pre-wrap}
+  & .pf-byline>span:last-child {font-size:.8rem; color:var(--ea-soft)}
+  & .pf-page button.pf-image {position:relative; width:100%; height:clamp(155px,min(63cqi,43dvh),438px);
+    overflow:hidden; border:0; background:#0c1d19; color:#fff; cursor:zoom-in}
+  & .pf-image>svg {position:absolute; bottom:8px; right:8px; width:34px; height:34px; padding:7px;
+    border-radius:50%; background:#001710b8}
+  & :is(.pf-pick,.pf-image) img {display:block; width:100%; height:100%; max-height:none; margin:auto; object-fit:contain}
+  & .pf-placeholder {display:grid; gap:5px; place-items:center; font-size:.87rem; padding:8px}
+  & .pf-caption {margin:12px 0}
+  & .pf-caption>div {flex:1 1 130px}
+  & .pf-name strong {display:block; font:700 1.25rem/1.15 var(--ea-serif)}
+  & .pf-name em {display:block; font:italic 1rem/1.3 Georgia,serif; color:var(--ea-soft); margin-top:3px}
+  & .pf-caption small {color:var(--ea-soft); font-size:.8rem; font-variant-numeric:tabular-nums}
+  & .pf-strip {flex-wrap:wrap; justify-content:center; gap:7px}
+  & .pf-strip button.pf-pick {overflow:hidden; border-radius:9px; width:clamp(44px,14cqi,80px); height:clamp(44px,10cqi,60px)}
+  & .pf-pick img {object-fit:cover}
+  & .pf-strip button[aria-pressed=true] {outline:2px solid var(--ea-ink); outline-offset:1px}
+  & .pf-strip button:focus-visible {outline:3px solid var(--ea-focus); outline-offset:2px}
+  & .pf-content .pf-note {font-size:.82rem; line-height:1.42; margin:13px 0 0; padding-top:10px;
+    border-top:1px solid var(--ea-line); color:var(--ea-soft)}
+  & .pf-sheet>.pf-name {margin:12px 0}
+}

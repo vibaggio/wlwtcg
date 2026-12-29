@@ -1,0 +1,114 @@
+/* A folha é carregada só em tela. Os cinco destinos partilham a sobra
+   depois de reservar espaço para cada rótulo na fonte do leitor. */
+#root .wl-book[data-handheld=true] {
+ & .atlas-nav .ea-tabs.atlas-strip {
+  grid-template-columns:repeat(5,minmax(max-content,1fr));column-gap:3px;
+  & button {min-width:44px;padding-inline:0}
+  & button:focus-visible {outline:3px solid var(--ea-focus);outline-offset:-3px;border-radius:12px}
+ }
+ & main:is([data-view=colecao],[data-view=especies],[data-view=albuns]) nav.ea-segments.ea-destinations {
+  display:flex;flex-wrap:wrap;
+  & button {flex:1 1 auto;overflow-wrap:normal;word-break:normal;min-width:fit-content}
+ }
+ & main[data-view=hoje] .ea-hello {white-space:normal;overflow-wrap:anywhere}
+ & main[data-view=hoje] .ea-today {height:auto}
+}
+@container (max-width:16rem) {
+ #root .wl-book main[data-view=hoje] .nh-packs:has(.nh-envelope:only-child) {
+  & .nh-intro {width:68%;padding:14px 0 14px 4%}
+  & .nh-intro h2 {margin-block:8px}
+  & .nh-intro p {margin-bottom:12px}
+  & .nh-fan {width:28%;right:2%}
+  & .nh-go {padding-inline:10px}
+ }
+}
+
+#root .wl-book main[data-view=conquistas] .ea-personal.ea-awards {
+ & .fr-entry {margin:0}
+ & .fr-entry button {min-height:44px}
+ & .ea-award, & .ea-award .ea-primary, & .ac-actions button, & .ac-back {scroll-margin-block:10px}
+ & .ea-award:focus {outline-offset:1px}
+ & .ea-award .ea-primary {text-wrap:balance}
+}
+@container awards (max-width:16rem) {
+ #root .wl-book main[data-view=conquistas] .ea-personal.ea-awards {
+  & .ac-actions {grid-row:1;grid-template-columns:1fr 1.27fr}
+  & .ac-summary {gap:10px}
+  & .ea-award {padding:12px;gap:8px}
+ }
+}
+/* Em caixas estreitas o título rola com o conteúdo. O botão de fechar
+   permanece no primeiro ponto de tabulação. */
+#root .wl-book main dialog.ea-field-dialog.ea-personal:has(.cy-book) {
+ scroll-padding-block:6rem 12px;
+ & .cy-book :is(button,select,summary) {min-height:44px}
+ & .cy-book :is(button,select,summary):focus-visible {outline:3px solid var(--ea-focus);outline-offset:1px}
+}
+@media (max-width:480px), (max-height:500px) {
+ #root .wl-book main dialog.ea-field-dialog.ea-personal:has(.cy-book) {
+  scroll-padding-block:calc(3rem + 8px) 12px;
+  & .ea-dialog-body>header {display:contents}
+  & .ea-dialog-body>header h2 {text-wrap:balance}
+  & .ea-dialog-body>header button {
+   position:sticky;top:0;z-index:6;background:var(--ea-panel);
+   box-shadow:0 0 0 5px var(--ea-paper)
+  }
+ }
+}
+body>dialog.mx-room[open] {
+ max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ & :is(button,summary,a) {scroll-margin-block:4.6rem 12px}
+ & .mx-work :is(h3,i,figcaption) {overflow-wrap:anywhere}
+}
+@media (max-height:400px) {
+ body>dialog.mx-room[open] {
+  & header {position:static}
+  & :is(button,summary,a) {scroll-margin-block:12px}
+ }
+}
+#root .wl-book main {
+ & :is(.ea-my-profile,.ea-hub-jogar,.ea-awards,.ea-result,.wl-species-page,.nh-lead,.fs-rack,.ea-card-tools,.wl-game-empty)
+  :is(button,a,input,select,summary):focus-visible {outline:3px solid var(--ea-focus);outline-offset:1px}
+ & .fs-rack .fs-tabs button:focus-visible {outline-offset:-4px}
+ & :is(.ea-card-tools,.wl-species-search) input {scroll-margin-block:12px}
+ & .wl-species-page .wl-species-summary {scroll-margin-block:10px}
+ & .ea-my-profile .ep-tool {min-height:44px;min-width:44px}
+}
+@media(max-width:430px){
+ #root .wl-book main[data-view=quiz] .ea-round.ea-result:has(.qs-study) {
+  padding:10px;gap:8px;
+  & .qs-study {padding:8px;gap:5px}
+  & .qs-study button.ghost {grid-row:2;min-height:46px;padding:8px 6px;gap:4px}
+  & .qs-study p {text-wrap:pretty}
+  & .ea-receipt {column-gap:6px}
+ }
+ #root .wl-book main[data-view=jogar] .ea-setup:has(.wl-game-empty .ea-next-mode) {
+  & .wl-game-modes button[data-mode] {padding:7px 38px 7px 8px;gap:5px}
+  & .wl-game-modes button span {gap:3px 8px}
+  & .wl-game-empty {padding:8px}
+ }
+ #root .wl-book main:is([data-view=quiz],[data-view=jogar]) button.ea-next-mode {
+  padding:8px;gap:4px;scroll-margin-block:12px;
+  & small {margin-top:3px;text-wrap:pretty}
+ }
+}
+/* A ordem no perfil acompanha a ordem de tabulação. */
+#root .wl-book main[data-view=conta] .ea-my-profile .ep-actions {flex-direction:row}
+@container profile (max-width:18rem) {
+ #root .wl-book main[data-view=conta] .ea-my-profile .ep-actions {flex-direction:column}
+}
+#root .wl-book main[data-view=especies] .wl-species-search .ea-search-help {
+ display:block;font-weight:400;line-height:1.3;color:var(--ea-soft);overflow-wrap:anywhere
+}
+#root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root .fs-rack>.fs-tabs {
+ scroll-padding-inline:5px;
+ & button {scroll-margin-block:10px;scroll-snap-align:start}
+}
+#root .wl-book main dialog.ea-field-dialog.ea-personal .cy-book .cp-tabs {
+ display:flex;flex-wrap:wrap;
+ & button {flex:1 1 auto;max-width:100%;overflow-wrap:normal}
+}
+#root .wl-book main[data-view=hoje] summary:focus-visible,
+#root .wl-book .atlas-nav .ea-tabs button:focus-visible {
+ outline:3px solid var(--ea-focus);outline-offset:-3px;border-radius:12px
+}

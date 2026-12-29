@@ -1,3 +1,4 @@
+const openTools=require('./ra01-organizar.cjs');
 // Exercita o index.html real sem sair da sessão. Todos os serviços são locais.
 const {chromium}=require('playwright'),path=require('node:path'),assert=require('node:assert/strict');
 const {origin,routeApp,switchLanguage}=require('./test-emae-home-browser.cjs');
@@ -183,7 +184,7 @@ async function first(browser,width){
   assert.equal(await packButton.textContent(),'Ver coleção');
   await packButton.tap();await q('.wl-collection-cards').waitFor();await atTop('collected');
   assert.equal(await start.isVisible(),false);
-  await q('.wl-rarity-legend summary').click();await main.getByRole('button',{name:'Ver chances'}).click();
+  await openTools(page);await q('.wl-rarity-legend summary').click();await main.getByRole('button',{name:'Ver chances'}).click();
   await q('[data-topic=odds][open] summary:focus').waitFor();await step('odds');
   assert.ok((await q('[data-topic=odds] summary').boundingBox()).y>=0);
   await page.evaluate(()=>{flow.full=true});
@@ -250,7 +251,7 @@ async function access(browser,mode){
    await btn.filter({hasText:'View collection'}).waitFor();
    assert.match(await q('.ea-pack-wait').textContent(),/Next free pack/);
    await fit();await shot('night');
-   await btn.click();await q('.wl-rarity-legend summary').click();
+   await btn.click();await openTools(page);await q('.wl-rarity-legend summary').click();
    await main.getByRole('button',{name:'See odds'}).click();await q('[data-topic=odds][open] summary:focus').waitFor();
   }else{
    await go('loja','Pacotes','pacotes');

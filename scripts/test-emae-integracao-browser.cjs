@@ -99,7 +99,7 @@ async function check(browser,width,en){
  await q('.ea-goal-links button').nth(1).click();
  await checkSpecies();
  await collection();
- await q('.wl-collection-goal button').click();
+ await require('./ra01-organizar.cjs')(page);await q('.wl-collection-goal button').click();
  await checkGoal();
 
  if([390,1366].includes(width)){

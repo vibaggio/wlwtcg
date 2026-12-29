@@ -1,3 +1,4 @@
+const openTools=require('./ra01-organizar.cjs');
 // Real index, CSS and React. Synthetic account. routeApp blocks external connections.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -181,10 +182,10 @@ async function check(browser,flags={}){
         return r.height>=44&&r.width>=44&&r.left>=0&&r.right<=innerWidth&&
           el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
       })),'Both collection modes reachable at '+width);
-      await modes.last().tap();await q('.eq-library summary').waitFor();
+      await modes.last().tap();await openTools(page);await q('.eq-library summary').waitFor();
       assert.equal(await modes.last().getAttribute('aria-pressed'),'true');
       await tab('jogar');await view('menu-jogar');
-      await tab('colecao');await view('colecao');await q('.eq-library summary').waitFor();
+      await tab('colecao');await view('colecao');await openTools(page);await q('.eq-library summary').waitFor();
       assert.equal(await modes.last().getAttribute('aria-pressed'),'true');
       await modes.first().tap();await q('.wl-collection-view[data-mode=super] .tcard').first().waitFor();
       assert.equal(await modes.first().getAttribute('aria-pressed'),'true');
@@ -216,7 +217,7 @@ async function check(browser,flags={}){
     await tab('colecao');await view('colecao');
     await tap('[data-filter=repeats]');
     assert.equal(await q('.wl-collection-cards .tcard').count(),2);
-    await tap('.wl-collection-filters summary');
+    await openTools(page);await tap('.wl-collection-filters summary');
     await q('.ea-card-tools input').first().fill('Zorrilho');
     await tap('.ea-segments button:last-child');await view('especies');
     await page.goBack();await view('colecao');

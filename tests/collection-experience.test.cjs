@@ -54,13 +54,15 @@ test('the sticker album keeps the existing deposit and replacement contracts',()
  assert.doesNotMatch(album,/\.insert\(|\.update\(|\.delete\(/);
 });
 test('the species guide presents credited photos, sourced ecology and conservation separately from game rarity',()=>{
- assert.match(species,/row\.photos\|\|\[\]/);
- assert.match(species,/photo\?\.credit/);
- assert.match(species,/EncyclopediaPhotos/);
- assert.match(species,/FieldEcologyNote,\{card:row,lang\}/);
- assert.match(species,/row\.conservation_status/);
- assert.match(species,/Game rarity distribution · not conservation status|Distribuição de raridade do jogo · não é estado de conservação/);
- assert.match(species,/wl-species-science/);
+ const detail=read('emae/enciclopedia-ra04.js');
+ assert.match(species,/EmaeEnciclopedia\.Detail/);
+ assert.match(detail,/list=row\.photos/);
+ assert.match(detail,/item\.credit/);
+ assert.match(detail,/fieldNotebookEcologyProfileForCard\(row\)/);
+ assert.match(detail,/row\.conservation_status/);
+ assert.match(detail,/A raridade da carta não indica o risco de extinção da espécie/);
+ assert.match(detail,/wl-species-science/);
+ assert.doesNotMatch(detail,/\.insert\(|\.update\(|\.delete\(/);
  assert.match(species,/wl-species-filters/);
  assert.match(species,/type:"search"/);
  assert.doesNotMatch(species,/\.insert\(|\.update\(|\.delete\(/);
@@ -73,7 +75,7 @@ test('visual hierarchy and mobile breakpoints are scoped to collection, album an
  assert.match(albumCss,/@media\(max-width:360px\)/);
 });
 test('cache versions point to the new collection experience',()=>{
- for(const token of ['field-journal.css?v=naturalist-journey-1','field-notebook.css?v=collection-experience-1','app-experience.css?v=5-shop-experience-1','field-journal.js?v=naturalist-journey-1','field-notebook.js?v=collection-experience-1','app.min.js?v=collection-experience-1'])assert.ok(html.includes(token),token);
+ for(const token of ['emae/enciclopedia-ra04.js?v=1','emae/enciclopedia-ra04.css?v=1','field-journal.css?v=naturalist-journey-1','field-notebook.css?v=collection-experience-1','app-experience.css?v=5-shop-experience-1','field-journal.js?v=naturalist-journey-1','field-notebook.js?v=ra01a2-collection-experience-1','app.min.js?v=ra01a2-collection-experience-1'])assert.ok(html.includes(token),token);
 });
 
 test('forest hero labels keep readable foreground and versioned CSS',()=>{

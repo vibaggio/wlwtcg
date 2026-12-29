@@ -14,7 +14,7 @@ function albums(){
  ];
  function card(i,id,frame='atlas'){
   const [common_name,family,primary_biome,file,photographer,scientific_name]=species[i];
-  return {...landingGalleryCards[i],card_id:id,species_id:'s'+i,common_name,family,primary_biome,scientific_name,
+  return {owner_id:'fixture',...landingGalleryCards[i],card_id:id,species_id:'s'+i,common_name,family,primary_biome,scientific_name,
    image_url:'brand/naturalismo/'+file+'.webp',photographer:'Fotógrafo - '+photographer,
    serial_number:10+id.length,max_supply:500,frame_key:frame};
  }
