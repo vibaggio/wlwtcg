@@ -1,7 +1,7 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Equilíbrio • Ema'ẽ</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
-<link rel="stylesheet" href="mesa.css?v=091-apoios1-frente2-frente-4-copias-1">
+<link rel="stylesheet" href="mesa.css?v=ra01-091-apoios1-frente2-frente-4-copias-1">
 <link rel="stylesheet" href="frente.css?v=frente-4-copias-1-foil-1">
 <link rel="stylesheet" href="herbario.css?v=1-herbario2">
 <link rel="stylesheet" href="herbario-arte.css?v=1">
@@ -73,7 +73,12 @@
 <p>No duelo vence quem tiver mais selos. O progresso desempata. Persistindo a igualdade, compare a soma das oportunidades ativadas e dos riscos aplicáveis protegidos com pontos no alvo. Se tudo for igual, há empate. Cada setor precisa de 5 selos na cooperação.</p>
 </details><details id="history"><summary>Histórico das jogadas</summary><div id="log"></div></details>
 </main>
-<dialog id="picker"><div class="row top"><h2>Preparar partida</h2><button id="cancel">Voltar</button></div>
+<dialog id="replaceGame" aria-labelledby="replaceTitle" aria-describedby="replaceInfo">
+<h2 id="replaceTitle">Substituir a partida?</h2>
+<p id="replaceInfo">Você perderá a mão e o progresso da partida atual. Não será possível retomá-la.</p>
+<div class="actions"><button id="keepGame" class="go" autofocus>Continuar jogando</button><button id="discardGame">Substituir partida</button></div>
+</dialog>
+<dialog id="picker" aria-label="Preparar partida"><div class="row top"><h2>Preparar partida</h2><button id="cancel">Voltar</button></div>
 <div class="config">
 <label>Modalidade<select id="mode"><option value="duelo">Duelo</option><option value="cooperacao">Cooperação</option></select></label>
 <label>Cenário<select id="area"><option value="pantanal">Pantanal</option><option value="cerrado">Cerrado</option><option value="flores">Flores e visitantes</option><option value="laboratorio">Acervo misto</option></select></label>
@@ -81,8 +86,8 @@
 <label>Estratégia do robô<select id="bot"><option value="previsor">Previsão</option><option value="planejador">Planejador · avançado</option><option value="controle">Prevenção</option><option value="cultivo">Cultivo</option><option value="imediato">Imediata</option></select></label>
 <label>Eventos comuns<select id="cadence"><option value="equilibrada">Sorteio equilibrado</option><option value="livre">Sorteio livre</option></select></label>
 <label>Compras por rodada<select id="perRound"><option value="1">1 carta · padrão</option><option value="2">2 cartas · treino assistido</option></select></label>
-<label>Semente do cenário<input id="seed" type="number" min="1" max="99999999" value="9" style="width:100%;margin-top:3px"></label></div>
-<div class="actions"><button id="begin" class="go">Começar</button><button id="mix">Nova semente</button><span id="load" role="status"></span></div>
+</div><details id="advanced"><summary>Opções avançadas</summary><label>Semente do cenário<input id="seed" type="number" min="1" max="99999999" value="9" style="width:100%;margin-top:3px"></label><button id="mix">Nova semente</button></details>
+<div class="actions"><button id="begin" class="go">Começar</button><span id="load" role="status"></span></div>
 <section id="eqOwned" hidden>
 <label><input type="checkbox" id="mineOnly"> Minha coleção</label>
 <p id="eqCount" role="status"></p>
@@ -97,5 +102,5 @@
 <script src="gravuras.js?v=herbario2"></script>
 <script src="frente.js?v=frente-4-copias-1-semente1-herbario2-arte1"></script>
 <script src="fauna.js?v=frente-4"></script>
-<script src="mesa.js?v=091-apoios1-frente2-frente-4-copias-1-foil-1-decks1-semente1-ready1-eqbal1-herbario2"></script>
+<script src="mesa.js?v=ra01-091-apoios1-frente2-frente-4-copias-1-foil-1-decks1-semente1-ready1-eqbal1-herbario2"></script>
 </body></html>

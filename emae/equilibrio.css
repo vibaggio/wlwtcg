@@ -8,3 +8,15 @@
 .ea-equilibrio[data-full=true] .eq-tools button{color:#fff;background:#174c3d;border:1px solid #b5cbb4}
 .ea-equilibrio[data-full=true] iframe{height:0;flex:1;min-height:0;border-radius:0}
 @media(max-width:620px){.ea-equilibrio .eq-tools{font-size:12px;flex-wrap:wrap;gap:5px}.ea-equilibrio .eq-tools button{padding:6px 9px;font-size:13px}.ea-equilibrio:not([data-full=true]) iframe{height:74dvh}}
+
+.ea-equilibrio dialog.eq-exit{
+ width:min(23rem,92vw);max-height:90dvh;overflow:auto;border:0;border-radius:18px;
+ padding:clamp(16px,5vw,26px);background:#fffaf0;color:#173f34;text-align:left;
+ box-shadow:0 14px 60px #071e1852
+}
+.eq-exit::backdrop{background:rgb(7 36 29 / .68)}
+.ea-equilibrio .eq-exit h2{margin:0;font:700 1.5rem/1.2 Georgia,serif;color:inherit}
+.ea-equilibrio .eq-exit p{margin:.75rem 0 1rem;font-size:1rem;line-height:1.45;color:inherit}
+#root .wl-book main .ea-equilibrio .eq-exit button{display:block;width:100%;min-height:46px;border-radius:10px;background:#185240;color:white;border:1px solid #185240}
+#root .wl-book main .ea-equilibrio .eq-exit button[data-leave]{margin-top:10px;background:transparent;color:#873823;border-color:#c58d75}
+#root .wl-book main .ea-equilibrio .eq-exit button:focus-visible{outline:3px solid #ac6210;outline-offset:3px}
