@@ -76,9 +76,8 @@ function clinicGuide(){
  if(turnLog[0][0].swap.length||!moves.every((m,j)=>m.id===path[j]&&m.field===undefined&&!m.reserve&&m.manage!==false&&(j===2?m.plus?.length===1&&m.plus[0].id===20&&m.plus[0].axis===2:!m.plus)))return '<p class="note09">Você escolheu outro caminho. Continue livremente.</p>'
  return '<div class="guide"><b>Hospital · '+(g.round+1)+'/6</b><p>'+steps[g.round]+'</p></div>'
 }
-const clinicMark='<svg width="29" height="29" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="#daefab"/><path d="M15 7h6v8h8v6h-8v8h-6v-8H7v-6h8Z" fill="#14634d"/></svg>'
 function networkScene(){
- return '<svg class="riverScene" viewBox="0 0 340 112" aria-hidden="true">'+
+ return '<svg class="riverScene" viewBox="0 0 340 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+
  '<rect width="340" height="112" rx="14" fill="#d3e6cb"/><circle cx="248" cy="43" r="31" fill="#fff0aa"/>'+
  '<path fill="#8ebb9a" d="M0 47Q38 18 96 46T193 47T287 40L340 50V95H0Z"/>'+
  '<path fill="#57957a" d="M0 50Q43 53 51 45Q75 26 90 56Q110 46 122 60Q147 70 190 60L243 56L273 52Q308 30 340 43V77H0Z"/>'+
@@ -444,7 +443,7 @@ function openPlan(plan){
  if(!['pantanal','cerrado','laboratorio','flores'].includes(area)||typeof owned!=='boolean'||
     !Array.isArray(cards)||cards.length<deckRules.min||cards.length>deckRules.max||
     !cards.every(id=>Number.isInteger(id)&&poolFor(area,true,true).includes(id)))return false
- if(el('picker').open||g?.phase!=='exchange'||turnLog.length>0)return false
+ if(hasProgress()||el('picker').open||g?.phase!=='exchange'||turnLog.length>0)return false
  const changed=owned&&(!mine||cards.some(id=>!mine.has(id)||cards.filter(x=>x===id).length>(stock.get(id)||1)))
  if(changed){
   deck=[]
@@ -480,7 +479,7 @@ function pool(){
  el('begin').disabled=deck.length<deckRules.min||deck.length>deckRules.max
  el('eventNote').textContent=el('cadence').value==='livre'?'Cada rodada tem 50% de chance de oportunidade ou risco. Podem ocorrer sequências longas.':'Três oportunidades e três riscos, em ordem sorteada. No máximo dois do mesmo sinal seguidos.'
 }
-el('setup').onclick=()=>{el('seed').value=randomSeed();el('search').value='';pool();el('picker').showModal();el('picker').scrollTop=0}
+el('setup').onclick=()=>{el('advanced').open=false;el('seed').value=randomSeed();el('search').value='';pool();el('picker').showModal();el('picker').scrollTop=0}
 el('cancel').onclick=()=>el('picker').close()
 el('own').onchange=()=>{if(onlyMine())return;const ready=presetFor(true);if(ready)deck=ready;pool()}
 el('cadence').onchange=pool
@@ -521,8 +520,44 @@ for(const [button,size] of [['shortDeck',16],['fillDeck',18],['selectAll',20]]){
  }
 }
 el('mix').onclick=()=>el('seed').value=randomSeed()
-el('begin').onclick=()=>{
+// A primeira mão automática é uma prévia. Uma escolha explícita já é uma partida.
+let started=false,protectedGame=false
+function hasProgress(){
+ return g?.phase!=='end'&&(started||marked.size>0||turnLog.length>0)
+}
+function warnUnload(event){
+ event.preventDefault()
+ event.returnValue=true
+}
+function syncProgress(){
+ const active=hasProgress()
+ if(active===protectedGame)return
+ protectedGame=active
+ if(window.parent!==window)window.parent.postMessage(active?'eq-playing':'eq-idle','*')
+ else if(active)window.addEventListener('beforeunload',warnUnload)
+ else window.removeEventListener('beforeunload',warnUnload)
+}
+const replaceGame=el('replaceGame')
+function replaceWith(label,action){
+ if(!hasProgress())return action()
+ if(replaceGame.open)return
+ el('keepGame').textContent=el('picker').open?'Voltar à preparação':'Continuar jogando'
+ el('discardGame').textContent=label
+ el('discardGame').onclick=()=>{
+  replaceGame.close()
+  action()
+ }
+ replaceGame.showModal()
+ if(window.parent!==window)window.parent.postMessage('eq-center','*')
+}
+el('keepGame').onclick=()=>replaceGame.close()
+replaceGame.onclose=()=>{if(!replaceGame.open)el('discardGame').onclick=null}
+function prepareBoard(){
+ if(!el('seed').validity.valid||!el('seed').value)el('advanced').open=true
  if(compatible(deck,legalPool()).length!==deck.length||el('begin').disabled||!el('seed').value||!el('seed').reportValidity()||deck.length<deckRules.min||deck.length>deckRules.max)return
+ replaceWith('Começar nova partida',startSelected)
+}
+function startSelected(){
  seed=+el('seed').value
  const m=el('mode').value;sideId=0
  const bot=presetFor(false)
@@ -533,6 +568,7 @@ el('begin').onclick=()=>{
 }
 let marked=new Set(),incoming=[],guided=false
 function beginGame(){
+ started=!!g
  marked.clear();incoming=[]
  g=start(config);ai=random(seed*41+5)
  turnLog=[];historyLog=[];last='';el('history').open=false
@@ -543,7 +579,7 @@ function fresh(){
  choice=null;draft=null
  nextRobot=g.phase==='end'?null:choose(g,1-sideId,style,ai)
  if(g.phase==='nursery'&&!g.offers[sideId].length)return commit(null)
- render();window.scrollTo(0,0)
+ render();syncProgress();window.scrollTo(0,0)
 }
 function outcomeText(z){
  if(z.winner==='ambos')return 'Vocês conservaram a bacia'
@@ -694,22 +730,26 @@ function missingNote(p){
 }
 function exchangePanel(){
  const p=g.players[sideId]
- el('mesa').innerHTML='<section class="box dealBox"><div class="row">'+tag(modeTitle[g.mode]+' · '+book.sets[g.area].name)+'<small>Semente '+seed+'</small></div>'+
-  '<div class="introHand">'+(networkGame()?networkScene():'<svg viewBox="0 0 64 64" class="sprout" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#d6e7c7"/><path fill="#34735a" d="M32 35C12 36 12 21 12 18Q32 17 32 35"/><path fill="#164e3c" d="M32 31Q33 10 52 12Q52 32 32 31"/><path d="M32 50V32L23 26M32 32L43 21M19 51Q32 43 45 51" fill="none" stroke="#164e3c" stroke-width="3" stroke-linecap="round"/></svg>')+
-  '<div><h2>Prepare sua mão</h2><p>Em seis rodadas, proteja o seu setor e conquiste selos. Marque até duas cartas para trocar ou mantenha as cinco.</p></div></div>'+
+ const intro=guided?
+  '<div class="guide"><b>Resgate do Quati</b><p>Escolha <b>Manter a mão</b>. Siga o Quati do resgate até a volta ao setor, com o manejo ativo e sem usar a Reserva.</p></div>':
+  '<nav class="tutorials" aria-label="Começar a jogar">'+
+  '<button type="button" id="demoHospital">'+networkScene()+'<span>Aprender a jogar<small>Resgate do Quati</small></span></button>'+
+  '<button type="button" id="quickPlay">Partida normal</button><button type="button" id="readGuide">Manual de jogo</button></nav>'
+ el('mesa').innerHTML=intro+'<section class="box dealBox"><div class="row">'+tag(modeTitle[g.mode]+' · '+book.sets[g.area].name)+'</div>'+
+  '<div class="introHand">'+
+  '<div><h2 tabindex="-1" id="prepareHand">Prepare sua mão</h2><p>Em seis rodadas, proteja o seu setor e conquiste selos. Marque até duas cartas para trocar ou mantenha as cinco.</p></div></div>'+
   '<p class="small"><b>'+deckTitle(config.decks[0])+'</b> · '+(g.mode==='duelo'?'contra':'com')+' '+deckTitle(config.decks[1])+' · '+({planejador:'Planejador',imediato:'Imediata',previsor:'Previsão',controle:'Prevenção',cultivo:'Cultivo'})[style]+'</p>'+
   '<div class="bar"><b>Primeira crise · Estiagem</b>'+pill(0,'≥ 3')+pill(1,'≥ 3')+'</div>'+
   '<small>As substitutas vêm do topo da pilha. As devolvidas vão para o fundo. A troca não gasta a Reserva.</small>'+
   missingNote(p)+
   (gamePower()?'<p class="powerIntro"><b>3 de energia · até 3 cartas</b><br>Escolha uma principal e adicione reforços. Guarde 1 para responder no fechamento, salvo se houver Rádio em jogo.</p>':'')+
-  (guided==='hospital'?'<div class="guide"><b>Hospital · Duelo</b><p>Escolha Manter a mão. Jogue com o manejo ativo e sem Reserva. Siga o Quati do afastamento à volta ao setor.</p></div>':
-   '<div class="tutorials"><button type="button" id="readGuide" class="demo">Manual de jogo</button><button type="button" id="demoHospital" class="demo">'+clinicMark+'Aprender a jogar <span>Resgate do Quati</span></button></div>')+
   '<div class="grid startHand" id="hand">'+p.hand.map(id=>tile(id)).join('')+'</div>'+
   '<div class="box swapBar"><div><b id="swapCount" role="status"></b><small id="swapTip"></small></div>'+
   '<div class="swapButtons"><button id="clearSwap">Limpar</button><button id="lockHand" class="go"></button></div></div>'
  showSelection()
 }
 function showSelection(){
+ syncProgress()
  const limit=g.phase==='nursery'?1:exchangeLimit,full=marked.size===limit
  for(const button of el('hand').querySelectorAll('button[data-id]')){
   const active=marked.has(+button.dataset.id)
@@ -727,7 +767,7 @@ function render(){
  if(g.phase==='nursery')return nurseryPanel()
  const k=g.k,P=g.players[sideId],done=g.phase==='end',extra=g.phase==='repair',close=g.phase==='close'
  const phase=done?'Fim da partida':extra?'Resposta':close?'Fechamento':'Abertura'
- let top='<div class="box hero"><div class="row">'+tag(modeTitle[g.mode]+' · '+book.sets[config.area].name)+'<small>Semente '+seed+' · '+(done?'Fim da partida · '+g.round+' rodadas':'Rodada '+(g.round+(extra?0:1))+' de 6')+'</small></div><h2>'+ (done?outcomeText(outcome(g)):seasons[k]+' · '+phase)+'</h2>'
+ let top='<div class="box hero"><div class="row">'+tag(modeTitle[g.mode]+' · '+book.sets[config.area].name)+'<small>'+(done?'Semente '+seed+' · Fim da partida · '+g.round+' rodadas':'Rodada '+(g.round+(extra?0:1))+' de 6')+'</small></div><h2>'+ (done?outcomeText(outcome(g)):seasons[k]+' · '+phase)+'</h2>'
  if(!done)top+='<div class="bar">'+goals[k].map(j=>pill(j,'≥ 3')).join('')+'</div>'
  if(!done&&gamePower())top+=energyStrip(P)
  if(!done&&!extra)top+=eventPanel()+receipt(P)+guide()
@@ -760,6 +800,13 @@ el('mesa').onclick=e=>{
   el('swapTip').textContent='Sugestão marcada. Confira as cartas antes de confirmar.'
   return
  }
+ if(g.phase==='exchange'&&b.id==='quickPlay'){
+  started=true
+  syncProgress()
+  el('prepareHand').focus({preventScroll:true})
+  el('prepareHand').scrollIntoView({block:'start'})
+  return
+ }
  if(g.phase==='exchange'&&b.id==='readGuide'){
   const help=el('help')
   help.open=true
@@ -768,10 +815,12 @@ el('mesa').onclick=e=>{
   return
  }
  if(g.phase==='exchange'&&b.id==='demoHospital'){
-  useOwnedDesigns=false
-  guided='hospital';seed=40;sideId=0;style='previsor'
-  config={decks:[rehabLists.pantanal.Rede.slice(),rehabLists.pantanal.Arrancada.slice()],energy:true,rehab:true,seed,area:'pantanal',mode:'duelo',cadence:'equilibrada',perRound:1}
-  return beginGame()
+  return replaceWith('Iniciar o tutorial',()=>{
+   useOwnedDesigns=false
+   guided='hospital';seed=40;sideId=0;style='previsor'
+   config={decks:[rehabLists.pantanal.Rede.slice(),rehabLists.pantanal.Arrancada.slice()],energy:true,rehab:true,seed,area:'pantanal',mode:'duelo',cadence:'equilibrada',perRound:1}
+   beginGame()
+  })
  }
  if(['exchange','nursery'].includes(g.phase)){
   const renew=g.phase==='nursery'
@@ -793,7 +842,12 @@ el('mesa').onclick=e=>{
  if(['open','close'].includes(g.phase))return powerPress(b)
 }
 el('seed').value=randomSeed()
-el('begin').click()
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!event.defaultPrevented&&!document.querySelector('dialog[open]')&&window.parent!==window)
+  window.parent.postMessage('eq-reduce','*')
+})
+el('begin').onclick=prepareBoard
+prepareBoard()
 document.documentElement.dataset.ready='true'
 el('setup').disabled=false
 if(window.parent!==window)window.parent.postMessage('emae-equilibrio-ready','*')

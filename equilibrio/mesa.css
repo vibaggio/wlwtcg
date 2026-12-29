@@ -114,3 +114,26 @@ dialog.eq-lens>button{flex:none}
 .eq-copies button:focus-visible{outline:3px solid #a55b1b;outline-offset:1px}
 .eq-copies span{font-variant-numeric:tabular-nums}
 @media(max-width:400px){.eq-copies span{font-size:12px;letter-spacing:-.03em}}
+
+/* Ações da primeira visita junto à mão já distribuída. */
+.tutorials{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin:0 0 12px}
+.tutorials button{margin:0;padding:8px;line-height:1.2;min-width:0;background:#fffdf5;border-color:#9cb5a4}
+.tutorials button:hover{background:#e8f0df}
+#demoHospital{display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;text-align:left;padding:0 12px 0 0;gap:12px;overflow:hidden}
+#demoHospital:hover{background:#215b49}
+#demoHospital small{display:block;color:#ffdf96;margin-top:3px;font-weight:500}
+#demoHospital .riverScene{order:0;width:42%;height:100%;min-height:66px;max-height:none}
+#replaceGame{width:min(23rem,94vw);padding:18px}
+#replaceGame button{width:100%}
+#discardGame{color:#873823;border-color:#c58d75}
+#advanced{margin:10px 0}
+#advanced input{margin-bottom:8px}
+@media(max-width:700px){
+ .tutorials{grid-template-columns:1fr 1fr}
+ .tutorials button{font-size:14px;padding:6px}
+ #demoHospital{grid-column:1/-1;font-size:16px;gap:9px}
+ #demoHospital .riverScene{width:40%}
+ header>div{padding:8px 12px}
+ header .tag{display:none}
+ main{padding-top:8px}
+}
