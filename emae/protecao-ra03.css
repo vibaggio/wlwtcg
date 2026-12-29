@@ -1,0 +1,69 @@
+/* RA03 • Não muda as dimensões ou a arte da frente. */
+#root .wl-book .wl-collection-cards > :has(> .el-mark) {position:relative}
+#root .wl-book .el-mark {
+  position:absolute; top:5px; left:5px; z-index:3; pointer-events:none;
+  display:grid; place-items:center; width:24px; height:24px; border-radius:9px;
+  color:#fff9da; background:#123f34; border:1px solid #fff9da;
+  box-shadow:0 1px 5px #04170c55; font:700 1rem/1 var(--ea-sans);
+}
+#root .wl-book .el-mark svg {width:15px; height:15px}
+#root .wl-book .el-mark[data-state=indisponivel] {background:#573318}
+html:has(dialog.el-review[open]) {overflow:hidden}
+#root .wl-book :is(.el-controls,dialog.el-review) {
+  color:var(--ea-ink); font:400 .94rem/1.35 var(--ea-sans); text-align:left;
+  & * {box-sizing:border-box; min-width:0; overflow-wrap:anywhere}
+  & :is(strong,p,h3,small) {color:inherit; background:none; padding:0; margin:0; letter-spacing:normal}
+  & p {font:400 .84rem/1.35 var(--ea-sans); margin-top:5px}
+  & [role=alert] {font-weight:700}
+  & button {
+    display:inline-flex; gap:6px; justify-content:center; align-items:center;
+    font:700 .9rem/1.2 var(--ea-sans); min-height:44px; white-space:normal; padding:8px 11px;
+    border-radius:13px; border:1px solid var(--ea-line); box-shadow:none;
+    background:var(--ea-panel); color:var(--ea-ink); margin:0;
+  }
+  & button svg {flex:none}
+  & button:hover {border-color:var(--ea-ink)}
+  & :focus-visible {outline:3px solid var(--ea-focus); outline-offset:2px}
+  & button.el-lock {background:var(--ea-ink); color:var(--ea-paper)}
+}
+#root .wl-book .el-controls {
+  border-radius:16px; background:var(--ea-paper); border:1px solid var(--ea-line);
+  margin-top:12px; padding:10px 12px;
+  &[data-locked=true] {background:var(--ea-tint)}
+  & .el-line {display:flex; gap:6px; align-items:center; flex-wrap:wrap}
+  & .el-line strong {flex:auto}
+}
+#root .wl-book dialog.el-review {
+  padding:0; width:min(94vw,440px); max-width:none; max-height:92dvh; margin:auto;
+  background:var(--ea-panel); border:1px solid var(--ea-line); border-radius:22px;
+  overflow:auto; overscroll-behavior:contain; box-shadow:0 18px 72px #07181055;
+  &::backdrop {background:#031914b8}
+  & section {padding:clamp(14px,4vw,24px)}
+  & h3 {font:700 1.34rem/1.2 var(--ea-serif); text-align:left}
+  & p {font-size:.94rem; margin-top:10px}
+  & ul {list-style:none; padding:0; margin:14px 0; max-height:35dvh; overflow:auto;
+    border-radius:13px; background:var(--ea-tint)}
+  & li {padding:10px 12px}
+  & li+li {border-top:1px solid var(--ea-line)}
+  & small {display:block; font-size:.83rem; margin-top:3px; font-variant-numeric:tabular-nums}
+  & section>div {display:flex; flex-wrap:wrap; gap:8px; margin-top:16px}
+  & button {flex:1 1 auto}
+  & button:first-child {background:var(--ea-ink); color:var(--ea-paper)}
+}
+#root .wl-book .wl-collection-bulk:has(.el-controls) button {
+  white-space:normal; min-height:44px; overflow-wrap:anywhere; max-width:100%;
+}
+/* Mesma proporção da grade de Repetidas. O foco continua na célula inteira. */
+@supports(content-visibility:auto){
+  #root .wl-book .wl-collection-bulk ~ .wl-collection-cards:has(> :nth-child(100)) > .selcard {
+    content-visibility:auto; aspect-ratio:63/88; contain-intrinsic-height:auto none;
+    overflow-clip-margin:12px;
+  }
+}
+#root .wl-book .wl-collection-bulk:has(.el-controls) > div > button.ghost,
+#root .wl-book .wl-collection-bulk:has(.el-controls) > div > div > button.ghost {
+  border:1px solid var(--ea-line); border-radius:13px; color:var(--ea-ink);
+  background:var(--ea-panel); box-shadow:none; letter-spacing:normal; outline-offset:1px;
+  &:hover:not(:disabled){background:var(--ea-tint); border-color:var(--ea-soft)}
+  &:disabled{opacity:.64; cursor:not-allowed}
+}

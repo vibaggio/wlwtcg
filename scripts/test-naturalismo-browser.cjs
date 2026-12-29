@@ -71,6 +71,8 @@ const out=process.env.WL_ARTIFACTS;
       await page.addScriptTag({content:file==='app.min.js'?app.slice(0,app.lastIndexOf('ReactDOM.createRoot')):read(file)});
     }
     await page.addScriptTag({content:read('emae/equilibrio.js')});
+    await page.addScriptTag({content:read('emae/confirmacao-album-ra03.js')});
+    await page.addScriptTag({content:read('emae/protecao-ra03.js')});
     assert.deepEqual(errors,[]);
     await page.evaluate(()=>{
       const h=React.createElement, mount=ReactDOM.createRoot(document.getElementById('root'));
@@ -82,7 +84,7 @@ const out=process.env.WL_ARTIFACTS;
       window.openView=(view,lang='pt',canRanked=true,showRanked=true)=>{
         // Keep the legacy skin assertions on other views. Albums and the notebook use the current theme.
         document.querySelectorAll('link[rel=stylesheet][href^="emae/"]').forEach(link=>{link.disabled=!['albuns','caderno'].includes(view)});
-        const props={lang,posts:[],session:{user:{id:userId}},userId,owner:userId,ownerId:userId,playerId:userId,client:db,profile:{username:'WildLens'},
+        const props={lang,posts:[],session:{user:{id:userId}},userId,playerId:userId,client:db,profile:{username:'WildLens'},
           canRanked,showRanked,onChanged:noop,onNavigate:noop,onClaimed:noop,onReplay:noop,target:'',setTarget:noop};
         let content=h(pages[view],props);
         if(view==='hoje')content=h(React.Fragment,null,h(WildLensCards.Shortcut,{...props,loadCards:()=>db.from('v_card_full').select('*')}),content);
@@ -195,7 +197,10 @@ const out=process.env.WL_ARTIFACTS;
       await checkActions('.wl-collection-toolbar button',1);
       await page.locator('.wl-collection-toolbar button').click();
       await page.locator('.wl-collection-bulk button').first().click();
-      await checkActions('.wl-collection-bulk button',4);
+      await checkActions('.wl-collection-bulk button:not(.el-lock)',4);
+      const lock=page.locator('.wl-collection-bulk .el-lock');
+      assert.equal(await lock.count(),1);
+      assert.ok(await lock.evaluate(el=>el.getBoundingClientRect().height>=44&&el.scrollWidth<=el.clientWidth+1));
       await snap('bulk',width,lang);
       await page.locator('.wl-collection-bulk button').filter({hasText:/Devolver|Return/}).click();
       await popup.waitFor();
@@ -220,8 +225,10 @@ const out=process.env.WL_ARTIFACTS;
       await show('albuns',lang);
       await page.locator('.albent.has .pastebtn').first().click();
       await popup.locator('.choosegrid button').nth(1).click();
-      await popup.locator('.wl-replacement button').waitFor();
-      assert.match(await popup.locator('.wl-replacement button').evaluate(b=>getComputedStyle(b).backgroundImage),/linear-gradient/);
+      await popup.locator('.ar-accept').waitFor();
+      assert.equal(await popup.locator('.ar-copies figure').count(),2);
+      assert.notEqual(await popup.locator('.ar-accept').evaluate(b=>getComputedStyle(b).backgroundColor),
+        await popup.locator('button.ghost').evaluate(b=>getComputedStyle(b).backgroundColor));
       await snap('replace',width,lang);
       await popup.locator('button.ghost').click();
       await page.evaluate(()=>window.withDeposit=false);

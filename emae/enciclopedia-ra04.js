@@ -110,15 +110,27 @@
     return h('dl',null,rows.map(([title,value])=>
       h('div',{key:title},h('dt',null,title),h('dd',null,value))));
   }
+  // Avaliações editoriais independentes do exemplar e do cálculo de raridade.
+  // IUCN 2026-1, T9948A284507933. MMA 1.704/2026, anexo, item 584.
+  function assessments(row,en){
+    if(text(row?.species_id).toLowerCase()!=='74655998-0675-4c3d-a324-e634b3bccaae'||
+       text(row.scientific_name).toLowerCase()!=='herpailurus yagouaroundi')return null;
+    const t=choose(en);
+    return [
+      [t('Global · IUCN 2026','Global · IUCN 2026'),t('NT · Quase ameaçada','NT · Near Threatened')],
+      [t('Brasil · MMA 2026','Brazil · MMA 2026'),t('VU · Vulnerável','VU · Vulnerable')]
+    ];
+  }
   function Nature({row,habitats,en}){
     const t=choose(en),empty=t('Não informado','Not provided');
-    const status=text(row.conservation_status);
+    const status=text(row.conservation_status),current=assessments(row,en);
     return h('section',{className:'ex-nature'},
       h('h3',null,icon(leaf),t('Na natureza','In nature')),
       text(row.description)&&h('p',{className:'wl-species-description'},row.description),
       facts([[t('Família','Family'),text(row.family)||t('Não informada','Not provided')],
         [t('Biomas do catálogo','Catalog biomes'),habitats.join(' · ')||empty],
-        [t('Estado de conservação','Conservation status'),status?conservLabel(status,en?'en':'pt'):empty]]),
+        ...(current||[[t('Estado de conservação','Conservation status'),status?conservLabel(status,en?'en':'pt'):empty]])]),
+      current?h('p',{className:'ex-note'},t('A categoria impressa pode corresponder a uma edição anterior.','The printed category may reflect an earlier edition.')):
       status&&h('p',{className:'ex-note'},t('O catálogo não informa a fonte, o ano ou a abrangência desta avaliação.',
         'The catalog gives no source, year or geographic scope for this assessment.')),
       h(Ecology,{row,en}));
@@ -161,5 +173,5 @@
   function Detail(props){
     return h(React.Fragment,null,h(Gallery,props),h(Science,props));
   }
-  globalThis.EmaeEnciclopedia=Object.freeze({photo,Detail});
+  globalThis.EmaeEnciclopedia=Object.freeze({photo,Detail,assessments});
 })();

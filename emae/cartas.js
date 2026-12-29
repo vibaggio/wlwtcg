@@ -32,19 +32,23 @@
     const rect=event.currentTarget.getBoundingClientRect();
     if(event.clientY<rect.top||event.clientY>rect.bottom||event.clientX<rect.left||event.clientX>rect.right)close();
   }
-  function Confirm({card,kind,t,busy,cancel,run}){
+  function Confirm({card,kind,t,busy,cancel,run,ownerId,en}){
     const dialog=useDialog(),id=React.useId(),paste=kind==='paste';
-    const title=paste?t('Colar no álbum?','Paste into album?'):t('Devolver carta?','Return card?');
+    if(paste)return h('dialog',{ref:dialog,className:'ea-spec-confirm','aria-label':t('Colar no álbum?','Paste into album?'),
+      onCancel:e=>dismiss(e,cancel),onClick:e=>dismiss(e,cancel)},
+      globalThis.EmaeConfirmacaoAlbum
+        ? h(EmaeConfirmacaoAlbum.Review,{card,ownerId,en,busy,cancel,shortcut:true,run:review=>run(kind,review)})
+        : h('button',{type:'button',onClick:cancel},t('Verificação indisponível. Fechar','Check unavailable. Close')));
+    const title=t('Devolver carta?','Return card?');
     const coins=scrapOf(card.rarity_tier);
     return h('dialog',{ref:dialog,className:'ea-spec-confirm','aria-labelledby':id,'aria-describedby':id+'-message',
       onCancel:e=>dismiss(e,cancel),onClick:e=>dismiss(e,cancel)},
       h('h3',{id},title),
       h('p',{id:id+'-message'},h('b',null,card.common_name,card.serial_number?' · #'+card.serial_number:''),
-        paste?t(' sai da coleção e passa para o álbum.',' will move from your collection into the album.'):
           t(' sai da coleção e você recebe '+coins+' moedas.',' will leave your collection and you will receive '+coins+' coins.')),
       h('div',null,
         h('button',{type:'button',disabled:busy,onClick:cancel},t('Cancelar','Cancel')),
-        h('button',{type:'button',disabled:busy,className:paste?'ea-spec-primary':'ea-spec-danger',onClick:()=>run(kind)},
+        h('button',{type:'button',disabled:busy,className:'ea-spec-danger',onClick:()=>run(kind)},
           busy?t('Aguarde…','Please wait…'):t('Confirmar','Confirm'))));
   }
   function Facts({card,lang,notebook,t}){
@@ -72,7 +76,8 @@
         row(t('Ambientes','Habitats'),globalThis.EmaeAmbientes?.list(h,card.scientific_name,en)),
         row(t('Bioma do catálogo','Catalog biome'),card.primary_biome),
         row(t('Família','Family'),card.family),
-        row(t('Conservação no catálogo','Catalog conservation status'),conservLabel(card.conservation_status,lang)),
+        ...(globalThis.EmaeEnciclopedia?.assessments?.(card,en)||
+          [[t('Conservação no catálogo','Catalog conservation status'),conservLabel(card.conservation_status,lang)]]).map(([key,value])=>row(key,value)),
         author&&h('div',null,h('dt',null,t('Fotografia','Photo')),h('dd',{className:'photocred ea-author'},author))),
       !notebook&&ATTR_ORDER.some(k=>values[k])&&h('p',{className:'ea-spec-note'},
         t('Os valores são da carta. A raridade não indica o risco de extinção da espécie.',
@@ -123,7 +128,15 @@
       if(!review||sending.current||model==='legacy'||left<1)return;
       sending.current=true;wait(true);error('');
       try{
+        if(!await emaeSessionMatches(card.owner_id)){
+          error(t('A sessão mudou. Confira sua coleção.','Session changed. Check your collection.'));
+          return;
+        }
         const {data,error:failed}=await db.rpc('app_apply_frame',{p_card:card.card_id,p_model:model});
+        if(!await emaeSessionMatches(card.owner_id)){
+          error(t('A sessão mudou. Confira sua coleção.','Session changed. Check your collection.'));
+          return;
+        }
         if(failed||!data)throw Error();
         if(data.frame===model){saved(model);return}
         const messages={
@@ -160,7 +173,7 @@
             issue&&!wallet?btn(t('Tentar novamente','Retry'),()=>{error('');again(n=>n+1)}):
             !issue&&left>0&&model!=='legacy'&&btn(t('Aplicar moldura','Apply frame'),()=>ask(true),{className:'ea-spec-primary'})))));
   }
-  function Specimen({c:original,lang,onClose,onNavigate,manage,showcase,onToggleShowcase,onPaste,onRelease}){
+  function Specimen({c:original,lang,protection,onClose,onNavigate,manage,showcase,onToggleShowcase,onPaste,onRelease}){
     const notebook=React.useContext(NotebookView),dialog=useDialog(),scene=useRef(null),scroll=useRef(null);
     const id=React.useId(),lock=useRef(false),zoomButton=useRef(null),closeButton=useRef(null);
     const [editing,edit]=useState(false),[applied,setApplied]=useState('');
@@ -175,6 +188,10 @@
     const [zoom,enlarge]=useState(false),[confirm,ask]=useState(null),[busy,wait]=useState(false),[error,report]=useState('');
     const t=(pt,en)=>lang==='en'?en:pt;
     const rank=packRarityPresentation(card,lang);
+    const blocked=manage&&protection?.status(card.card_id)!=='livre';
+    useLayoutEffect(()=>{
+      if(blocked&&confirm&&!busy){ask(null);closeButton.current?.focus({preventScroll:true})}
+    },[blocked,confirm,busy]);
     const hasPhoto=card.image_url&&!broken,author=cardAuthor(card.photographer);
     const stop=()=>{if(!lock.current)ask(null)};
     const zoomChanged=useRef(false);
@@ -207,7 +224,7 @@
         restore.current=null;
       }
     },[busy,confirm]);
-    async function run(kind){
+    async function run(kind,review){
       if(lock.current||!manage)return;
       lock.current=true;wait(true);report('');
       restore.current=dialog.current.querySelector('[data-operation="'+kind+'"]');
@@ -215,7 +232,8 @@
         const key=card.card_id;
         if(kind==='showcase'){await onToggleShowcase(key,!showcase);return}
         if(kind==='paste'){
-          const result=await onPaste(key);if(result?.cancelled)return;
+          const result=await onPaste(key,review);if(result?.cancelled)return;
+          if(result?.warning){report(result.warning);return}
           if(result?.ok){onClose();return}
           report(result?.error==='ja_no_album'?t('Essa espécie neste bioma já está no seu álbum.','This species in this biome is already in your album.'):
             t('Não foi possível colar a carta.','Could not paste the card.'));
@@ -258,6 +276,7 @@
         h('section',{className:'ea-spec-info',hidden:zoom},
           h('h2',{id},card.common_name),card.scientific_name&&h('em',null,card.scientific_name),
           card.alt_art&&h('span',{className:'ea-spec-alt'},t('Arte alternativa','Alternate art')),
+          manage&&(protection?.controls([card.card_id],busy)??h('p',{role:'alert'},t('Proteção indisponível','Protection unavailable'))),
           h(Facts,{card,notebook,lang,t}),
           applied&&h('p',{role:'status'},t('Moldura definitiva aplicada · ','Permanent frame applied · '),WildLensCards.modelName(applied,lang==='en')),
           h('div',{className:'ea-spec-actions'},
@@ -268,12 +287,12 @@
               action('card',t('Personalizar moldura','Customize frame'),()=>edit(true),{'aria-haspopup':'dialog'}),
             manage&&card.owner_id&&window.EmaeVersos&&action('card',t('Verso desta carta','Back for this card'),()=>pick(true),{'aria-haspopup':'dialog'}),
             manage&&onToggleShowcase&&action('star',showcase?t('Tirar dos destaques','Remove from showcase'):t('Destacar carta','Showcase card'),()=>run('showcase'),{'data-operation':'showcase','aria-pressed':!!showcase}),
-            manage&&onPaste&&action('album',t('Colar no álbum','Paste into album'),()=>{report('');ask('paste')},{'data-operation':'paste','aria-haspopup':'dialog'}),
-            manage&&onRelease&&action('back',t('Devolver carta','Return card'),()=>{report('');ask('return')},{'data-operation':'return',className:'ea-spec-return','aria-haspopup':'dialog'})),
+            manage&&onPaste&&action('album',t('Colar no álbum','Paste into album'),()=>{report('');ask('paste')},{disabled:busy||blocked,'data-operation':'paste','aria-haspopup':'dialog'}),
+            manage&&onRelease&&action('back',t('Devolver carta','Return card'),()=>{report('');ask('return')},{disabled:busy||blocked,'data-operation':'return',className:'ea-spec-return','aria-haspopup':'dialog'})),
           error&&h('p',{role:'alert'},error))),
       editing&&h(FramePicker,{card,lang,t,cancel:()=>edit(false),saved}),
       picking&&h(EmaeVersos.Picker,{userId:card.owner_id,card,lang,close:()=>pick(false),onSave:()=>{showPhoto(false);flip(true)}}),
-      confirm&&h(Confirm,{card,t,kind:confirm,busy,run,cancel:stop}));
+      confirm&&h(Confirm,{card,t,kind:confirm,busy,run,cancel:stop,ownerId:onPaste?.ownerId,en:lang==='en'}));
   }
   CardModal=function CardDetail(props){
     const root=document.querySelector('#root .wl-book');

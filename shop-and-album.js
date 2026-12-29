@@ -277,12 +277,19 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
    if(changes)changes.observe(container,{subtree:true,childList:true,characterData:true});
    return()=>{observer.disconnect();changes?.disconnect();};
  },[offer,free,reveal,allowBuy]);
+ // A conta pode mudar durante o IndexedDB, a compra ou a leitura do recibo.
+ // A requisição salva continua vinculada ao titular para retomada explícita.
+ async function requireOwner(){
+   if(!mounted.current||!await emaeSessionMatches(userId)||!mounted.current)
+     throw Error('shop_session_changed');
+ }
  async function open(another=false){
  if(guard.current||!storageReady)return;
  guard.current=true;lock(true);fail('');
  const work=async()=>{
  let checkoutClient=await shopCheckoutClient(userId);
  let request=await shopPendingOrder(userId);
+ await requireOwner();
  if(intro&&request&&!request.p_free)throw Error(t('Confira o pedido pendente na loja.','Review your pending order in the shop.'));
  setPending(request);
  // The request must still be the one displayed when the player clicked.
@@ -312,7 +319,9 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
    shopNotifyOrder(userId);setPending(request);
  }
  if(reveal&&request.p_request!==reveal.requestId)setReveal(null);
+ await requireOwner();
  const result=await checkoutClient.rpc('app_shop_checkout',request);
+ await requireOwner();
  if(result.error){
    // These explicit business rejections occur before a new receipt is created.
    // An ambiguous network or receipt conflict must retain the original request.
@@ -329,6 +338,7 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
  for(let start=0;start<ids.length;start+=50){
    const part=ids.slice(start,start+50);
    const [a,b]=await Promise.all([checkoutClient.from('v_card_full').select('*').in('card_id',part),Promise.resolve().then(()=>checkoutClient.rpc('app_pack_discoveries',{p_cards:part})).catch(()=>({error:true}))]);
+   await requireOwner();
    if(a.error||!Array.isArray(a.data))throw a.error||Error('shop_receipt_incomplete');
    cards.push(...a.data);
    if(b.error||!Array.isArray(b.data)||!b.data.every(id=>part.includes(id)))discoveriesKnown=false;
@@ -343,6 +353,7 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
    // retains the request; an acknowledged receipt can never charge again.
    const message=t('Este pacote já foi adquirido. '+missing.length+' carta(s) não estão mais disponíveis para a abertura. Encerrar esta abertura sem nova cobrança? Confira sua coleção e seu álbum.','This pack was already acquired. '+missing.length+' card(s) are no longer available for reveal. Close this opening without another charge? Check your collection and album.');
    if(await review({title:t('Encerrar abertura?','Close opening?'),body:message,action:t('Encerrar','Close opening')})){
+     await requireOwner();
      setPending(await shopPendingOrder(userId,'clear',request.p_request));shopNotifyOrder(userId);setReveal(null);
      fail(t('Abertura encerrada. Nenhuma nova cobrança foi realizada. Confira sua coleção e seu álbum.','Opening closed. No additional charge was made. Check your collection and album.'));
      window.dispatchEvent(new Event('wl-packs-updated'));await Promise.all([load(),onChanged?.()]);return;
@@ -357,7 +368,10 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
  };
  try{
    await work();
- }catch(e){fail(orderError(e))}finally{
+ }catch(e){
+   if(e?.message==='shop_session_changed')setReveal(null);
+   fail(orderError(e));
+ }finally{
    // A conflicting tab may have created or acknowledged a request in the meantime.
    try{setPending(await shopPendingOrder(userId));setStorageReady(true)}
    catch(e){setStorageReady(false);fail(orderError(e))}
@@ -429,7 +443,7 @@ function PackShopAccount({intro=false,linkReceipt,lang,coins,onChanged,onNavigat
 
 function DepositedCard({card,lang}){
  const [open,set]=React.useState(false);
- return shopH(React.Fragment,null,shopH('button',{className:'deposit-face',onClick:()=>set(true),'aria-label':card.common_name},shopH(CardFace,{c:card,lang})),open&&ReactDOM.createPortal(shopH(CardModal,{c:card,lang,onClose:()=>set(false)}),document.body));
+ return shopH(React.Fragment,null,shopH('button',{className:'deposit-face',onClick:()=>set(true),'aria-label':globalThis.EmaeConfirmacaoAlbum?.describe(card,lang==='en')||card.common_name},shopH(CardFace,{c:card,lang})),open&&ReactDOM.createPortal(shopH(CardModal,{c:card,lang,onClose:()=>set(false)}),document.body));
 }
 async function speciesPhotoCatalog(){
  const [catalog,photos]=await Promise.all([db.from('v_species_catalog').select('*').order('common_name'),db.rpc('app_species_photo_options')]);
