@@ -183,7 +183,9 @@
   return h('span',{className:'ea-trump'},
    h('span',{className:'ea-trump-values'},ATTR_ORDER.map((key,i)=>{
     const attr=card.attributes?.[key],value=fmtCardValue(attr?.value);
-    const unit=attr?.unit&&attr.value!=null?attrUnitLabel(key,attr.unit,en):'';
+    const raw=typeof attr?.unit==='string'?attr.unit.trim():'';
+    const unit=attr?.value==null?'':key==='lifespan'&&['anos','years','yr'].includes(raw)
+     ?attrUnitLabel(key,raw,en):raw;
     return h('span',{className:'ea-stat',key,'data-attr':key},
      h('span',{className:'ea-stat-label'},h(AttrIcon,{attrKey:key,size:'5cqw'}),labels[i]),
      h('b',{'data-digits':value.length>7?'long':value.length>5?'medium':'short'},value),

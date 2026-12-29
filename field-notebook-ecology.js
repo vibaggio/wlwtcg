@@ -4,12 +4,26 @@ const fieldNotebookEcologyProfilesByName = new Map([{"species_id":"62a7d94c-e0a4
   [profile.scientific_name.trim().toLowerCase(), profile],
   ...(profile.accepted_scientific_name ? [[profile.accepted_scientific_name.trim().toLowerCase(), profile]] : [])
 ]));
+const fieldEcologyCatalogIds = new Set(["05387ec0-0eed-4483-8ddc-ce5ec8cf87cd","080d746a-ee72-404b-bb37-f781b88bdf09","08ab38eb-c7b1-4284-9199-19c02dcb118e","1776dc0c-d52a-40ef-8fae-b006ff501371","1f0a0907-f7db-4132-8ef0-4ecb13d5aee5","1f4d8083-b407-4498-a714-e17a8cdf3e89","20854ab7-d86a-4ac3-87f2-7f813821a328","25935f58-367d-4d52-bcb2-742f2b6d4a67","2ace62cb-65e8-49af-84ed-e20a91dd161d","418194f9-30f3-49f5-b2d4-b2b80177e6d9","42f41946-47b2-42d4-8e64-317c1b0d006c","46d2357d-bb38-4647-a989-b59df2ec1ef8","49c3de41-448b-4006-853c-1a6e5c138ff3","52de129a-a0d1-4098-82a3-d450318cf859","581f85d4-d914-41b0-93ad-219693b28e2b","5e3bd1fa-1f34-4b27-84c2-c0427b690230","62a7d94c-e0a4-44de-a3de-0a1a079d42e9","6816b4f8-8900-4332-bca7-eb18e5da41a1","6f9506a0-b326-42bc-91ab-71311b0fe60d","7264634c-fa20-4f2d-abc2-9e73f0974bc0","74655998-0675-4c3d-a324-e634b3bccaae","76d27e21-01bf-4734-91e7-681ee0cf4032","7b5ba34f-a9f4-46c6-b583-901dd6b4548f","7e605503-1c0a-4fc5-8e2c-18dc4d36ce68","85791572-94e8-45c2-9a68-e3e180535ebf","8c4f0eb1-9790-4494-a463-10ab28607dbf","8ce29a8b-0579-41a6-af7d-bc93eb403fce","8e0efefb-76f8-4911-a95c-134dda26b141","91f81a82-edba-4846-9ea8-d37eff68f2a2","95f06106-25c3-47f8-8818-707a764c2559","9c49a3e9-7461-4382-97ff-c36a3ab2b839","a0c08bcc-809f-494a-9ea8-a58652d4a257","a10b1e50-763b-4fef-b3a1-e4d1dcac2949","a15235d5-bb7f-4485-b3b5-e190e74e3e00","a6ded042-c000-4b9e-9c8f-d94a92115198","a884369a-358c-4023-8613-b8d8d64c82bd","af422544-2394-4a87-958b-a0db638c78f0","b0530b1e-3756-4286-8b23-d87568963c80","b1e919a2-9fbd-40e9-b1b5-f06bb752d10e","b56722cd-3bf7-4f26-aaaf-5d04dde82a03","b9575b9e-733f-4a45-b8bd-7557220b6450","bd67f33d-0b31-4b7a-8f73-1eb1c3b7762b","c15b1be7-1f6b-4cde-8035-b0ab286c796d","c30bfd4e-0c41-49e9-9afe-eed9e58dd085","c93fc651-c97b-4544-8be8-862a3fba060b","cd874f2b-27ed-48e9-b39e-2a4eddc60708","dea4af60-4658-4d4d-b2c8-87315992ac72","e354d51d-954b-4e08-9727-e7e5d4b1d6c9","e360e9f0-3fc4-4324-a9b9-e91caf6cbc42","e84a3e6d-993e-462f-8f73-61a64ad3d659","ee069010-2d34-4d95-a4cc-4a48783b4258","f1f3f984-8cc3-4074-9d6f-451cdbd3be67","f33a44b4-1b46-4c93-ac38-5cd4dd8127f6","fd1d9520-72f6-4e90-8f86-02e5cecbb1fd","fe170854-2842-42a5-bcb1-cc38c2242147"]);
 function fieldNotebookEcologyProfileForCard(card) {
   if (!card) return null;
-  return fieldNotebookEcologyProfiles.get(card.species_id) ||
-    fieldNotebookEcologyProfilesByName.get(typeof card.scientific_name === 'string' ? card.scientific_name.trim().toLowerCase() : '') ||
-    fieldNotebookEcologyProfilesByName.get(typeof card.accepted_scientific_name === 'string' ? card.accepted_scientific_name.trim().toLowerCase() : '') ||
-    null;
+  // Cada nome informado deve conferir com a mesma espécie, inclusive sinônimos.
+  // Um identificador do catálogo tem precedência sobre nomes de outra ficha.
+  // Bases independentes preservam a busca pelo binômio exato.
+  if (card.species_id != null && typeof card.species_id !== 'string') return null;
+  const catalogId = (card.species_id || '').trim().toLowerCase();
+  let profile = fieldNotebookEcologyProfiles.get(catalogId);
+  if (!profile && fieldEcologyCatalogIds.has(catalogId)) return null;
+  for (const name of [card.scientific_name, card.accepted_scientific_name]) {
+    if (name == null || name === '') continue;
+    if (typeof name !== 'string') return null;
+    const key = name.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (!key) continue;
+    const match = fieldNotebookEcologyProfilesByName.get(key);
+    if (!match || (profile && profile.species_id !== match.species_id)) return null;
+    profile = match;
+  }
+  return profile || null;
 }
 function FieldEcologyNote({card, lang = 'pt'}) {
   const profile = fieldNotebookEcologyProfileForCard(card);

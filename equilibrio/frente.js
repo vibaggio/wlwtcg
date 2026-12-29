@@ -97,7 +97,7 @@ const EmaeFrenteEQ=(()=>{
   const alt=fauna?[name,meta.credit].filter(Boolean).join(' · '):'Pixel art provisória. '+description[c.id]
   const info=fauna?[
    h('i',{key:1},latin),h('span',{className:'eq-end',key:2},meta.family),
-   meta.status&&h('span',{className:'eq-status',role:'img','aria-label':'IUCN '+(meta.statusLabel||meta.status),key:3},meta.status)
+   meta.status&&h('span',{className:'eq-status',role:'img','aria-label':(en?'Catalog conservation status · ':'Conservação no catálogo · ')+(meta.statusLabel||meta.status),key:3},meta.status)
   ]:h('span',{className:'eq-type'},h('b',null,kinds[c.kind]),en?' · Support':' · Apoio')
   return h(board?'span':fauna?'div':'article',{...props,
    className:['eq-print',herbarium&&'eq-herbario',fauna&&!board?'tcard cs-'+frame:fauna?'eq-wild':'eq-support',props.className].filter(Boolean).join(' '),

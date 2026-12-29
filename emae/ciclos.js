@@ -50,7 +50,7 @@ window.EmaeCycles=(()=>{
   useLayoutEffect(()=>{window.EmaeCycleArt?.(ref.current,id,phase)},[id,phase]);
   return h('canvas',{width:320,height:120,ref,'aria-hidden':true})
  }
- function Cycles({lang,mode='hub',username,home,onNavigate}){
+ function Cycles({lang,mode='hub',username,home,onNavigate,renderHub}){
   const en=lang==='en',l=+en,t=(pt,eng)=>en?eng:pt,guest=mode==='public';
   const [data,set]=useState(null),[open,show]=useState(false),[preview,see]=useState(null);
   const [tab,pick]=useState(0),[summary,summarize]=useState(null);
@@ -77,6 +77,8 @@ window.EmaeCycles=(()=>{
     const {data:r,error:err}=response;
     if(seq!==serial.current)return;
     if(err||!r||!guest&&(!events[r.edition]||!Array.isArray(r.calendar)))throw Error();
+    if(renderHub&&(!r.calendar.length||!Number.isFinite(Date.parse(r.clock))||
+      !(Date.parse(r.ends)>Date.parse(r.started))||r.calendar.some(x=>!(Date.parse(x.end)>Date.parse(x.start)))))throw Error();
     set({...r,received:performance.now()});see(null);
     if(!guest&&nextEvent(r)?.code===r.edition){
      remember(r.upcoming?0:r.phase);
@@ -204,7 +206,8 @@ window.EmaeCycles=(()=>{
      h('strong',null,live?(data.today[id]||0)+' / '+max+t(' hoje',' today'):max+t(' por dia',' per day'))),h('p',null,txt)))),
     button(t('Atualizar progresso','Refresh progress'),()=>read(current)))
   }
-  const trigger=home?h(home,{en,onNavigate,summary,overview,banner,error,busy,range,
+  const trigger=renderHub?h(renderHub,{en,banner,overview,season:overview&&season(overview.code),active:data?.active,
+    phase:activePhase,error,busy,Art,clock:data?.clock,received:data?.received,open:()=>{pick(0);show(true);read()}}):home?h(home,{en,onNavigate,summary,overview,banner,error,busy,range,
     open:()=>{pick(0);show(true);read()},reload:()=>read()}):!data&&!error&&mode!=='hub'?null:button(banner?h(React.Fragment,null,h(Art,{id:overview.code,phase:overview.phase??(!data.active&&!overview.closed?0:activePhase)}),
     h('span',null,h('small',null,title+' · '+season(overview.code)+' · '+(data.active?t('Expedição coletiva','Community expedition'):overview.closed?t('Arquivo','Archive'):t('Próxima expedição','Next expedition'))),h('b',null,banner[l]),
      h('small',null,banner[2+l]+' · '+range(overview)),

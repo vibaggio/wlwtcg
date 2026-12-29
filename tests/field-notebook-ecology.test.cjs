@@ -73,10 +73,23 @@ test('profile component is optional, collapsed by default and provides cited acc
  assert.ok(english.some(n=>n.type==='strong'&&n.children.includes(p.role.en)));
 });
 test('natural history stays in the species guide without the discontinued game',()=>{
- assert.match(read('app.min.js'),/FieldEcologyNote,\{card:row,lang\}/);
+ assert.match(read('app.min.js'),/EmaeEnciclopedia\.Detail/);
+ assert.match(read('emae/enciclopedia-ra04.js'),/fieldNotebookEcologyProfileForCard\(row\)/);
  assert.doesNotMatch(notebook,/app_field_notebook|app_field_duel/);
  assert.ok(html.includes('field-notebook-ecology.js'));
  assert.doesNotMatch(source,/\.rpc\(|\.insert\(|\.update\(|\.delete\(|localStorage/);
  assert.ok(html.indexOf('field-notebook-ecology.js')<html.indexOf('field-notebook.js'));
  assert.ok(html.includes('field-notebook-ecology-profiles.json')===false);
+});
+
+test('a known catalog ID cannot inherit a different species note',()=>{
+ const ids=habitat.species.map(row=>row.species_id).sort();
+ assert.deepEqual(Array.from(vm.runInContext('fieldEcologyCatalogIds',ctx)).sort(),ids);
+ for(const id of ids)for(const p of data.profiles){
+  for(const key of ['scientific_name','accepted_scientific_name']){
+   const result=lookup({species_id:id,[key]:p.scientific_name});
+   assert.equal(result?.species_id,id===p.species_id?id:undefined);
+  }
+ }
+ assert.equal(lookup({species_id:42,scientific_name:data.profiles[0].scientific_name}),null);
 });

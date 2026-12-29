@@ -23,7 +23,7 @@ const out=process.env.WL_ARTIFACTS;
     for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(root,'node_modules',pkg,'umd',pkg+'.production.min.js')});
     await page.evaluate(()=>{
       const cards=Array.from({length:6},(_,i)=>({
-        card_id:'copy-'+i, species_id:'species-'+i, rarity_tier:'comum',art_style_key:'common_frame',
+        owner_id:'test',card_id:'copy-'+i, species_id:'species-'+i, rarity_tier:'comum',art_style_key:'common_frame',
         common_name:['Jaguarundi','Zorrilho','Rabo-branco-de-garganta-rajada'][i%3],
         scientific_name:['Herpailurus yagouaroundi','Conepatus chinga','Phaethornis eurynome'][i%3],
         image_url:'brand/naturalismo/'+['jaguarundi','zorrilho','rabo-branco'][i%3]+'.webp',
@@ -44,12 +44,20 @@ const out=process.env.WL_ARTIFACTS;
           {mission_key:'all',progress:0,target:3,reward:30,claimed:false}],
         app_my_summary:[{total_cards:6,distinct_species:3,total_species:11}],app_quiz_status:[{plays:0,max_plays:3}],app_timed_expedition:{routes:[]}};
       const client={
-        auth:{getUser:async()=>({data:{user:{id:'test'}}})},
+        auth:{getSession:async()=>({data:{session:{user:{id:'test'}}}}),getUser:async()=>({data:{user:{id:'test'}}})},
         from(table){
           const data=table==='album_entries'&&window.withDeposit
             ? [{species_id:cards[0].species_id,biome:'Pantanal',deposited_card:cards[0]}] : tables[table]||[];
           const q={data,error:null,then(resolve,reject){return Promise.resolve({data:q.data,error:null}).then(resolve,reject)}};
           for(const name of ['select','order','eq','neq','in','limit','range','is','maybeSingle','single','not','gt'])q[name]=()=>q;
+          // O seletor de colagem pede seis exemplares livres da mesma espécie e bioma.
+          if(table==='v_card_full')q.eq=(field,value)=>{
+            if(field==='species_id'){
+              const source=cards.find(c=>c.species_id===value);
+              q.data=source?cards.map((_,i)=>({...source,card_id:'available-'+i,serial_number:10+i})):[];
+            }else q.data=q.data.filter(c=>c[field]===value);
+            return q;
+          };
           return q;
         },
         rpc:async name=>{window.requests.push(name);
@@ -74,7 +82,7 @@ const out=process.env.WL_ARTIFACTS;
       window.openView=(view,lang='pt',canRanked=true,showRanked=true)=>{
         // Keep the legacy skin assertions on other views. Albums and the notebook use the current theme.
         document.querySelectorAll('link[rel=stylesheet][href^="emae/"]').forEach(link=>{link.disabled=!['albuns','caderno'].includes(view)});
-        const props={lang,posts:[],session:{user:{id:userId}},userId,playerId:userId,client:db,profile:{username:'WildLens'},
+        const props={lang,posts:[],session:{user:{id:userId}},userId,owner:userId,ownerId:userId,playerId:userId,client:db,profile:{username:'WildLens'},
           canRanked,showRanked,onChanged:noop,onNavigate:noop,onClaimed:noop,onReplay:noop,target:'',setTarget:noop};
         let content=h(pages[view],props);
         if(view==='hoje')content=h(React.Fragment,null,h(WildLensCards.Shortcut,{...props,loadCards:()=>db.from('v_card_full').select('*')}),content);

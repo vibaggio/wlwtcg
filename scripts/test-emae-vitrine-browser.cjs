@@ -7,7 +7,7 @@ function service(){
  api.from=name=>{
   const q=from(name),then=q.then;
   // Keep the full card data and the showcase fixture's names and credits in sync.
-  if(name==='v_card_full')q.then=(ok,bad)=>then(res=>ok({...res,data:res.data?.map(row=>({...row,...cards.find(c=>c.card_id===row.card_id)}))}),bad);
+  if(name==='v_card_full')q.then=(ok,bad)=>then(res=>ok({...res,data:res.data?.map(row=>({...row,owner_id:"fixture",...cards.find(c=>c.card_id===row.card_id)}))}),bad);
   if(name==='profiles')q.then=(ok,bad)=>then(res=>ok({...res,data:{...res.data,cards_public:false}}),bad);return q};
  fixture.name='Naturalista';
  const character={hair:'cafe',hairstyle:'topete',cabeca:'bone',olhos:'protecao',shape:'b',skin:4,stance:'lean',outfit:'jaleco',mao:'camera',scene:8};

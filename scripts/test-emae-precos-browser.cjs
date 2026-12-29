@@ -1,3 +1,4 @@
+const openTools=require('./ra01-organizar.cjs');
 // O gráfico por moedas está arquivado. Até o Pix ser liberado, não há consultas nem vendas.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -33,7 +34,7 @@ async function test(){
   await q('.ea-spec-actions').waitFor();
   assert.equal(await q('.ep-open,.ep-history').count(),0);
   await page.keyboard.press('Escape');
-  await q('.wl-collection-toolbar').getByText('Selecionar várias',{exact:true}).tap();
+  await openTools(page);await q('.wl-collection-toolbar').getByText('Selecionar várias',{exact:true}).tap();
   await q('.wl-collection-cards .selcard').first().tap();
   const batch=q('.wl-collection-bulk');
   await batch.getByText('Destacar no perfil',{exact:true}).waitFor();

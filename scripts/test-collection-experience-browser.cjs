@@ -3,7 +3,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const app=read('app.min.js'),notebook=read('field-notebook.js');
 const from=(source,start,end)=>{const i=source.indexOf(start),j=source.indexOf(end,i+start.length);assert.ok(i>=0&&j>i,start);return source.slice(i,j)};
-const species=from(app,'function SpeciesTab(','function QuizTab(');
+const species=from(app,'async function emaeSessionMatches(','async function encyclopediaCatalog(')
+ +from(app,'function projectEncyclopediaPhotos(','function QuizTab(');
 const collection=from(notebook,'function NotebookCollection(','function notebookDetails(');
 const journey=from(read('field-journal.js'),'function calculateNaturalistJourney(','function FieldAlbums(');
 (async()=>{
@@ -13,8 +14,9 @@ const journey=from(read('field-journal.js'),'function calculateNaturalistJourney
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.route('http://wildlens.test/',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div>'}));
   await page.goto('http://wildlens.test/');
-  for(const file of ['styles.css','field-journal.css','field-notebook.css','clean-interface.css','app-experience.css'])await page.addStyleTag({content:read(file)});
+  for(const file of ['styles.css','field-journal.css','field-notebook.css','clean-interface.css','app-experience.css','emae/enciclopedia-ra04.css'])await page.addStyleTag({content:read(file)});
   for(const pkg of ['react','react-dom'])await page.addScriptTag({path:path.join(process.cwd(),'node_modules',pkg,'umd',pkg+'.production.min.js')});
+  await page.addScriptTag({content:read('emae/enciclopedia-ra04.js')});
   const harness=`
    const {useState,useEffect}=React,h=React.createElement;
    window.EmaeAcervo={Shelf:()=>h('strong',null,'Apoios')};
@@ -34,7 +36,7 @@ const journey=from(read('field-journal.js'),'function calculateNaturalistJourney
     {species_id:'ariranha',owned_count:2,all_rarities:false,n_comum:1,n_incomum:1,n_rara:0,n_lendaria:0,best_float:.8},
     {species_id:'capivara',owned_count:0,all_rarities:false,n_comum:0,n_incomum:0,n_rara:0,n_lendaria:0}
    ];
-   const db={rpc:async(name)=>({data:name==='app_my_progress'?progressRows:[],error:null}),from:()=>({select:()=>Promise.resolve({data:[{species_id:'ariranha',primary_biome:'Pantanal'},{species_id:'capivara',primary_biome:'Pantanal'}],error:null})})};
+   const db={auth:{getSession:async()=>({data:{session:{user:{id:'qa-user'}}}})},rpc:async(name)=>({data:name==='app_my_progress'?progressRows:[],error:null}),from:()=>({select:()=>Promise.resolve({data:[{species_id:'ariranha',primary_biome:'Pantanal'},{species_id:'capivara',primary_biome:'Pantanal'}],error:null})})};
    const encyclopediaCatalog=async()=>({data:catalog,error:null});
    const biomeStyle=value=>({s:value,c:value==='Pantanal'?'#28634a':'#806b42'});
    const conservLabel=value=>({EN:'Em perigo',LC:'Pouco preocupante',DD:'Dados insuficientes'}[value]||value);
@@ -47,7 +49,7 @@ const journey=from(read('field-journal.js'),'function calculateNaturalistJourney
    const FieldEcologyNote=({card,lang})=>h('details',{className:'field-ecology-note'},h('summary',null,lang==='en'?'In nature':'Na natureza'),h('p',null,card.common_name+' · perfil ecológico de teste'));
    function ModeProbe(){const view=React.useContext(NotebookView);return h('p',{id:'mode-probe','data-mode':view?'campo':'super'},view?(view.equilibrio?'Equilíbrio':'invalid')+' · '+view.lang:'Super Trunfo')}
    function CollectionDemo(){return h(NotebookCollection,{client,userId:'qa-user',lang:'pt'},h(ModeProbe))}
-   function SpeciesDemo(){const [target,setTarget]=useState(''),[route,setRoute]=useState('');return h('div',null,h(SpeciesTab,{lang:'pt',target,setTarget,onNavigate:setRoute}),h('span',{id:'species-route'},route))}
+   function SpeciesDemo(){const [target,setTarget]=useState(''),[route,setRoute]=useState('');return h('div',null,h(SpeciesTab,{lang:'pt',ownerId:'qa-user',target,setTarget,onNavigate:setRoute}),h('span',{id:'species-route'},route))}
   `;
   await page.addScriptTag({content:harness});
   await page.evaluate(()=>{window.root=ReactDOM.createRoot(document.getElementById('root'));window.root.render(React.createElement(CollectionDemo))});
@@ -65,23 +67,24 @@ const journey=from(read('field-journal.js'),'function calculateNaturalistJourney
   assert.equal(await page.evaluate(()=>localStorage.getItem('wl_collection_view_qa-user')),'super');
   await page.evaluate(()=>window.root.unmount());
   await page.evaluate(()=>{window.root=ReactDOM.createRoot(document.getElementById('root'));window.root.render(React.createElement(SpeciesDemo))});
-  await page.getByRole('button',{name:'Abrir detalhes de Ariranha'}).waitFor();
+  await page.getByRole('button',{name:/Ariranha/}).waitFor();
   assert.equal(await page.locator('.wl-species-filters').evaluate(el=>el.open),false,'advanced filters start collapsed');
   assert.equal(await page.locator('.wl-species-science').count(),0);
-  await page.getByRole('button',{name:'Abrir detalhes de Ariranha'}).click();
+  await page.getByRole('button',{name:/Ariranha/}).click();
   await page.locator('.wl-species-thumb figcaption').getByText('João Fotógrafo',{exact:true}).waitFor();
-  await page.locator('.wl-species-facts').getByText('Em perigo',{exact:true}).waitFor();
+  await page.locator('.ex-nature').getByText('Em perigo',{exact:true}).waitFor();
   await page.getByText('Na natureza',{exact:true}).waitFor();
-  assert.equal(await page.locator('.wl-species-science').evaluate(el=>el.open),false,'scientific and collection statistics start collapsed');
-  await page.getByText('Dados científicos e coleção',{exact:true}).click();
-  await page.getByText('Distribuição de raridade do jogo · não é estado de conservação',{exact:true}).waitFor();
+  assert.equal(await page.locator('.wl-species-science .ex-game details').evaluate(el=>el.open),false,'scientific and collection statistics start collapsed');
+  await page.getByRole('region',{name:'Dados científicos e coleção'}).waitFor();
+  await page.getByText('Minha coleção',{exact:true}).click();
+  await page.getByText('A raridade da carta não indica o risco de extinção da espécie.',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Quero encontrar'}).click();
   await page.getByRole('button',{name:'Ver minha meta'}).waitFor();
   await page.getByRole('button',{name:'Ver minha meta'}).click();
   assert.equal(await page.locator('#species-route').textContent(),'hoje');
   console.log('Collection browser: search species input is present.');
   await page.locator('input[type=search][aria-label="Buscar espécies"]').fill('Capivara');
-  await page.getByRole('button',{name:'Abrir detalhes de Capivara'}).waitFor();
+  await page.getByRole('button',{name:/Capivara/}).waitFor();
   assert.equal(await page.locator('.wl-species-card').count(),1);
   console.log('Collection browser: clear species search.');
   await page.locator('input[type=search][aria-label="Buscar espécies"]').fill('');

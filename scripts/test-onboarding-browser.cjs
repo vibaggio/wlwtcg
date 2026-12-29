@@ -243,7 +243,7 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  assert.equal(await page.evaluate(()=>navigation),'hoje');
  await page.getByRole('button',{name:'View in the Encyclopedia'}).click();
  assert.equal(await page.evaluate(()=>navigation),'especies');
- assert.equal(await page.evaluate(()=>window.__focusSpecies),'Animal 0');
+ assert.deepEqual(await page.evaluate(()=>window.__focusSpecies),{id:'sp0'});
  await page.evaluate(()=>pack('pt',5,true,true,true));
  await page.getByRole('button',{name:'Revelar todas'}).click();
  assert.equal(await page.getByRole('button',{name:'Consultar mercado'}).count(),0);
@@ -284,7 +284,7 @@ const slice=(from,to)=>{const a=app.indexOf(from),b=app.indexOf(to,a+1);assert.o
  await page.evaluate(()=>{openingReadError=false;showDiaryHub()});
  await page.getByRole('heading',{name:'Meu diário de descobertas'}).waitFor();
  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Meu diário de descobertas');
- await page.getByRole('button',{name:'Diário de campo'}).click();
+ await page.getByRole('button',{name:'Abrir saídas'}).click();
  await page.getByText('Capivara',{exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Meus registros por espécie'}).count(),0);
  await page.getByRole('button',{name:'Meus álbuns'}).click();

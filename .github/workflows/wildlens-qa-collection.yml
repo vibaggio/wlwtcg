@@ -255,9 +255,15 @@ jobs:
            const cardAction=name=>named(doc,name).first().tap();
            const ensure=(value,reason)=>{if(!value){issue(reason);throw Error()}};
            let albumPlaces=0,total=0,expectedRepeats=0,sampleName='',supportTotal=0;
+           async function organize(){
+            const tools=q('.ea-organize');
+            await tools.waitFor();
+            if(await tools.getAttribute('aria-expanded')==='false')await tools.tap();
+            await q('.ea-organize[aria-expanded=true]').waitFor();
+           }
            async function collection(field=false){
             await tab('colecao');await view('colecao');
-            await mode.nth(field?1:0).tap();await frame();await cards.first().waitFor();await frame();
+            await mode.nth(field?1:0).tap();await frame();await cards.first().waitFor();await frame();await organize();
            }
            await test('inventory',async()=>{
             const read=p.waitForResponse(r=>{
@@ -388,7 +394,7 @@ jobs:
             }
             console.log('QA equilibrium cards',count,'faces',available,'complete',valid,'catalog-pending',pending);
             ensure(available===valid&&valid+pending===total&&valid>0,'equilibrium-facts');
-            await tab('jogar');await tab('colecao');await q('.eq-library summary').waitFor();
+            await tab('jogar');await tab('colecao');await organize();await q('.eq-library summary').waitFor();
             ensure(await mode.last().getAttribute('aria-pressed')==='true','remember-mode');await mode.first().tap();
            });
            await test('species-link',async()=>{

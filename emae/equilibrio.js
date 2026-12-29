@@ -157,7 +157,7 @@
     h('p',{id:'eq-exit-info'},en?'Your hand and progress will be lost. You can’t resume this game.':'Sua mão e seu progresso serão perdidos. A partida não fica salva.'),
     h('button',{type:'button','data-keep':''},en?'Keep playing':'Continuar jogando'),
     h('button',{type:'button','data-leave':''},en?'Leave game':'Abandonar partida')),
-   h('iframe',{key:attempt,ref:frame,title:'Equilíbrio',src:'equilibrio/index.html?v=ra01-091-apoios1-frente2-frente-4-copias-1-foil-1-contato-1-decks1-eqbal1-herbario2-arte1-guard1',sandbox:'allow-scripts allow-downloads',referrerPolicy:'no-referrer'}));
+   h('iframe',{key:attempt,ref:frame,title:'Equilíbrio',src:'equilibrio/index.html?v=ra01-091-apoios1-frente2-frente-4-copias-1-foil-1-contato-1-decks1-eqbal1-herbario2-ra08a1-arte1-guard1',sandbox:'allow-scripts allow-downloads',referrerPolicy:'no-referrer'}));
  }
  window.EmaeEquilibrio=Object.freeze({active,Game});
 })();

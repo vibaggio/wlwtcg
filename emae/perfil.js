@@ -111,7 +111,8 @@ function CrachaBody({data,pending,cornerHint,onAvatarClick,onBadges,lang,editabl
 }
 function FieldGallery({cards,lang,display}){
  return React.createElement('div',{className:'grid ea-highlights','data-display':display},cards.map(c=>
-  React.createElement(CardFace,{key:c.card_id,c,lang,reveal:true})));
+  React.createElement(CardFace,{key:c.card_id,
+   c:globalThis.EmaeMedia?.card?.(c)||{...c,image_url:null,photographer:null},lang,reveal:true})));
 }
 function FieldPlayerCards({username,lang}){
  const h=React.createElement,en=lang==='en';
@@ -252,7 +253,27 @@ function MyProfileHeader({session,profile,onNavigate,onProfileChanged,lang,edit,
   dialog==='public'&&h(PublicProfileModal,{username,lang,onClose:close}));
 }
 
-function AchievementsTab({onClaimed,onCount,lang}){
+function AchievementsTab(props){
+ const account=window.FieldRewards?.current?.()?.account;
+ const owner=props.owner||account;
+ return React.createElement(AchievementList,{...props,owner,key:owner});
+}
+function AchievementList({onClaimed,onCount,lang,owner}){
+ const overview=window.EmaeAchievements;
+ const back=React.useRef(null),list=React.useRef(null),focus=React.useRef(false);
+ const [shortcut,jump]=React.useState('');
+ function move(node){
+  if(node){node.focus({preventScroll:true});node.scrollIntoView({block:'center'})}
+ }
+ function go(group,node){
+  back.current={node,section,filter};focus.current=true;
+  choose('all');select(group);jump({group});
+ }
+ function restore(){
+  const saved=back.current;back.current=null;
+  choose(saved.section);select(saved.filter);jump('');
+  move(saved.node.isConnected?saved.node:document.querySelector('.ea-awards h1'));
+ }
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;
  const garden=window.FieldRewards?.current?.(),edition=window.EmaeLuz;
  const [section,choose]=React.useState('all');
@@ -260,13 +281,21 @@ function AchievementsTab({onClaimed,onCount,lang}){
   const [all,progress]=await Promise.all([
    fieldResult(db.from('achievements').select('id, category, condition_type, condition_param, title, description, target_value, reward_currency, reward_pack_id, reward_avatar_key, is_insignia, insignia_icon, insignia_tier')),
    fieldResult(db.from('user_achievements').select('achievement_id, progress, unlocked_at, claimed_at'))]);
-  const byId=new Map(fieldRows(progress).map(row=>[row.achievement_id,row]));
+  if(!await emaeSessionMatches(owner))throw Error();
+  const byId=new Map();
+  for(const item of fieldRows(progress)){
+   if(item?.achievement_id==null||byId.has(item.achievement_id)||
+      ('user_id' in item&&item.user_id!==owner))throw Error();
+   byId.set(item.achievement_id,item);
+  }
   return fieldRows(all).map(row=>{
    const record=byId.get(row.id),unlocked=!!record?.unlocked_at,claimed=!!record?.claimed_at;
    const hasPrize=row.reward_currency>0||row.reward_pack_id!=null||row.reward_avatar_key!=null;
    const progress=Number(record?.progress)||0;
    const percent=unlocked?100:row.target_value>0?Math.max(0,Math.min(100,progress*100/row.target_value)):0;
-   return {...row,progress,percent,claimed,unlocked,group:!unlocked?'next':hasPrize&&!claimed?'ready':'done'};
+   const raw=record?.progress;
+   const known=(typeof raw==='number'||typeof raw==='string'&&/^\d+(\.\d+)?$/.test(raw))&&Number.isFinite(progress)&&progress>=0;
+   return {...row,progress,percent,known,claimed,unlocked,group:!unlocked?'next':hasPrize&&!claimed?'ready':'done'};
   });
  },'achievements');
  const [filter,select]=React.useState('all'),[busy,wait]=React.useState(false),[notice,tell]=React.useState(null);
@@ -276,13 +305,22 @@ function AchievementsTab({onClaimed,onCount,lang}){
   const rect=feedback.current.getBoundingClientRect();
   if(rect.top<0||rect.bottom>innerHeight-80)feedback.current.scrollIntoView({block:'center'});
  },[notice]);
+ const alive=React.useRef(true);
+ React.useLayoutEffect(()=>{alive.current=true;return ()=>{alive.current=false}},[]);
  async function claim(id){
   if(lock.current)return;
   lock.current=true;wait(true);tell(null);
   try{
+   if(!await emaeSessionMatches(owner)||!alive.current)throw Error();
    const result=await fieldResult(id==null?db.rpc('app_claim_all_achievements'):db.rpc('app_claim_achievement',{p_achievement_id:id}));
-   if(!result?.ok)throw Error();
-   const num=result.claimed||0,coins=result.currency||0;
+   if(!alive.current)return;
+   if(!await emaeSessionMatches(owner)||!alive.current||result?.ok!==true)throw Error();
+   if(result.claimed===0){
+    tell({text:t('Nenhum novo resgate. Confira o progresso atualizado.','Nothing new claimed. Check your updated progress.')});
+    return;
+   }
+   if((id==null||result.claimed!=null)&&(!Number.isSafeInteger(result.claimed)||result.claimed<1))throw Error();
+   const num=result.claimed,coins=Number.isSafeInteger(result.currency)?result.currency:0;
    const summary=num+(num===1?t(' conquista',' achievement'):t(' conquistas',' achievements'))+(coins>0?' · '+coins+
     (coins===1?t(' moeda',' coin'):t(' moedas',' coins')):'');
    const award=id==null?null:ready.find(row=>row.id===id);
@@ -292,12 +330,12 @@ function AchievementsTab({onClaimed,onCount,lang}){
     receipt.push('+'+result.currency+(result.currency===1?t(' moeda',' coin'):t(' moedas',' coins')));
    tell({text:id==null?t('Resgate concluído · ','Claim complete · ')+summary:receipt.join(' · ')});
    if(filter==='ready'&&(id==null||ready.length===1))select('all');
-   Promise.resolve().then(()=>onClaimed?.()).catch(()=>tell({text:t('Resgate concluído. Atualize o perfil.','Claim complete. Refresh your profile.')}));
+   Promise.resolve().then(()=>alive.current&&onClaimed?.()).catch(()=>tell({text:t('Resgate concluído. Atualize o perfil.','Claim complete. Refresh your profile.')}));
   }catch{
-   tell({error:true,text:t('Não foi possível confirmar o resgate. Confira o progresso atualizado.','Could not confirm the claim. Check your updated progress.')});
+   if(alive.current)tell({error:true,text:t('Não foi possível confirmar o resgate. Confira o progresso atualizado.','Could not confirm the claim. Check your updated progress.')});
   }finally{
    // Leia o estado atual antes de oferecer um novo resgate, inclusive se a resposta se perdeu.
-   state.reload();lock.current=false;wait(false);
+   if(alive.current){state.reload();lock.current=false;wait(false)}
   }
  }
  const field=garden?.data;
@@ -336,6 +374,20 @@ function AchievementsTab({onClaimed,onCount,lang}){
  const done=rows.filter(c=>c.group==='done');
  const all=[...ready,...next,...done],topics=all.filter(c=>section==='all'||c.topic===section);
  const visible=topics.filter(c=>filter==='all'||c.group===filter);
+ React.useLayoutEffect(()=>{
+  if(!focus.current||!list.current)return;
+  focus.current=false;
+  const goal=shortcut?.group==='next'&&next.find(row=>overview.measured(row)&&row.progress<row.target_value);
+  const index=goal?visible.indexOf(goal):0;
+  const card=list.current.children[Math.max(0,index)];
+  move(card);
+  // A ficha pode ser maior do que a área entre as duas barras.
+  const button=card?.querySelector('button.ea-primary');
+  const tabs=document.querySelector('.ea-tabs');
+  if(button&&tabs&&getComputedStyle(tabs).position==='fixed'&&
+    button.getBoundingClientRect().bottom>tabs.getBoundingClientRect().top-6)
+   button.scrollIntoView({block:'center',behavior:'instant'});
+ });
  const closest=next.find(c=>c.topic==='visual'&&!c.hidden);
  const news=window.FieldRewards?.useNews?.();
  const earned=looks.find(c=>c.id===news&&c.unlocked);
@@ -365,28 +417,33 @@ function AchievementsTab({onClaimed,onCount,lang}){
   if(c.reward_pack_id)prizes.push(t('1 pacote','1 pack'));
   if(c.reward_avatar_key)prizes.push('1 avatar');
   const name=c.slot?c.level:c.group==='done'?(c.claimed?t('Resgatada','Claimed'):t('Concluída','Completed')):labels[c.group];
-  return h('article',{key:c.id,className:'ea-award','data-group':c.group},
+  return h('article',{key:c.id,className:'ea-award',tabIndex:-1,'data-group':c.group},
    h('div',{className:'ea-award-id'},
     h('span',{className:'ea-prize-icon','aria-hidden':true},
      c.hidden?h('strong',null,'?'):c.slot?h(FieldRewardArt.Icon,{item:c.id}):
      c.is_insignia?h(InsigniaEmblem,{icon:c.insignia_icon,tier:c.insignia_tier,unlocked:c.unlocked,size:48}):
       c.reward_avatar_key?h(Avatar,{akey:c.reward_avatar_key,size:46,lang}):h(CleanNavIcon,{name:c.reward_pack_id?'pacotes':'conquistas'})),
     h('div',null,h('small',null,c.slot?(c.topic==='river'?types.river+' · ':'')+name:types[c.topic]+' · '+name),h('h2',null,title))),
-   h('p',null,c.description),
-   c.target_value>0&&h('div',{className:'ea-progress'},h('progress',{'aria-label':title,max:100,value:c.percent}),
+   h('p',null,c.hidden?t('Meta surpresa.','Mystery goal.'):c.description),
+   !c.hidden&&!c.unlocked&&overview&&!overview.measured(c)&&h('small',null,t('Progresso indisponível','Progress unavailable')),
+   !c.hidden&&(c.unlocked||c.known!==false)&&c.target_value>0&&h('div',{className:'ea-progress'},h('progress',{'aria-label':title,max:100,value:c.percent}),
     h('span',null,c.unlocked?c.target_value:Math.min(c.progress,c.target_value),pct,' / ',c.target_value,pct)),
    c.slot&&!c.hidden&&h('button',{type:'button',className:'sol-try',onClick:()=>garden.open(c.id)},
     c.unlocked?t('Ver no meu visual','View in wardrobe'):t('Experimentar','Preview')),
    prizes.length>0&&h('strong',{className:'ea-prize'},prizes.join(' + ')),
    c.group==='ready'&&h('button',{className:'ea-primary',disabled:busy,onClick:()=>claim(c.id)},t('Resgatar recompensa','Claim reward')));
  }
- return h('section',{className:'ea-personal ea-awards'},
-  h('header',null,h('h1',null,t('Conquistas','Achievements')),
+ // Um único conjunto de controles. Durante o atalho a lista vem logo após o resumo.
+ const extras=h(React.Fragment,{key:'extras'},
+  overview?h(overview.Events,{lang}):h(React.Fragment,null,
+  h('details',{className:'sol-events',open:true},h('summary',null,t('Eventos e ciclos da natureza','Events and nature cycles')),
+  window.EmaeCycles&&h(EmaeCycles,{lang,mode:'hub'}),
+  window.EmaeDates&&h(EmaeDates.Trigger,{place:'hub'})),
+  window.EmaeGuardians&&h(EmaeGuardians.Entry,{lang,place:'hub'})),
+  h('div',{className:'ac-links'},
    field?.fieldEdition===1&&edition&&window.FieldRewards?.useNews&&h('button',{type:'button',className:'sol-all',onClick:()=>garden.open('mata')},t('Coleções de campo','Field collections')),
    window.EmaeDiscoveries&&h(EmaeDiscoveries,{mode:'awards',lang}),
-   window.EmaeHorizons&&h(EmaeHorizons,{mode:'awards',lang}),
-   ready.length>0&&h('button',{className:'ea-gold',onClick:()=>claim(),disabled:busy},t('Resgatar tudo','Claim all'),' (',ready.length,')')),
-
+   window.EmaeHorizons&&h(EmaeHorizons,{mode:'awards',lang})),
   state.data&&featured&&h('section',{className:'sol-field'},
    h('div',null,h('small',null,t('Luz de campo','Field light'),'  ·  ',looks.filter(c=>c.unlocked).length,' / ',looks.length,closest&&!earned&&t('  ·  Próxima recompensa','  ·  Next reward')),
     h('h2',null,earned?t('Você ganhou ','You earned ')+earned.title:closest?closest.title:t('Sua coleção de campo','Your field collection')),
@@ -397,13 +454,18 @@ function AchievementsTab({onClaimed,onCount,lang}){
    h(FieldRewardArt.Icon,{item:'rio-ra'}),
    h('div',null,h('h2',null,types.river),h('p',null,river.filter(c=>c.unlocked).length+' / '+river.length+t(' · Exclusivos de conquista',' · Achievement exclusives'))),
    h('button',{type:'button',onClick:()=>{choose('river');select('all');document.getElementById('sol-topics')?.focus()}},t('Ver metas','View goals'))),
-  h('details',{className:'sol-events',open:true},h('summary',null,t('Eventos e ciclos da natureza','Events and nature cycles')),
-  window.EmaeCycles&&h(EmaeCycles,{lang,mode:'hub'}),
-  window.EmaeDates&&h(EmaeDates.Trigger,{place:'hub'})),
-  window.EmaeGuardians&&h(EmaeGuardians.Entry,{lang,place:'hub'}),
+  window.FieldRewards?.Entry&&h(FieldRewards.Entry,{place:'achievements',inline:true}));
+ return h('section',{className:'ea-personal ea-awards'},
+  h('header',null,h('h1',{tabIndex:-1},t('Conquistas','Achievements')),
+   ready.length>0&&h('button',{className:'ea-gold',onClick:()=>claim(),disabled:busy},t('Resgatar tudo','Claim all'),' (',ready.length,')')),
+
   notice&&h('p',{className:'ea-message',ref:feedback,role:notice.error?'alert':'status','aria-atomic':true,style:{overflowWrap:'anywhere'}},notice.text),
   h(FieldStatus,{state,en}),
+
+  overview&&state.data&&all.length>0&&h(overview.Summary,{en,ready,next,done,go,disabled:busy}),
+  !shortcut&&extras,
   state.data&&(all.length?h(React.Fragment,null,
+   shortcut&&h('button',{type:'button',className:'ac-back',onClick:restore},t('‹ Voltar ao resumo','‹ Back to summary')),
    h('div',{className:'sol-topics'},
     h('label',null,t('Tema','Topic'),h('select',{id:'sol-topics',value:section,onChange:e=>{choose(e.target.value);select('all')}},
      Object.entries(types).filter(([k])=>k==='all'||k===section||all.some(c=>c.topic===k)).map(([k,v])=>h('option',{key:k,value:k},v)))),
@@ -411,12 +473,14 @@ function AchievementsTab({onClaimed,onCount,lang}){
    h('div',{className:'ea-sections',role:'group','aria-label':t('Filtrar conquistas','Filter achievements')},
     [['all',t('Todas','All'),all],['ready',labels.ready,ready],['next',labels.next,next],['done',labels.done,done]].map(([key,label,list])=>
      h('button',{key,'aria-pressed':key===filter,onClick:()=>select(key)},label,h('span',null,count(list))))),
-   visible.length?h('div',{className:'ea-award-grid'},visible.map(entry)):h('div',null,h('p',null,t('Nenhuma conquista nesta seção.','No achievements in this section.')),
+   visible.length?h('div',{className:'ea-award-grid',ref:list},visible.map(entry)):h('div',null,h('p',null,t('Nenhuma conquista nesta seção.','No achievements in this section.')),
     h('button',{type:'button',onClick:reset},t('Ver todas','Show all')))):
-   h('p',null,t('Ainda não há conquistas disponíveis.','No achievements available yet.'))));
+   h('p',null,t('Ainda não há conquistas disponíveis.','No achievements available yet.'))),
+  shortcut&&extras);
 }
 
 AchievementsTab.fieldLight=true;
+AchievementsTab.inlineField=true;
 
 function FamilyPanel({lang}){
  const h=React.createElement,en=lang==='en',t=(pt,eng)=>en?eng:pt;

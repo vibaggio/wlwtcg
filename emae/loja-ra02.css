@@ -1,0 +1,114 @@
+/* Loja · o que já está disponível vem primeiro. */
+#root .wl-book .ea-hub-loja {
+  & .ea-store-tiles .ea-dest-copy strong {font:700 1.23rem/1.16 var(--ea-serif);letter-spacing:-.02em}
+  & .ea-store-tiles [data-to=loja] {background:var(--ea-tint)}
+  & .ea-petal-entry {grid-column:1/-1; background:var(--ea-panel); border-color:var(--ea-line); margin-top:6px}
+  & .ea-market-notice {background:transparent; border-color:var(--ea-line);color:var(--ea-soft)}
+  & .ea-market-notice strong {color:var(--ea-ink)}
+}
+#root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root {
+  gap:12px;
+  & .fs-rack {position:relative;gap:10px}
+  & .el-categories {
+    position:absolute; top:0; left:0; display:flex;align-items:center;justify-content:center;
+    gap:5px;padding:0 6px;min-width:52px;min-height:44px;max-width:100%;font:700 .87rem/1.2 var(--ea-sans);overflow-wrap:anywhere;
+    background:var(--ea-tint);border:1px solid var(--ea-line);color:var(--ea-ink)
+  }
+  & .el-categories span {display:none}
+  & .el-categories[aria-expanded=true] span {display:inline}
+  & .el-categories[aria-expanded=true] svg:first-child {display:none}
+  & .el-categories[aria-expanded=true]+.fs-tabs {margin-top:52px;scroll-margin-block:146px 90px}
+  & .el-categories[aria-expanded=false]+.fs-tabs {
+    margin-left:60px;grid-auto-flow:column;grid-template-columns:none;
+    --cols:2;
+    grid-auto-columns:max(min(6rem,100%),calc((100% + 6px)/var(--cols) - 6px));
+    scroll-snap-type:x proximity;
+    overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;
+    padding:0 0 5px;min-width:0;border:0
+  }
+  & .el-categories+.fs-tabs .fs-tab {scroll-snap-align:start;scroll-margin-inline:0}
+  & .el-categories+.fs-tabs .fs-tab:focus-visible {outline-offset:-4px;outline:2px solid currentColor}
+  & .fs-rack .fs-tab[aria-pressed=true] {box-shadow:inset 0 -3px 0 var(--ea-focus)}
+  & .fs-preview:focus-visible {outline:2px solid var(--ea-focus);outline-offset:2px}
+  & .fs-preview>.fs-enlarge, & .el-return {
+    grid-column:1/-1; width:100%;min-height:44px;padding:7px;gap:8px;
+    color:var(--ea-ink);background:var(--ea-panel);border:1px solid var(--ea-line)
+  }
+  & .fs-preview>.fs-enlarge::after {content:attr(aria-label);font:700 .9rem/1.2 var(--ea-sans)}
+  & .fs-preview>.fs-enlarge {grid-row:2}
+  & .el-return {background:transparent;border:0}
+  & .fs-rack :is(.fs-item,.fs-look,.fs-tab) {scroll-margin-block:96px}
+  & .fs-look, & .fs-item {overflow-wrap:anywhere;min-width:0}
+  & .fs-look .fs-look-price {color:var(--ea-ink);font-variant-numeric:tabular-nums}
+}
+@container catalog (min-width:20.5rem){
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root {
+   & .el-categories span {display:inline}
+   & .el-categories svg:first-child {display:none}
+   & .el-categories[aria-expanded=false] {width:7.8rem}
+   & .el-categories[aria-expanded=false]+.fs-tabs {margin-left:8.2rem}
+ }
+}
+@container catalog (min-width:28rem){
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root .el-categories[aria-expanded=false]+.fs-tabs {--cols:3}
+}
+@container catalog (min-width:36rem){
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root .el-categories[aria-expanded=false]+.fs-tabs {--cols:4}
+}
+@container catalog (min-width:43rem){
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root .el-categories[aria-expanded=false]+.fs-tabs {--cols:5}
+}
+@container catalog (min-width:49rem){
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root .el-categories[aria-expanded=false]+.fs-tabs {--cols:6}
+}
+@container catalog (max-width:28rem){
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root {
+   & .fs-looks {grid-template-columns:minmax(0,1fr)}
+   & .fs-look {
+     grid-template-columns:38% minmax(0,1fr);grid-template-rows:1fr auto 1fr;
+     justify-items:start; align-items:center;text-align:left;gap:3px 12px;padding:7px
+   }
+   & .fs-look .fs-postcard {grid-row:1/-1;height:100%;min-height:98px;aspect-ratio:auto;border-radius:10px}
+   & .fs-look b {align-self:end}
+   & .fs-look small {color:var(--ea-soft);font-size:.84rem}
+   & .fs-look .fs-look-price {align-self:start;justify-content:start;font-size:.91rem}
+   & .fs-look .fs-discount {right:auto;left:11px;top:11px}
+ }
+}
+@media (min-width:761px) {
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root {
+   & .fs-preview>.fs-postcard {max-height:36vh}
+   & .fs-preview>.fs-enlarge {grid-row:3}
+   & .fs-preview:has(.fs-enlarge) .fs-controls {grid-row:2}
+   & .fs-preview:has(.el-return) {position:static}
+ }
+}
+@media (max-width:760px) {
+ #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root {
+   & .fs-preview .fs-actions > button {min-height:44px;min-width:44px}
+   & .fs-preview .fs-actions > button:not(.fs-icon) {font-size:.85rem}
+   & .fs-preview .fs-actions > button.fs-icon {width:100%}
+   & .fs-preview .fs-actions {display:grid;grid-template-columns:1fr 1fr}
+   & .fs-preview .fs-actions > :not(.fs-icon) {grid-column:1/-1}
+   & .fs-preview :is(.fs-enlarge,.el-return) {font-size:.9rem}
+ }
+}
+
+/* Em telefones baixos o primeiro item precisa caber acima da barra de navegação.
+   A prévia volta automaticamente assim que o jogador escolhe um item. */
+#root .wl-book main[data-view=loja] .fs-layout .el-fitting {display:none}
+@media (max-width:480px) and (max-height:712px) {
+  #root .wl-book main[data-view=loja] .fs-layout .el-fitting {
+    display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;
+    min-height:44px;padding:6px 14px;border:1px solid var(--ea-line);
+    color:var(--ea-ink);background:var(--ea-tint);font:700 .95rem/1.2 var(--ea-sans)
+  }
+  #root .wl-book main[data-view=loja] .fs-layout .el-fitting[aria-expanded=false]+.fs-preview{display:none}
+}
+#root .wl-book main[data-view=loja] .fs-layout .el-panel{min-width:0}
+@media(min-width:851px){
+  #root .wl-book main[data-view=loja] .fs-layout .el-panel{position:sticky;top:74px}
+}
+@media(max-width:480px) and (max-height:712px){
+  #root .wl-book main[data-view=loja] .el-fitting[aria-expanded=true]{margin-bottom:8px;width:100%}
+}

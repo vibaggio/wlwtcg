@@ -1,0 +1,98 @@
+/* Enciclopédia · uma ficha, duas leituras. A lista continua no fluxo da coleção. */
+#root .wl-book main .wl-species-page {
+  & .wl-species-card, & .wl-species-detail, & .wl-species-summary-copy {min-width:0; overflow-wrap:anywhere}
+  & .wl-species-card .wl-species-scientific {font:italic 1rem/1.3 Georgia,serif; color:var(--ea-soft)}
+  & .wl-species-card .wl-species-name {font:700 1.18rem/1.15 var(--ea-serif); color:var(--ea-ink)}
+  & .wl-species-card .wl-species-summary {gap:10px; color:var(--ea-ink); background:var(--ea-panel)}
+  & .wl-species-summary .wl-species-thumb {width:100%; height:auto; min-height:56px}
+  & .wl-species-thumb>span {min-height:60px}
+  & .wl-species-thumb figcaption {font-size:.74rem}
+  & .wl-species-card.is-open .wl-species-summary {
+    background:var(--ea-tint); grid-template-columns:minmax(0,1fr) 32px; padding:14px;
+  }
+  & .is-open .wl-species-name {font-size:clamp(1.34rem,4vw,1.8rem)}
+  & .is-open .wl-species-thumb {display:none}
+  & .wl-species-card .wl-species-complete {width:fit-content; background:var(--ea-tint); color:var(--ea-ink); font-size:.8rem; padding:0}
+  & .wl-species-card.is-open .wl-species-detail {padding:12px; gap:12px; grid-template-columns:minmax(0,1fr)}
+  & .wl-species-actions {padding:0; gap:6px}
+  & .wl-species-actions button {flex:1 1 auto; min-height:44px; white-space:normal; max-width:100%}
+  & .wl-species-filter-grid label, & .wl-species-search {font-size:.88rem; overflow-wrap:anywhere}
+  & .wl-species-filter-grid select {max-width:100%; font-size:1rem}
+  & .wl-species-filter-grid button, & .wl-species-error button {min-height:44px; white-space:normal}
+  & .wl-species-error {flex-wrap:wrap}
+  & .wl-species-heading {flex-wrap:wrap; gap:8px}
+  & .wl-species-heading h1 {overflow-wrap:anywhere}
+}
+#root .wl-book .wl-species-page :is(.ex-gallery,.ex-science,.ex-viewer) {
+  min-width:0; color:var(--ea-ink); text-align:left; font:400 .97rem/1.45 var(--ea-sans);
+  & * {min-width:0; box-sizing:border-box; overflow-wrap:anywhere}
+  & :is(h3,h4,p,figure,figcaption,dl,dt,dd) {
+    background:none; border:0; padding:0; margin:0; color:inherit; letter-spacing:normal; text-align:left}
+  & button {color:inherit; font:700 .93rem/1.25 var(--ea-sans); border:1px solid var(--ea-line);
+    border-radius:13px; box-shadow:none; padding:0; background:var(--ea-tint); white-space:normal; margin:0}
+  & button::before, & button::after {display:none}
+  & :is(button,a,summary):focus-visible {outline:3px solid var(--ea-focus); outline-offset:2px}
+  & a {text-decoration:underline; text-underline-offset:3px; color:inherit}
+  & .photocred {display:block; font:700 .88rem/1.35 var(--ea-sans); color:var(--ea-ink)}
+  & .photocred a {display:inline-flex; align-items:center; min-height:44px; color:inherit}
+  & .ex-unavailable {display:grid; place-items:center; padding:20px; min-height:100px; color:var(--ea-soft)}
+}
+#root .wl-book .wl-species-page .ex-gallery {
+  & button.ex-main {position:relative; width:100%; cursor:zoom-in; overflow:hidden; border:0; display:block}
+  & button.ex-main img {display:block; width:100%; max-height:min(51dvh,420px); object-fit:contain; margin:auto}
+  & button.ex-main svg {position:absolute; bottom:9px; right:9px; color:white;
+    background:#041c18ba; width:36px; height:36px; border-radius:50%; padding:8px}
+  & figcaption {display:flex; gap:10px; align-items:center; justify-content:space-between;
+    font-size:.85rem; color:var(--ea-soft); min-height:38px; font-variant-numeric:tabular-nums}
+  & figcaption > span:last-child:not(:first-child) {flex:none}
+  & .ex-strip {display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+  & .ex-strip :is(button,span) {display:grid; place-items:center; width:56px; height:48px;
+    border-radius:10px; overflow:hidden; background:var(--ea-tint); color:var(--ea-soft)}
+  & .ex-strip button[aria-pressed=true] {outline:2px solid var(--ea-ink); outline-offset:1px}
+  & .ex-strip button[aria-pressed=true]:focus-visible {outline:3px solid var(--ea-focus); outline-offset:2px}
+  & .ex-strip img {width:100%; height:100%; object-fit:cover}
+  & .ex-locked {display:flex; gap:10px; align-items:center; padding:12px; background:var(--ea-tint);
+    border-radius:12px; color:var(--ea-soft)}
+  & .ex-locked b {font:700 1.8rem/1 var(--ea-serif)}
+}
+html:has(.ex-viewer[open]) {overflow:hidden}
+#root .wl-book .wl-species-page dialog.ex-viewer {
+  width:fit-content; max-width:96vw; max-height:94dvh; padding:12px; border-radius:18px;
+  background:var(--ea-panel); overflow:auto; overscroll-behavior:contain; margin:auto;
+  & button {display:block; margin:0 0 10px auto; min-height:44px; padding:7px 16px}
+  & img {display:block; width:auto; max-width:100%; max-height:68dvh; object-fit:contain; margin:auto; border-radius:10px}
+  & figcaption {padding-top:9px; display:flex; align-items:center; justify-content:space-between; gap:4px 16px; flex-wrap:wrap}
+}
+#root .wl-book .wl-species-page .ex-science {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:12px; border:0; background:none; padding:0;
+  & > section {border-radius:15px; border:1px solid var(--ea-line); padding:clamp(12px,2vw,18px); background:var(--ea-paper)}
+  & > .ex-nature {background:var(--ea-tint)}
+  & h3 {font:700 1.3rem/1.17 var(--ea-serif); display:flex; gap:8px; align-items:center; margin:0 0 10px}
+  & h3::before {display:none}
+  & h3 svg {flex:none}
+  & h4 {font:700 .95rem/1.3 var(--ea-sans); margin:14px 0 6px}
+  & p {font:400 .96rem/1.48 var(--ea-sans); margin-top:6px}
+  & .ex-note {font-size:.86rem; color:var(--ea-soft)}
+  & dl > div {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline;
+    gap:2px 12px; border-top:1px solid var(--ea-line); padding:7px 0}
+  & p + dl {margin-top:10px}
+  & dt {color:var(--ea-soft); font-size:.87rem}
+  & dd {font-weight:700; font-variant-numeric:tabular-nums}
+  & details {margin-top:12px; padding:0; border:0; border-top:1px solid var(--ea-line); background:none}
+  & summary {display:flex; gap:6px; align-items:center; justify-content:space-between; min-height:46px;
+    font:700 .95rem/1.28 var(--ea-sans); cursor:pointer; list-style:none; color:inherit}
+  & summary::after {content:''; width:9px; height:9px; flex:none; margin-right:5px;
+    border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg)}
+  & details[open] > summary::after {transform:rotate(225deg)}
+  & summary::-webkit-details-marker {display:none}
+  & .ex-ecology a {display:flex; align-items:center; min-height:44px; font-size:.87rem}
+}
+@container (min-width:42rem){
+  #root .wl-book .wl-species-page .ex-science {grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start}
+  #root .wl-book main .wl-species-page .wl-species-actions button {flex:0 1 auto}
+  #root .wl-book .wl-species-page .ex-gallery figure {max-width:800px; margin-inline:auto}
+  #root .wl-book .wl-species-page .ex-strip {justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){
+  #root .wl-book .wl-species-page .wl-species-card .wl-species-summary {transition:none}
+}

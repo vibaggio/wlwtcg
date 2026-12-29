@@ -539,3 +539,50 @@ body>.ep-layer .ep-shortcuts button.ep-neutral{font-size:.86rem;padding:7px 4px}
 .ep-case .ep-icons .ep-prize,.ep-case .ep-icons .ep-more{min-width:44px;min-height:44px;border-radius:12px}
 .ep-case .ep-icons .ep-prize{flex:0 1 clamp(44px,16%,56px)}
 .ep-case .ep-prize:is(:hover,:focus-visible){background:var(--soft)}
+
+/* RA04 · a prévia é outra janela. O editor fica montado na mesma posição. */
+:is(#root,body)>.ep-layer .ep-dialog.ep-d-manage {
+ & .ep-scroll {touch-action:pan-y pinch-zoom;scrollbar-gutter:stable;min-height:5rem}
+ & .ep-scroll>.ep-body {display:flex;min-inline-size:0;width:100%}
+ & .ep-draft-tools {flex:none;padding:10px var(--inset) 0;border-top:1px solid var(--edge)}
+ & .ep-save {border:0;padding-top:8px}
+ & .ep-save button {flex:1;min-height:46px;padding-inline:5px}
+ & .ep-review {display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
+   color:var(--ink);background:var(--tint);border:1px solid var(--edge);border-radius:12px;
+   padding:9px 12px;font-size:.95rem;line-height:1.18;min-height:46px}
+ & .ep-review:hover {border-color:var(--mint)}
+ & .ep-disclosure {display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--mid);
+   line-height:1.35;margin:0 0 9px;text-wrap:pretty}
+ & .ep-icon {flex:none}
+ & .ep-resume {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;
+   align-items:center;padding:0 8px;border:1px solid var(--edge);border-radius:12px}
+ & .ep-resume .ep-link {display:flex;align-items:center;gap:6px}
+ & .ep-warning {padding:0 0 9px;max-height:22dvh;overflow:auto;font-size:.88rem}
+ & .ep-warning button {display:block;text-decoration:underline}
+ & button:disabled {opacity:.68}
+ & .ep-sheet {overflow-y:auto}
+}
+@media(max-height:650px){
+ :is(#root,body)>.ep-layer .ep-dialog.ep-d-manage {
+  & .ep-draft-tools {padding-top:6px}
+  & .ep-save {padding-block:6px}
+  & .ep-disclosure {margin-bottom:6px}
+ }
+}
+#root .wl-book main dialog.ea-field-dialog:has(.ep-draft-visitor) {
+ scroll-padding-top:85px;touch-action:pan-y pinch-zoom;
+ & .ea-dialog-body {padding-top:0;gap:10px}
+ & .ea-dialog-body>header {border-bottom:1px solid var(--ea-line);gap:8px}
+ & .ea-dialog-body>header h2 {font:700 1.43rem/1.12 EmaeSerif,Georgia,serif;letter-spacing:-.025em}
+ & .ep-draft-visitor {min-width:0}
+ & .ep-draft-note {font:500 .92rem/1.4 EmaeSans,Arial,sans-serif;color:var(--ea-soft);margin:4px 0 15px}
+ & .ep-draft-back {width:100%;min-height:46px;font-weight:700;color:var(--ea-ink);
+    background:var(--ea-tint);border:1px solid var(--ea-line);border-radius:12px;margin:14px 0 8px}
+}
+#root .wl-book main .ea-personal .ep-host {
+ & .ep-caption-photo small {font:600 .79rem/1.27 var(--font-body);color:#fffbed}
+ & .ep-photo {min-height:max(11rem,164px)!important;aspect-ratio:auto}
+ & .ep-photo .ep-caption-photo {padding-block-start:3.8rem}
+ & .ep-photo .ep-photo-fade {background:linear-gradient(0deg,#031511ef,#031812ae 29%,#041a1411 67%,#03181419)}
+ & .ep-photo .ep-no-photo {place-items:start end;padding:15px;color:#b5d6ab}
+}

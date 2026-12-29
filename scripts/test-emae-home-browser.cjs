@@ -1,3 +1,4 @@
+const openTools=require('./ra01-organizar.cjs');
 // Exercita o HTML publicado com uma sessão fictícia. Todas as rotas são locais.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -358,7 +359,7 @@ async function test(){
   await q('.atlas-strip [data-group=colecao]').click();
   await q('.atlas-flyout').getByRole('button',{name:'Coleção',exact:true}).click();
   await q('.wl-collection-cards').waitFor();
-  await q('.wl-collection-filters summary').click();
+  await openTools(page);await q('.wl-collection-filters summary').click();
   await inspect('.wl-collection-view','collection');
   assert.equal(await q('.wl-collection-view .wl-collection-goal strong').textContent(),'Meta do álbum · Pantanal');
   assert.equal(await q('.wl-collection-view-head').getByText(/WildLens/i).count(),0);

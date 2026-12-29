@@ -75,6 +75,31 @@
     };
   }
   globalThis.EmaeMedia = Object.freeze({
+    // O serviço determina o acesso. Em caso de sinal contraditório, ocultar.
+    visible(row) {
+      return !!row && ['locked','is_locked'].every(k => !(k in row) || row[k] === false) &&
+        ['unlocked','discovered','is_unlocked','is_discovered','can_view','image_available']
+          .every(k => !(k in row) || row[k] === true);
+    },
+    // Projete também a autoria antes de montar a face, a legenda ou o diálogo.
+    // Um bloqueio no invólucro prevalece sobre a foto da cópia.
+    card(row, envelope = row) {
+      if (!row) return null;
+      if (this.visible(envelope) && this.visible(row) &&
+          (!row.image_url || this.approved(row.image_url))) return row;
+      return {...row, image_url:null, photographer:null, focal_x:null, focal_y:null, image_available:false};
+    },
+    approved(src) {
+      if (typeof src !== 'string' || !src.trim()) return false;
+      try {
+        const u = new URL(src, location.href);
+        if (!['https:', 'http:'].includes(u.protocol) || u.username || u.password || u.hash) return false;
+        if (u.origin === location.origin)
+          return /\.(webp|jpe?g|png|avif)$/i.test(u.pathname) &&
+            [...u.searchParams].every(([key,value]) => !value || (key==='v' && /^[\w.-]+$/.test(value)));
+        return !u.search && (u.origin === 'https://media.wildlens.com.br' || u.href.startsWith(origin));
+      } catch { return false }
+    },
     url, Thumb: image('miniatura'), Card: image('carta'), Full: image('ampliacao')
   });
 })();

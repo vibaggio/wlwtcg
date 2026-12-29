@@ -49,6 +49,11 @@
   }
   function Facts({card,lang,notebook,t}){
     const en=lang==='en',values=card.attributes||{};
+    function unit(key,attr){
+      const raw=typeof attr.unit==='string'?attr.unit.trim():'';
+      if(!raw)return t('Sem unidade','No unit');
+      return key==='lifespan'&&['anos','years','yr'].includes(raw)?attrUnitLabel(key,raw,en):raw;
+    }
     const labels={mass:t('Massa','Mass'),length:t('Comprimento','Length'),lifespan:t('Vida','Lifespan')};
     const score=globalThis.EmaeAcervo?.floatText
       ?EmaeAcervo.floatText(card.float_score,en)
@@ -61,14 +66,17 @@
       ATTR_ORDER.some(k=>values[k])&&h('dl',{className:'ea-spec-stats'},ATTR_ORDER.map(key=>{
         const attr=values[key];
         return attr&&h('div',{key},h('dt',null,h('span',null,h(AttrIcon,{attrKey:key,size:'1.2em'})),labels[key]),
-          h('dd',null,fmtCardValue(attr.value),' ',h('span',null,attrUnitLabel(key,attr.unit,en))));
+          h('dd',null,fmtCardValue(attr.value),' ',h('span',null,unit(key,attr))));
       })),
       h('dl',{className:'ea-spec-data'},
         row(t('Ambientes','Habitats'),globalThis.EmaeAmbientes?.list(h,card.scientific_name,en)),
         row(t('Bioma do catálogo','Catalog biome'),card.primary_biome),
         row(t('Família','Family'),card.family),
-        row(t('Status IUCN','IUCN status'),conservLabel(card.conservation_status,lang)),
+        row(t('Conservação no catálogo','Catalog conservation status'),conservLabel(card.conservation_status,lang)),
         author&&h('div',null,h('dt',null,t('Fotografia','Photo')),h('dd',{className:'photocred ea-author'},author))),
+      !notebook&&ATTR_ORDER.some(k=>values[k])&&h('p',{className:'ea-spec-note'},
+        t('Os valores são da carta. A raridade não indica o risco de extinção da espécie.',
+          'These are game values. Card rarity does not indicate the species’ extinction risk.')),
       h('details',{className:'ea-spec-edition'},
         h('summary',null,t('Detalhes da carta','Card details')),
         h('dl',{className:'ea-spec-data'},
@@ -80,11 +88,11 @@
           !notebook&&ATTR_ORDER.map(key=>{
             const attr=values[key];
             if(!attr||String(attr.value)===fmtCardValue(attr.value))return null;
-            return h('div',{key},h('dt',null,labels[key]),h('dd',null,attr.value,' ',attrUnitLabel(key,attr.unit,en)));
+            return h('div',{key},h('dt',null,labels[key]),h('dd',null,attr.value,' ',unit(key,attr)));
           }),
           row('Float',score)),
-        score&&h('p',null,t('A barra mostra a média das posições de massa, comprimento e vida nas faixas da espécie. Abaixo de 0,06, a carta é lendária reversa. A partir de 0,94, é lendária. O brilho holográfico é um acabamento independente.',
-          'The bar shows the average position of mass, length and lifespan within the species’ ranges. Below 0.06 the card is reverse legendary. At 0.94 or above it is legendary. Holographic foil is a separate finish.'))));
+        score&&h('p',null,t('A barra mostra a média das posições de massa, comprimento e vida nas faixas de jogo da espécie. Abaixo de 0,06, a carta é lendária reversa. A partir de 0,94, é lendária. O brilho holográfico é um acabamento independente.',
+          'The bar shows the average position of mass, length and lifespan within the game ranges for this species. Below 0.06 the card is reverse legendary. At 0.94 or above it is legendary. Holographic foil is a separate finish.'))));
   }
 
   // A prévia usa a mesma frente da coleção. Só o servidor pode alterar o exemplar.
@@ -254,7 +262,7 @@
           applied&&h('p',{role:'status'},t('Moldura definitiva aplicada · ','Permanent frame applied · '),WildLensCards.modelName(applied,lang==='en')),
           h('div',{className:'ea-spec-actions'},
             onNavigate&&action('book',t('Ver na Enciclopédia','View in the Encyclopedia'),()=>{
-              window.__focusSpecies=card.common_name;onNavigate('especies');onClose();
+              window.__focusSpecies=card.species_id!=null?{id:card.species_id}:card.common_name;onNavigate('especies');onClose();
             },{className:'ea-spec-primary'}),
             manage&&card.owner_id&&card.frame_key==='legacy'&&window.WildLensCards?.modelName&&
               action('card',t('Personalizar moldura','Customize frame'),()=>edit(true),{'aria-haspopup':'dialog'}),

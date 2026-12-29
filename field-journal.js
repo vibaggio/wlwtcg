@@ -18,10 +18,11 @@ function calculateNaturalistJourney(species,deposits){
  }
  return Array.from(byBiome,([biome,ids])=>({biome,total:ids.size,pasted:seen.get(biome)?.size||0}));
 }
-function NaturalistJourney({species,deposits,target,onGoal,lang}){
+function NaturalistJourney({species,deposits,target,onGoal,lang,personal}){
  const h=React.createElement,en=lang==="en",t=(pt,eg)=>en?eg:pt;
  const rows=calculateNaturalistJourney(species,deposits).sort((a,b)=>a.biome.localeCompare(b.biome,en?"en":"pt-BR"));
  if(!rows.length)return null;
+ if(personal&&globalThis.EmaeBiomeJourney)return h(EmaeBiomeJourney,{...personal,rows,target,onGoal,lang});
  const started=rows.filter(r=>r.pasted>0).length;
  return h("details",{className:"panel wl-naturalist-journey"},
   h("summary",null,h("strong",null,t("Jornada pelos biomas","Journey through biomes")),h("span",null,started+"/"+rows.length+" "+t("iniciados","started"))),
@@ -91,11 +92,23 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
     owner?db.rpc("app_visit_stickers",{p_username:owner}):goalReadAll("album_entries","species_id,biome,deposited_card",["id"],userId),
     owner?Promise.resolve({data:[]}):db.from("v_card_full").select("species_id,primary_biome")]);
    if(!live)return;
-   if(catalog.error||entries.error||inventory.error)throw Error();
+   if(catalog.error||entries.error||inventory.error||!await emaeSessionMatches(userId))throw Error();
+   if(!live)return;
    if(owner&&!entries.data?.available){fail(t("O álbum é privado ou o perfil não foi encontrado.","Private album or player not found."));return}
    const deposits=new Map(),bySpecies=new Map(),ready=new Set(inventory.data.map(c=>c.species_id+"|"+c.primary_biome));
-   for(const entry of owner?entries.data.stickers:entries.data){
-    const key=entry.species_id+"|"+entry.biome;
+   const used=new Set();
+   for(const raw of owner?entries.data.stickers:entries.data){
+    const key=raw.species_id+"|"+raw.biome;
+    const original=owner?raw.card:raw.deposited_card;
+    if(deposits.has(key))throw Error("duplicate slot");
+    if(original?.card_id){
+     if(used.has(original.card_id)||(!owner&&original.owner_id!=null&&original.owner_id!==userId)||
+        (original.species_id!=null&&original.species_id!==raw.species_id))throw Error("invalid deposit");
+     used.add(original.card_id);
+    }
+    const projected=original&&(globalThis.EmaeMedia?.card?.(original,raw)||
+     {...original,image_url:null,photographer:null,image_available:false});
+    const entry={species_id:raw.species_id,biome:raw.biome,[owner?"card":"deposited_card"]:projected};
     deposits.set(key,entry);
     if(!bySpecies.has(entry.species_id))bySpecies.set(entry.species_id,[]);bySpecies.get(entry.species_id).push(entry);
    }
@@ -117,7 +130,14 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
  async function options(sp,biome,previous=null){
   const request={sp,cards:null,previous,biome};notify("");choose(request);
   try{const r=await db.from("v_card_full").select("*").eq("species_id",sp.species_id).eq("primary_biome",biome);
-   if(r.error)throw r.error;const cards=r.data;
+   if(r.error||!Array.isArray(r.data)||!await emaeSessionMatches(userId))throw Error("copies");
+   const ids=new Set();
+   const cards=r.data.map(c=>{
+    if(!c?.card_id||ids.has(c.card_id)||c.card_id===previous||c.owner_id!==userId||
+       c.species_id!==sp.species_id||c.primary_biome!==biome)throw Error("invalid copy");
+    ids.add(c.card_id);
+    return globalThis.EmaeMedia?.card?.(c)||{...c,image_url:null,photographer:null,image_available:false};
+   });
    choose(current=>current===request?{...request,cards}:current);
   }catch{choose(current=>current===request?{...request,failed:true}:current)}
  }
@@ -125,13 +145,39 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
   if(owner||!book||book.ownAlbumUser!==userId||guard.current)return;guard.current=true;lock(true);
   try{const previous=picker.previous;
    if(!await globalThis.EmaeLab?.protect(db,userId,[card.card_id],en))return;
+   if(!await emaeSessionMatches(userId))throw Error("session");
    const r=previous?await db.rpc("app_replace_album_card",{p_card:card.card_id,p_previous:previous}):await db.rpc("app_paste_card",{p_card:card.card_id});if(r.error||!r.data?.ok)throw Error();
+   if(!await emaeSessionMatches(userId))return;
    focusAfterPaste.current={book,id:card.card_id};
    choose(null);refresh();window.dispatchEvent(new Event("wl-album-updated"));
   }catch{notify(t("Não foi possível colar esta carta. Confira se ela continua disponível.","Could not paste this card. Check its availability."))}finally{guard.current=false;lock(false)}
  }
  const readyOnly=!owner&&group==="biome"&&onlyReady;
- const {pages,total,count,readyCount}=albumSections(book,group,query,readyOnly);
+ // Recorte temporário. Manter busca, agrupamento e filtros do jogador intactos.
+ const [slice,inspect]=React.useState(null),returnTo=React.useRef(null),back=React.useRef(null);
+ const available=React.useCallback(()=>albumSections(book,"biome","",true).pages.map(p=>[p.key,p.items.length]),[book]);
+ const scoped=slice&&slice.book===book&&!owner&&book?.ownAlbumUser===userId;
+ const {pages:allPages,total,count,readyCount}=scoped?
+  albumSections(book,"biome","",slice.ready):albumSections(book,group,query,readyOnly);
+ const pages=scoped?allPages.filter(page=>page.key===slice.biome):allPages;
+ React.useLayoutEffect(()=>{
+  if(!slice)return;
+  if(!scoped){inspect(null);returnTo.current=null;return}
+  back.current?.focus({preventScroll:true});
+  back.current?.scrollIntoView({block:"start"});
+ },[slice,scoped]);
+ function browse(biome,ready,button){
+  returnTo.current=button;
+  inspect({book,biome,ready});
+ }
+ function returnJourney(){
+  inspect(null);
+  const button=returnTo.current;returnTo.current=null;
+  if(button?.isConnected){
+   button.closest("details").open=true;
+   button.focus({preventScroll:true});button.scrollIntoView({block:"center"});
+  }
+ }
  const percent=total?Math.round(count/total*100):0;
  const goalSpecies=book?.species.find(sp=>String(sp.species_id)===target);
  const resetFilters=()=>{setQuery("");setOnlyReady(false)};
@@ -179,7 +225,8 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
      h("div",{className:"wl-album-progress-track",role:"progressbar","aria-valuenow":percent,"aria-valuemin":0,"aria-valuemax":100,
       "aria-label":t("Progresso do álbum","Album progress")},h("span",{style:{width:percent+"%"}}))))),
   h("div",{className:"ea-album-links"},
-   !owner&&!error&&book?.ownAlbumUser===userId&&h(NaturalistJourney,{species:book.species,deposits:Array.from(book.deposits.values()),target,onGoal:setTarget,lang}),
+   !owner&&!error&&book?.ownAlbumUser===userId&&h(NaturalistJourney,{species:book.species,deposits:Array.from(book.deposits.values()),target,onGoal:setTarget,lang,
+    personal:userId&&{key:userId,ownerId:userId,browse,resetSlice:()=>{inspect(null);returnTo.current=null},available}}),
    h("details",{className:"ea-visit",key:"visit"},
     h("summary",null,albumIcon("visit"),t("Visitar álbum","Visit album")),
     h("form",{className:"field-row",onSubmit:e=>{e.preventDefault();if(input.trim())changeAlbum(input.trim())}},
@@ -189,6 +236,9 @@ function FieldAlbums({lang,target,onNavigate,setTarget,userId}){
   error?h("p",{role:"alert"},error," ",h("button",{type:"button",onClick:refresh},t("Atualizar","Retry"))):
    !book?h("p",{role:"status"},t("Carregando álbum…","Loading album…")):
    h(React.Fragment,null,
+    scoped?h("div",{className:"jb-return"},
+     h("button",{type:"button",ref:back,onClick:returnJourney},"‹ "+t("Voltar à jornada","Back to journey")),
+     h("span",null,slice.ready?t("Espaços com carta na coleção","Slots with a card in your collection"):t("Todos os espaços","All slots"))):
     h("div",{className:"wl-album-controls"},
      h("div",{className:"wl-album-group-switch",role:"group","aria-label":t("Agrupar por","Group by")},
       [["biome","Por bioma","By biome"],["family","Por família","By family"]].map(([id,pt,eg])=>

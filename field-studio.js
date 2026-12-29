@@ -699,12 +699,18 @@ const FieldStudio = (() => {
       t = tr(en),
       { busy, run } = useLock();
     const previewRef = useRef(null);
+    const originItem = useRef(null);
+    const [expanded,setExpanded] = useState(false);
+    const fittingId = React.useId();
+    const shopUI = shop && globalThis.EmaeLojaRA02;
     const [decoration,tryOn] = useState(null);
     function revealPreview(){
+      if(shopUI)setExpanded(true);
       requestAnimationFrame(()=>{
         const panel=previewRef.current;
         if(!panel)return;
         const r=panel.getBoundingClientRect();
+        if(shopUI && !panel.contains(document.activeElement))panel.focus({preventScroll:true});
         if(r.top<76||r.bottom>innerHeight-74){
           panel.focus({preventScroll:true});
           panel.scrollIntoView({block:'start',inline:'nearest'});
@@ -921,7 +927,7 @@ const FieldStudio = (() => {
       });
     }
     function filters() {
-      return h(shop ? Tabs : Category, {
+      return h(shop ? (shopUI?.Filters || Tabs) : Category, {
         en, busy, value: filter,
         options: categories.map((id) => [id, labels[id][+en]]),
         set: filterBy,
@@ -1251,17 +1257,23 @@ const FieldStudio = (() => {
       if (!data || (shop && access === null))
         return h('p', { role: 'status' }, t('Carregando peças…', 'Loading items…'));
       const render = original ? base : draft;
+      const compact = shopUI && canSee && !detail && !changed && !picked && !notice && !error && !unverified;
       return h(
         'fieldset',
         { className: 'fs-layout', disabled: busy || (shop && !!rewards?.busy) },
+        h(shopUI?'div':React.Fragment,shopUI?{className:'el-panel'}:null,
+        compact && h('button',{type:'button',className:'el-fitting','aria-controls':fittingId,
+          'aria-expanded':expanded,onClick:()=>setExpanded(v=>!v)},
+          expanded?t('Recolher provador','Collapse fitting room'):t('Abrir provador','Open fitting room'),
+          h('span',{'aria-hidden':true},expanded?'−':'+')),
         h(
           'div',
-          { className: 'fs-preview'+(detail?' fs-decoration':''), ref: previewRef, tabIndex: -1,
+          { id:fittingId, className: 'fs-preview'+(detail?' fs-decoration':''), ref: previewRef, tabIndex: -1,
             role: 'group', 'aria-label': t('Prévia', 'Preview') },
           detail ? h(FieldRewards.ShopPreview,{key:detail.id,initial:detail.id,inline:true,outfit:render,allowed:canBuy}) :
           h(React.Fragment,null,
           h(Postcard, { scene: render.scene, cfg: render, change: backdrop, en, locked: absent.includes('scene') }),
-          !shop && h(Enlarge,{en,changed,className:'fs-outfit-zoom',render:saved=>{
+          (!shop || (shopUI && changed)) && h(Enlarge,{en,changed,className:'fs-outfit-zoom',render:saved=>{
             const cfg = saved ? base : draft;
             return h('div',{role:'img','aria-label':[scenes[cfg.scene][+en],shapes[cfg.shape][+en],stances[cfg.stance][+en],
               cuts[cfg.hairstyle][+en],hairs[cfg.hair][+en],t('Tom ','Tone ')+cfg.skin,
@@ -1270,10 +1282,13 @@ const FieldStudio = (() => {
           }}),
           !shop && changed && h('span',{className:'fs-mode'},original ? t('Salvo','Saved') : t('Prévia','Preview')),
           controls()),
-        ),
+          shopUI && h(shopUI.Return,{en,originItem,previewRef,active:!!(detail||changed||picked)}),
+        )),
         h(
           'div',
-          { className: 'fs-rack' },
+          { className: 'fs-rack', onClickCapture:shopUI ? e=>{
+            originItem.current=e.target.closest('.fs-look,.fs-item');
+          } : undefined },
           filters(),
           !shop && h('div',{className:'fs-scroll', key:filter, role:'group','aria-label':labels[filter][+en]},
             filter === 'hair' && h('div',{className:'fs-caption fs-between'},t('Cor do cabelo','Hair color'),
@@ -1328,8 +1343,7 @@ const FieldStudio = (() => {
             h('h3',{className:'fs-group-title'},labels.scene[+en]),catalogue('scene'))),
           (extrasOnly||filter==='all')&&decorations(),
           btn(t('Voltar à prévia', 'Back to preview'), () => {
-            previewRef.current?.focus({ preventScroll: true });
-            previewRef.current?.scrollIntoView({ block: 'start', inline: 'nearest' });
+            revealPreview();
           }, {}, 'plain fs-jump')),
         ),
       );
@@ -1367,8 +1381,8 @@ const FieldStudio = (() => {
               'p',
               null,
               t(
-                'Experimente à vontade. Seu saldo de moedas fica guardado para jogar.',
-                'Try everything on. Your game coins stay in your pocket.',
+                'Experimente à vontade. Você só gasta Pétalas ao confirmar a compra.',
+                'Try things on for free. You only spend Petals when you confirm a purchase.',
               ),
             ),
           ),

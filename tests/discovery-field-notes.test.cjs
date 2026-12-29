@@ -6,9 +6,9 @@ const ctx={React:{createElement:(type,props,...children)=>({type,props,children}
 vm.runInNewContext(app.slice(start,end),ctx);
 const card={card_id:'a',common_name:'Capivara',scientific_name:'Hydrochoerus hydrochaeris',family:'Caviidae',primary_biome:'Pantanal',conservation_status:'Pouco preocupante',rarity_tier:'comum'};
 const facts=(c,l)=>JSON.parse(JSON.stringify(ctx.discoveryCardFacts(c,l)));
-test('uses official fields and separates game rarity from IUCN',()=>{
- assert.deepEqual(facts(card,'pt'),[['Nome científico','Hydrochoerus hydrochaeris'],['Família','Caviidae'],['Bioma principal','Pantanal'],['Conservação (IUCN)','Pouco preocupante'],['Raridade da carta','Comum']]);
- assert.deepEqual(facts(card,'en').slice(-2),[['Conservation (IUCN)','Least Concern'],['Card rarity','Common']]);
+test('uses official fields and separates game rarity from catalog conservation status',()=>{
+ assert.deepEqual(facts(card,'pt'),[['Nome científico','Hydrochoerus hydrochaeris'],['Família','Caviidae'],['Bioma principal','Pantanal'],['Conservação no catálogo','Pouco preocupante'],['Raridade da carta','Comum']]);
+ assert.deepEqual(facts(card,'en').slice(-2),[['Catalog conservation status','Least Concern'],['Card rarity','Common']]);
 });
 test('missing or malformed fields do not fabricate scientific facts or rarity',()=>{
  assert.deepEqual(facts({scientific_name:' ',family:[],primary_biome:null,rarity_tier:'unknown'},'pt'),[]);
