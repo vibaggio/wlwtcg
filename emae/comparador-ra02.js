@@ -7,6 +7,14 @@
   const path=(d)=>h('svg',{width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',
     strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d}));
   const serial=c=>/^[1-9]\d*$/.test(String(c.serial_number))?'#'+c.serial_number:null;
+  // A posição pertence à lista filtrada desta espécie. Não é um número de série.
+  const copyLabel=(c,index,en)=>serial(c)||(en?'Copy ':'Cópia ')+(index+1);
+  function design(c,en){
+    if(!globalThis.EmaeAcervo?.animal?.(c))return null;
+    if(typeof EmaeFrenteEQ==='undefined')return null;
+    const model=EmaeFrenteEQ.visualModel(c);
+    return model==='herbario'?'Herbário':model==='legacy'?(en?'Original Legacy':'Legado original'):null;
+  }
   const credit=c=>cardAuthor(c.photographer);
   const score=(c,en)=>globalThis.EmaeAcervo?.floatText(c.float_score,en)||'—';
   const frame=(c,en)=>globalThis.WildLensCards?.modelName(c.frame_key||'legacy',en);
@@ -53,16 +61,16 @@
     return groups;
   }
 
-  function Photo({c,en,size,open,side}){
+  function Photo({c,en,size,open,side,label}){
     const [failed,setFailed]=useState(null);
     if(!c.image_url||failed===c.image_url)return h('span',{className:'ec-missing'},en?'Photo unavailable':'Foto indisponível');
     const image=h(globalThis.EmaeMedia?.[size]||'img',{src:c.image_url,alt:size==='Thumb'?'':name(c,en),
       loading:size==='Thumb'?'lazy':'eager',decoding:'async',referrerPolicy:'no-referrer',onError:()=>setFailed(c.image_url)});
     return open?button(h(React.Fragment,null,image,h('span',null,path('M16 16l5 5M7 10h6m-3-3v6M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0'))),
-      open,{className:'ec-photo','aria-label':(en?'Enlarge photo ':'Ampliar foto ') +side+' · '+(serial(c)||name(c,en))}):image;
+      open,{className:'ec-photo','aria-label':(en?'Enlarge photo ':'Ampliar foto ') +side+' · '+name(c,en)+' · '+label}):image;
   }
 
-  function Pair({cards,en,showcase,used,zoom,change}){
+  function Pair({cards,labels,en,showcase,used,zoom,change}){
     const t=(pt,eng)=>en?eng:pt;
     const inUse=c=>[Object.hasOwn(showcase,c.card_id)&&showcase[c.card_id]===true&&t('Na vitrine','On display'),
       used?.has(c.card_id)&&t('Deck de Super Trunfo','Super Trump deck')].filter(Boolean).join(' · ');
@@ -73,6 +81,7 @@
       [t('Longevidade','Lifespan'),c=>attribute(c,'lifespan',en)],
       [t('Bioma','Biome'),c=>c.primary_biome],
       [t('Acabamento','Finish'),c=>finish(c,en)],
+      ...(cards.some(c=>design(c,en))?[[t('Modelo visual','Visual design'),c=>design(c,en)]]:[]),
       [t('Moldura','Frame'),c=>frame(c,en)],
       [t('Raridade','Rarity'),c=>rarity(c,en)]
     ];
@@ -80,8 +89,8 @@
     return h('section',{className:'ec-pair'},
       h('h3',null,name(cards[0],en)),h('i',{lang:'la'},cards[0].scientific_name),
       h('div',{className:'ec-pictures'},cards.map((c,i)=>h('figure',{key:c.card_id},
-        h('b',null,i?'B':'A',' · ',serial(c)||t('Sem número','No number')),
-        h(Photo,{c,en,size:'Card',side:i?'B':'A',open:e=>zoom(i,e.currentTarget)}),
+        h('b',null,i?'B':'A',' · ',labels[i]),
+        h(Photo,{c,en,size:'Card',label:labels[i],side:i?'B':'A',open:e=>zoom(i,e.currentTarget)}),
         h('figcaption',null,credit(c)?'© '+credit(c):t('Crédito indisponível','Credit unavailable'))))),
       h('p',{className:'ec-note'},t('Atributos do jogo. Valores baixos também podem ser estratégicos.','Game attributes. Low values can be strategic too.')),
       h('dl',null,rows.map(([label,get])=>h('div',{key:label},
@@ -102,6 +111,7 @@
     const cards=ids.map(id=>items.find(c=>c.card_id===id));
     const lost=cards.some(c=>!c);
     const pair=!lost&&cards.length===2;
+    const labels=pair?cards.map(c=>copyLabel(c,items.indexOf(c),en)):null;
     const full=pair&&zoom!==null?cards[zoom]:null;
     const pages=Math.ceil(items.length/pageSize),current=Math.max(0,Math.min(page,pages-1));
     const start=current*pageSize;
@@ -139,16 +149,17 @@
           h('select',{value:species,onChange:e=>reset([...groups.keys()][e.target.selectedIndex])},
             [...groups].map(([key,list])=>h('option',{key,value:key},name(list[0],en)+' · '+list.length)))),
         h('p',{role:'status'},cards.length?
-          (serial(cards[0])||t('Cópia','Copy')+' '+(items.indexOf(cards[0])+1))+
+          copyLabel(cards[0],items.indexOf(cards[0]),en)+
             t(' selecionada. Escolha a segunda.',' selected. Choose the second copy.'):
           t('Escolha duas cópias para ver lado a lado.','Choose two copies to view side by side.')),
         h('div',{className:'ec-list'},items.slice(start,start+pageSize).map((c,i)=>{
-          const active=ids.includes(c.card_id);
+          const active=ids.includes(c.card_id),model=design(c,en);
+          const border=model&&(!c.frame_key||c.frame_key==='legacy')?null:frame(c,en);
           return button(h(React.Fragment,null,
             h('span',{className:'ec-thumb'},h(Photo,{c,en,size:'Thumb'})),
-            h('span',null,h('b',null,serial(c)||t('Sem número','No number')+' · '+(start+i+1)),
+            h('span',null,h('b',null,copyLabel(c,start+i,en)),
               credit(c)&&h('small',null,'© '+credit(c)),
-              h('small',null,[frame(c,en),finish(c,en)].filter(Boolean).join(' · ')),
+              h('small',null,[model,border,finish(c,en)].filter(Boolean).join(' · ')),
               h('small',null,[rarity(c,en),'Float '+score(c,en)].filter(Boolean).join(' · '))),
             h('span',{'aria-hidden':true},active?'✓':'+')),
             ()=>pick(active?[]:[...ids,c.card_id]),{key:c.card_id,'aria-pressed':active});
@@ -164,11 +175,11 @@
         button(full?path('M20 12H4m7-7-7 7 7 7'):path('M6 6l12 12M6 18 18 6'),leave,
           {'aria-label':full?t('Voltar à comparação','Back to comparison'):t('Fechar','Close')})),
       h('div',{className:'ec-body',ref:body,tabIndex:0},
-        pair?h('div',{hidden:!!full},h(Pair,{cards,en,showcase,used,
+        pair?h('div',{hidden:!!full},h(Pair,{cards,labels,en,showcase,used,
           zoom:(index,button)=>{previous.current={button,y:body.current.scrollTop};expand(index)},
           change:()=>reset(species)})):picker(),
         full&&h('figure',{className:'ec-full'},h(Photo,{c:full,en,size:'Full'}),
-          h('figcaption',null,[zoom?'B':'A',name(full,en),serial(full),credit(full)&&'© '+credit(full)].filter(Boolean).join(' · ')))));
+          h('figcaption',null,[zoom?'B':'A',name(full,en),labels[zoom],credit(full)&&'© '+credit(full)].filter(Boolean).join(' · ')))));
   }
 
   if(typeof document.createElement('dialog').showModal!=='function')return;
