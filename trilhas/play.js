@@ -129,6 +129,7 @@
         'Finish your current automatic expedition before playing Trilhas.'),
       session:t('A sessão mudou. Entre novamente para jogar.','Your session changed. Sign in again to play.'),
       status:t('Não foi possível conferir sua expedição. Tente novamente.','Could not check your expedition. Try again.'),
+      restricted:t('Esta conta não tem acesso a Trilhas no momento.','Trilhas is currently unavailable for this account.'),
       changed:t('Seu equipamento mudou. Abra a trilha novamente.','Your gear changed. Reopen the trail.'),
       load:t('Não foi possível abrir a trilha. Confira sua conexão e tente novamente.',
         'Could not load the trail. Check your connection and try again.')
@@ -290,7 +291,7 @@
           setPaused(false);
           timer = setTimeout(refresh,30000);
         } catch (e) {
-          if (!control.signal.aborted) stop(e.message==='outing' || e.message==='session' ? e.message : 'status');
+          if (!control.signal.aborted) stop(['outing','session','restricted'].includes(e.message) ? e.message : 'status');
         } finally {
           clearTimeout(timeout);
           if (control === request) validating = false;
@@ -369,42 +370,40 @@
 
     const supported = !!window.HTMLDialogElement?.prototype.showModal && !!window.crypto?.subtle && !!window.crypto?.randomUUID;
     return h(React.Fragment,null,
-      window.FieldRewards&&h(FieldRewards.Hint),
       h('section',{className:'trails-intro','aria-labelledby':'trails-name'},
         h('div',{className:'trails-landscape'},
-          h('div',null,h('span',null,t('Fotografia · Até 3 min por saída','Photography · Up to 3 min per outing')),h('h1',{id:'trails-name',ref:heading,tabIndex:-1},'Trilhas'))),
-        h('div',{className:'trails-copy'},
           h('div',null,
-            h('h2',null,t('Sua primeira foto','Your first shot')),
-            h('p',null,t('Para aprender, escolha Saída guiada e toque em Frutos na mata. Para explorar por conta própria, abra Saída livre. Você pode comparar os equipamentos na base e ativar objetivos no Caderno.',
-              'The game is in Portuguese. Learn with Saída guiada → Frutos na mata or explore on your own with Saída livre. At camp, compare gear in Equipamentos or turn on optional goals in Caderno.'))),
-          h('div',{className:'trails-action'},
-            h('p',{id:'trails-notice'},h('strong',null,t(
-              'Sair ou recarregar apaga as fotos e cartas de treino.',
-              'Leaving or reloading clears practice photos and cards.'))),
-            h('button',{type:'button',className:'trails-start',ref:trigger,disabled:!supported||playing,
-              'aria-haspopup':'dialog','aria-describedby':'trails-notice trails-rules',onClick:()=>{setIssue('');setPlaying(true);}},
-              h('svg',{viewBox:'0 0 24 24',width:23,height:23,fill:'none',stroke:'currentColor',strokeWidth:1.8,'aria-hidden':true},
-                h('path',{d:'M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z'}),h('circle',{cx:12,cy:13,r:4})),
-              t('Jogar Trilhas','Play Trilhas')),
-            !supported && h('p',{role:'alert'},t('Atualize o navegador para jogar.','Update your browser to play.'))),
+            h('span',null,t('7 trilhas · 6 biomas','7 trails · 6 biomes')),
+            h('h1',{id:'trails-name',ref:heading,tabIndex:-1},'Trilhas'),
+            h('p',null,t('Até 3 min para fotografar a fauna','Up to 3 min to photograph wildlife')),
+            h('p',{id:'trails-notice'},h('strong',null,
+              t('Ao sair ou recarregar, você perde as fotos e as cartas de treino.',
+                'Leaving or reloading clears your photos and practice cards.')))),
+          h('button',{type:'button',className:'trails-start',ref:trigger,disabled:!supported||playing,
+            'aria-haspopup':'dialog','aria-describedby':'trails-notice trails-rules',
+            onClick:()=>{setIssue('');setBalance(null);setPlaying(true);}},
+            h('svg',{viewBox:'0 0 24 24',width:23,height:23,fill:'none',stroke:'currentColor',strokeWidth:1.8,'aria-hidden':true},
+              h('path',{d:'M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z'}),h('circle',{cx:12,cy:13,r:4})),
+            t('Abrir Base de Campo','Open Base Camp'))),
+        h('div',{className:'trails-copy'},
+          !supported && h('p',{role:'alert'},t('Atualize o navegador para jogar.','Update your browser to play.')),
           issue && h('div',{className:'trails-alert',role:'alert'},h('p',null,labels[issue]),
             issue==='outing' && h('button',{type:'button',onClick:()=>onNavigate('expedition')},t('Ver expedição','View expedition'))),
-          h('p',{id:'trails-rules'},
-            t('Compras usam moedas da conta. Na saída livre sem empréstimos, publicar uma espécie nova na Revista rende 5 moedas, até 25 por semana. Trilhas não consome saídas diárias da conta nem dá cartas para a coleção ou pontos no ranking.',
-              'Purchases use your account balance. On free outings without borrowed gear, Revista pays 5 coins per new species, up to 25 per week. Trilhas uses no daily account outings and awards no collectible cards or ranking points.'))),
+          h('p',{id:'trails-rules'},t('O Passaporte e o saldo ficam na conta. Na saída livre sem empréstimos, a primeira publicação de cada espécie na Revista rende 5 moedas, até 25 por semana.',
+            'Passport progress and your balance stay on your account. On free outings without borrowed gear, Revista pays 5 coins per new species, up to 25 per week. The game is in Portuguese.')),
+          window.FieldRewards&&h(FieldRewards.Hint)),
         window.WildLensTrailPages && h(window.WildLensTrailPages.Guide,{lang,onNavigate})),
       playing && ReactDOM.createPortal(h(React.Fragment,null,
         h('dialog',{ref:player,className:'trails-player','aria-label':'Trilhas'},
           h('div',{className:'trails-bar'},h('strong',null,'Trilhas'),
             balance!==null && h('span',{'aria-live':'polite',className:'trails-balance'},balance+t(balance===1?' moeda':' moedas',balance===1?' coin':' coins')),
             h('button',{type:'button','data-exit':''},t('Sair','Exit'))),
-          (!ready||paused) && h('p',{role:'status'},paused?t('Conferindo sessão…','Checking session…'):t('Preparando a trilha…','Preparing the trail…')),
+          (!ready||paused) && h('p',{role:'status'},paused?t('Conferindo sessão…','Checking session…'):t('Abrindo a Base de Campo…','Opening Base Camp…')),
           source && h('iframe',{ref:frame,style:{visibility:paused?'hidden':''},inert:paused?'':undefined,title:'WildLens Trilhas',lang:'pt-BR',sandbox:'allow-scripts',
             referrerPolicy:'no-referrer',srcDoc:source})),
         h('dialog',{ref:leave,className:'trails-leave','aria-labelledby':'trails-leave-title','aria-describedby':'trails-leave-detail'},
           h('h2',{id:'trails-leave-title'},t('Sair da trilha?','Leave the trail?')),
-          h('p',{id:'trails-leave-detail'},t('As fotos e as cartas de treino desta visita serão apagadas. Seu saldo e os equipamentos comprados ficam na conta WildLens.','This visit’s photos and practice cards will be deleted. Your balance and purchased gear stay in your WildLens account.')),
+          h('p',{id:'trails-leave-detail'},t('As fotos e as cartas de treino desta visita serão apagadas. Seu saldo, os equipamentos comprados e o progresso confirmado no Passaporte ficam na conta.','This visit’s photos and practice cards will be deleted. Your balance, purchased gear and confirmed Passport progress stay on your account.')),
           h('button',{type:'button','data-keep':''},t('Continuar jogando','Keep playing')),
           h('button',{type:'button','data-confirm':''},t('Sair de Trilhas','Exit Trilhas')))),document.body));
   }

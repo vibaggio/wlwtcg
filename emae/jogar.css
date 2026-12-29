@@ -319,3 +319,61 @@
 @media(prefers-reduced-motion:reduce) {
   #root .wl-book main:is([data-view=quiz],[data-view=jogar],[data-view=ranking]) * {transition:none!important;animation:none!important}
 }
+
+/* Escolha de modalidade. Só se aplica quando as novas vinhetas estão disponíveis. */
+#root .wl-book main[data-view=menu-jogar] nav.ea-hub-jogar:has(.ea-mode) {
+  gap:clamp(8px,2.6vw,20px);
+  & .ea-mode-note {grid-column:1/-1; margin:0 4px; color:var(--ea-soft); font-size:.88rem}
+
+  & .ea-mode {
+    --mode-tone:#20644e;
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+    padding:10px; gap:12px; min-height:100px;
+    scroll-margin-block:6rem;
+    background:linear-gradient(105deg,color-mix(in srgb,var(--mode-tone) 7%,var(--ea-panel)),var(--ea-panel) 62%);
+  }
+  & [data-to=quiz] {--mode-tone:#89550a}
+  & [data-to=jogar] {--mode-tone:#9a4225}
+  & [data-to=caderno] {--mode-tone:#48672b}
+  & .ea-mode .ea-art.ea-game-mark {
+    width:clamp(70px,19vw,106px); height:auto; aspect-ratio:1; border-radius:14px;
+  }
+  & .ea-art.ea-game-mark svg {width:100%; height:100%; display:block}
+  & .ea-dest-copy {gap:4px}
+  & .ea-dest-copy strong {
+    display:flex; align-items:baseline; gap:2px .45em; flex-wrap:wrap;
+    font:700 1.3rem/1.27 var(--ea-serif); letter-spacing:-.025em;
+  }
+  & strong span {font:700 .8rem/1.25 var(--ea-sans); letter-spacing:0; color:var(--mode-tone)}
+  & .ea-mode small {margin:0; text-wrap:balance; font:400 .92rem/1.3 var(--ea-sans); color:var(--ea-ink)}
+  & .ea-mode-facts {display:block; margin-top:5px; font:700 .81rem/1.3 var(--ea-sans); color:var(--mode-tone)}
+  & .ea-arrow {color:var(--mode-tone); font-size:1.5rem}
+  & .ea-mode:focus-visible {outline:3px solid var(--ea-focus); outline-offset:2px}
+  & .ea-mode:enabled:hover {border-color:var(--mode-tone)}
+  @media (max-width:359px), (max-height:630px) {
+    gap:7px;
+    & .ea-mode {min-height:81px; padding:6px 7px; gap:8px}
+    & .ea-mode .ea-art.ea-game-mark {width:54px; border-radius:12px}
+    & .ea-dest-copy {gap:3px}
+    & .ea-dest-copy strong {font-size:1.13rem}
+    & .ea-mode small {font-size:.84rem}
+    & .ea-mode-facts {margin-top:3px; font-size:.77rem}
+  }
+  @media (min-width:700px) and (min-height:631px) {
+    & .ea-mode {min-height:156px; padding:16px; gap:16px; border-radius:24px}
+    & .ea-mode .ea-art.ea-game-mark {width:clamp(98px,10vw,144px); border-radius:18px}
+    & .ea-dest-copy strong {font-size:1.55rem}
+    & .ea-mode small {font-size:1rem}
+    & .ea-mode-facts {margin-top:10px; font-size:.9rem}
+    & .ea-arrow {
+      display:grid; place-items:center; width:32px; height:32px; border-radius:50%;
+      background:color-mix(in srgb,var(--mode-tone) 10%,var(--ea-panel));
+    }
+  }
+}
+[data-theme=dark] #root .wl-book main[data-view=menu-jogar] nav.ea-hub-jogar:has(.ea-mode) {
+  & [data-to=trilhas] {--mode-tone:#9ce0c8}
+  & [data-to=quiz] {--mode-tone:#ffd089}
+  & [data-to=jogar] {--mode-tone:#ffb598}
+  & [data-to=caderno] {--mode-tone:#c7e68e}
+}

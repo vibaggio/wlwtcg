@@ -8,7 +8,7 @@ const server=http.createServer((req,res)=>{
  try{const bytes=fs.readFileSync(file);const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml'};res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(bytes)}catch{res.writeHead(404);res.end()}
 });
 async function verifyEntry(page,checkPhoto=false){
- const play=page.getByRole('button',{name:'Jogar agora',exact:true});
+ const play=page.getByRole('button',{name:await page.locator('html').getAttribute('data-alfa')==='aberto'?'Jogar agora':'Já tenho convite',exact:true});
  await play.waitFor({timeout:20000});
  assert.equal(await page.locator('#capa h1').textContent(),'que tudo aquilo que a gente coleciona aqui, continue vivo lá fora');
  assert.equal(await page.locator('#conservacao article').count(),2);
