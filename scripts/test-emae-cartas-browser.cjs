@@ -35,9 +35,61 @@ function specimens(){
    return {data:name==='app_paste_card'?{ok:true}:12};
  };
 }
+// Duas cópias sem série podem ter a mesma foto e a mesma moldura de emissão.
+// Escolher a última antes da primeira também verifica a numeração entre páginas.
+async function compareUnnumbered(browser){
+ const page=await browser.newPage({viewport:{width:320,height:760},reducedMotion:'reduce'});
+ const writes=[],errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.setDefaultTimeout(6000);
+ await routeApp(page,writes,()=>{
+  const client=window.supabase.createClient(),from=client.from;
+  const rows=()=>Array.from({length:13},(_,i)=>({...landingGalleryCards[0],owner_id:'fixture',card_id:'c'+i,
+    species_id:'zorrilho',common_name:'Zorrilho',scientific_name:'Conepatus chinga',serial_number:null,
+    image_url:'brand/naturalismo/zorrilho.webp',photographer:'© Foto de teste',frame_key:'legacy',
+    art_style_key:'common_frame',float_score:0.2+i/100,
+    minted_at:i?'2026-12-20T00:00:00Z':'2026-12-28T00:00:00Z'}));
+  client.from=t=>{
+   const q=from(t);
+   if(t==='v_card_full')q.range=async()=>({data:rows()});
+   if(t==='v_card_full')q.then=(resolve,reject)=>Promise.resolve({data:rows()}).then(resolve,reject);
+   return q;
+  };
+ });
+ const q=s=>page.locator(s),esc=()=>page.keyboard.press('Escape');
+ await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await esc();
+ await q('.ea-tabs [data-group=colecao]').click();
+ for(const en of [false,true]){
+  if(en)await switchLanguage(page,'EN');
+  const filter=q('.ea-card-tools [data-filter=repeats]');
+  await filter.waitFor();
+  if(await filter.getAttribute('aria-pressed')!=='true')await filter.click();
+  await q('.ec-launch').click();
+  const option=q('.ec-list button').first(),copy=en?'Copy':'Cópia';
+  await q('.ec-pages button').last().click();
+  assert.ok((await option.innerText()).includes(copy+' 13'));
+  await option.click();
+  await q('.ec-pages button').first().click();await option.click();
+  await q('.ec-pair').waitFor();
+  assert.deepEqual(await q('.ec-pictures b').allTextContents(),['A · '+copy+' 13','B · '+copy+' 1']);
+  const design=q('.ec-pair dl > div').filter({hasText:en?'Visual design':'Modelo visual'});
+  assert.deepEqual(await design.locator('dd').allTextContents(),['A, '+(en?'Original Legacy':'Legado original'),'B, Herbário']);
+  assert.ok(await q('.ec-pair').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  const zoom=q('.ec-photo').first();
+  assert.ok((await zoom.getAttribute('aria-label')).includes(copy+' 13'));
+  await zoom.click();await q('.ec-full').waitFor();
+  assert.ok((await q('.ec-full figcaption').innerText()).includes(copy+' 13'));
+  await esc();await q('.ec-full').waitFor({state:'detached'});
+  assert.ok(await zoom.evaluate(el=>el===document.activeElement));
+  await esc();await q('.ec-window').waitFor({state:'detached'});
+ }
+ assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
+ await page.close();
+}
 (async()=>{
  const browser=await chromium.launch();
  try{
+  await compareUnnumbered(browser);
   const page=await browser.newPage({viewport:{width:1366,height:840},deviceScaleFactor:2,hasTouch:true,reducedMotion:'reduce'});
   const writes=[],errors=[],out=process.env.WL_ARTIFACTS;
   page.setDefaultTimeout(6000);
@@ -92,6 +144,7 @@ function specimens(){
   assert.equal(await choices.first().getAttribute('aria-pressed'),'true');
   await choices.nth(1).tap();await pair.waitFor();
   assert.equal(await pair.locator('figure').count(),2);
+  assert.deepEqual(await pair.locator('figure b').allTextContents(),['A · #24','B · #25']);
   assert.ok(await pair.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   await shot('comparar-320');
   await q('.ec-photo').first().click();await q('.ec-full img').waitFor();
