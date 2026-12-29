@@ -58,6 +58,10 @@
       if(!raw)return t('Sem unidade','No unit');
       return key==='lifespan'&&['anos','years','yr'].includes(raw)?attrUnitLabel(key,raw,en):raw;
     }
+    const local=(value,exact=false)=>{
+      if(value==null || !/^\d+(\.\d+)?$/.test(String(value)) || !Number.isFinite(Number(value)))return '—';
+      return (exact?String(value):fmtCardValue(value)).replace('.',en?'.':',');
+    };
     const labels={mass:t('Massa','Mass'),length:t('Comprimento','Length'),lifespan:t('Vida','Lifespan')};
     const score=globalThis.EmaeAcervo?.floatText
       ?EmaeAcervo.floatText(card.float_score,en)
@@ -66,11 +70,12 @@
     const author=cardAuthor(card.photographer);
     const row=(key,value)=>value&&h('div',null,h('dt',null,key),h('dd',null,value));
     return h(React.Fragment,null,
+      !notebook&&ATTR_ORDER.some(k=>values[k])&&h('h3',null,t('Valor da carta','Card value')),
       notebook?h('div',{className:'ea-spec-field'},notebookDetails(notebook,card)):
       ATTR_ORDER.some(k=>values[k])&&h('dl',{className:'ea-spec-stats'},ATTR_ORDER.map(key=>{
         const attr=values[key];
         return attr&&h('div',{key},h('dt',null,h('span',null,h(AttrIcon,{attrKey:key,size:'1.2em'})),labels[key]),
-          h('dd',null,fmtCardValue(attr.value),' ',h('span',null,unit(key,attr))));
+          h('dd',null,local(attr.value),local(attr.value)!=='—'&&h('span',null,' ',unit(key,attr))));
       })),
       h('dl',{className:'ea-spec-data'},
         row(t('Ambientes','Habitats'),globalThis.EmaeAmbientes?.list(h,card.scientific_name,en)),
@@ -80,8 +85,9 @@
           [[t('Conservação no catálogo','Catalog conservation status'),conservLabel(card.conservation_status,lang)]]).map(([key,value])=>row(key,value)),
         author&&h('div',null,h('dt',null,t('Fotografia','Photo')),h('dd',{className:'photocred ea-author'},author))),
       !notebook&&ATTR_ORDER.some(k=>values[k])&&h('p',{className:'ea-spec-note'},
-        t('Os valores são da carta. A raridade não indica o risco de extinção da espécie.',
-          'These are game values. Card rarity does not indicate the species’ extinction risk.')),
+        t('Os valores são sorteados para a carta e não medem o animal da foto. A raridade não indica o risco de extinção da espécie.',
+          'The card draw does not measure the animal in the photo. Card rarity does not indicate the species’ extinction risk.')),
+      !notebook&&globalThis.EmaeBiometria?.version==='rc04.1'&&h(EmaeBiometria.Panel,{row:card,en}),
       h('details',{className:'ea-spec-edition'},
         h('summary',null,t('Detalhes da carta','Card details')),
         h('dl',{className:'ea-spec-data'},
@@ -92,8 +98,8 @@
           row(t('Número de série','Serial number'),card.serial_number?'#'+card.serial_number+(card.max_supply?' / '+card.max_supply:''):null),
           !notebook&&ATTR_ORDER.map(key=>{
             const attr=values[key];
-            if(!attr||String(attr.value)===fmtCardValue(attr.value))return null;
-            return h('div',{key},h('dt',null,labels[key]),h('dd',null,attr.value,' ',unit(key,attr)));
+            if(!attr||local(attr.value,true)===local(attr.value))return null;
+            return h('div',{key},h('dt',null,labels[key]),h('dd',null,local(attr.value,true),' ',unit(key,attr)));
           }),
           row('Float',score)),
         score&&h('p',null,t('A barra mostra a média das posições de massa, comprimento e vida nas faixas de jogo da espécie. Abaixo de 0,06, a carta é lendária reversa. A partir de 0,94, é lendária. O brilho holográfico é um acabamento independente.',
