@@ -51,7 +51,8 @@
   function PackLabel({ card, lang }) {
     const id = issued(card);
     const en = lang === "en";
-    const prefix = id === "legacy" ? (en ? "Frame" : "Moldura") : (en ? "Bonus" : "Bônus");
+    const herbarium = id === "legacy" && globalThis.EmaeAcervo?.animal(card) && EmaeFrenteEQ.visualModel(card) === "herbario";
+    const prefix = herbarium ? (en ? "Model" : "Modelo") : id === "legacy" ? (en ? "Frame" : "Moldura") : (en ? "Bonus" : "Bônus");
     return h(
       "span",
       { className: "cs-pack-label", "data-design": id },
@@ -71,7 +72,7 @@
         h("path", { d: "M6.5 12V5H13.5V12ZM7 15H13" }),
       ),
       h("span", { className: "cs-frame-prefix" }, prefix),
-      h("strong", null, modelName(id, en)),
+      h("strong", null, herbarium ? "Herbário" : modelName(id, en)),
     );
   }
   function PackTools({ lang, cards }) {

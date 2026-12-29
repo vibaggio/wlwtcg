@@ -115,6 +115,16 @@ async function inspect(nodes){
   if(!width||Math.abs(frame.height-width*88/63)>1)info('proporção',width,frame.height);
   if(Math.abs(pos('.eq-photo').height-width*.71)>1||Math.abs(pos('.eq-photo').width-width)>1)info('imagem');
   if(Math.abs(axis('.eq-stats')-.8715)>.003||Math.abs(axis('.eq-rules')-1.0255)>.003)info('posição');
+  if(c.kind==='fauna' && card.dataset.frame==='legacy' && card.dataset.edition!=='original'){
+   const title=q('.eq-title'),img=q('.eq-photo img');
+   const style=getComputedStyle(title),full=card.dataset.style.endsWith('full_art');
+   if(style.textAlign!=='center'||!style.fontFamily.includes('EmaeSerif'))info('nome Herbário');
+   if(!title.matches('.eq-wide,.eq-long')&&!getComputedStyle(title,'::before').backgroundImage.includes('ramo.svg'))info('ramos');
+   if(!getComputedStyle(q('.eq-photo'),'::after').backgroundImage.includes(full?'folhagem.svg':'janela.svg'))info('ornamento');
+   if(img&&Math.abs(bounds(img).width-width*(full?1:.926))>1)info('recorte');
+   const hasBiome=card.classList.contains('eq-wild')?!!EmaeFaunaEQ[c.id]?.biome:true;
+   if(!!q('.eq-biome')!==hasBiome||(hasBiome&&pos('.eq-biome').bottom>pos('.eq-identity').top))info('bioma');
+  }else if(card.classList.contains('eq-herbario')||q('.eq-biome'))info('frente indevida');
   if(q('.eq-title').textContent!==c.name||effect.textContent!==c.effect||effect.innerText.trim()==='')info('efeito');
   if((skill?.textContent||'')!==(c.name===c.ability?'':c.ability))info('habilidade');
   if([...card.querySelectorAll('.stat b')].map(x=>x.textContent).join()!==c.points.join())info('fatores');

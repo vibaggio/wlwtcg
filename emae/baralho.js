@@ -35,7 +35,7 @@
   frame.title='Equilíbrio no modo livre';
   frame.sandbox='allow-scripts allow-downloads';
   frame.referrerPolicy='no-referrer';
-  frame.src='equilibrio/index.html?v=091-apoios1-frente2-frente-4-copias-1-foil-1-contato-1-decks1-eqbal1';
+  frame.src='equilibrio/index.html?v=091-apoios1-frente2-frente-4-copias-1-foil-1-contato-1-decks1-eqbal1-arte1';
   el('#table').append(frame);
   test.textContent='Fechar a mesa';
   frame.scrollIntoView({block:'nearest'});

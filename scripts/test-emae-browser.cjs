@@ -253,6 +253,13 @@ async function test(){
    assert.match(await one('#reader .progress').textContent(),new RegExp((i+1)+' / 5'));
    assert.equal(await one('#reader .card .word').textContent(),"Ema'ẽ");
    assert.ok(authors.includes(await one('#reader .card .by').textContent()));
+   assert.ok(await one('#reader .card').evaluate(el=>{
+    const label=el.querySelector('.attributes small'),values=el.querySelector('.attributes');
+    const title=el.querySelector('.species'),taxonomy=el.querySelector('.taxonomy');
+    return el.dataset.model==='herbario'&&getComputedStyle(label).color===getComputedStyle(el).color&&
+     [title,taxonomy,values].every(n=>n.scrollWidth<=n.clientWidth+1)&&
+     values.getBoundingClientRect().bottom<=el.querySelector('.signature').getBoundingClientRect().top;
+   }),'Identidade, contraste e espaço para os dados na demonstração');
    seen.add(await one('#reader h2').textContent());
    if(i===0){
     await click('#reader [data-act=zoomCard]');

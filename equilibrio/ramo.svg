@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 44">
+ <g fill="none" stroke="#edcd89" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.55">
+  <path d="M2 39Q53 37 92 10"/>
+  <g id="par">
+   <path d="M18 37Q4 30 11 15Q22 21 18 37L13 21M18 37Q26 25 38 30Q34 39 18 37L32 32"/>
+  </g>
+  <use href="#par" transform="translate(13 2) rotate(-8 0 0) scale(.96)"/>
+  <use href="#par" transform="translate(26 4) rotate(-15) scale(.92)"/>
+  <use href="#par" transform="translate(39 5) rotate(-21) scale(.86)"/>
+  <use href="#par" transform="translate(51 4) rotate(-26) scale(.79)"/>
+  <path d="M81 17Q88 2 105 2Q100 16 81 17L98 6"/>
+ </g>
+</svg>

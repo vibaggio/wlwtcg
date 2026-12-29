@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 447" preserveAspectRatio="none">
+ <g fill="none" stroke="#ffe5a6" stroke-width="1.5" stroke-linejoin="round">
+  <g id="lado">
+   <path d="M12 126Q28 24 128 12M12 83L83 12M12 445Q46 416 31 343T51 236"/>
+   <path fill="#ffe5a6" d="M12 133L16 147 12 161 8 147ZM133 12L147 8 161 12 147 16Z"/>
+   <path id="folha" stroke-width="1.15" d="M25 431Q25 407 54 406Q48 431 25 431L48 411M25 431Q5 419 18 394Q33 412 25 431L20 402"/>
+   <use href="#folha" transform="translate(7 -26)"/>
+   <use href="#folha" transform="translate(7 -36) scale(.96)"/>
+   <use href="#folha" transform="translate(5 -40) scale(.91)"/>
+   <use href="#folha" transform="translate(7 -38) scale(.85)"/>
+   <use href="#folha" transform="translate(10 -31) scale(.78)"/>
+   <use href="#folha" transform="translate(16 -22) scale(.71)"/>
+  </g>
+  <use href="#lado" transform="translate(630 0) scale(-1 1)"/>
+  <path d="M95 438H270Q300 438 315 426Q330 438 360 438H535"/>
+  <path fill="#ffe5a6" d="M305 438L315 431 325 438 315 445Z"/>
+ </g>
+</svg>
