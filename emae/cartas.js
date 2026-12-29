@@ -52,7 +52,7 @@
           busy?t('Aguarde…','Please wait…'):t('Confirmar','Confirm'))));
   }
   function Facts({card,lang,notebook,t}){
-    const en=lang==='en',values=card.attributes||{};
+    const en=lang==='en',values=card.attributes||{},review=globalThis.EmaeRC03,held=review?.held(card);
     function unit(key,attr){
       const raw=typeof attr.unit==='string'?attr.unit.trim():'';
       if(!raw)return t('Sem unidade','No unit');
@@ -78,16 +78,17 @@
           h('dd',null,local(attr.value),local(attr.value)!=='—'&&h('span',null,' ',unit(key,attr))));
       })),
       h('dl',{className:'ea-spec-data'},
-        row(t('Ambientes','Habitats'),globalThis.EmaeAmbientes?.list(h,card.scientific_name,en)),
-        row(t('Bioma do catálogo','Catalog biome'),card.primary_biome),
+        !held&&row(t('Ambientes do jogo','Game habitats'),globalThis.EmaeAmbientes?.list(h,card.scientific_name,en)),
+        row(t('Bioma do jogo','Game biome'),card.primary_biome),
         row(t('Família','Family'),card.family),
-        ...(globalThis.EmaeEnciclopedia?.assessments?.(card,en)||
+        ...(held?[]:globalThis.EmaeEnciclopedia?.assessments?.(card,en)||
           [[t('Conservação no catálogo','Catalog conservation status'),conservLabel(card.conservation_status,lang)]]).map(([key,value])=>row(key,value)),
         author&&h('div',null,h('dt',null,t('Fotografia','Photo')),h('dd',{className:'photocred ea-author'},author))),
       !notebook&&ATTR_ORDER.some(k=>values[k])&&h('p',{className:'ea-spec-note'},
         t('Os valores são sorteados para a carta e não medem o animal da foto. A raridade não indica o risco de extinção da espécie.',
           'The card draw does not measure the animal in the photo. Card rarity does not indicate the species’ extinction risk.')),
-      !notebook&&globalThis.EmaeBiometria?.version==='rc04.1'&&h(EmaeBiometria.Panel,{row:card,en}),
+      review&&h(review.Panel,{row:card,en}),
+      !held&&!notebook&&globalThis.EmaeBiometria?.version==='rc04.1'&&h(EmaeBiometria.Panel,{row:card,en}),
       h('details',{className:'ea-spec-edition'},
         h('summary',null,t('Detalhes da carta','Card details')),
         h('dl',{className:'ea-spec-data'},
@@ -280,7 +281,7 @@
             (!photo||hasPhoto)&&action('zoom',null,()=>changeZoom(!zoom),{ref:zoomButton,'aria-label':zoom?minimize:magnify,title:zoom?minimize:magnify,'aria-pressed':zoom})),
           !photo&&!back&&window.WildLensCards&&h(WildLensCards.Inspector,{card,scene,lang})),
         h('section',{className:'ea-spec-info',hidden:zoom},
-          h('h2',{id},card.common_name),card.scientific_name&&h('em',null,card.scientific_name),
+          h('h2',{id},globalThis.EmaeRC03?.popular(card)||card.common_name),card.scientific_name&&!globalThis.EmaeRC03?.held(card)&&h('em',null,globalThis.EmaeRC03?.scientific(card,lang==='en')||card.scientific_name),
           card.alt_art&&h('span',{className:'ea-spec-alt'},t('Arte alternativa','Alternate art')),
           manage&&(protection?.controls([card.card_id],busy)??h('p',{role:'alert'},t('Proteção indisponível','Protection unavailable'))),
           h(Facts,{card,notebook,lang,t}),
