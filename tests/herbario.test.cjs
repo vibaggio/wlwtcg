@@ -51,7 +51,7 @@ test('browser checks photo clipping and print geometry with and without coating'
   const folder=mkdtempSync(path.join(tmpdir(),'herbario-'));
   try{
     const file=path.join(folder,'test.html');
-    const styles=['card-studio.css','equilibrio/frente.css','emae/acervo-equilibrio.css'].map(read).join('\n');
+    const styles=['card-studio.css','equilibrio/frente.css','emae/acervo-equilibrio.css','equilibrio/herbario-arte.css'].map(read).join('\n');
     const script=`
     const root=document.querySelector('main'), coat=document.querySelector('#coat');
     function h(tag,p,...children){
@@ -105,6 +105,7 @@ test('Herbário is the presentation default, never an issued frame or a change o
   assert.equal(face.visualModel({frame_key:'legacy',minted_at:null}),'legacy');
   for(const file of ['index.html','equilibrio/index.html']){
     const page=read(file);
+    assert.match(page,/herbario-arte\.css\?v=/);
     assert.match(page,/gravuras\.js\?v=herbario2/);
     assert.match(page,/herbario\.css\?v=[^"]*herbario2/);
   }
@@ -117,6 +118,7 @@ test('Herbário is the presentation default, never an issued frame or a change o
     assert.equal(face.issuedIndex(card),f);
     assert.equal(face.visualModel(card),original?'legacy':'herbario');
     assert.equal(el.props['data-model'],face.visualModel(card));
+    assert.equal(el.props.className.split(' ').includes('eq-herbario'),f===0);
     assert.equal(el.props['data-frame'],frame);
     assert.equal(el.props['data-style'],format);
     const photo=el.children.find(c=>c?.props?.className==='eq-photo');

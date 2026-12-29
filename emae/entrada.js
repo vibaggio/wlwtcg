@@ -17,7 +17,7 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=a08-4-conservacao-2-contas1-semente1-creditos2-rios1';
+   css.href='emae/entrada.css?v=a08-4-conservacao-2-contas1-semente1-creditos2-rios1-arte1';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
@@ -280,7 +280,6 @@ const photos={
 };
 const album=['anta','gato','ave','furao','gaviao','carcara','ema','jiboia','graxaim'];
 const sample=['gato','anta','ave','jiboia','carcara'];
-const palette={'Amazônia':'#164539','Mata Atlântica':'#68492c','Pantanal':'#1e4d59','Cerrado':'#70472d','Pampa':'#4d5030'};
 function photo(k,full=false){
  const entry=photos[k];
  if(!entry){
@@ -296,11 +295,12 @@ function photo(k,full=false){
 }
 function card(k){
  const idx=album.indexOf(k),c=especies[idx],name=t(c.pt,c.en);
- return `<span class="card" style="--frame:${palette[c.biome]};--n:${Math.min(10.1,150/name.length)}cqw">
-  <span class="mast"><span class="word">Ema'ẽ</span><i>${biomeLabel(c.biome)}</i></span>${photo(k)}
-  <span class="data"><strong class="species">${name}</strong><i class="sciname">${c.latin}</i>
-  <span class="attributes">${stat(idx).map(([label,value,unit])=>`<span><small>${label}</small><b>${value} ${unit}</b></span>`).join('')}</span></span>
-  <span class="by">${c.author}</span></span>`;
+ return `<span class="card" data-model="herbario" style="--n:${Math.min(8.2,147/name.length)}cqw">
+  <span class="mast">${biomeLabel(c.biome)}</span>${photo(k)}
+  <span class="data"><strong class="species">${name}</strong>
+   <span class="taxonomy"><i class="sciname">${c.latin}</i><b>${c.family}</b><span>${status(c)[0]}</span></span>
+   <span class="attributes">${stat(idx).map(([label,value,unit])=>`<span><small>${label}</small><b>${value}</b>${unit}</span>`).join('')}</span>
+  </span><span class="signature"><span class="word">Ema'ẽ</span><span class="by">${c.author}</span></span></span>`;
 }
 function back(k){
  const {art='reserva',label='Guardiãs da mata'}=photos[k]||{};

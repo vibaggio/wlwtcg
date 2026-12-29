@@ -82,8 +82,9 @@ const EmaeFrenteEQ=(()=>{
   return (value||'').split(',')[0].trim().replace('Atlantica','Atlântica').replace('Amazonia','Amazônia')
  }
  function print(h,c,opt={}){
-  const {en=false,frame='atlas',copy,signal,meta={},props={},enlarge,board=false}=opt
+  const {en=false,frame=c.kind==='fauna'?'legacy':'atlas',copy,signal,meta={},props={},enlarge,board=false}=opt
   const fauna=c.kind==='fauna',name=meta.name||c.name,latin=meta.latin||c.latin
+  const herbarium=fauna&&frame==='legacy'&&!opt.original
   const skin=meta.format||'common_frame'
   const full=skin==='full_art'||skin==='holo_full_art'
   const foil=skin==='holographic'||skin==='holo_full_art'
@@ -99,7 +100,7 @@ const EmaeFrenteEQ=(()=>{
    meta.status&&h('span',{className:'eq-status',role:'img','aria-label':'IUCN '+(meta.statusLabel||meta.status),key:3},meta.status)
   ]:h('span',{className:'eq-type'},h('b',null,kinds[c.kind]),en?' · Support':' · Apoio')
   return h(board?'span':fauna?'div':'article',{...props,
-   className:['eq-print',fauna&&!board?'tcard cs-'+frame:fauna?'eq-wild':'eq-support',props.className].filter(Boolean).join(' '),
+   className:['eq-print',herbarium&&'eq-herbario',fauna&&!board?'tcard cs-'+frame:fauna?'eq-wild':'eq-support',props.className].filter(Boolean).join(' '),
    'data-model':opt.original?'legacy':defaultModel,'data-frame':frame,'data-style':skin,'data-edition':opt.original?'original':undefined,
    'data-biome':opt.original?biome(meta.biome):undefined,'data-kind':c.kind,'data-eq':c.id,
    'data-short':String(c.effect.length<75),'aria-label':board||fauna?undefined:kinds[c.kind]+' · '+name},
@@ -110,6 +111,7 @@ const EmaeFrenteEQ=(()=>{
     src&&h(globalThis.EmaeMedia?.Card||'img',{key:src,src,alt,loading:'lazy',decoding:'async',referrerPolicy:'no-referrer',
      style:{objectPosition:meta.position||'50% 50%'},onError:opt.imageError}),
     opt.foil||(foil&&h('span',{className:'eq-glint','aria-hidden':true}))),
+   herbarium&&meta.biome&&h('span',{className:'eq-biome'},biome(meta.biome)),
    fauna&&globalThis.EmaeAmbientes?.badge(h,c.latin,en),
    h('span',{className:'eq-trim','aria-hidden':true},opt.engraving,
     opt.emblem&&h('span',{className:'eq-emblem'},opt.emblem)),

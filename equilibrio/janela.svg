@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 447" preserveAspectRatio="none">
+ <g fill="none" stroke="#f3d79b" stroke-width="1.5">
+  <path id="canto" d="M23 72Q26 57 33 50Q32 28 55 32L71 23M29 29L49 49Q30 47 29 29Q47 30 49 49"/>
+  <use href="#canto" transform="translate(630 0) scale(-1 1)"/>
+  <use href="#canto" transform="translate(0 447) scale(1 -1)"/>
+  <use href="#canto" transform="translate(630 447) scale(-1 -1)"/>
+ </g>
+</svg>

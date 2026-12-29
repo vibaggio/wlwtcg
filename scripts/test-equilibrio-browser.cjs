@@ -90,7 +90,7 @@ module.exports=async function testEquilibrio(browser){
   await q('#mineOnly').uncheck();
   assert.equal(await q('#pool .eq-print[data-edition=original]').count(),0);
   assert.equal(await q('#pool .eq-support:not([data-style=common_frame])').count(),0);
-  assert.equal(await q('#pool [data-id="43"] .eq-print[data-frame=atlas][data-style=common_frame]').count(),1);
+  assert.equal(await q('#pool [data-id="43"] .eq-print.eq-herbario[data-model=herbario][data-frame=legacy][data-style=common_frame]').count(),1);
   await q('#mineOnly').check();
   assert.equal(await q(owned).count(),1);
   await q('#area').selectOption('cerrado');
@@ -111,7 +111,7 @@ module.exports=async function testEquilibrio(browser){
   await q('#setup').tap();await q('#mineOnly').uncheck();await q('#cancel').tap();
   await q('#demoHospital').tap();
   await q('#lockHand').tap();
-  assert.equal(await q('#hand [data-id="43"] .eq-print[data-frame=atlas][data-style=common_frame]').count(),1);
+  assert.equal(await q('#hand [data-id="43"] .eq-print.eq-herbario[data-model=herbario][data-frame=legacy][data-style=common_frame]').count(),1);
   for(const [j,id] of [43,91,78,43,68,93].entries()){
    await q('#hand [data-id="'+id+'"]').tap();
    assert.equal(await q('#special .eq-effect').innerText(),await q('#hand [data-id="'+id+'"] .eq-effect').innerText());
