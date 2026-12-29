@@ -17,7 +17,9 @@ const from=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i+a.length);assert.ok(
 const icons=from('const atlasIcons={','function AtlasNav(');
 const welcome=from('function WelcomeDialog(','function Main(');
 const contact=from('function GameContact(','const atlasIcons=');
-const game=from('function JogarTab(','\nfunction usePublishedNews(');
+const game=from('async function emaeSessionMatches(','async function encyclopediaCatalog(')
+ +from('function useMatchOwner(','function WeeklyFieldCase(')
+ +from('function JogarTab(','\nfunction usePublishedNews(');
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -45,8 +47,9 @@ const game=from('function JogarTab(','\nfunction usePublishedNews(');
    ${welcome}
    ${contact}
    ${game}
-   const cards=Array.from({length:5},(_,index)=>({card_id:'card-'+index,common_name:'Espécie '+index,attributes:{}}));
-   const db={from:()=>({select:()=>({order:()=>Promise.resolve({data:cards})})})};
+   const cards=Array.from({length:5},(_,index)=>({card_id:'card-'+index,owner_id:'qa',common_name:'Espécie '+index,attributes:{}}));
+   const db={auth:{getSession:async()=>({data:{session:{user:{id:'qa'}}}})},
+     from:()=>({select:()=>({order:()=>Promise.resolve({data:cards})})})};
    const biomeOptions=()=>[],filterCards=items=>items;
    function SelectedRow({ids}){return h('div',{className:'selected-row'},ids.length+' / 5')}
    function FilterBar(){return h('div',{className:'test-filter-bar'})}
