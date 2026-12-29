@@ -74,7 +74,7 @@
 
 /* No celular, o atalho ocupa espaço ao lado do perfil fixo e deixa a grade livre. */
 @media(max-width:850px){
- #root .wl-book:has(.wl-collection-top) .ea-nav-head{padding-right:64px}
+ #root .wl-book .ea-nav-head:has(.wl-collection-top){padding-right:64px}
  #root .wl-book button.wl-collection-top{top:8px;right:12px!important;bottom:auto!important}
 }
 

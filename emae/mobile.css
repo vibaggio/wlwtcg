@@ -238,7 +238,7 @@ html:has(.wl-book[data-handheld=true]) {
 }
 
 /* A seta só aparece ao rolar a coleção. A marca e o avatar ficam nas extremidades. */
-#root .wl-book[data-handheld=true]:has(.ea-up-slot) .ea-nav-head {
+#root .wl-book[data-handheld=true] .ea-nav-head:has(> .ea-up-slot) {
   padding-right:clamp(10px,3.5vw,20px);
   & .ea-up-slot {order:1; width:44px; height:44px; flex:none; margin-left:auto}
   & .ea-player {order:2; flex:0 1 232px}
@@ -246,7 +246,7 @@ html:has(.wl-book[data-handheld=true]) {
     background:var(--ea-tint); color:var(--ea-ink)}
 }
 @media(max-width:400px){
-  #root .wl-book[data-handheld=true]:has(.ea-up-slot) .ea-nav-head {
+  #root .wl-book[data-handheld=true] .ea-nav-head:has(> .ea-up-slot) {
     gap:4px;
     & .ea-player {gap:3px}
     & .ea-player .ea-balances {padding-inline:4px}
