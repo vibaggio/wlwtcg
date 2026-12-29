@@ -133,6 +133,7 @@
       current?h('p',{className:'ex-note'},t('A categoria impressa pode corresponder a uma edição anterior.','The printed category may reflect an earlier edition.')):
       status&&h('p',{className:'ex-note'},t('O catálogo não informa a fonte, o ano ou a abrangência desta avaliação.',
         'The catalog gives no source, year or geographic scope for this assessment.')),
+      globalThis.EmaeBiometria?.version==='rc04.1'&&h(EmaeBiometria.Panel,{row,en,catalog:true}),
       h(Ecology,{row,en}));
   }
   const number=v=>(typeof v==='number'||/^\d+(\.\d+)?$/.test(text(v)))&&Number.isFinite(Number(v))&&Number(v)>=0;
@@ -153,7 +154,7 @@
       h('h3',null,icon(cards),t('Neste jogo','In this game')),
       h('p',null,t('Cada carta recebe valores de jogo. Eles não são medidas do animal fotografado.',
         'Each card receives game values. They are not measurements of the animal in the photo.')),
-      ranges.length>0&&h(React.Fragment,null,h('h4',null,t('Faixas das cartas','Card ranges')),facts(ranges)),
+      ranges.length>0&&h(React.Fragment,null,h('h4',null,t('Valor da carta · faixas de sorteio','Card value · draw ranges')),facts(ranges)),
       h('details',null,h('summary',null,t('Minha coleção','My collection')),
         h('h4',null,t('Cartas por raridade','Cards by rarity')),
         h('p',{className:'ex-note'},t('A raridade da carta não indica o risco de extinção da espécie.',
