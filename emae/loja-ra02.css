@@ -108,7 +108,7 @@
   }
   & .fs-preview .fs-person {height:72%!important;width:auto!important;max-height:none;bottom:10%}
   & .fs-preview .fs-shadow {bottom:9%}
-  & .fs-preview .fs-scene {top:calc(50% - 22px);bottom:auto;left:8px;width:44px;height:44px}
+  & .fs-preview .fs-scene {top:max(56px,50% - 22px);bottom:auto;left:8px;width:44px;height:44px}
   & .fs-preview .fs-scene+.fs-scene {left:auto;right:8px}
   & .fs-preview .fs-scene-name {top:8px;left:8px;font-size:.75rem;max-width:calc(100% - 100px)}
   & .fs-preview .fs-controls {width:100%;min-width:0;grid-area:auto;gap:8px}
