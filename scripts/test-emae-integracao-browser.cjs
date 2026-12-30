@@ -128,9 +128,103 @@ async function check(browser,width,en){
  assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
  await page.close();
 }
+// Impõe a ordem das respostas sem depender da velocidade da máquina.
+async function delayedReads(browser){
+ const page=await browser.newPage({viewport:{width:360,height:740},hasTouch:true,reducedMotion:'reduce'});
+ const errors=[],writes=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ page.setDefaultTimeout(6500);
+ await page.addInitScript(()=>localStorage.setItem('wl_app_welcome_v1_fixture','seen'));
+ await routeApp(page,writes,()=>{
+   const client=window.supabase.createClient(),rpc=client.rpc;
+   const pending=window.pendingReads={};
+   let refresh=0;
+   client.rpc=async(name,args)=>{
+     const reply=await rpc(name,args);
+     if(name==='app_missions_status'){
+       if(++refresh===1)await new Promise(resolve=>pending.old=resolve);
+       else reply.data[0].claimed=true;
+     }
+     if(name==='app_shop_offer'||name==='app_my_summary'||name==='app_my_progress'){
+       await new Promise(resolve=>pending[name]=resolve);
+       if(name==='app_my_progress')return {data:[{species_id:'s0',owned_count:2}]};
+     }
+     return reply;
+   };
+ });
+ const q=s=>page.locator(s);
+ await page.goto(origin);
+ await page.waitForFunction(()=>!!pendingReads.old&&!!pendingReads.app_shop_offer);
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ const daily=q('.today-activities-panel');
+ await daily.getByText('Resgatada',{exact:true}).first().waitFor();
+ await page.evaluate(async()=>{
+   pendingReads.old();pendingReads.app_shop_offer();
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ });
+ assert.match(await daily.innerText(),/Resgatada/);
+ assert.equal(await daily.getByRole('button',{name:'Resgatar',exact:true}).count(),0);
+
+ await q('.ea-tabs [data-group=colecao]').click();
+ await page.waitForFunction(()=>!!pendingReads.app_my_summary);
+ await q('.wl-collection-cards [role=button]').first().click();
+ await q('dialog.ea-specimen[open]').waitFor();
+ await page.evaluate(()=>pendingReads.app_my_summary());
+ await page.keyboard.press('Escape');
+ await q('.ea-segments [data-to=especies]').click();
+ await page.waitForFunction(()=>!!pendingReads.app_my_progress);
+ const rows=q('.wl-species-summary');
+ await rows.first().click();
+ assert.equal(await q('.wl-species-owned').count(),0);
+ await page.evaluate(()=>pendingReads.app_my_progress());
+ await rows.first().getByText('2 cartas',{exact:true}).waitFor();
+ const next=rows.nth(6);
+ await next.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await next.tap();
+ assert.equal(await next.getAttribute('aria-expanded'),'true');
+ assert.ok(await next.evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+ }));
+ await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+ await q('.ea-tabs [data-group=mais]').tap();
+ await q('.ea-hub [data-to=jornada]').first().tap();
+ await q('main[data-view=jornada]').waitFor();
+ await q('.ea-tabs [data-group=mais]').tap();
+ assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
+ await page.close();
+}
+
+async function slowShop(browser){
+ const page=await browser.newPage({viewport:{width:320,height:740},hasTouch:true});
+ page.setDefaultTimeout(6500);
+ await routeApp(page,[],()=>{
+   window.supabase.createClient().auth.getSession=async()=>({data:{session:null}});
+ });
+ let release;
+ const gate=new Promise(resolve=>release=resolve);
+ await page.route('**/emae/loja-ra02.js*',async route=>{await gate;await route.fallback()});
+ try{
+   await page.goto(origin,{waitUntil:'commit'});
+   const login=page.locator('header .login[data-act=login]').first();
+   await login.waitFor();
+   await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+   for(const control of [login,page.locator('header #menu').first()]){
+     assert.ok(await control.evaluate(el=>{
+       const r=el.getBoundingClientRect();
+       return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;
+     }));
+   }
+   await login.tap();
+   await page.locator('input[type=password]').first().waitFor();
+ }finally{release();await page.close()}
+}
+
 (async()=>{
  const browser=await chromium.launch();
  try{
+   await delayedReads(browser);
+   await slowShop(browser);
    for(const width of [390,1366,320,360,768,850,851,1024])await check(browser,width,[360,768,851,1366].includes(width));
    console.log('PASS Coleção, carta, Enciclopédia e meta em Hoje, oito larguras, PT/EN, teclado, toque, falha e saída durante a leitura');
  }finally{await browser.close()}

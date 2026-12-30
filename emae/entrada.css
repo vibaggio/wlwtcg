@@ -492,3 +492,15 @@ dialog.river-book{width:min(36rem,94vw);overflow-wrap:anywhere;--pad:clamp(1rem,
 .river-book li strong{display:block;color:var(--green)}
 .river-shop p{padding-bottom:.7rem}
 .river-shop li{margin-bottom:.55rem}
+
+/* Reserva uma segunda linha para os controles quando a fonte cresce. */
+@media(max-width:1000px){
+ header{container-type:inline-size}
+ @container (max-width:19.8rem){
+  .bar{flex-wrap:wrap;gap:8px;padding-block:12px}
+  .bar .brand{flex-basis:100%;font-size:min(2.05rem,16vw)}
+  .bar .login{padding:.3em .75em;min-height:44px;gap:.35em}
+  .bar #menu{width:max(44px,1.8rem);height:max(44px,1.8rem)}
+  .bar nav{min-width:min(15rem,89vw);right:5.5vw;top:100%;padding-inline:.6rem}
+ }
+}

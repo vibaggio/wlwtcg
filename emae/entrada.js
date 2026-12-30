@@ -17,7 +17,7 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=a08-4-conservacao-2-contas1-semente1-creditos2-rios1-arte1';
+   css.href='emae/entrada.css?v=a08-4-conservacao-2-contas1-semente1-creditos2-rios1-arte1-leitura1';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
