@@ -282,8 +282,8 @@
   },
   "5e3bd1fa-1f34-4b27-84c2-c0427b690230": {
     "name": "Chrysocyon brachyurus",
-    "pt": "O Cerrado é o principal núcleo brasileiro. O lobo-guará também ocorre no leste do Pantanal e em campos do Sul. Campos sulinos não equivalem a todo o Pampa.",
-    "en": "The Cerrado is the Brazilian stronghold. Maned wolves also occur in the eastern Pantanal and southern grasslands. Southern grasslands are not synonymous with the whole Pampa.",
+    "pt": "O Cerrado é o principal núcleo brasileiro do lobo-guará. Há registros no leste do Pantanal e nos campos do Sul, inclusive em formações abertas do domínio da Mata Atlântica.",
+    "en": "The Cerrado is the maned wolf’s main stronghold in Brazil. Records also come from the eastern Pantanal and southern grasslands, including open habitats in the Atlantic Forest region.",
     "refs": [
       [
         "ICMBio · Canídeos",
@@ -379,8 +379,8 @@
   },
   "fd1d9520-72f6-4e90-8f86-02e5cecbb1fd": {
     "name": "Didelphis marsupialis",
-    "pt": "O texto da avaliação do ICMBio cita Amazônia, Cerrado e Caatinga. Registros antigos do Sudeste publicados como Didelphis marsupialis podem corresponder a Didelphis aurita.",
-    "en": "The ICMBio assessment discusses the Amazon, Cerrado and Caatinga. Older southeastern records published as Didelphis marsupialis may refer to Didelphis aurita.",
+    "pt": "A ficha do ICMBio lista Amazônia e Cerrado no quadro de biomas e também cita a Caatinga no texto. Registros antigos do Sudeste atribuídos a Didelphis marsupialis podem corresponder a Didelphis aurita.",
+    "en": "The ICMBio assessment lists the Amazon and Cerrado in its biome table and also mentions the Caatinga in the text. Earlier records of Didelphis marsupialis in southeastern Brazil may refer to Didelphis aurita.",
     "refs": [
       [
         "ICMBio · SALVE",
@@ -606,12 +606,16 @@
   },
   "b9575b9e-733f-4a45-b8bd-7557220b6450": {
     "name": "Nasua nasua",
-    "pt": "O quati tem ampla distribuição no Brasil. Há estudos de populações no Pantanal, onde o uso do ambiente varia conforme os recursos disponíveis.",
-    "en": "The South American coati is widespread in Brazil. Researchers have studied populations in the Pantanal, where habitat use varies with resource availability.",
+    "pt": "Na Caatinga, pesquisadores registraram o quati por observação direta e armadilhas fotográficas no Boqueirão da Onça, na Bahia. No Pantanal, o uso do ambiente varia conforme os recursos disponíveis.",
+    "en": "In the Caatinga, researchers recorded South American coatis through direct sightings and camera traps in Boqueirão da Onça, Bahia. In the Pantanal, habitat use varies with resource availability.",
     "refs": [
       [
         "Zoológico de Brasília",
         "https://www.zoo.df.gov.br/quati"
+      ],
+      [
+        "Campos et al. · 2019",
+        "https://revistas.usp.br/paz/article/download/150168/151914/341669#page=5"
       ],
       [
         "PubMed · 26611974",
@@ -685,8 +689,8 @@
   },
   "fe170854-2842-42a5-bcb1-cc38c2242147": {
     "name": "Ramphastos toco",
-    "pt": "O tucano-toco ocorre no Cerrado e no Pantanal. Foi registrado no Parque Nacional de Brasília e na fazenda Nhumirim, na Nhecolândia.",
-    "en": "The toco toucan occurs in the Cerrado and Pantanal. It has been recorded in Brasília National Park and at Nhumirim in the Nhecolândia region.",
+    "pt": "Além do Cerrado e do Pantanal, há registros do tucano-toco na Mata Atlântica. Em Minas Gerais, o plano de manejo da Floresta Nacional de Ritápolis cita a espécie em bordas e matas.",
+    "en": "The toco toucan has been recorded in the Atlantic Forest as well as the Cerrado and Pantanal. In Minas Gerais, the management plan for Ritápolis National Forest lists it in forest edges and woodland.",
     "refs": [
       [
         "ICMBio · Parque Nacional de Brasília",
@@ -695,13 +699,21 @@
       [
         "Embrapa · Nhumirim",
         "https://www.infoteca.cnptia.embrapa.br/bitstream/doc/784002/1/DOC81.pdf#page=23"
+      ],
+      [
+        "ICMBio · Flona de Ritápolis",
+        "https://www.gov.br/icmbio/pt-br/assuntos/unidade-de-conservacao/unidades-de-biomas/mata-atlantica/lista-de-ucs/flona-de-ritapolis"
+      ],
+      [
+        "ICMBio · Ritápolis, quadro 7.2",
+        "https://www.gov.br/icmbio/pt-br/assuntos/unidade-de-conservacao/unidades-de-biomas/mata-atlantica/lista-de-ucs/flona-de-ritapolis/arquivos/pm_flona_ritapolis_planejamentoplano2.pdf#page=133"
       ]
     ]
   },
   "a884369a-358c-4023-8613-b8d8d64c82bd": {
     "name": "Rhea americana",
-    "pt": "A ema utiliza ambientes abertos no Cerrado e em outras regiões brasileiras, entre elas os campos do Sul.",
-    "en": "The greater rhea uses open habitats in the Cerrado and in other Brazilian regions, including southern grasslands.",
+    "pt": "A ema utiliza ambientes abertos. Além do Cerrado, há registros nos campos do Sul, tanto no Pampa quanto nos campos do domínio da Mata Atlântica.",
+    "en": "Greater rheas use open habitats. In addition to the Cerrado, records include southern grasslands in both the Pampa and the Atlantic Forest region.",
     "refs": [
       [
         "Museu do Cerrado",
@@ -739,9 +751,13 @@
   },
   "af422544-2394-4a87-958b-a0db638c78f0": {
     "name": "Sylvilagus brasiliensis",
-    "pt": "Tapiti é o nome dado a diferentes coelhos do gênero Sylvilagus. Em sentido estrito, S. brasiliensis tem distribuição proposta na Mata Atlântica ao norte do rio São Francisco, no Centro de Endemismo de Pernambuco. No Pantanal, há autores que usam o nome em sentido amplo.",
-    "en": "Tapeti is a common name for several Sylvilagus rabbits. A narrow treatment restricts S. brasiliensis to the Pernambuco Endemism Centre in the Atlantic Forest north of the São Francisco River. Some authors use the name more broadly in the Pantanal.",
+    "pt": "A carta usa o nome tapiti, mas a identificação das fotos exige comparação com a lebre-europeia (Lepus europaeus). A lebre tem orelhas mais longas, de pontas pretas, e patas traseiras mais compridas que as dos tapitis (Sylvilagus).",
+    "en": "The card uses the name tapeti, but the photographs need to be checked against the European hare (Lepus europaeus). Its ears are longer with black tips, and its hind feet are longer than those of cottontails (Sylvilagus).",
     "refs": [
+      [
+        "Biotropica · Lepus e Sylvilagus",
+        "https://doi.org/10.1111/btp.13301"
+      ],
       [
         "Cordeiro-Estrela · 2022",
         "https://boletimcn.museu-goeldi.br/bcnaturais/pt_BR/article/view/883"
@@ -751,7 +767,11 @@
         "https://www.mammaldiversity.org/taxon/1001126/"
       ]
     ],
-    "hold": true
+    "hold": true,
+    "scope": [
+      "Em sentido estrito, a distribuição proposta para S. brasiliensis se restringe ao Centro de Endemismo de Pernambuco, na Mata Atlântica ao norte do rio São Francisco. No Pantanal, há autores que usam o nome em sentido amplo.",
+      "Under a narrow definition, the proposed range of S. brasiliensis is restricted to the Pernambuco Endemism Centre in the Atlantic Forest north of the São Francisco River. Some authors use the name more broadly in the Pantanal."
+    ]
   },
   "1776dc0c-d52a-40ef-8fae-b006ff501371": {
     "name": "Tapirus terrestris",
@@ -781,8 +801,8 @@
   },
   "8ce29a8b-0579-41a6-af7d-bc93eb403fce": {
     "name": "Thrichomys inermis",
-    "pt": "Na Caatinga, o nome punaré pode indicar diferentes roedores do gênero Thrichomys. Pesquisadores distinguiram T. inermis de T. aff. laurentius com base no crânio e em dados genéticos. A foto e o bioma, por si sós, não permitem essa distinção.",
-    "en": "In the Caatinga, several Thrichomys rodents are called punaré. Researchers distinguished T. inermis from T. aff. laurentius using skull features and genetic evidence. The photograph and biome alone cannot establish the species.",
+    "pt": "Na Caatinga, diferentes roedores do gênero Thrichomys são chamados de punaré. Para distinguir T. inermis de T. aff. laurentius, pesquisadores compararam crânios e dados genéticos. A foto não mostra os caracteres cranianos usados nessa comparação.",
+    "en": "Several Thrichomys rodents in the Caatinga are known as punaré. Researchers compared skulls and genetic data to distinguish T. inermis from T. aff. laurentius. The photograph does not show the skull features used in that comparison.",
     "refs": [
       [
         "Journal of Mammalian Evolution · 2025",
@@ -841,6 +861,7 @@
         t('Fontes e alcance da informação','Sources and scope')),
         h('p',null,t('Esta síntese destaca registros selecionados. Os biomas do jogo organizam as cartas e podem diferir da distribuição natural.',
         'This summary highlights selected records. Game biomes organise cards and can differ from natural ranges.')),
+        data.scope&&h('p',null,t(...data.scope)),
         data.refs.map(([label,url])=>h('a',{key:url,href:url,target:'_blank',rel:'noopener noreferrer',referrerPolicy:'no-referrer',
           style:{display:'block',color:'inherit',paddingBlock:10,minHeight:44,textDecoration:'underline',whiteSpace:'normal',overflowWrap:'anywhere'}},label))));
   }
@@ -883,18 +904,22 @@
     return h('span',{className:'photocred',key:item.id},item.credit||
       (en?'Credit unavailable':'Crédito não informado'));
   }
+  function photoLabel(row,en){
+    const name=EmaeRC03.popular(row);
+    return EmaeRC03.held(row)?name+' · '+EmaeRC03.scientific(row,en):name;
+  }
   function Viewer({item,row,en,close,trigger}){
-    const dialog=useRef();
+    const dialog=useRef(),name=photoLabel(row,en);
     useLayoutEffect(()=>{
       const el=dialog.current;
       el.showModal();
       return ()=>{el.close();if(trigger?.isConnected)trigger.focus({preventScroll:true})};
     },[]);
-    return h('dialog',{ref:dialog,className:'wl-seal-popup ex-viewer','aria-label':EmaeRC03.popular(row),
+    return h('dialog',{ref:dialog,className:'wl-seal-popup ex-viewer','aria-label':name,
       onCancel:e=>{e.preventDefault();close()},onClick:e=>{if(e.target===dialog.current)close()}},
       button(en?'Close':'Fechar',{onClick:close}),
-      h('figure',null,h(ImageView,{item,name:EmaeRC03.popular(row),en,full:true}),
-        h('figcaption',null,h('b',null,EmaeRC03.popular(row)),h(Credit,{item,en}))));
+      h('figure',null,h(ImageView,{item,name,en,full:true}),
+        h('figcaption',null,h('b',null,name),h(Credit,{item,en}))));
   }
   function Thumbnail({item,index}){
     const [broken,fail]=useState(false);
@@ -906,13 +931,14 @@
     const [selected,set]=useState(null),[trigger,open]=useState(null);
     const index=list.findIndex(p=>p.src&&p.id===selected);
     const active=index>=0?index:list.findIndex(p=>p.src);
-    const item=list[active],name=EmaeRC03.popular(row);
+    const item=list[active],name=photoLabel(row,en);
     const available=list.filter(p=>p.src);
     const position=new Map(available.map((p,i)=>[p,i+1]));
     const unknown=t('Fotografia ainda não descoberta','Undiscovered photograph');
     const label=t('Fotografias e créditos','Photographs and credits');
     if(row.photoError)return h('p',{role:'status'},t('Fotografias indisponíveis no momento.','Photographs temporarily unavailable.'));
     return h('section',{className:'wl-species-photos ex-gallery','aria-label':label},
+      item&&EmaeRC03.held(row)&&h('strong',null,EmaeRC03.scientific(row,en)),
       !item?h('p',{className:'ex-locked'},h('b',{'aria-hidden':true},'?'),unknown):
       h('figure',null,
         button(h(React.Fragment,null,h(ImageView,{key:item.src,item,name,en}),icon(enlarge)),
@@ -1005,6 +1031,10 @@
       h('p',null,t('Cada carta recebe valores de jogo. Eles não são medidas do animal fotografado.',
         'Each card receives game values. They are not measurements of the animal in the photo.')),
       habitats.length>0&&facts([[t('Biomas do jogo','Game biomes'),habitats.join(' · ')]]),
+      habitats.length>0&&h('p',{className:'ex-note'},EmaeRC03.held(row)?
+        t('Os biomas da carta não identificam a origem da foto.','Card biomes do not identify where the photo was taken.'):
+        t('Esta lista organiza a coleção. Consulte “Na natureza” para saber onde há registros da espécie.',
+          'This list organises the collection. See “In nature” for records of the species.')),
       ranges.length>0&&h(React.Fragment,null,h('h4',null,t('Valor da carta · faixas de sorteio','Card value · draw ranges')),facts(ranges)),
       h('details',null,h('summary',null,t('Minha coleção','My collection')),
         h('h4',null,t('Cartas por raridade','Cards by rarity')),
