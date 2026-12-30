@@ -63,8 +63,6 @@
  & .nh-envelope:first-child {transform:rotate(-11deg) translateX(-24%) scale(.95)}
  & .nh-envelope:only-child {transform:rotate(-6deg)}
  & .nh-envelope img {display:block;width:100%;height:auto;aspect-ratio:560/909}
- & .nh-envelope span {display:grid;place-items:center;position:absolute;inset:25.8% 1% auto;height:15.8%;background:linear-gradient(90deg,#09251e,#204938 14%,#113629 68%,#09251e);color:#ffe0a1;font:700 16cqw/1 var(--ea-serif);letter-spacing:-.06em}
- & .nh-envelope span:before {content:'';position:absolute;inset:1.25cqw 0;border-block:1px solid #f7cd7494}
  & .today-dashboard>.nh-recent {min-width:0;align-self:center}
  & .nh-row {display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between}
  & .nh-row h2 {font:400 clamp(1.45rem,2.1vw,1.95rem)/1.2 var(--ea-serif);color:var(--ea-ink);margin:0}

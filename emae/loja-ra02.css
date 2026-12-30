@@ -77,10 +77,8 @@
 }
 @media (min-width:761px) {
  #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root {
-   & .fs-preview>.fs-postcard {max-height:36vh}
    & .fs-preview>.fs-enlarge {grid-row:3}
    & .fs-preview:has(.fs-enlarge) .fs-controls {grid-row:2}
-   & .fs-preview:has(.el-return) {position:static}
  }
 }
 @media (max-width:760px) {
@@ -94,21 +92,70 @@
  }
 }
 
-/* Em telefones baixos o primeiro item precisa caber acima da barra de navegação.
-   A prévia volta automaticamente assim que o jogador escolhe um item. */
-#root .wl-book main[data-view=loja] .fs-layout .el-fitting {display:none}
-@media (max-width:480px) and (max-height:712px) {
-  #root .wl-book main[data-view=loja] .fs-layout .el-fitting {
-    display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;
-    min-height:44px;padding:6px 14px;border:1px solid var(--ea-line);
-    color:var(--ea-ink);background:var(--ea-tint);font:700 .95rem/1.2 var(--ea-sans)
+/* A cena ocupa a largura do provador. Controles e equipamentos rolam abaixo dela. */
+#root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root {
+  --scene-height:clamp(110px,min(52vw,26dvh),320px);
+  --scene-top:var(--ea-head,64px);
+  & .el-panel {min-width:0}
+  & .el-options {display:none}
+  & .fs-layout .fs-preview {position:static;grid-template-columns:minmax(0,1fr);gap:10px}
+  & .fs-preview .fr-main {grid-template-columns:minmax(0,1fr)}
+  & .fs-preview .fr-preview {width:100%;margin:0;overflow:visible;background:none;color:var(--ea-ink)}
+  & .fs-preview :is(.fs-postcard,.fr-trim) {
+    position:sticky;top:var(--scene-top);z-index:5;isolation:isolate;
+    width:100%;height:var(--scene-height);min-height:0;max-height:none;aspect-ratio:auto;
+    border-radius:14px;box-shadow:0 0 0 6px var(--ea-paper),0 6px 12px #08201d29
   }
-  #root .wl-book main[data-view=loja] .fs-layout .el-fitting[aria-expanded=false]+.fs-preview{display:none}
+  & .fs-preview .fs-person {height:72%!important;width:auto!important;max-height:none;bottom:10%}
+  & .fs-preview .fs-shadow {bottom:9%}
+  & .fs-preview .fs-scene {top:max(56px,50% - 22px);bottom:auto;left:8px;width:44px;height:44px}
+  & .fs-preview .fs-scene+.fs-scene {left:auto;right:8px}
+  & .fs-preview .fs-scene-name {top:8px;left:8px;font-size:.75rem;max-width:calc(100% - 100px)}
+  & .fs-preview .fs-controls {width:100%;min-width:0;grid-area:auto;gap:8px}
+  & .fs-preview .fs-controls .fs-slots {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  & .fs-preview .fs-controls .fs-slot {width:100%;height:52px;padding:6px}
+  & .fs-preview .fr-scene-tools {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));
+    gap:8px;padding:4px;align-items:stretch
+  }
+  & .fs-preview .fr-scene-tools button {min-height:44px;height:auto;padding:8px 5px;line-height:1.25;font-size:.85rem}
+  & .fs-preview .fr-scene-tools span {color:var(--ea-soft);align-self:center}
+  & .fs-preview .fr-identity {background:#10392e;color:#fff8e7;border-radius:12px}
 }
-#root .wl-book main[data-view=loja] .fs-layout .el-panel{min-width:0}
-@media(min-width:851px){
-  #root .wl-book main[data-view=loja] .fs-layout .el-panel{position:sticky;top:74px}
+@media (max-width:760px) {
+  #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root {
+    & .fs-layout {display:block;container:catalog / inline-size}
+    /* A cena permanece fixa até o fim do catálogo. A largura de referência
+       fica no fieldset para a lista não colapsar na troca de categoria. */
+    & .fs-layout :is(.el-panel,.fs-preview,.fr-shop,.fr-main,.fr-preview) {display:contents}
+    & .fs-layout .fs-rack {width:100%;isolation:isolate;container:normal}
+    & .fs-preview :is(.fs-postcard,.fr-trim,.fs-controls,.fs-enlarge,.el-return,.fr-identity,.fr-scene-tools,.fr-story,.fr-again) {
+      margin:0 0 12px;width:100%
+    }
+    & .fs-preview .fr-trim {display:grid;place-items:center}
+    & .fs-preview .el-options {
+      display:block;position:sticky;top:calc(var(--scene-top) + 5px);height:0;z-index:6
+    }
+    & .fs-preview .el-options button {
+      position:absolute;right:6px;top:0;padding:0 8px;min-height:44px;
+      background:#102b23da;color:#fff9e3;font:700 .78rem/1 var(--ea-sans);border:1px solid #ffffff50
+    }
+    & .fs-layout :is(button,.fs-tabs,.fr-story):not(.fs-scene) {
+      scroll-margin-block:calc(var(--scene-height) + 16px) 12px
+    }
+    & .fs-preview .fs-actions {display:flex;gap:6px;flex-wrap:wrap}
+    & .fs-preview .fs-actions>button.fs-icon {width:44px;flex:none}
+    & .fs-preview .fs-actions>button:not(.fs-icon) {flex:1 1 9rem}
+  }
 }
-@media(max-width:480px) and (max-height:712px){
-  #root .wl-book main[data-view=loja] .el-fitting[aria-expanded=true]{margin-bottom:8px;width:100%}
+@media (min-width:761px) {
+  #root .wl-book main[data-view=loja] .wl-cosmetics-shop.fs-root {
+    & .el-panel {
+      position:sticky;top:calc(var(--scene-top) + 8px);overflow:auto;scrollbar-width:thin;
+      max-height:calc(100dvh - var(--scene-top) - var(--ea-foot,0px) - 20px);
+      scroll-padding-block:calc(var(--scene-height) + 12px) 8px
+    }
+    & .fs-layout .el-panel .fs-preview :is(.fs-postcard,.fr-trim) {top:6px}
+    & .fs-preview :is(.fr-shop,.fr-main,.fr-preview) {display:contents}
+  }
 }

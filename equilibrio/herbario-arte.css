@@ -7,24 +7,27 @@
  --panel:#05241fc2;--rim:#0d3029;
 }
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario]:is([data-style=holographic],[data-style=holo_full_art]){
- --sheet:linear-gradient(130deg,#15544b,#052e35 88%);--metal:#b9f1dd;--rule:#ace7df96;--panel:#07262acc
+ --sheet:linear-gradient(130deg,#15544b,#052e35 88%);--metal:#b9f1dd;--rule:#ace7df96;--panel:#07262acc;--rim:#092f33
 }
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] .eq-trim{
- box-shadow:inset 0 0 0 .57cqw var(--metal),inset 0 0 0 1.18cqw var(--rim),
- inset 0 0 0 1.64cqw var(--metal),inset 0 0 0 2.18cqw var(--rim),inset 0 0 0 2.39cqw var(--rule)
+ /* Os filetes contornam a carta inteira, inclusive abaixo da fotografia. */
+ box-shadow:inset 0 0 0 .82cqw var(--metal),inset 0 0 0 1.54cqw var(--rim),
+ inset 0 0 0 1.91cqw var(--metal),inset 0 0 0 2.52cqw var(--rim)
 }
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] .eq-photo{background:transparent}
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario]:is([data-style=common_frame],[data-style=holographic]) .eq-photo :is(img,.eq-placeholder,.cs-foil,.eq-glint){
  position:absolute;inset:3.7cqw;width:92.6cqw;height:63.6cqw;border-radius:.9cqw
 }
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] .eq-photo::after{
- background:url(janela.svg) center/100% 100% no-repeat;
- box-shadow:inset 0 0 0 3.42cqw var(--rim),inset 0 0 0 3.88cqw var(--metal)
+ background:url(janela.svg) center/106.8% 110% no-repeat;
+ inset:3.72cqw;border-radius:1cqw;
+ box-shadow:inset 0 0 0 .36cqw var(--metal)
 }
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario]:is([data-style=full_art],[data-style=holo_full_art]) .eq-photo{
  mask-image:none
 }
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario]:is([data-style=full_art],[data-style=holo_full_art]) .eq-photo::after{
+ inset:0;border-radius:0;
  background:url(folhagem.svg) center/100% 100% no-repeat,linear-gradient(transparent 69%,#062922e8);
  box-shadow:none
 }
@@ -39,7 +42,7 @@
  content:"";flex:1 1 0;min-width:0;height:6cqw;background:url(ramo.svg) left center/contain no-repeat
 }
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] .eq-title::after{transform:scaleX(-1)}
-:is(#root,body) .eq-print.eq-herbario[data-model=herbario]:is([data-style=holographic],[data-style=holo_full_art]) :is(.eq-photo,.eq-title)::after,
+:is(#root,body) .eq-print.eq-herbario[data-model=herbario]:is([data-style=holographic],[data-style=holo_full_art]) .eq-title::after,
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario]:is([data-style=holographic],[data-style=holo_full_art]) .eq-title::before{
  filter:hue-rotate(117deg) saturate(.68)
 }
@@ -56,14 +59,14 @@
  top:7.2cqw;left:7.2cqw
 }
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] .eq-status{color:var(--metal)}
-:is(#root,body) .eq-print.eq-herbario[data-model=herbario] .ea-trump{border:0}
+:is(#root,body) .eq-print.eq-herbario[data-model=herbario] .ea-trump{border:0;bottom:9.85cqw}
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] :is(.ea-trump-values,.eq-stats){
  background:var(--panel);box-shadow:0 0 0 .32cqw var(--rule);border-radius:2cqw
 }
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] .ea-trump-values{padding:1.6cqw 0}
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] .ea-stat-label svg{color:var(--metal)}
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] .eq-stamp{
- padding-bottom:1.6cqw;box-shadow:none
+ padding-bottom:2.35cqw;box-shadow:none
 }
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] .eq-stamp::before{
  content:"";position:absolute;left:5%;width:90%;height:.29cqw;top:-.47cqw;background:var(--rule)
@@ -74,5 +77,5 @@
 }
 /* A série permanece acima do filete interno mesmo na miniatura. */
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] .ea-series-mark{bottom:2.65cqw}
-:is(#root,body) .eq-print.eq-herbario[data-model=herbario] .eq-number{line-height:.95}
+:is(#root,body) .eq-print.eq-herbario[data-model=herbario] .eq-number{line-height:.95;gap:.1cqw}
 :is(#root,body) .eq-print.eq-herbario[data-model=herbario] .ea-fill{background:var(--metal)}
