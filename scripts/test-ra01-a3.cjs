@@ -112,10 +112,14 @@ async function home(browser,lang,theme,mode){
   assert.equal(await q('.overlay:visible').count(),0);
  }
  if(!baseline){
-  assert.equal(await q('.nh-go').count(),['active','new','regular'].includes(mode)?1:0);
+  assert.equal(await q('.nh-go').count(),mode==='offline'?0:1);
   if(mode!=='active')await q('.nh-quiet').waitFor();
   if(mode==='offline')assert.equal(await q('.nh-pending [aria-haspopup]').count(),0);
-  if(mode==='closed')assert.match(await q('.nh-stock').innerText(),/meia-noite|midnight/);
+  if(mode==='closed'){
+   assert.match(await q('.nh-packs').innerText(),/meia-noite|midnight/);
+   assert.equal(await q('.nh-go').innerText(),lang==='pt'?'Ver pacotes':'See packs');
+   assert.equal(await q('.nh-price').count(),0);
+  }
  }
  await q('html[data-theme='+theme+']').waitFor();
  await q('.ea-tabs [data-group=hoje]').getByText(lang==='pt'?'Início':'Home',{exact:true}).waitFor();

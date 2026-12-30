@@ -74,18 +74,38 @@ window.EmaeInicio=(()=>{
     {'aria-haspopup':'dialog',disabled:busy&&!banner}),
    h(Invite,{en,onNavigate,active:live}))
  }
- function Packs({en,onNavigate,stock,pending}){
+ function Packs({en,onNavigate,stock,pending,allowBuy}){
   const t=copy(en),n=(stock?.daily||0)+(stock?.bonus||0);
   const pack=i=>h('span',{className:'nh-envelope',key:i},h('img',{src:'brand/packs/arara-fechado-v1.webp',alt:'',width:560,height:909}),h(JournalMark,{className:'ea-pack-band'}));
-  if(pending||!n)return h('section',{className:'nh-stock'},
+  // A oferta só é consultada com a reserva zerada. A Loja revalida e confirma a compra.
+  const [offer,setOffer]=useState(null);
+  const check=allowBuy===true&&!pending&&stock?.daily===0&&stock?.bonus===0;
+  useEffect(()=>{
+   if(!check)return;
+   let active=true;
+   async function load(){
+    try{
+     const {data,error}=await db.rpc('app_shop_offer',{p_free:false});
+     if(active&&!error&&data?.eligible===true&&Number.isSafeInteger(data.price)&&data.price>0)
+      setOffer({stock,price:data.price});
+    }catch{} // O atalho neutro continua disponível se a consulta falhar.
+   }
+   load();
+   return ()=>{active=false};
+  },[check,stock]);
+  if(pending||!stock)return h('section',{className:'nh-stock'},
    h('span',{role:'status'},pending?t('Consultando seus pacotes…','Checking packs…'):
-    stock?t('Novos pacotes à meia-noite de Brasília.','More packs at midnight in Brasília.'):
     t('Não foi possível consultar a reserva.','Couldn’t check your reserve.')),
    button('nh-link',()=>onNavigate('pacotes'),t('Ver pacotes','See packs')));
+  const price=check&&offer?.stock===stock?offer.price:null;
+  const label=n?t('Pacotes grátis','Free packs'):price?t('Pacotes extras','Extra packs'):t('Pacotes','Packs');
+  const action=n?t('Abrir pacote','Open pack'):price?t('Comprar pacotes','Buy packs'):t('Ver pacotes','See packs');
   return h('section',{className:'nh-packs'},h('div',{className:'nh-intro'},
-   h('span',{className:'nh-kicker'},t('Pacotes grátis','Free packs')),h('h2',null,t('Fauna do Brasil','Brazilian wildlife')),
-   h('p',null,n===1?t('Um pacote espera por você.','One pack is waiting for you.'):t('Você tem '+n+' pacotes para abrir.','You have '+n+' packs to open.')),
-   button('nh-go',()=>onNavigate('pacotes'),t('Abrir pacote','Open pack'))),
+   h('span',{className:'nh-kicker'},label),h('h2',null,t('Fauna do Brasil','Brazilian wildlife')),
+   h('p',null,n===0?t('Mais pacotes grátis à meia-noite de Brasília.','More free packs at midnight in Brasília.'):
+    n===1?t('Um pacote espera por você.','One pack is waiting for you.'):t('Você tem '+n+' pacotes para abrir.','You have '+n+' packs to open.')),
+   price&&h('strong',{className:'nh-price'},price+t(price===1?' moeda por pacote':' moedas por pacote',price===1?' coin per pack':' coins per pack')),
+   button('nh-go',()=>onNavigate('pacotes'),action)),
    h('div',{className:'nh-fan','aria-hidden':true},pack(0),n>1&&pack(1)))
  }
  // A mesma fonte de dados dos resgates. Atalhos só navegam e nunca fazem a operação.
@@ -141,11 +161,11 @@ window.EmaeInicio=(()=>{
      button('nh-link nh-trails',()=>onNavigate('trilhas'),t('Jogar Trilhas','Play Trails'))),
     selected&&h(CardModal,{c:selected,lang,onNavigate,onClose:()=>{select(null);requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}))}}))
  }
- const Home=memo(function Home({lang,onNavigate,stock,pending,missions,awards}){
+ const Home=memo(function Home({lang,onNavigate,stock,pending,missions,awards,allowBuy}){
   const en=lang==='en';
   return h(F,null,h('div',{className:'nh-lead'},
    h('div',{className:'nh-actions'},
-    h(Packs,{en,onNavigate,stock,pending}),
+    h(Packs,{en,onNavigate,stock,pending,allowBuy}),
     h(Pending,{en,onNavigate,missions,awards})),
    window.EmaeCycles&&h(EmaeCycles,{mode:'today',lang,home:Mission,onNavigate})),
    window.EmaeDates&&h(EmaeDates.Trigger,{place:'today'}),
