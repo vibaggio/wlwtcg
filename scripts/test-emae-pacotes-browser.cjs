@@ -439,13 +439,29 @@ async function test(){
    const q=s=>paid.locator(s);
    await q('.wl-welcome-dialog').waitFor();await paid.keyboard.press('Escape');
    await q('.wl-pack-opening-dialog').waitFor({state:'detached'});
-   const group=q('.ea-tabs [data-group=loja]');
-   await group.click();
-   await q('.ea-hub-loja').getByRole('button',{name:'Pacotes',exact:true}).click();
+   // O último grátis não remove o pacote. O atalho não envia um pedido.
+   const buy=q('.nh-packs').getByRole('button',{name:'Comprar pacotes',exact:true});
+   await buy.waitFor();
+   assert.equal(await q('.nh-price').innerText(),'50 moedas por pacote');
+   assert.equal(await q('.nh-envelope .ea-pack-band').count(),1);
+   await paid.evaluate(()=>{fixture.bonus=1;window.dispatchEvent(new Event('wl-packs-updated'))});
+   await q('.nh-go').filter({hasText:'Abrir pacote'}).waitFor();
+   assert.equal(await q('.nh-price').count(),0);
+   await paid.evaluate(()=>{fixture.bonus=0;window.dispatchEvent(new Event('wl-packs-updated'))});
+   await buy.waitFor();
+   for(const width of [320,390,432,768,1366]){
+    await paid.setViewportSize({width,height:800});
+    assert.ok(await buy.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.clientHeight>=44));
+   }
+   await buy.tap();
+   await q('.wl-pack-details>button').filter({hasText:'Comprar'}).waitFor();
+   assert.deepEqual(await paid.evaluate(()=>orders),[]);
    await q('.eq-offer').filter({hasText:'2 apoios'}).waitFor();
    await paid.setViewportSize({width:320,height:700});
    await q('.wl-pack-details>button').click();
-   await q('.wl-order-review:modal .wl-order-ok').filter({hasText:'50 moedas'}).tap();
+   await q('.wl-order-review:modal .wl-order-ok').filter({hasText:'50 moedas'}).waitFor();
+   assert.deepEqual(await paid.evaluate(()=>orders),[]);
+   await q('.wl-order-review:modal .wl-order-ok').tap();
    await q('.wl-envelope-trigger').click();
    const next=q('.wl-reveal-next'),stage=q('.wl-opening-stage');
    await paid.setViewportSize({width:360,height:780});

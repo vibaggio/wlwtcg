@@ -56,6 +56,7 @@
  & .nh-intro {padding:25px 0 25px 6%;width:55%;box-sizing:border-box;z-index:1;overflow-wrap:anywhere}
  & .nh-intro h2 {font:400 clamp(1.75rem,8.9cqw,3rem)/1.08 var(--ea-serif);letter-spacing:-.035em;color:inherit;margin:12px 0}
  & .nh-intro p {color:#385240;font:400 1rem/1.42 var(--ea-sans);margin:0 0 18px;max-width:20ch}
+ & .nh-intro .nh-price {display:block;margin:-6px 0 12px;font:700 .95rem/1.3 var(--ea-sans)}
  & .nh-intro .nh-go {background:#153f33;color:white;border:0;border-radius:32px;box-shadow:none;min-height:46px;padding:11px 18px;font:700 .97rem/1.35 var(--ea-sans);white-space:normal;width:auto;max-width:100%}
  & .nh-intro .nh-go:hover {background:#24583f}
  & .nh-fan {position:absolute;inset:0 3% 0 auto;width:41%;display:grid;place-items:center;pointer-events:none}
