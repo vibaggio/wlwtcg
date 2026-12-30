@@ -64,6 +64,7 @@ async function test(){
   const checkNotice=async en=>{
    await group.click();await notice.waitFor();
    assert.equal(await notice.count(),1);
+   await pack('.ea-hub-loja .ea-pack-art');
    assert.deepEqual(await q('.ea-hub-loja [data-to]').evaluateAll(items=>items.map(el=>el.dataset.to)),
     ['pacotes','loja','versos','apoiador']);
    assert.equal(await q('.ea-hub-loja').getByText(/Trocas|Trades|Usar o que já tenho|Use what I own/).count(),0);
@@ -115,9 +116,57 @@ async function test(){
   const events=()=>page.evaluate(()=>shop.events);
   await page.goto(origin);await q('.wl-welcome-dialog').waitFor();await page.keyboard.press('Escape');
   await page.evaluate(()=>document.fonts.ready);
+  // A mesma etiqueta da loja deve acompanhar a arara nos atalhos.
+  const pack=async selector=>{
+    const band=q(selector+' .ea-pack-band');
+    assert.equal(await band.textContent(),"Ema'ẽ");
+    assert.equal(await band.locator('svg image').getAttribute('href'),'emae/semente.svg');
+    assert.ok(await band.evaluate(el=>{
+      const img=el.parentElement.querySelector('img');
+      return img.getAttribute('src')==='brand/packs/arara-fechado-v1.webp' &&
+        Math.abs(el.offsetWidth-img.offsetWidth*.78)<=1 &&
+        Math.abs(el.offsetTop-img.offsetHeight*.27)<=1;
+    }),selector);
+  };
+  await pack('.nh-envelope');
   await checkNotice(false);
   await go('loja');await q('.fs-look').first().waitFor();
   await sizes('cosmetics');
+  // Conjuntos e efeitos usam a mesma área de prévia, sem perder a posição da peça.
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  for(const width of [320,390,432,600]){
+    await fit(width);
+    const layout=q('.fs-layout'), scene=q('.fs-preview .fs-postcard');
+    await layout.evaluate(n=>n.scrollIntoView({block:'start'}));
+    const initial=await scene.boundingBox(), slots=await q('.fs-controls .fs-slots').boundingBox();
+    assert.ok(initial.width>=(await layout.boundingBox()).width-2 && slots.y>=initial.y+initial.height);
+    const effect=q('[data-cosmetic=chuva]');
+    await effect.evaluate(n=>n.scrollIntoView({block:'center'}));
+    const before=await effect.boundingBox();
+    await effect.tap();
+    await q('.fs-preview .fr-scene').waitFor();
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const pinned=await scene.boundingBox(), nav=await q('nav.atlas-nav').boundingBox();
+    assert.ok(Math.abs(pinned.y-nav.y-nav.height)<1 && initial.width===pinned.width && initial.height===pinned.height);
+    assert.ok(Math.abs((await effect.boundingBox()).y-before.y)<2,'Posição da peça em '+width);
+    await q('.el-options button').tap();
+    for(const b of await q('.fr-scene-tools button').all()){
+      assert.ok(await b.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return r.height>=44 && r.top>=document.querySelector('.fr-scene').getBoundingClientRect().bottom &&
+          [r.left+8,r.right-8].every(x=>el.contains(document.elementFromPoint(x,r.bottom-8)));
+      }),'Botões do cenário em '+width);
+      await b.tap();
+    }
+    await button('Ativar movimento').tap();
+    await q('.fs-look').first().tap();
+    await q('.fs-preview .fs-scene').first().waitFor();
+    assert.equal((await scene.boundingBox()).height,initial.height);
+    await q('.el-options button').tap();
+    await button('Retirar prévias').tap();
+    assert.deepEqual(await events(),[]);
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
   const filters=q('.fs-rack>.fs-tabs button');
   assert.equal(await filters.first().textContent(),'Tudo');
   assert.equal(await filters.first().getAttribute('aria-pressed'),'true');
@@ -201,7 +250,7 @@ async function test(){
   await q('.ea-return').click();await q('.ea-hub-mais').waitFor();
   assert.equal(await q('.fs-gear').count(),0);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
-  await go('pacotes');await q('.wl-shop-header').waitFor();
+  await go('pacotes');await q('.wl-shop-header').waitFor();await pack('.wl-envelope-store');
   await fit(1366);await switchLanguage(page,'EN');await checkNotice(true);
   assert.deepEqual(await page.evaluate(()=>shop.retired),[]);
   await fit(1366);await go('loja');await button('Clothes').waitFor();await fit(320);

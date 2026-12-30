@@ -94,9 +94,10 @@
     const [broken,setBroken]=useState(null);
     const image=src&&broken!==src&&h('img',{src,alt:full?alt:'',referrerPolicy:'no-referrer',
       loading:full?'eager':'lazy',onError:()=>setBroken(src)});
-    if(!full)return image&&h('span',{className:'ea-news-photo','data-object':info?.[2]},image,
+    const art=info?.[2]==='pack'?h('span',{className:'ea-pack-mini'},image,h(JournalMark,{className:'ea-pack-band'})):image;
+    if(!full)return image&&h('span',{className:'ea-news-photo','data-object':info?.[2]},art,
       credit&&h('span',{className:'ea-byline'},'© ',credit));
-    return image&&h('figure',{'data-object':info?.[2]},image,credit&&h('figcaption',null,credit));
+    return image&&h('figure',{'data-object':info?.[2]},art,credit&&h('figcaption',null,credit));
   }
 
   NewsTab=function NewsWithCalendar(props){

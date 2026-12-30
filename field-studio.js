@@ -700,22 +700,27 @@ const FieldStudio = (() => {
       { busy, run } = useLock();
     const previewRef = useRef(null);
     const originItem = useRef(null);
-    const [expanded,setExpanded] = useState(false);
-    const fittingId = React.useId();
     const shopUI = shop && globalThis.EmaeLojaRA02;
     const [decoration,tryOn] = useState(null);
-    function revealPreview(){
-      if(shopUI)setExpanded(true);
-      requestAnimationFrame(()=>{
-        const panel=previewRef.current;
-        if(!panel)return;
-        const r=panel.getBoundingClientRect();
-        if(shopUI && !panel.contains(document.activeElement))panel.focus({preventScroll:true});
-        if(r.top<76||r.bottom>innerHeight-74){
-          panel.focus({preventScroll:true});
-          panel.scrollIntoView({block:'start',inline:'nearest'});
-        }
+    // As opções podem mudar de altura. Mantenha a peça escolhida no mesmo
+    // ponto do catálogo ao trocar de cenário, roupa ou efeito.
+    function holdItem(item) {
+      if (!item) return;
+      const layout = item.closest('.fs-layout');
+      const scene = layout.querySelector('.fs-preview .fs-postcard, .fs-preview .fr-trim');
+      if (!scene || scene.getBoundingClientRect().top <= layout.getBoundingClientRect().top + 1) return;
+      const top = item.getBoundingClientRect().top;
+      requestAnimationFrame(() => {
+        if (!item.isConnected) return;
+        const delta = item.getBoundingClientRect().top - top;
+        if (Math.abs(delta) > 1) window.scrollBy({top:delta, behavior:'instant'});
       });
+    }
+    function revealPreview() {
+      const panel = previewRef.current;
+      const first = panel?.querySelector('button:not(:disabled,.el-options button)');
+      if (first) first.focus({preventScroll:true});
+      panel?.closest('.fs-layout')?.scrollIntoView({block:'start',inline:'nearest'});
     }
     const rewards = globalThis.FieldRewards?.current();
     const equippedCamera = rewards?.wear?.camera;
@@ -812,7 +817,7 @@ const FieldStudio = (() => {
       refresh(epoch + 1);
     }
     function preview(i) {
-      if(shop){tryOn(null);revealPreview()}
+      if(shop)tryOn(null);
       compare(false);
       inspect(i);
       tell('');
@@ -1017,7 +1022,7 @@ const FieldStudio = (() => {
             h('b',null,i.name[+en]),
             h('small',null,wallet.wear[slot]===i.id?t('Em uso','Equipped'):
               wallet.owned[i.id]?ownedLabel(t):fmt(wallet.prices[i.id],en))),
-            ()=>{tryOn(i.id);revealPreview()},
+            ()=>tryOn(i.id),
             {key:i.id,'data-cosmetic':i.id,'aria-pressed':detail?.id===i.id},'item')))));
     }
     const categoryInView=filter;
@@ -1046,7 +1051,6 @@ const FieldStudio = (() => {
               () => {
                 tryOn(null);
                 wear({ ...draft, ...l.parts, scene: l.scene });
-                revealPreview();
                 inspect(null);
                 tell('');
                 fail('');
@@ -1257,19 +1261,16 @@ const FieldStudio = (() => {
       if (!data || (shop && access === null))
         return h('p', { role: 'status' }, t('Carregando peças…', 'Loading items…'));
       const render = original ? base : draft;
-      const compact = shopUI && canSee && !detail && !changed && !picked && !notice && !error && !unverified;
       return h(
         'fieldset',
         { className: 'fs-layout', disabled: busy || (shop && !!rewards?.busy) },
         h(shopUI?'div':React.Fragment,shopUI?{className:'el-panel'}:null,
-        compact && h('button',{type:'button',className:'el-fitting','aria-controls':fittingId,
-          'aria-expanded':expanded,onClick:()=>setExpanded(v=>!v)},
-          expanded?t('Recolher provador','Collapse fitting room'):t('Abrir provador','Open fitting room'),
-          h('span',{'aria-hidden':true},expanded?'−':'+')),
         h(
           'div',
-          { id:fittingId, className: 'fs-preview'+(detail?' fs-decoration':''), ref: previewRef, tabIndex: -1,
+          { className: 'fs-preview'+(detail?' fs-decoration':''), ref: previewRef, tabIndex: -1,
             role: 'group', 'aria-label': t('Prévia', 'Preview') },
+          shop && (detail || changed || picked) && h('div',{className:'el-options'},
+            h('button',{type:'button',onClick:revealPreview},t('Opções','Options'))),
           detail ? h(FieldRewards.ShopPreview,{key:detail.id,initial:detail.id,inline:true,outfit:render,allowed:canBuy}) :
           h(React.Fragment,null,
           h(Postcard, { scene: render.scene, cfg: render, change: backdrop, en, locked: absent.includes('scene') }),
@@ -1286,8 +1287,10 @@ const FieldStudio = (() => {
         )),
         h(
           'div',
-          { className: 'fs-rack', onClickCapture:shopUI ? e=>{
-            originItem.current=e.target.closest('.fs-look,.fs-item');
+          { className: 'fs-rack', onClickCapture:shop ? e=>{
+            const item = e.target.closest('.fs-look,.fs-item');
+            if (item) originItem.current = item;
+            holdItem(item || e.target.closest('.fs-tab'));
           } : undefined },
           filters(),
           !shop && h('div',{className:'fs-scroll', key:filter, role:'group','aria-label':labels[filter][+en]},

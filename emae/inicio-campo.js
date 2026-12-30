@@ -76,7 +76,7 @@ window.EmaeInicio=(()=>{
  }
  function Packs({en,onNavigate,stock,pending}){
   const t=copy(en),n=(stock?.daily||0)+(stock?.bonus||0);
-  const pack=i=>h('span',{className:'nh-envelope',key:i},h('img',{src:'brand/packs/arara-fechado-v1.webp',alt:'',width:560,height:909}),h('span',null,"Ema'ẽ"));
+  const pack=i=>h('span',{className:'nh-envelope',key:i},h('img',{src:'brand/packs/arara-fechado-v1.webp',alt:'',width:560,height:909}),h(JournalMark,{className:'ea-pack-band'}));
   if(pending||!n)return h('section',{className:'nh-stock'},
    h('span',{role:'status'},pending?t('Consultando seus pacotes…','Checking packs…'):
     stock?t('Novos pacotes à meia-noite de Brasília.','More packs at midnight in Brasília.'):

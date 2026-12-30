@@ -61,20 +61,33 @@
    O nome anterior faz parte da ilustração, por isso a faixa fica acima do bolso. */
 .wl-envelope-store,.ea-pack-print{position:relative}
 .wl-envelope-scene,.wl-envelope-store,.ea-pack-print,.wl-envelope-emerging{container-type:inline-size}
-:is(#root,.packet) :is(.ea-pack-band,.wl-envelope-emerging .ea-back-word).emae-word{
+:is(#root,.packet,.ea-news-reader) :is(.ea-pack-band,.wl-envelope-emerging .ea-back-word).emae-word{
   display:inline-flex;align-items:center;justify-content:center;gap:.18em;
   font:700 14cqw/1 EmaeSerif,Georgia,serif;letter-spacing:-.065em;
   color:#fff4d2;white-space:nowrap;text-transform:none;pointer-events:none;
 }
-:is(#root,.packet) .ea-pack-band.emae-word{
+:is(#root,.packet,.ea-news-reader) .ea-pack-band.emae-word{
   position:absolute;z-index:7;left:11%;top:27%;width:78%;height:15%;
   background:linear-gradient(115deg,#173b2c,#20503d 52%,#173b2c);
   box-shadow:0 .65cqw 1cqw #37190170,inset 0 0 0 .65cqw #573717,inset 0 0 0 1.35cqw #ecc47c;
   border-radius:3cqw;
 }
-:is(#root,.packet) :is(.ea-pack-band,.ea-back-word).emae-word svg{width:1em;height:1em;flex:none}
-:is(#root,.packet) .wl-envelope-emerging .ea-back-word.emae-word{font-size:17cqw}
-#root .ea-pack-print .ea-pack-band.emae-word{top:26%;height:16%}
-#root :is(.wl-envelope-store,.ea-pack-print) img[hidden]~.ea-pack-band.emae-word{display:none}
+:is(#root,.packet,.ea-news-reader) :is(.ea-pack-band,.ea-back-word).emae-word svg{width:1em;height:1em;flex:none}
+:is(#root,.packet,.ea-news-reader) .wl-envelope-emerging .ea-back-word.emae-word{font-size:17cqw}
+:is(#root .ea-pack-print,.packet[data-cover]:not([data-cover=arara])) .ea-pack-band.emae-word{top:26%;height:16%}
+#root :is(.wl-envelope-store,.ea-pack-print,.ea-pack-mini) img[hidden]~.ea-pack-band.emae-word{display:none}
 .ea-pack-print{width:min(100%,193px)}
 @media(max-width:650px){.ea-pack-print{width:min(100%,136px)}}
+
+/* A faixa acompanha o papel mesmo em atalhos quadrados e notícias. */
+.ea-pack-mini {
+  display:block;position:relative;container-type:inline-size;aspect-ratio:560/909;
+  height:100%;width:auto;margin:auto
+}
+#root .ea-pack-art .ea-pack-mini {transform:rotate(-9deg)}
+#root .wl-book .ea-pack-mini .ea-pack-band.emae-word svg {width:1em;height:1em}
+#root .ea-news-photo[data-object=pack] .ea-pack-mini {position:absolute;inset:8px 0;height:calc(100% - 16px)}
+.ea-news-reader figure[data-object=pack] .ea-pack-mini {height:min(37dvh,85vw)}
+:is(#root .wl-book,.ea-news-reader) .ea-pack-mini>img:not([hidden]) {
+  display:block;width:100%;height:100%;padding:0;border-radius:0;object-fit:contain
+}

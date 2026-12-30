@@ -17,7 +17,7 @@ window.EmaeEntrada=function EmaeEntrada({lang,setLang,onEnter,fallback:Previous}
    const root=host.shadowRoot||host.attachShadow({mode:'open'});
    const css=document.createElement('link');
    css.rel='stylesheet';
-   css.href='emae/entrada.css?v=a08-4-conservacao-2-contas1-semente1-creditos2-rios1-arte1-leitura1';
+   css.href='emae/entrada.css?v=a08-4-conservacao-2-contas1-semente1-creditos2-rios1-arte1-leitura1-padrao1';
    css.onerror=recover;
    css.onload=()=>{
     if(disposed)return;
@@ -308,7 +308,7 @@ function back(k){
  return `<img class="back" alt="${t('Verso','Card back')} ${label}" src="emae/versos/artes/mini/${art}.webp">`;
 }
 function envelope(file,alt){
- return `<span class="packet"><img alt="${alt}" src="${media[file]}"><span class="band"><svg aria-hidden="true" viewBox="0 0 720 1000"><image href="emae/semente.svg" width="720" height="1000"/></svg>Ema'ẽ</span></span>`;
+ return `<span class="packet" data-cover="${file}"><img alt="${alt}" src="${media[file]}"><span class="ea-pack-band emae-word"><svg aria-hidden="true" viewBox="0 0 720 1000"><image href="emae/semente.svg" width="720" height="1000"/></svg>Ema'ẽ</span></span>`;
 }
 $('#display').innerHTML=`<button data-packet class="fan" aria-haspopup="dialog" aria-label="${t('Espiar o pacote de demonstração','Preview the sample pack')}">${back('gato')}${card('carcara')}${envelope('arara',t('Envelope com uma arara-azul e um lacre dourado','Pack with a hyacinth macaw and a gold seal'))}</button>`;
 const modes=[

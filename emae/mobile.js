@@ -195,7 +195,7 @@
     if(key==='loja')return h('span',{className:'ea-art ea-look','aria-hidden':true},h(PersonalLook,{character:profile?.character}));
     if(key==='versos'||key==='mine')return h('span',{className:'ea-art ea-fan','aria-hidden':true},
       ...['guara','legado','nascente'].map(id=>thumb('emae/versos/artes/mini/'+id+'.webp')));
-    if(key==='pacotes')return h('span',{className:'ea-art ea-pack-art'},thumb('brand/packs/arara-fechado-v1.webp'));
+    if(key==='pacotes')return h('span',{className:'ea-art ea-pack-art'},h('span',{className:'ea-pack-mini'},thumb('brand/packs/arara-fechado-v1.webp'),h(JournalMark,{className:'ea-pack-band'})));
     // Small field symbols stay legible without landscape thumbnails.
     const mark={
       trilhas:'M4 10h6l3-4h10l3 4h6v19H4Z M25 19a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M28 14h.3',
